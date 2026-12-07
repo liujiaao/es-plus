@@ -265,6 +265,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     },
   })
 
+  // sfc 腿不再支持离线自然语言生成（W6 起 CLI 明确拒绝 `--description --mode sfc`）。
+  // 调用方只传 `--target/--mode` 时，自动切到固定 fixture 驱动确定性生成器 ——
+  // 三端 sfc 产物仍要证明能构建，但不再依赖已退役的 NL 正则腿。
+  if (!values['from-config'] && values.mode === 'sfc') {
+    values['from-config'] = '__tests__/e2e/fixtures/sfc-probe.config.json'
+  }
+
   // --from-config accepts either a bare StructuredCrudConfig JSON or a golden-case
   // file ({ nl, config, notes }). We normalize to a bare-config file the cli reads,
   // and let the config's own target/mode override the CLI flags (matching create.ts).
@@ -279,12 +286,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     }
     const parsed = JSON.parse(readFileSync(srcPath, 'utf-8'))
     const config = parsed && typeof parsed === 'object' && parsed.config && parsed.nl ? parsed.config : parsed
-    effectiveTarget = config.target || values.target
-    effectiveMode = config.mode || values.mode
+    // SFC 探针的 fixture 不带 target：矩阵的 --target 才是权威。config.target 若存在仍优先
+    // （与 create.ts 的优先级一致），否则显式写入 flags.target —— 否则 `--from-config`
+    // 路径会落回 CLI 默认 vue3，vue2/antdv 两条矩阵腿实际在测同一份产物。
+    const withTarget = config.target ? config : { ...config, target: values.target }
+    effectiveTarget = withTarget.target
+    effectiveMode = withTarget.mode || values.mode
     // Write the bare config to a temp file the harness copies into the sandbox.
     mkdirSync(PACKED_DIR, { recursive: true })
     fromConfigPath = join(PACKED_DIR, `from-config-${process.pid}.json`)
-    writeFileSync(fromConfigPath, JSON.stringify(config, null, 2))
+    writeFileSync(fromConfigPath, JSON.stringify(withTarget, null, 2))
   }
 
   if (!['vue3', 'vue2', 'antdv'].includes(effectiveTarget)) {

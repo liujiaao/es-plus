@@ -1,0 +1,11 @@
+{
+  "name": "SfcProbe",
+  "apiUrl": "/api/sfc-probe",
+  "mode": "sfc",
+  "fields": [
+    { "prop": "name", "label": "名称", "formtype": "Input", "inQuery": true, "inTable": true, "inForm": true },
+    { "prop": "status", "label": "状态", "formtype": "Select", "inQuery": true, "inTable": true, "inForm": true,
+      "dataOptions": [{ "label": "启用", "value": 1 }, { "label": "禁用", "value": 0 }] }
+  ],
+  "actions": ["add", "edit", "delete"]
+}

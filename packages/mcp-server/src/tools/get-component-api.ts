@@ -221,7 +221,7 @@ import { EsTable } from '${v.esPlusPkg}'
 ${v.esPlusPkg === "@es-plus/vue3"
     ? "- Virtual scrolling: same API, just add `virtual: true` for 10k+ row performance (renders the el-table-v2 engine; `engine: 'virtual'` is equivalent, `engine: 'vxe'` switches to vxe-table)"
     : v.esPlusPkg === "@es-plus/adapter-antdv"
-    ? "- No virtual scrolling on this target: \`a-table\` has no virtual table, so \`virtual: true\` / \`engine: 'virtual'\` are NOT forwarded — the adapter warns and falls back to the default engine (full render). For large data use \`engine: 'vxe'\` instead (vxe-table's own virtual scroll); the el-table-v2 knobs \`rowHeight\`/\`estimatedRowHeight\`/\`overscanCount\` do not apply here either."
+    ? "- No virtual scrolling on this target: `a-table` has no virtual table, so `virtual: true` / `engine: 'virtual'` are NOT forwarded — the adapter warns and falls back to the default engine (full render). For large data use `engine: 'vxe'` instead (vxe-table's own virtual scroll); the el-table-v2 knobs `rowHeight`/`estimatedRowHeight`/`overscanCount` do not apply here either."
     : "- For 10k+ rows on Vue 2, use server-side pagination or `engine: 'vxe'` — Element UI has no el-table-v2, so `virtual: true` / `engine: 'virtual'` are ignored (with a console warning), but the vxe engine is fully supported here and brings vxe-table's own virtual scroll."}
 
 ## vxe engine — \`options.engine: 'vxe'\`

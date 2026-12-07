@@ -423,14 +423,19 @@ test('S2 组合画廊：对照全绿、成员关系可读，切渲染端只差�
   await expect(page.locator('[data-testid^="composition-field-"][data-faces="3"]').first()).toBeVisible()
   await expect(page.locator('[data-testid="composition-check-membership"]')).toContainText('✓')
 
-  // 「三端一份配置」：full 形状的 pageSchema 与渲染端无关 —— 切到 antdv 后逐字节相同。
+  // 「三端一份配置」：pageSchema 除 `target`（配置与出处块里都带它）外逐字节相同。
+  // target 是**输入**的一部分，不是渲染产物差异 —— 旧断言直接比全文，必然红。
+  const normalizeTarget = (s: string) =>
+    s.replace(/"target":\s*"(?:vue3|vue2|antdv)"/g, '"target":"*"')
   const schema = page.locator('[data-testid="composition-page-schema"]')
   const asVue3 = await schema.textContent()
   expect(asVue3?.length ?? 0).toBeGreaterThan(0)
   await page.locator('[data-testid="composition-target"]').selectOption('antdv')
   await expect(page.locator('[data-testid="composition-target"]')).toHaveValue('antdv')
   await expect(verdict).toHaveText('全部命中')
-  await expect(schema).toHaveText(asVue3!)
+  await expect
+    .poll(async () => normalizeTarget((await schema.textContent()) ?? ''))
+    .toBe(normalizeTarget(asVue3!))
 
   // 切到片段形状（form+dialog）：同一份意图表发的是 dialog composable，不是 CRUD 页。
   await page.locator('[data-testid="composition-shape"]').selectOption('form+dialog')
