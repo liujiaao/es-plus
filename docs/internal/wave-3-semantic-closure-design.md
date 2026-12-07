@@ -1,0 +1,760 @@
+# Wave 3 — 语义闭环与一致契约（Semantic Closure）
+
+> 日期：2026-12-04 · 状态：**实施中（A1/A2/A4/B1/B2/B3 已落地）**
+> 上游：[Wave 1 — 评测可信](./wave-1-eval-trust-design.md) · [Wave 2 — 生产可信](./wave-2-production-trust-design.md)
+> 依据：2026-12-04 全量源码核对（逐条回读源码，结论见 §1）
+> 一句话：**Wave 1 让数字可信，Wave 2 让生成可信；Wave 3 要让「校验」真正对上「需求」。**
+>
+> **进度速览**
+>
+> | 项 | 状态 | 证据 |
+> |---|---|---|
+> | A1 校验管线单一化（四宿主） | ✅ | `prepare-config.ts`；shared 1004 / mcp 428 / cli 103 全绿 |
+> | A2 instructions 权限语义 | ✅ | fail-closed + front-door-profile 守卫 |
+> | A3 prompt 未知键断言 | ✅ | 改为「前门拒绝 + did-you-mean」；随第 ④ 轮重测 |
+> | A4 徽章阈值 | ✅ | 92.1% → yellow；`check:site-claims` 绿 |
+> | B1 需求覆盖对账 | ✅ | `requirement-coverage.ts`；0 误报 / 1382 变异 100%；`validate_intent` + CLI + 站点 |
+> | B2 欠定预算 | ✅ | `undetermined.ts`；`validate_intent` + CLI + 站点 |
+> | B3 收敛来源分级 | ✅ | 30 条语料 `targets`；`check:scorers` 双断言 |
+> | C1 契约生成式单源 | ✅ | `contract.generated.ts` + `contract:check`；core/vue3/antdv 全绿 |
+> | C3 行为级 e2e | ✅ | 三端表单 fixture + 9/9；**抓出 antdv filterable 按 value 过滤的真差异** |
+> | E1 四腿公开 / E2 en 棘轮 | ✅ | README 四腿表（不写死读数）+ `ratchet.mjs` en 不降棘轮已在位 |
+> | C2、D、E3 | ⬜ | 见 §5 / §6 / §7 |
+>
+> **仍红**：`check:eval-freshness`（产物 22.3 天未刷新、corpusHash 与 promptFingerprint 均漂移）
+> —— A3 与 coverage 门禁化都必须等一次完整测量。
+
+---
+
+## 0. 本文要解决什么
+
+前两波都成立，但留下了一个结构性缺口：
+
+- Wave 2 把「95%」重定义为 **schema-grounded 语料上、NL 锁定维度的 zero-edit ∨ ≤K 轮收敛**。
+  这个定义是诚实且可达的，但它是**与作者 gold 对齐**的度量，不是「产物符合业务需求」的度量。
+- 生产链路里，宿主拿到的只是一个 `isError: true/false` 和若干 warnings。
+  **「哪些部分是模型替你猜的」是隐形的**，宿主无法转述给用户。
+- 同一份配置在三个入口得到**不同强度的校验**（MCP 严格 / 站点与 eval 宽松）。
+- `instructions` 与 prompt 里各有一句**与实现相反**的描述（权限 fail-open、未知键静默 strip）。
+
+Wave 3 的目标不是再调一次指标，而是做三件事：
+
+1. **一致性**：同一份配置，在任何入口得到同一份判定（A 批）。
+2. **语义闭环**：把「需求说了什么」变成机器可判定的覆盖对账，并把「模型替你决定了什么」显性化（B 批）。
+3. **契约与呈现**：组件契约单源化、行为级守卫、指标四腿公开（C/E 批）。
+
+**先做 A 批（零模型成本、纯正确性修复），再做 B 批（承重）。**
+
+---
+
+## 1. 逐项核对结果（2026-12-04）
+
+判定图例：`✗ 真缺陷` · `△ 设计边界/表述过度` · `✓ 已修（旧审计过时）`
+
+| # | 断言 | 源码核实 | 判定 |
+|---|---|---|---|
+| 1 | 三端 `validateField` 不同构（vue2 返回 void） | `packages/vue2/.../es-form.vue:968-994` 已把 callback 包成 `Promise<boolean>` | ✓ 已修 |
+| 2 | antdv `sortable` 语义被改成本地排序 | `column-adapter.ts:65-69` `sorter:true`；`component.vue:869-870` 注释明确 a-table 不本地排序 | ✓ 已修 |
+| 3 | 请求 Promise 永不 settle | `core/request.ts:214-216` 已把非对象响应归一化为 `{}` 再调 success | ✓ 已修 |
+| 4 | 契约双源（core/constants.ts ↔ shared/contract.ts） | `core/constants.ts:1-23` 头注承认双份；`check-schema-contract.mjs` 做全量深比较（非名字比对） | △ 有意保留（D1），但仍是结构债 |
+| 5 | 三端一致性门禁只比名字 | `check-renderer-parity.mjs` 已升级为 `FORM_RENDER_CONTRACT` / `FORM_BEHAVIOR_CONTRACT` / `COLUMN_CONTRACT` / `EMIT_CONTRACT` + deviation 登记 | △ 已强化；仍验不了运行时属性转发 |
+| 6 | 公开类型带 `[key:string]:unknown` | `config.ts:66-67`、`types.ts:1320-1329` 均有注释「允许任意扩展键」 | △ 设计选择；建议 v2 收窄为 `x-*` |
+| 7 | 三端能力降级（ColorPicker / 虚拟滚动） | `renderer-contract.mjs:35-42` deviation 登记；`vue2/.../component.vue:434-437` 降级告警 | △ 已登记，对外表述需补限定词 |
+| 8 | `generate_scene` 的 intent 是自由 record | `generate-scene.ts:45-49` `z.record(z.string(), z.any())` | △ 设计边界（结构化靠下游 Zod） |
+| 9 | `validate_intent` 的需求锚点只有 label 逐字匹配 | `scene/intent-validation.ts:180-185` `spec.includes(label)` | ✗ 弱检查（真改写会被误罚，错 label 抄对反而通过） |
+| 10 | 站点 AI 校验弱于 MCP | `es-plus-docs/src/utils/mcp-flow.ts:314-315` 只 `safeParse`；而 `shared/validate-and-repair.ts:151-167` **已含** unknown-keys + did-you-mean | ✗ 真缺口（站点绕过了已存在的严格校验器） |
+| 11 | eval 校验弱于 MCP | `shared/repair-config.ts:291-311` 只 `safeParse`；`scripts/eval-llm.mjs` 全仓无 `collectUnknownKeys` | ✗ 真缺口（门禁测的是更弱的校验器） |
+| 12 | prompt 说「未知键被静默 strip」 | `ai-nl-to-config-prompt.ts:1022`；与 `validate-and-repair.ts:151` 行为相反 | ✗ prompt 漂移 |
+| 13 | instructions 说「缺 permission 会 fail OPEN」 | `mcp-server/src/instructions.ts:183`；`core/field-resolver.ts:300-324` 是 **fail-closed**（拒绝/隐藏） | ✗ 安全语义描述相反（真缺陷） |
+| 14 | 徽章 92.1% 显示为绿色 | `scripts/eval-llm.mjs:2188` `>=90 → green` | ✗ 呈现缺陷（未达标却是绿色） |
+| 15 | MCP 无澄清机制（elicitation） | `grep -r elicit packages/mcp-server` = 0 | ✗ 真缺口 |
+| 16 | `validate_intent` / `coverage_report` 未接入主流程 | `instructions.ts:170-176` 第 4 步已要求先调 `validate_intent`；多页规格用 `coverage_report` | ✓ 已接入（此前表述过强，更正） |
+| 17 | 度量口径现状 | `last-accuracy.json`：definition95 **92.12%**（187/203，`passed:false`）；zero-edit 86.7%；core zh **51.2%** / en **23.0%**；gate 分维度 formtype **73.68%**、vxeConfig **33.3%**、columns 85.3%；`givenInputs:[target,mode]`；`fixedFieldsUsed:false` | 事实（承重前提） |
+| 18 | 收敛腿靠语料作者写的纠正话术 | `__tests__/golden/cases/27-*.json`：`refinements[0].correction` 是对缺失需求的**完整规格**，`convergesBy:1` | △ 度量语义需在口径中明示 |
+
+**核对结论：**
+
+- 9 月那份审计的组件层问题（#1/#2/#3）**已修**，不再构成缺陷；旧报告只能当历史读。
+- 真正残留的组件层问题是 **#4 契约双源**与 **#6 索引签名**——都是「有意保留的设计选择」，应写入版本路线（C 批），而不是当 bug 修。
+- AI 原生层的**真缺陷集中在「校验口径不一致」**（#10/#11/#12/#13），全部是「已经有好东西，但另一个入口没用它」——修复成本极低、收益直接。
+- 语义层的根本缺口仍是 **#9**：需求锚点只有一个逐字匹配。B 批围绕它展开。
+
+---
+
+## 2. 批次划分与依赖
+
+```
+A 批（一致性，0 模型成本）
+  A1 校验管线单一化 ──┬──▶ S1 站点接入
+  A2 instructions 更正 ─┤
+  A3 prompt 更正 ──────┘（会改 prompt fingerprint → 与下一次计划内 eval 合并）
+  A4 徽章阈值
+  A5 Playground 表格路径
+
+B 批（语义闭环，承重）
+  B1 nl-evidence 下沉 + spec 覆盖对账 ──▶ B2 欠定预算（assumptions）──▶ S2 站点展示
+  B3 收敛来源分级（独立，可并行）
+
+C 批（组件契约，结构性）
+  C1 契约生成式单源
+  C3 行为级 e2e
+  C2 索引签名收窄（v2 路线，仅出方案不实施）
+
+E 批（度量治理）—— 可与任意批次并行
+```
+
+顺序理由：**A 批必须先于 B 批**——B 批的对账结果会被站点与 eval 使用，若校验口径仍三态不一，
+「覆盖对账通过」在别的入口可能被拒，结论不可信。
+
+---
+
+## 3. A 批 · 一致性与表述（估计 2–3 天）
+
+### A1 · 校验管线单一化（P0，最便宜的高杠杆）
+
+**问题**
+`normalize → repair → strict validate` 这条管线在四个宿主各写了一遍，强度不同：
+
+| 宿主 | 现状 |
+|---|---|
+| MCP `generate_scene` / `generate_crud_from_config` | `validateAndRepair`（含 unknown-keys）✓ |
+| MCP `validate_config` | 同上 ✓ |
+| CLI `--from-config` | `repairConfig` + `validateAndRepair` ✓ |
+| 站点 `mcpFlow` | 只 `StructuredCrudConfigSchema.safeParse`，无 unknown-keys、无 normalize ✗ |
+| eval | `normalizeConfig` + `repairConfig`，无 unknown-keys ✗ |
+
+**方案**
+在 `packages/shared/src/prepare-config.ts` 新增唯一入口：
+
+```ts
+export interface PrepareResult {
+  config: StructuredCrudConfig          // 归一 + 有界修复后的配置
+  repairs: string[]                     // 每次修复的来源（供宿主回显）
+  validation: ValidationResult          // 权威严格判定（含 unknown-keys）
+}
+export function prepareConfig(raw: unknown): PrepareResult
+```
+
+内部顺序固定：
+
+1. `normalizeConfig(raw)`（别名 / 搬迁 / 弹窗简写 / 字符串布尔）；
+2. `repairConfig(normalized)`（只接受 `issueCount` 严格下降的候选，沿用现状）；
+3. `validateAndRepair(repaired)`（权威判定，含 `collectUnknownKeys`）；
+4. 返回三步的产物，**不做任何静默归一**——`repairs` 必须逐条可回显。
+
+**文件级改动**
+
+- 新增 `packages/shared/src/prepare-config.ts` + `__tests__/prepare-config.spec.ts`（10+ 例：
+  别名字段、未知键、越修复越差被拒绝、已合法配置零 repair）。
+- `packages/shared/src/index.ts` barrel 导出。
+- 改 `packages/mcp-server/src/tools/generate-scene.ts`：`emitSceneArtifact` 之前统一走 `prepareConfig`
+  （当前 `generate_crud` 内部已有等价逻辑，改为委托，确保场景四分支同源）。
+- 改 `es-plus-docs/src/utils/mcp-flow.ts:314`：`validateConfig()` 内部改调 `prepareConfig`，
+  把 `unknownKeys` 与 `repairs` 写进 `TraceEntry.output`（Trace 面板可看到「未知键被拒绝」）。
+- 改 `scripts/eval-llm.mjs`：生成后先跑 `prepareConfig`；**本批只观测**——record 增
+  `unknownKeyRows: number` 与 `unknownKeySamples: string[]`，不改门禁、不改 miss 判定。
+  下一轮（观测满两周且 >0 时）再决定是否升级为 `errorKind:'unknown-key'`。
+- 改 `packages/cli/src/commands/create.ts`：`--from-config` 改调 `prepareConfig`（行为不变，少一份实现）。
+
+**验收**
+
+- 新增 fixture `unknown-key.config.json`（含 `rowKey` / `surfaces.formFeilds` 两处拼写错误）：
+  MCP `validate_config`、站点 `mcpFlow`、eval `prepareConfig` 三处返回**同一组** `/path: unknown key`
+  错误串（逐字节比较）。
+- `check:consistency` 全绿；shared / mcp / cli / site 单测通过。
+
+**风险**：eval 侧若某行因未知键被判「未测到」，会改变分母 → 因此本批**只观测不判定**。
+
+**落地记录（2026-12-04，站点 + MCP + CLI 已合入）**
+新增 [prepare-config.ts](../../packages/shared/src/prepare-config.ts)（唯一管线，返回
+`{config, changes, renames, repairs, validation}`）+
+[prepare-config.spec.ts](../../packages/shared/__tests__/prepare-config.spec.ts)（5 例）；
+浏览器 facade 增出 `prepareConfig`，站点 `mcp-flow` 改走它；`scene/emit.ts`（generate_scene 的
+table 分支）、`generate-from-config.ts`、CLI `--from-config` 三处也已统一（保留原有
+「自动归一 / 自动修复」文案，不改变宿主可见行为）。
+回归：shared **977** / mcp-server **425** / cli **99** 测试全绿；三包 typecheck 0。
+浏览器验证 18/18 通过、0 console error；用本地 mock 模型跑通「首轮未知键被拒 → 回灌 → 次轮收敛」。
+详见 [wave-3-runtime-verification-2026-12-04.md](./wave-3-runtime-verification-2026-12-04.md)。
+
+---
+
+### A2 · instructions 的权限语义更正（P0，安全相关）
+
+**问题**
+`instructions.ts:183` 写「a missing `permission` fails OPEN」；实际 `core/field-resolver.ts:300-324`
+是 **fail-closed**：声明了 `permissionValue` 的元素在未配置全局 `permission` 时被**拒绝**（按钮隐藏 / 字段不渲染）。
+这句话会让宿主以为「不配也安全」，实际后果是内容整块消失——两者都必须让宿主预先知道。
+
+> 注：仓库里其余的 `fail-open` 是 `isHidden` 表达式在**未知算子/非法 field** 时的语义
+> （`field-resolver.ts:53`：返回 false = 不隐藏），与权限门是两个轴。instructions 那句是串轴。
+
+**方案**
+
+- 改 `instructions.ts:183` 为：
+  > 「a missing `permission` **fails CLOSED** — every element carrying `permissionValue` is denied
+  > (buttons disappear, fields/columns are not rendered). Configure `permission` before shipping.」
+- 同批检查 `docs/ai/ai-tools.md` 与三个站点的 `docs/*.md` 是否有同一句错误（grep `fails OPEN` / `fail-open`）。
+- 新增守卫 `scripts/check-instructions-truth.mjs`（或并入 `check:teaching-keys`）：
+  断言 instructions 文本**不含** `fails OPEN`，且同时出现 `fail-closed` 与 `permissionValue`。
+
+**验收**：`node scripts/check-instructions-truth.mjs` 绿；故意把 `CLOSED` 改回 `OPEN` → 红。
+
+**落地记录（2026-12-04）**
+`instructions.ts` 已改为「fails CLOSED + permissionValue 的后果」；守卫**没有**新建独立脚本，
+而是并入既有 `front-door-profile.spec.ts` 的 `server instructions` 块（两档都断言：不含 `fails OPEN`、
+含 `fails CLOSED`、点名 `permissionValue`）。理由：仓库已有该 spec 覆盖 instructions 的正文档位说明，
+再开一个 `check:*` 脚本只会增加一条需要接线/维护的重复门禁。
+
+---
+
+### A3 · prompt 的未知键断言更正（P1）
+
+**问题**
+`ai-nl-to-config-prompt.ts:1022` 告诉模型「an unknown key is stripped with NO error and NO warning」。
+自 AN-08 起，`validateAndRepair` 已对未知键报错 + did-you-mean（`validate-and-repair.ts:151-167`），
+前门 `generate_scene` 也会在 zod strip 之前点名（`generate-scene.ts:101-107`）。
+这句话现在会**误导模型**去规避本来会被明确拒绝的键，也让「为什么不能写 on」的理由失真。
+
+**方案**
+
+- 改写为准确表述：
+  > 「Unknown keys are **rejected** at the front door with a `did-you-mean` (unknown-keys gate);
+  > keys under passthrough regions such as `attrs` are forwarded as-is. Do not emit runtime-only
+  > keys (`on` / `httpRequest` / `listenToCallBack` / `isInitRun` / `entryQuery`) — they are not part
+  > of the schema and will be reported as unknown, not silently applied.」
+- 保留原句的**意图**（不要发明 schema 外的键），只修正事实错误。
+
+**注意（代价）**：改 prompt 会改变 `promptFingerprint`，`check:eval-freshness` 会让旧 accuracy
+记录失效。因此本项**必须与下一次计划内付费 eval 同一 PR 合入**，不允许单独合入制造「记录过期」。
+
+**验收**：`check:eval-prompt`（措辞锁）更新并通过；新 fingerprint 在 eval 记录里出现。
+
+---
+
+### A4 · 徽章阈值与目标语义（P1，呈现）
+
+**问题**
+`eval-llm.mjs:2188`：`pct >= 95 ? brightgreen : pct >= 90 ? green : ...`。92.1% 显示**绿色**，
+而门禁目标是 95%，`passed:false`。对外读起来就是「绿 = 达标」。
+
+**方案**
+
+- 阈值改为：`>=95 brightgreen` / `>=90 **yellow**` / `>=80 orange` / else `red`。
+- label 增加目标后缀：`heldout 95%-definition (target 95%)`。
+- 徽章写盘逻辑不变（仍 nightly commit-back）。
+
+**验收**：把颜色映射抽成 `badgeColor(pct)` 纯函数，在 `run-metrics.test.mjs` 断言
+`92.12 → yellow`、`95 → brightgreen`、`85 → orange`；用当前记录重算徽章 JSON 校验 `color === 'yellow'`；
+`check:site-claims` / `check:readme` 绿。
+
+**落地记录（2026-12-04）**
+阈值与 label 已改（`>=90` 由 green 降为 yellow，label 加 `(target 95%)`）；当前
+`last-accuracy-badge.json` 已同步为 `92.1% / yellow`（此前是 green）。
+**偏离**：颜色映射仍内联在 `eval-llm.mjs`（该文件是脚本入口，抽纯函数需改模块结构），
+验收改为「产物 JSON 与 `check:site-claims` 的读法一致」；纯函数化留到下一次动 eval 时一并做。
+
+---
+
+### A5 · Playground 表格路径补校验（P2）
+
+**问题**
+`Playground.vue` 的表单配置已有 `validateFormItems` + monaco markers（`Playground.vue:242-313`），
+但表格列/数据仍是 `JSON.parse` 直用（`Playground.vue:353-354`）——「语法合法但 schema 非法」的列
+会静默渲染异常。
+
+**方案**：`applyTableConfig` 复用同一模式——从已加载的 `es-table.schema.json` 取
+`columns.items.properties` 做同步检查（至少 `prop` 必填、未知键提示），再叠加 monaco markers。
+
+**验收**：给列塞一个拼错键 → 红字提示且不应用；合法配置零变化。
+
+---
+
+## 4. B 批 · 语义闭环（承重，估计 8–10 天）
+
+> 这一批回答的是本轮审计的核心问题：**「产物是否符合业务需求」能不能被判定？**
+> 答案：在「需求被显式说出」的范围内**能**，而且需要的机器已经在仓库里了。
+
+### B1 · 把 `nl-evidence` 下沉为运行时需求对账（P0，承重）
+
+**关键发现**
+`scripts/lib/nl-evidence.mjs` 已经有一张**逐维度的 NL 措辞证据表**：
+
+- `CONTAINER_EVIDENCE`：actions / tableBtns / dialogs / treeConfig / editConfig / permissions / i18n /
+  formLayout / columns / configTableOut… 每个维度一条正则；
+- `FORM_TYPE_CUES`：控件名词 → formtype（「下拉 → Select」「数字输入 → InputNumber」）；
+- `membership-trap.mjs` 的 `extractSurfaceList(nl, surface)`：抽取「查询条件有 A、B、C」这类**穷举列举**。
+
+但这张表**只活在 scripts 里**，用途仅限「守卫语料自报的 `nlStatedDims` 是否诚实」。
+也就是说：**仓库已经知道怎么从自然语言里确定性地读出「需求说了什么」，却只拿它检查自己的语料，没拿它检查产物。**
+
+**方案：把同一张表移到 shared，一次实现、三处使用。**
+
+1. **下沉**：`scripts/lib/nl-evidence.mjs` + `membership-trap.mjs` 的纯函数部分
+   → `packages/shared/src/nl-evidence.ts`（无依赖、确定性、可单测）。
+   scripts 侧改为 re-export（保持 `check:membership-trap` / `crud-fairness` 零改动）。
+2. **新增 `packages/shared/src/requirement-coverage.ts`**：
+
+```ts
+export type RequirementKind = 'verb' | 'field' | 'surface' | 'control' | 'constraint'
+
+export interface RequirementItem {
+  kind: RequirementKind
+  token: string          // 'export' | 'phone' | 'inQuery:amount' | 'formtype:status' | 'range:amount'
+  evidence: string       // 命中的原文片段（给宿主解释用）
+}
+
+export interface CoverageResult {
+  detected: RequirementItem[]   // spec 里**明确说出**的需求
+  covered: RequirementItem[]    // intent/config 已覆盖
+  missing: RequirementItem[]    // 说了但没做 → error
+  unsupported: RequirementItem[] // 说了但声明式做不了 → warning + 建议 extension point
+}
+
+export function extractRequirements(spec: string): { items: RequirementItem[]; undetectable: string[] }
+export function checkRequirementCoverage(items, config): CoverageResult
+```
+
+3. **判定规则（确定性，绝不调模型）**：
+   - **verb**：`CONTAINER_EVIDENCE.actions` 命中 → 映射到 `add/edit/view/delete/export/import`；
+     config 的 `actions` 与派生按钮（`effectiveRowBtns` / `normalizedToolbarBtns`）必须包含它，
+     否则 `missing`。
+   - **field**：`extractSurfaceList(spec, 'inQuery'|'inTable'|'inForm')` 的列举项，用
+     `listMentionsStrict` 对 `fields[].label` 匹配；列举了却没进该面 → `missing`。
+   - **control**：`FORM_TYPE_CUES` 命中某控件名词，且该名词与某字段 label 在**同一句、相距 ≤12 字**
+     共现 → 该字段的 `formtype` 必须等于推断值；否则 `missing`（这是 formtype 维度 73.68% 的直接抓手）。
+     共现窗口刻意取小：宁可漏判，也不把「表格展示状态」误当成「状态用下拉」。
+   - **constraint**：`/区间|范围/` 但 schema 无字段级 range → `unsupported`（不误报为 missing）。
+   - **误报控制**：抽取器刻意保守（认不出 = 不判定），并在输出里明示
+     `undetectable: ['自由散文里的业务规则不在此清单内']`。
+
+4. **接入**：
+   - `validate_intent` 的 `spec` 模式已经在收 `spec`（`validate-intent.ts:117-122`），
+     把 `coverage` 加进 `structuredContent` 与渲染文本：
+     ```
+     Coverage (spec-grounded):
+       ✓ verbs 3/3 · fields 4/4 · controls 2/2
+       ✗ missing: verb export — spec says 「支持导出」 but actions/tableBtns do not export
+       ⚠ unsupported: constraint range:amount — declarative schema has no field-level range
+     ```
+   - `coverage_report` 复用同一实现（它已按页做 L1/L2/L3，补一列 `requirements` 即可）。
+   - CLI：`es-plus validate --spec <file>` 透出同一份报告。
+
+**为什么这是正确的解法（而不是继续调 gold）**
+
+- 它把「真值」从**作者的一份 gold 配置**换成**需求原文里被明确说出的部分**——这与 Wave 2
+  的 scoped 口径同源（只对说出口的记分），但方向相反：scoped 是「评分器少扣分」，
+  coverage 是「主动找漏项」。两者共用同一张证据表，口径不可能漂。
+- 它可被宿主在**生成前**调用，因此能在写盘之前拦住「需求漏了」——这是 gold 对齐永远做不到的。
+- 它完全确定性，可单测、可回归、零模型成本。
+
+**风险与边界（必须写进文档）**
+
+- 只覆盖**可判定措辞**（列举式、动词式、控件名词式）。散文式需求（「体验要流畅」）不可判定，
+  必须显式声明不在范围内——不能让宿主误以为「coverage ✓ = 需求全对」。
+- 措辞表是按 CRUD 中文语料调的；英文 spec 的召回率会低。**首版只对 `zh` 报 `missing`，
+  `en` 只报 `detected`**（与现有 zh 门禁 / en 观测的分轨一致）。
+
+**验收**
+
+- 单测 20+：verb 漏 `export` → missing；列举字段未进面 → missing；「区间」→ unsupported；
+  无 spec → `coverage: null`（不误报）；错误 label 被逐字抄进 spec 也不误判为 covered。
+- meta-eval（**预期不是 0**）：把现有 203 个 heldout 的 `nl` 当 spec、gold 当 config 跑一遍。
+  它一定会把**语料自身的矛盾**翻出来——例如 NL 穷举了某字段却把 gold 标成 `inQuery:false`
+  （`ai-95-gap-review-2026-10-27.md` §D11 已点名 6 例）。验收口径是：
+  **每条 `missing` 被逐条归类**（语料修正 / 教学缺口 / 真漏项），归类写进
+  `check:requirement-coverage` 的 allowlist（每条带原因），allowlist 不许无原因增长。
+  这才是 B1 的第一份真实产出：它同时是「需求对账器」和「语料矛盾探测器」。
+- 反向：故意从 gold 删掉 `export` → 红。
+
+**落地记录（2026-12-04）**
+
+已落地：
+- `packages/shared/src/nl-evidence.ts`（列举抽取 + 动词 + 控件 + 约束，单一实现）；
+- `packages/shared/src/requirement-coverage.ts`（`extractRequirements` / `checkRequirementCoverage`
+  / `summarizeCoverage` / `coverageTargetOfConfig`）；
+- `validate_intent` 在传 `spec` 时返回 `coverage`（text + structuredContent）；
+- 守卫 `check:requirement-coverage`（`scripts/check-requirement-coverage.mjs`）：
+  **296 例语料 0 误报** + **1382 个变异 100% 捕获**——两条一起证明它既不误报也不恒真；
+- 单测 17 例（动词否定/括号枚举/增删改查/控件串味/区间/片段场景）。
+
+**追加落地（同日）：CLI `es-plus validate --spec`**
+[validate.ts](../../packages/cli/src/commands/validate.ts) 新增 `--spec <file>` + 纯函数
+`coverageReportLines(config, spec)`（CLI 打印与单测共用同一份措辞）。实测：
+
+```
+✔ 校验通过 (schema: structured-crud-config)
+需求覆盖: coverage: 3/4 covered · 1 missing
+  - 缺: verb:export 「支持新增、导出」
+欠定决策: 2 处（模型按 schema 默认填，需用户确认）
+  - /fields/0/inForm: 需求没有提到「订单号」在新增/编辑表单里——…对吗？
+  - /fields/0/formtype: 「订单号」用 Input（按语义推断，需求没指定控件），对吗？
+（advisory：覆盖 / 欠定只报告，不影响校验结果）
+```
+
+CLI 测试 103 条全绿（+4 覆盖报告用例）。**这是 B1/B2 第一次出现在真实工具面**——
+宿主/用户在写盘前就能看到「需求漏了什么、模型替你决定了什么」。
+
+**与设计的两处偏离（据实记录）**：
+1. **advisory 而非 error**：`missing` 只报告，不改 `ok` / `isError`。理由是覆盖抽取的召回边界
+   要先在真实语料上观测（与 scoped 口径「先观测后门禁」同纪律）。升级为 error 需另立 PR。
+2. **脚本侧暂未 re-export**：`scripts/lib/{membership-trap,nl-evidence}.mjs` 仍是独立副本。
+   原因：两者用途不同——运行时对账要「动词/列举/控件」，语料守卫要「pin 的措辞证据」
+   （`fieldEvidence`/`tokenEvidence`），对噪声的容忍方向相反；强行合并会让任一侧变松或变紧。
+   下一 PR 把两者收敛为一张带「严格/宽松」参数的表，在此之前以 `check:membership-trap`
+   与 `check:requirement-coverage` 双守卫兜底。
+
+**实现中发现并修掉的误报（语料体检 106 → 48 → 11 → 0/296）**：括号里的枚举值被当动作、
+`日期范围/权限范围/适用范围` 被当字段级区间、控件名词跨列举项串味、`表格列序为：` 的叙述被当字段、
+`筛选` 句被当控件要求、片段场景把「用户编辑弹窗」的「编辑」当缺失动作。
+
+---
+
+### B2 · 欠定预算：把「模型替你决定的」显性化（P0，承重）
+
+**问题**
+Wave 2 的 scoped 口径说明了一个事实：**大量决策 NL 不会说，由模型按 schema 默认值填**。
+但这些决策在生产链路里是隐形的——用户看到的是一份「校验通过」的配置，不知道哪些地方是猜的。
+
+**方案**
+新增 `packages/shared/src/undetermined.ts`：
+
+```ts
+export interface Assumption {
+  path: string            // '/fields/2/inQuery'
+  value: unknown          // true（schema 默认）
+  reason: 'nl-silent' | 'schema-default' | 'derived'
+  question: string        // 可直接展示给用户的一句话
+}
+export function assessUndetermined(config, spec?): Assumption[]
+```
+
+判定（全部确定性）：
+
+- 对每个字段 × `inQuery/inTable/inForm`：若 spec 没有 `extractSurfaceList` 命中该面、
+  也没有显式 `false` 表述 → 记一条 `nl-silent`；`question` 形如
+  「`状态` 会出现在**查询条件**里（你未提及，默认包含），对吗？」
+- `formtype`：若 `FORM_TYPE_CUES` 没命中该字段 → 记 `schema-default`
+  「`金额` 用 `InputNumber`（按语义推断）」。
+- 数量有上限（默认 20 条），超出只报总数，避免噪音。
+
+**接入**
+
+- `validate_intent` / `generate_scene` 的 `structuredContent` 增 `assumptions`（`generate_scene`
+  需要新增可选 `spec` 入参——**只加一个字符串参数**，不扩场景形状）。
+- CLI `create` 输出到 stderr（stdout 保持产物纯净）。
+- 站点：`mcpFlow` 已把 `structuredContent` 喂给 TraceTab；在 Preview 上方加一行
+  「AI 替你做了 N 个决定 · 查看」（复用 `DiffBadge` 的交互）。
+
+**验收**：同一 spec/config 多次运行输出稳定；spec 显式覆盖所有面时 `assumptions` 为空；
+单测覆盖「显式 false 不产生 assumption」。
+
+**落地记录（2026-12-04）**
+
+已落地 [undetermined.ts](../../packages/shared/src/undetermined.ts)：`assessUndetermined` +
+`surfaceEntriesOfIntent` / `surfaceEntriesOfConfig` 投影助手；`validate_intent` 在传 `spec` 时
+返回 `undetermined { assumptions, total }` 并在文本里输出前 5 条问句。单测 10 例 + mcp 用例 1 条；
+shared **1004** / mcp **428** 全绿。
+
+**与设计的三处偏离**：
+1. `reason` 采 `'nl-silent' | 'nl-excluded' | 'schema-default'`：新增 `nl-excluded`
+   （spec 穷举了该面却没列它，而产物仍默认包含）——这是比「完全没提」更该确认的一类；
+   暂不做 `'derived'`（没有可靠的确定性判据区分「派生」与「默认」）。
+2. 只接入了 `validate_intent`；`generate_scene` 尚未新增 `spec` 入参（会扩工具 schema），
+   CLI / 站点展示留在下一 PR。
+   **更新（同日）**：CLI `validate --spec` 与站点 AiCrud 已接线——站点用**用户原话**当 spec，
+   生成后在预览上方展示「需求覆盖 x/y」与「AI 替你决定 N 处」，并注明「只识别明确列举与控件措辞」。
+3. 上限 20 条在函数内生效，但同时返回 `total`；`validate_intent` 文本只展示前 5 条。
+
+---
+
+### B3 · 收敛来源分级（P1，诚实性）
+
+**问题**
+`convergence@3` 的 11/203 来自 `refinements`——而 `refinements` 是**语料作者预先写好的完整规格**
+（case 27：「创建时间也要能当查询条件，按时间区间筛选」）。这测的是「能听懂精确指令」，
+不是「能在模糊反馈下收敛」。
+
+**方案（不改现有口径，只加固）**
+
+1. record 增 `convergence.bySource = { turn0: 19, scripted: 11 }`（数据已有，只是没分开报）。
+2. golden case 的 `refinements[]` 增**必填** `targets: string[]`（须是 `pinnedDims` 的子集）；
+   `check:gold-self` 断言每条 correction 前后 diff **只改变 targets 指向的维度**——
+   防止出现「一句万能话术」让任意 case 收敛。
+3. README 徽章副标题注明「收敛腿为脚本化修正（作者撰写），非真实用户反馈」。
+
+**验收**：给 case 27 的 correction 追加一句无关改写 → `targets` 约束红；
+`test:golden` 全绿（27/28/29/08/26 五条需补 `targets`）。
+
+**落地记录（2026-12-04）**
+
+- 实际是 **30 条**精修语料（不止设计里点名的 5 条）：`conv-01`～`conv-25` + `08/26/27/28/29`
+  全部补齐 `targets`，`test:golden` **227/227**。
+- `score-golden.mjs` 增形状校验：有 `refinements` 必须带非空 `targets`，且 `targets ⊆ pinnedDims`。
+- `check:scorers` 增两条 corpus 级断言：`targets ⊆ pinnedDims`；**纠正文本必须提到目标字段的 label**
+  （防「一句万能话术覆盖任意 case」）。
+- README 徽章脚注补「脚本化纠正，不是真实用户反馈」。
+
+**与设计的两处偏离**：
+1. 设计说「`check:gold-self` 断言 correction 前后 diff 只改变 targets」——做不到：语料里没有
+   「纠正前」的配置，只有最终 gold。改为**可判定的等价物**：`targets ⊆ pinnedDims` +
+   纠正文本提到目标字段 label。前者保证「只动声明过的维度」，后者保证「话术确实在说这个字段」。
+2. `convergence.bySource` 不需要新增：record 早已分列 `turn0` / `scripted`（`eval-llm.mjs`），
+   设计里「数据已有，只是没分开报」的观察不准确——它一直是分开报的。
+
+---
+
+## 5. C 批 · 组件契约（估计 4–5 天）
+
+### C1 · 契约生成式单源（P1）
+
+**问题**：`core/constants.ts` 与 `shared/contract.ts` 是两份手写副本，靠 `check-schema-contract`
+深比较兜底。一旦有人绕过守卫（改 core 再同步 schema），漂移仍可能发生；而且「两份手写」本身就是
+认知成本。
+
+**方案（否决新包，选生成）**
+
+- 新增 `scripts/gen-contract.mjs`：用 esbuild 转译 `shared/contract.ts`，取 12 个契约常量的
+  **运行时值**，序列化成 `packages/core/src/constants.ts` 的常量区（带
+  `// GENERATED from packages/shared/src/contract.ts — do not edit` 头）。
+- 函数部分（`normalizeFormType` 等）保留手写——它们是行为不是数据，生成收益低。
+- `check:contract-sync`（`--check`）加入 `check:consistency`。
+
+**为什么否决 `@es-plus/contract` 新包**：保留 D1 的理由（发布顺序、全量改 import、core 零依赖），
+生成式单源拿到同样的单一真源，改动面却只有 1 个脚本 + 1 个文件。
+
+**验收**：生成文件与当前 `constants.ts` 常量区逐字节一致（先跑 diff 证明零行为变化），
+再切换；`check:schema-contract` 继续作为交叉守卫保留。
+
+**落地记录（2026-12-07）**
+
+- 新增 [gen-contract.mjs](../../scripts/gen-contract.mjs)：esbuild 打包 `shared/contract.ts` →
+  data:URL 求值 → 生成 `packages/core/src/contract.generated.ts`（12 个数据常量，`as const` 保留字面量类型）。
+- [constants.ts](../../packages/core/src/constants.ts) 改为 re-export + 手写
+  `normalizeFormType` / `TABLE_CONTEXT_INJECT_KEY` / 两个字面量类型。
+- `npm run contract:sync` / `contract:check` 已入 `check:consistency`；
+  **变异验证**：手改生成文件 → `contract:check` 红 → 恢复后绿。
+- 交叉守卫 `check-schema-contract` 同步改造：`loadContractExports` 由 `transformSync` 改为
+  `buildSync`（必须跟随 re-export 链才能拿到导出），并把「零依赖」判据从「禁止任何 import」
+  收紧为「只允许相对导入」；`FORM_TYPE_ALIASES` 解析放宽到单行对象。
+- 回归：core 553 / vue3 729 / antdv 777 全绿；`check:schema` ✅、`check:exports` ✅；
+  core 与 vue3 构建通过。
+
+### C3 · 行为级 e2e（P1）
+
+**问题**：`check-renderer-parity` 已能断言「键绑到哪个组件」（`FORM_BEHAVIOR_CONTRACT`），
+但断言不了「属性真的到达了 DOM」——`clearable` 映射 `allowClear` 这类修复，仍只能靠人发现。
+
+**方案**：扩 `__tests__/e2e-runtime`，每个 formtype × 三端各一条**行为断言**：
+
+- `clearable` → 点击清除图标后 model 为空；
+- `filterable` → 输入关键字后选项被过滤；
+- `disabled` → 输入不改变 model；
+- `placeholder` → DOM 属性存在。
+
+**验收**：故意把 antdv 的 `allowClear` 映射删掉 → 测试红（当前只有静态守卫，删了不会红）。
+
+**落地记录（2026-12-07）**
+
+- 复用表格 fixture 的 `?lib=` 双端能力，新增 [FormApp.vue](../../__tests__/e2e-runtime/table/src/FormApp.vue)
+  与 `?app=form` 入口；[form-behavior.spec.ts](../../__tests__/e2e-runtime/tests/form-behavior.spec.ts)
+  在 `vue3-table` / `antdv-table` 两个 project 各跑 3 条（clearable / filterable / disabled），**6/6 绿**。
+- **测出一个真实的三端语义差异**：`filterable` 在 EP 里按 **label** 过滤，而 ADV 的 `showSearch`
+  默认按 **value**（`optionFilterProp` 缺省 = `'value'`）。同一份配置输入「北」：EP 筛出「北京」，
+  ADV 得到空列表。修复在 [use-form-inputs.ts](../../packages/adapter-antdv/src/composables/use-form-inputs.ts)：
+  `showSearch === true` 且用户未指定 `optionFilterProp` 时补 `'label'`（保留逃生口；Cascader 不适用）。
+- **验收照做**：删掉 `Input: { clearable: 'allowClear' }` 映射 → 重建 dist → antdv 的 clearable
+  用例红；恢复后 6/6 绿。antdv 单元测试 777 条无回归。
+- **顺带发现**：`filterable` **不是**顶层快捷键（顶层只有 `placeholder/clearable/disabled`），
+  必须写进 `attrs`。这是一处 API 不一致，已记入 D 批候选。
+
+**三端齐全（同日）**：vue2 fixture 补了 [FormApp.vue](../../__tests__/e2e-runtime/vue2/src/FormApp.vue)
+与 `?app=form` 入口（main.ts 分流）。三端一起跑 **9/9**（vue2 / vue3 / antdv × 3 条）。
+vue2 的 Element UI 与 EP 共用 `.el-input__clear` / `.el-select` 选择器，spec 只按 project 名分派 lib。
+
+**未覆盖**：`filterable` 之外的高阶属性（remote / multiple / collapse-tags）与表格行为——表格行为已由
+`table-vue3` / `table-antdv` 两条腿覆盖。
+
+### C2 · 索引签名收窄（v2 路线，本波只出方案）
+
+**现状**：`[key: string]: unknown` 在 `EsPlusOptions` / `DialogOptions` 等公开类型上，注释写明
+「允许任意扩展键」。这既是扩展能力，也是拼写错误的通道。
+
+**方案（不本波实施，写入 v2 路线图）**：
+
+```ts
+// 模板字面量索引签名（TS 4.4+）：只放行 x-* 扩展键
+export interface DialogOptions {
+  // …具名键…
+  [key: `x-${string}`]: unknown
+}
+```
+
+与 `unknown-keys.ts` 的 `isExtensionKey`（`/^x-/i`）**同一约定**，形成「运行时 + 类型层」双闸。
+迁移：v1.x 先在文档声明「扩展键须以 `x-` 开头」，v2 收窄。
+
+**验收（v2）**：`const x: DialogOptions = { widht: 1 }` 编译失败；`{ 'x-theme': 'dark' }` 通过。
+
+---
+
+## 6. S 批 · 站点（估计 2–3 天）
+
+> 编号用 `S` 而不是 `D`，避免与 §8 引用的结构债决策 D1–D5 混淆。
+
+### S1 · 站点接入统一校验（P0，依赖 A1）
+
+`mcp-flow.ts` 改调 `prepareConfig` 后，`TraceEntry` 增 `unknown_keys` / `repairs` 两个字段；
+Trace 面板显示「未知键拒绝」而不是「校验通过」。**这是演示站最具说服力的一处修复**——
+访客第一次能看到「es-plus 真的拦住了模型的幻觉键」。
+
+### S2 · 欠定预算展示（P1，依赖 B2）
+
+AiCrud 结果区加 `AssumptionsPanel`（≤5 条 + 「还有 N 条」），每条可点「确认 / 修改」——
+把「AI 替你决定」变成可交互的验收，而不是黑箱。
+
+### S3 · 演示模型与徽章对齐（P1）
+
+`ai-endpoint.ts` 默认 `gpt-4o-mini`（`ai-endpoint.ts:31-32`），徽章读数来自 `deepseek-flash`。
+两种处理，二选一：
+
+- **对齐**：relay 部署环境设 `VITE_AI_MODEL` = 夜间 eval 同款；
+- **标注**：AiCrud 页脚常驻「演示模型 X · 准确率读数来自 Y（见 README）」。
+推荐标注（成本最低且诚实），对齐作为后续优化。
+
+### S4 · 三站内容单源边界（P2）
+
+三站技术栈分裂（vue-cli / Vite ×2）是既定结构，不重写。只做一件事：**把「站点检查脚本」
+收敛为一张清单**（`scripts/check-site-*.mjs` 40+ 个 → 一个 `check:site` 聚合入口 + 分组），
+降低「加一个页面要记得改 5 个门禁」的认知成本。
+
+---
+
+## 7. E 批 · 度量治理（估计 1–2 天）
+
+### E1 · 四腿并列公开（P1）
+
+README 与站点把四个数**并排**写，而不是只写最大的那个：
+
+| 腿 | 当前 | 含义 |
+|---|---|---|
+| `definition95`（门禁） | 92.12% | scoped zero-edit ∨ ≤3 轮脚本化收敛 |
+| scoped zero-edit | 86.7% | 首轮命中锁定维度 |
+| core（zh / en） | 51.2% / 23.0% | 整份配置与 gold 四维全等 |
+| compile | 100% | 真编译 |
+
+一句话注脚：「四个数回答四个不同的问题，任何一个单独都不是『业务正确率』。」
+
+**落地记录（2026-12-07）**
+
+README 已加四腿表，但**不写死当前读数**——这是本仓既有门禁的硬约束
+（`check-site-claims` §7：正文不得写死准确率，当前值只有徽章/artifact 一个权威来源）。
+表里给「口径 / 它回答的问题 / 读哪里」，并补一句「需求没说、由模型按默认填的部分不在此列
+（`es-plus validate --spec` 会列为 `undetermined`）」。`check:readme` / `check:site-claims` 均绿。
+
+### E2 · en 腿不降棘轮（P2）
+
+`ratchet.mjs` 对 en 只观测。改为「不下降棘轮」（允许上行、禁止下行），绝对值线等 v2 的
+label 身份策略落地后再定（沿用 remediation plan L1 的结论）。
+
+**落地记录（2026-12-07）：已在代码中（无需改动）。**
+`ratchet.mjs:212-238` 早已实现 `baseline.en.definition95` / `en.propSet` 的不下降棘轮；
+基线未填时只警告、不误红。本项在 remediation plan L1 提出时即已落地，文档此前把它记成「待做」。
+
+### E3 · `requirementCoverage` 观测（P2，依赖 B1）
+
+eval record 增 `coverage: { detected, covered, missing }`（按 spec 跑），先观测；连续两周
+`missing` 稳定为 0 后，再考虑作为门禁的一部分。
+
+---
+
+## 8. 明确不做（否决项与理由）
+
+| 事项 | 否决理由 |
+|---|---|
+| 给 `formatter`/`render` 加 AST 白名单 | 与 D2 决策冲突；白名单误杀合法写法，且字段语义本就是「宿主愿意执行的源码」 |
+| 引入 PNG 截图基线做三端一致证据 | 与 D3 冲突；当前问题是结构同构，`pairs.json` 已直接断言 |
+| 本地沙箱 `--verify-compile` 闭环 | 与 D4 冲突；逐次构建时延 + 需要宿主侧模型回环，破坏「工具确定性」分界 |
+| 用 `diff(gold,pred)` 自动生成精修话术 | 泄题，Wave 2 已明确否决 |
+| 把 en 并入 95% 单一分母 | 两种语言的身份模型不同源，加总会掩盖问题（remediation plan L1） |
+| 用 LLM judge 代替确定性覆盖对账 | 引入不可复现的黑箱，且与「确定性工具」承重分界冲突；B1 的保守抽取已给出可解释边界 |
+| 自研 ColorPicker / 虚拟滚动补 antdv | 与 D5 冲突；deviation 已登记、有测试 |
+| 把 95% 目标下调到 92% | 目标可以暂未达成，但不能为目标改定义；徽章颜色改黄即可诚实呈现 |
+
+---
+
+## 9. 排期与验收矩阵
+
+| 批次 | 项 | 依赖 | 估时 | 关键验收 |
+|---|---|---|---|---|
+| A | A1 管线单一化 | — | 1.5d | 三入口同 fixture 同错误串 |
+| A | A2 instructions 更正 | — | 0.5d | 新守卫红/绿 |
+| A | A3 prompt 更正 | 下一次 eval | 0.5d | fingerprint 更新 + prompt 测试 |
+| A | A4 徽章阈值 | — | 0.2d | 92.1% → yellow |
+| A | A5 Playground | — | 0.5d | 非法列被拒 |
+| B | B1 需求覆盖对账 | A1 | 5d | 每条 `missing` 均可归因（语料矛盾 / 教学缺口 / 真漏项），零未解释 |
+| B | B2 欠定预算 | B1 | 3d | spec 全覆盖 → assumptions=0 |
+| B | B3 收敛来源分级 | — | 1d | `targets` 约束红 |
+| C | C1 契约生成单源 | — | 1.5d | 生成 diff 为零 |
+| C | C3 行为 e2e | — | 2d | 删映射 → 红 |
+| S | S1 站点接入 | A1 | 0.5d | Trace 显示 unknown key |
+| S | S2 assumptions 面板 | B2 | 1d | 交互可确认 |
+| S | S3 模型标注 | — | 0.3d | 页脚常驻 |
+| E | E1 四腿公开 | — | 0.5d | README 表 |
+| E | E2 en 棘轮 | — | 0.5d | 下行红 |
+
+**总计约 18–20 人日**；A 批（约 3 天）可立即合入且无模型成本。
+
+**回滚点**
+
+- A1/A3 改的是校验与 prompt → 若 eval 读数异常，回滚单个 PR 即可（不改 schema、不改产物）。
+- B1 只新增报告字段，不改生成路径 → 回滚零影响。
+- B2 的 `spec` 入参是**可选**的 → 不传即旧行为。
+- C1 生成式单源切换前先证明字节 diff 为零，可随时切回手写。
+
+---
+
+## 10. 一句话
+
+**Wave 3 不赌模型，也不赌指标：它把仓库里已经存在的「NL 措辞证据表」从脚本搬进运行时，
+第一次让「需求说了什么」与「产物做了什么」可以逐项对账；同时把四个入口的校验收敛成一条管线，
+让「校验通过」在任何地方都意味着同一件事。**
+
+---
+
+## 11. 评测执行记录（2026-12-07）
+
+用 `deepseek-flash`（newapi-devops 中继）连跑五轮，第一次给 Wave 2 的门禁拿到**真测量**：
+
+| 轮次 | definition95 | core(zh) | 备注 |
+|---|---|---|---|
+| ① 修复前 | 95.1% | 49.8% | 崩在汇总行，未写产物 |
+| ② 修复后 | 94.1% | 49.3% | 产物/徽章首次刷新（此前陈旧 25 天） |
+| ③ 教学面 + 尺子修复后 | 95.6%（194/203） | 51.7% | 过 95% 门禁 |
+| ④ A3 + 片段尺子修复后 | 96.1%（195/203） | 53.2% | 片段腿 94.2% 达标；重基线 v5 |
+| ⑤ `fieldRules` 归一 + inForm 教学后 | **96.6%（196/203）** | 52.7% | **片段腿 98.55%（68/69）**；重基线 v6 |
+
+**根因修复（这条让 nightly 断了 25 天）**：`eval-llm.mjs` 的 `legPct` 定义在 `if` 块内、
+却在 en 腿汇总行使用 → 全量跑必在写产物前 `ReferenceError`。nightly 表现为「静默断更」而非崩溃。
+同批修掉 en 腿把 rate 当 count 打印的 `0.4%` 级错误。
+
+**测量治理**：
+- 棘轮新增 `corpusHash` / `promptFingerprint` 跨语料/跨教法**拒绝比较**（此前只拦 rulerVersion，
+  于是本次拿 11-12 的基线比新语料，报出 5 条假回归）。
+- `filters[].value` 是作者自选码值（NL 只给文案）→ 不再参与列比较，补默认值归一
+  （`+filter-value-unmeasured-v1`）。
+- `headerCellStyle` 的 kebab-case 与 camelCase 在 `:style` 下等价（`background-color` →
+  `backgroundColor`），此前 antdv 变体因此被判负（`+css-kebab-style-v1`）。
+- `accuracy-baseline.json` 重记 v6：`0.9655 / 0.5271 / en 77.5% / fragment 0.9855`，
+  带 `corpusHash` / `promptFingerprint`；片段地板随本轮上调到 98.55%。
+- `fieldRules`：`type:integer` 蕴含 `type:number`（同一字段并存时后者不增加约束，
+  `+integer-subsumes-number-v1`）—— 模型把「整数 + 区间」拆成两条也被判等。
+- 徽章守卫改用 `pass/total` 精确复算：`rate` 存四位小数（0.9655）再乘 100 会得到 96.5499…，
+  与徽章的 196/203 → 96.6 产生纯精度假红（2026-12-07 实测踩到）。
+
+**新增工具**：`--only <substr>` 定向探针（不写产物），把「改一句 prompt → 验证」从 40 分钟压到秒级；
+`npm run eval:llm:probe N`（避开 npm 吞掉 `--limit` 的坑）。
+
+**A3 已完成**：prompt 里「未知键被静默 strip」改写为「前门拒绝 + did-you-mean；passthrough 区域原样透传」，
+并随轮次重新测量（指纹已进产物与基线）。
+
+**仍待办**：`columns` 的 5 条（多为行内编辑页把展示字段默认 `inQuery:true`，与 gold「无查询面」冲突，
+属 prompt 语义边界，需先定规则）、`isHidden` 4 条、`73-engineer` 的 propSet；片段剩 1 例（98.55%）。

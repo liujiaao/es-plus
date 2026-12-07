@@ -14,9 +14,21 @@
 [![heldout zero-edit](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fliujiaao%2Fes-plus%2Fmaster%2F__tests__%2Fgolden%2Flast-accuracy-badge-scoped.json)](./docs/internal/wave-2-production-trust-design.md)
 
 <sub>两个徽章都来自夜间 Layer-2 评估对 golden 语料**留出集**（few-shot 未见域、已排除近变体）的实测，**不是营销数字**。徽章 label 里标着测量所用的模型：读数随模型变化，**不同模型之间不可横向比较**，也不与历史读数拼成一条曲线。<br>
-第一个是**门禁口径**：in-schema intent 命中率 = 「零编辑 **∨** 3 轮内收敛」—— 模型首轮就给出可零改合并的配置，**或**在至多 3 轮自然语言修正内收敛到同一份配置，都算命中（[定义](docs/internal/wave-2-production-trust-design.md)）。<br>
+第一个是**门禁口径**：in-schema intent 命中率 = 「零编辑 **∨** 3 轮内收敛」—— 模型首轮就给出可零改合并的配置，**或**在至多 3 轮自然语言修正内收敛到同一份配置，都算命中（[定义](docs/internal/wave-2-production-trust-design.md)）。其中「修正」是**语料作者按 gold 撰写的脚本化纠正**，不是真实用户反馈；每条纠正必须声明它改的是哪几个锁定维度（`targets`），由 `check:scorers` 守着。<br>
 第二个是其中更严的一半：**只算首轮零编辑**，不给收敛机会，用来分辨「一次就对」和「改几轮才对」。<br>
 语料目前 227 例（留出 203 例），是回归哨兵而非统计显著的 benchmark，提升靠补语料而非调口径；门禁目标 ≥95%，当前实测以上方徽章为准（由夜间 eval 从 `__tests__/golden/last-accuracy.json` 生成）。</sub>
+
+**四个口径，回答四个不同的问题**（当前值只在上方徽章与 `last-accuracy.json` 里，正文不写死读数）：
+
+| 口径 | 它回答的问题 | 读哪里 |
+|---|---|---|
+| `definition95`（门禁） | 在需求**明确锁定**的维度上，首轮命中或 ≤3 轮脚本化修正内收敛的比例 | 上方第一个徽章 |
+| `scoped zero-edit` | 只看首轮、且只看锁定维度（不给收敛机会） | 上方第二个徽章 |
+| `core`（zh / en 分列） | **整份配置**与 gold 四维全等的比例——不做维度裁剪的硬诚实口径 | `last-accuracy.json` 的 `byLanguage` |
+| `compileRate` | 产物经真编译通过的比例（Tier A） | `last-accuracy.json` 的 `compileRate` |
+
+任何单独一个都不是「业务正确率」：它们合起来只说明「**需求明确说过的部分做对了，并且产物能编译**」；需求没说、由模型按默认填的部分不在此列（`es-plus validate --spec` 会把它们作为 `undetermined` 列出来）。
+
 
 **[在线文档](https://main.esplus-ai.com/)** · **[Playground](https://main.esplus-ai.com/#/playground)** · **[AI CRUD 生成器](https://main.esplus-ai.com/#/ai-crud)** · **[更新日志](https://github.com/liujiaao/es-plus/releases)** · **[v1.4 迁移指南](./docs/migrate-v1.4.md)**
 
