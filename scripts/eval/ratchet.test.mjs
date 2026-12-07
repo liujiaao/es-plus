@@ -212,6 +212,29 @@ function checkFails(result, substr, label) {
   )
   // 未传 rulerVersion（旧调用点）⟹ 行为与改造前完全一致
   check(compareToBaseline(cur, sameRuler).ok, '跨版本：未传 rulerVersion 时应保持旧行为')
+
+  // ── 跨语料 / 跨 prompt：与跨尺子同理，rate 不可相减 ──
+  const idBase = { ...sameRuler, corpusHash: 'aaa', promptFingerprint: 'bbb' }
+  check(
+    compareToBaseline(cur, idBase, { corpusHash: 'aaa', promptFingerprint: 'bbb' }).ok,
+    '跨语料：同一份语料 + 同一版 prompt 应正常比'
+  )
+  checkFails(
+    compareToBaseline(cur, idBase, { corpusHash: 'zzz', promptFingerprint: 'bbb' }),
+    '语料指纹不同，拒绝比较',
+    '跨语料：语料变了必须硬失败（即使本次数字更高）'
+  )
+  checkFails(
+    compareToBaseline(cur, idBase, { corpusHash: 'aaa', promptFingerprint: 'ccc' }),
+    'prompt指纹不同，拒绝比较',
+    '跨教法：prompt 变了必须硬失败'
+  )
+  const legacyId = compareToBaseline(cur, sameRuler, { corpusHash: 'aaa', promptFingerprint: 'bbb' })
+  check(legacyId.ok, '跨语料：基线未记录指纹时不得误红（旧基线兼容）')
+  check(
+    legacyId.warnings.some((w) => w.includes('基线未记录 corpusHash')),
+    `跨语料：基线缺指纹必须提示，实际 = ${JSON.stringify(legacyId.warnings)}`
+  )
 }
 
 // ─── ⑤ 防删难例（合成） ─────────────────────────────────────────────

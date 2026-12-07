@@ -153,6 +153,13 @@ const REQUIRE_KEY = process.argv.includes('--require-key')
  * 跑完整一轮 —— 于是一次中继换配置/换模型（或额度耗尽）要用一整次跑才发现，
  * 产物还长得像个成绩。探针把这个反馈环从「几十分钟 + 一次污染产物」压到「几分钟 + 零副作用」。
  *
+ * ## 调用方式（2026-12-07 实测）
+ *
+ * **不要**写 `npm run eval:llm -- --limit 6`：npm 会把 `--limit` 当成自己的配置项吃掉，
+ * 脚本只收到一个位置参数 `6`，于是**静默跑全量**（本次实测日志头是 `node scripts/eval-llm.mjs 6`）。
+ * 用专门的脚本：`npm run eval:llm:probe 6`（参数会以位置形式追加到 `--limit` 之后），
+ * 或直接 `node scripts/eval-llm.mjs --limit 6`。
+ *
  * 语义上必须**严格**如此，否则它就变成了「跑一部分然后当成成绩」的后门：
  *   · 不写 last-accuracy.json / 徽章（一发即污染 master，而 workflow 的 always() 会提交它）；
  *   · 不做健康门/棘轮/地板（它们的判据都建立在**全量**语料上，小样本无意义）；
@@ -164,6 +171,20 @@ const LIMIT = (() => {
   if (i === -1) return null
   const n = Number(process.argv[i + 1])
   return Number.isInteger(n) && n > 0 ? n : null
+})()
+/**
+ * `--only <substr>` = **定向探针**（可重复）：只跑文件名包含该子串的用例。
+ *
+ * 与 `--limit` 同语义（不写产物、不参与门禁）。存在的理由：门禁差 1–2 例时，
+ * 全量跑一次 40 分钟、改一句 prompt 又得再跑一次；定向探针把「改—验」压到秒级。
+ *   例：`node scripts/eval-llm.mjs --require-key --only 197-flight --only 198-membercard`
+ */
+const ONLY = (() => {
+  const out = []
+  for (let i = 0; i < process.argv.length; i++) {
+    if (process.argv[i] === '--only' && process.argv[i + 1]) out.push(process.argv[i + 1])
+  }
+  return out
 })()
 /**
  * `--fragments` = **片段探针**：只跑片段语料（table / form / dialog；2026-11-04 起 69 条），CRUD 一条不跑。
@@ -227,7 +248,7 @@ const FRAG_ONLY = (process.env.ESPLUS_FRAG_ONLY || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean)
-const PROBE = LIMIT !== null || FRAGMENT_ONLY || PRD_ONLY || USE_FIXED_FIELDS || FRAG_ONLY.length > 0
+const PROBE = LIMIT !== null || ONLY.length > 0 || FRAGMENT_ONLY || PRD_ONLY || USE_FIXED_FIELDS || FRAG_ONLY.length > 0
 
 function skip(msg) {
   if (REQUIRE_KEY) {
@@ -440,7 +461,14 @@ async function main() {
       : allFiles
   // 探针模式只取前 N 条。**注意**：被切的只有「跑谁」，语料派生的一切（notScored/棘轮
   // 计数）在全量模式下才成立，故探针模式下这些一律不参与判定（见 PROBE 分支）。
-  const files = LIMIT !== null ? scopedFiles.slice(0, LIMIT) : scopedFiles
+  const onlyFiles = ONLY.length
+    ? scopedFiles.filter((f) => ONLY.some((s) => f.includes(s)))
+    : scopedFiles
+  if (ONLY.length > 0 && onlyFiles.length === 0) {
+    console.error(`[eval:llm] FAIL (--only) — 没有文件名匹配 ${ONLY.join(' / ')}`)
+    process.exit(1)
+  }
+  const files = LIMIT !== null ? onlyFiles.slice(0, LIMIT) : onlyFiles
   // AN-03：语料指纹取**全量**语料（`allFiles`），不是本次切片 —— 产物标识的是「这份数字
   // 属于哪一版语料」，`--fragments` 只在片段上跑也不该改变这一判断。
   // 模型输入指纹（prompt 版本，见 eval/prompt-fingerprint.mjs）：把「这份数字是哪一版
@@ -1698,6 +1726,12 @@ async function main() {
   }
   // 「95% 定义」统一数：scoped zero-edit ∨ ≤K 轮收敛（per-case OR）。这就是定义里那个「95」，
   // 也正是 exit code 读的那个数（AI-33②：门禁与定义同源，此前门禁读 core 而定义只观测）。
+  //
+  // 注意 `legPct` 必须定义在**函数作用域**：下面 en 腿的汇总行（`enStats.definition95`）
+  // 也要用它，而它原先被写在 `if (def95.rate !== null)` 块内 —— 全量跑（en 有数据）时
+  // 必然 `ReferenceError: legPct is not defined`，且崩在**写产物之前**，于是 nightly
+  // 看起来「静默断更」而不是「崩溃」。2026-12-07 实测复现并修复。
+  const legPct = (n) => `${((n / def95.total) * 100).toFixed(1)}%`
   if (def95.rate !== null) {
     const src = heldout.length ? 'HELDOUT' : 'ALL'
     console.log(
@@ -1705,7 +1739,6 @@ async function main() {
         `(scoped zero-edit ∨ ≤${CONVERGE_K}-turn converge; ${def95.pass}/${def95.total})`
     )
     // R1/D5：两条腿分列 —— 读者必须能看出「一次答对」与「收敛兜底」各占多少。
-    const legPct = (n) => `${((n / def95.total) * 100).toFixed(1)}%`
     console.log(
       `    of which: zero-edit ${legPct(def95.zeroEdit.pass)} (${def95.zeroEdit.pass}/${def95.total})` +
         ` · convergence-only ${legPct(def95.convergenceOnly.pass)} (${def95.convergenceOnly.pass}/${def95.total})` +
@@ -1718,10 +1751,13 @@ async function main() {
   // L1 ③：en 腿的「不下降」读数（无绝对值线）。与基线 `en` 段同口径（heldout + 95% 定义），
   // 退步会在上面 regression guards 里红。
   if (enStats.definition95.rate !== null) {
+    // 注意：这里必须按 **en 的分母** 算百分比。`legPct` 是按 def95.total（zh heldout）
+    // 写的，直接传 rate 会打印出 0.4% 这种荒谬读数（2026-12-07 实测踩到）。
+    const pctOf = (n, total) => `${((n / total) * 100).toFixed(1)}%`
     console.log(
-      `  en leg (observed, no-decrease ratchet only): definition95 ${legPct(enStats.definition95.rate)}` +
+      `  en leg (observed, no-decrease ratchet only): definition95 ${pctOf(enStats.definition95.pass, enStats.definition95.total)}` +
         ` (${enStats.definition95.pass}/${enStats.definition95.total})` +
-        ` · propSet ${legPct(enStats.propSet.rate)}` +
+        ` · propSet ${pctOf(enStats.propSet.pass, enStats.propSet.applicable)}` +
         ` (${enStats.propSet.pass}/${enStats.propSet.applicable})`
     )
   }
@@ -1868,7 +1904,7 @@ async function main() {
         en: { definition95: enStats.definition95.rate, propSet: enStats.propSet.rate },
       },
       baseline,
-      { rulerVersion: RULER_VERSION }
+      { rulerVersion: RULER_VERSION, corpusHash: identity.corpusHash ?? null, promptFingerprint: identity.promptFingerprint?.crud ?? null }
     ),
     guardAntiDelete(corpusCounts, baseline)
   )
@@ -2182,10 +2218,12 @@ async function main() {
   const zeroEditPct = def95.total ? (def95.zeroEdit.pass / def95.total) * 100 : null
   const badgeLabel =
     zeroEditPct === null
-      ? `heldout 95%-definition · ${modelTag}`
-      : `zero-edit ${zeroEditPct.toFixed(1)}% · heldout 95%-definition · ${modelTag}`
+      ? `heldout 95%-definition (target 95%) · ${modelTag}`
+      : `zero-edit ${zeroEditPct.toFixed(1)}% · heldout 95%-definition (target 95%) · ${modelTag}`
   const pct = gateRate * 100
-  const color = pct >= 95 ? 'brightgreen' : pct >= 90 ? 'green' : pct >= 80 ? 'yellow' : 'red'
+  // 颜色是「是否达标」的语义，不是「离目标多远」的装饰：>=95 才是绿。
+  // 此前 90–95 显示绿色，92.1%（passed:false）在 README 上看起来像已达标。
+  const color = pct >= 95 ? 'brightgreen' : pct >= 90 ? 'yellow' : pct >= 80 ? 'orange' : 'red'
   const badge = {
     schemaVersion: 1,
     label: badgeLabel,
@@ -2209,7 +2247,7 @@ async function main() {
     schemaVersion: 1,
     label: `scoped accuracy · ${modelTag}`,
     message: `${spct.toFixed(1)}%`,
-    color: spct >= 95 ? 'brightgreen' : spct >= 90 ? 'green' : spct >= 80 ? 'yellow' : 'red',
+    color: spct >= 95 ? 'brightgreen' : spct >= 90 ? 'yellow' : spct >= 80 ? 'orange' : 'red',
   }
   try {
     writeFileSync(BADGE_SCOPED_FILE, JSON.stringify(scopedBadge, null, 2) + '\n')

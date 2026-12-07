@@ -424,8 +424,29 @@ const projectEditRender = (g, p) => {
   }
 }
 
+/**
+ * 列筛选的归一（2026-12-07，`+filter-value-unmeasured-v1`）。
+ *
+ * `filters[].value` 是**作者自选的码值**：NL 只给文案（「普通/黄金/白金」），
+ * gold 选了 `1/2/3`、模型选了 `normal/gold/platinum` —— 两者语义等价，却被深等值判负。
+ * 它与 `expandConfig.title` 同属「两侧都写、但 NL 从不陈述」的不可测量键，故删除后再比。
+ *
+ * `filterMultiple` / `filterMode` 的**默认值**也在这里补齐（true / 'equals'）：
+ * 省略与显式默认在运行时同义，不补会让「gold 省略、pred 写全」被判负。
+ */
+function normalizeColumnFilters(node) {
+  if (!node || !Array.isArray(node.filters)) return
+  if (node.filterMultiple === undefined) node.filterMultiple = true
+  if (node.filterMode === undefined) node.filterMode = 'equals'
+  for (const f of node.filters) {
+    if (f && typeof f === 'object') delete f.value
+  }
+}
+
 const projectColumnNode = (g, p) => {
   if (!g || !p || typeof g !== 'object' || typeof p !== 'object') return
+  normalizeColumnFilters(g)
+  normalizeColumnFilters(p)
   // 列标题与字段身份同一把尺子：只归一排版差异（空白/标点/全半角），不做语义归一。
   // 否则「SKU名称」与「SKU 名称」会被当成两个不同的列（92 曾因此判负）。
   if (typeof g.label === 'string') g.label = normalizeLabel(g.label)

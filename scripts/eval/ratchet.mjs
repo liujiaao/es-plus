@@ -130,11 +130,13 @@ export function checkConvergenceSample(total, { floor = CONVERGE_SAMPLE_FLOOR } 
  * 逐维比较**按基线的键集迭代**，而不是当前结果的键集 —— 否则「删掉一个 scorer 维度」
  * 会让比较集静默缩小，退步反而看不见。
  *
- * @param {{definition95:number|null, coreRate:number, byDimension?:Record<string,number>}} current
- * @param {null|{definition95?:number, coreRate?:number, byDimension?:Record<string,number>}} baseline
- * @param {{tol?:number, rulerVersion?:string|null}} [opts] `rulerVersion` 给了才做跨尺子版本拦截
+ * @param {{definition95:number|null, coreRate:number, byDimension?:Record<string,number>, en?:object}} current
+ * @param {null|{definition95?:number, coreRate?:number, byDimension?:Record<string,number>, en?:object}} baseline
+ * @param {{tol?:number, rulerVersion?:string|null, corpusHash?:string|null, promptFingerprint?:string|null}} [opts]
+ *        `rulerVersion` / `corpusHash` / `promptFingerprint` 只要双方都有值且不同，就**拒绝比较**
+ *        （跨尺子/跨语料/跨教法的 rate 不是同一个量），而不是猜一个容差把差异糊过去。
  */
-export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerVersion = null } = {}) {
+export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerVersion = null, corpusHash = null, promptFingerprint = null } = {}) {
   const failures = []
   const warnings = []
   if (!baseline) {
@@ -163,6 +165,34 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
       `基线无 rulerVersion（早于 Ruler v3 或未填）—— 无法证明基线与本次是同一把尺子；` +
         '首次全量跑批后请与比率一起写回'
     )
+  }
+
+  // 同一类拦截，但对象是**测量输入**：语料指纹与 prompt 指纹。
+  //
+  // 2026-12-07 实测踩到：基线是 2026-11-12 在 corpusHash=106d02ea / prompt=917fd3cd 上测的，
+  // 本次是 corpusHash=65ae1f5a / prompt=7778db71（B3 给 30 条语料加了 targets、prompt 也变过）。
+  // 两次的 rate 不是同一个量 —— 拿它们相减会报出 5 条「退步」，全是跨语料的假信号。
+  // 与 rulerVersion 同策略：双方都有值且不同 ⟹ 硬失败并拒绝比较；基线没记录 ⟹ 只警告
+  // （旧基线与升级当天不因此恒红），但比率仍会比 —— 那是旧行为，重基线时请补上这两个字段。
+  for (const [key, label, value] of [
+    ['corpusHash', '语料', corpusHash],
+    ['promptFingerprint', 'prompt', promptFingerprint],
+  ]) {
+    const baseVal = baseline[key]
+    if (typeof baseVal === 'string' && typeof value === 'string' && baseVal !== value) {
+      failures.push(
+        `基线${label}指纹不同，拒绝比较：基线 ${baseVal} vs 本次 ${value} —— ` +
+          `两次测量用的不是同一份${label}，rate 不可相减。请在当前${label}下重跑全量，` +
+          `人工把 definition95 / coreRate / byDimension / en 与 ${key} 一起写回 accuracy-baseline.json`
+      )
+      return { ok: false, failures, warnings }
+    }
+    if (typeof baseVal !== 'string' && typeof value === 'string') {
+      warnings.push(
+        `基线未记录 ${key} —— 无法证明本次与基线同${label}（旧行为不变：仍比较比率；` +
+          `重基线时请把 ${key} 一并写回，否则同类假回归会重现）`
+      )
+    }
   }
 
   // 比率基线是**惰性**的：`null` 时 `cmp` 直接跳过，棘轮看起来绿，其实没在比。

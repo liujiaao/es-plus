@@ -445,6 +445,23 @@ function main() {
     if (raw.convergesBy !== undefined && raw.refinements === undefined) {
       refineShape.push('convergesBy requires refinements (nothing to converge without corrections)')
     }
+    // targets（B3，必填于精修语料）：这条纠正要改的是哪几个 pinned 维度。
+    // 没有它，一条「万能话术」可以让任意 case 收敛；有它，meta-eval 才能断言
+    // 「纠正只动 targets、且纠正文本确实提到目标字段」。
+    if (raw.refinements !== undefined) {
+      if (!Array.isArray(raw.targets) || raw.targets.length === 0) {
+        refineShape.push('targets is required when refinements are present (which pinned dims does the correction change?)')
+      } else {
+        const pins = new Set(Array.isArray(raw.pinnedDims) ? raw.pinnedDims : [])
+        raw.targets.forEach((t, i) => {
+          if (typeof t !== 'string' || !t.trim()) {
+            refineShape.push(`targets[${i}] must be a non-empty string`)
+          } else if (pins.size && !pins.has(t)) {
+            refineShape.push(`targets[${i}] "${t}" must be one of pinnedDims`)
+          }
+        })
+      }
+    }
     if (refineShape.length) {
       results.push({ file, failures: refineShape })
       continue

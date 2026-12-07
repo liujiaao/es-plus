@@ -1,35 +1,35 @@
 {
-  "commit": "4342a62412508e48fbdcdd09283244b0578a9e89",
+  "commit": "61bfa166f247f66f7e806d92a06427a27747c251",
   "runId": null,
   "artifactSource": "local",
-  "corpusHash": "a6e2dfbab594a094",
-  "corpusFiles": 285,
+  "corpusHash": "65ae1f5aa25ceeaf",
+  "corpusFiles": 296,
   "fixedFieldsUsed": false,
-  "rulerVersion": "label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-defaults-v1+reaction-options-v1+edit-render-options-v1+columns-derived-v1+tree-config-defaults-v1+dialog-key-align-v1+condition-value-identity-v1+reaction-encoding-parity-v1+fragment-bool-literal-v1+dialog-formitems-derive-v1+editor-props-view-v1",
+  "rulerVersion": "label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-defaults-v1+reaction-options-v1+edit-render-options-v1+columns-derived-v1+tree-config-defaults-v1+dialog-key-align-v1+condition-value-identity-v1+reaction-encoding-parity-v1+fragment-bool-literal-v1+dialog-formitems-derive-v1+editor-props-view-v1+en-text-agnostic-v1+label-typographic-v1+reaction-value-empty-equiv-v1+en-structural-fallback-v1+filter-value-unmeasured-v1+css-kebab-style-v1+integer-subsumes-number-v1",
   "promptFingerprint": {
     "version": 1,
-    "crud": "6fb0840801ea55ac",
-    "prd": "64d2671c3ba23128",
+    "crud": "241c8a08c07d227b",
+    "prd": "541213c6206da7b7",
     "fragments": {
-      "table": "43b89e2461273fdc",
-      "form": "7a3160772e4fadcb",
-      "dialog": "58dabef3dcef9184"
+      "table": "74154a3911e9763a",
+      "form": "75e32a8f135363c4",
+      "dialog": "6059baa57d887534"
     }
   },
-  "measuredAt": "2026-11-07T11:20:09.766Z",
+  "measuredAt": "2026-12-07T09:58:14.193Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
   "measurement": "complete",
-  "cases": 216,
-  "heldoutCases": 194,
-  "fewshotDerivedCases": 22,
-  "scoredRows": 407,
+  "cases": 227,
+  "heldoutCases": 203,
+  "fewshotDerivedCases": 24,
+  "scoredRows": 429,
   "erroredRows": 0,
   "notMeasuredRows": 0,
   "modelFailureRows": 0,
   "degradedCalls": 0,
-  "transportRetries": 0,
+  "transportRetries": 2,
   "outageWaits": 0,
   "outageWaitMs": 0,
   "replay": {
@@ -38,12 +38,12 @@
   },
   "gatedRows": {
     "lang": "zh",
-    "rows": 216,
+    "rows": 227,
     "errored": 0
   },
   "observedRows": {
     "lang": "en",
-    "rows": 191,
+    "rows": 202,
     "errored": 0
   },
   "target": 0.95,
@@ -56,31 +56,31 @@
     "cases": 69,
     "measured": 69,
     "notMeasured": 0,
-    "core": 0.971,
-    "scoped": 0.9275,
-    "scopedMin": 0.7778,
+    "core": 0.9855,
+    "scoped": 0.9855,
+    "scopedMin": 0.942,
     "scopedGateOk": true,
-    "stated": 0.9275,
-    "full": 0.8841,
-    "propNameMatch": 0.7932,
+    "stated": 0.9855,
+    "full": 0.942,
+    "propNameMatch": 0.7877,
     "compileRate": 1,
-    "compileMeasured": 68,
-    "compileCompiled": 68,
+    "compileMeasured": 69,
+    "compileCompiled": 69,
     "compileFailure": 0,
     "gateOk": true,
     "gateFailures": [],
     "sceneLeg": {
       "attempted": 69,
-      "landed": 68,
-      "rejected": 1,
-      "rejectedModelSide": 1,
+      "landed": 69,
+      "rejected": 0,
+      "rejectedModelSide": 0,
       "intentRejected": 0,
       "witnessFailures": 0,
       "byScene": {
         "table": {
           "attempted": 27,
-          "landed": 26,
-          "rejected": 1,
+          "landed": 27,
+          "rejected": 0,
           "witnessFailures": 0
         },
         "form": {
@@ -101,17 +101,17 @@
       "table": {
         "cases": 27,
         "core": 0.963,
-        "scoped": 0.8889,
-        "stated": 0.8889,
-        "full": 0.7778,
+        "scoped": 0.963,
+        "stated": 0.963,
+        "full": 0.8519,
         "compileRate": 1
       },
       "form": {
         "cases": 21,
-        "core": 0.9524,
-        "scoped": 0.9048,
-        "stated": 0.9048,
-        "full": 0.9048,
+        "core": 1,
+        "scoped": 1,
+        "stated": 1,
+        "full": 1,
         "compileRate": 1
       },
       "dialog": {
@@ -126,8 +126,8 @@
     "byDim": {
       "propSet": {
         "applicable": 69,
-        "pass": 68,
-        "rate": 0.9855
+        "pass": 69,
+        "rate": 1
       },
       "formtype": {
         "applicable": 42,
@@ -281,8 +281,8 @@
       },
       "fieldRules": {
         "applicable": 3,
-        "pass": 2,
-        "rate": 0.6667
+        "pass": 3,
+        "rate": 1
       },
       "isHidden": {
         "applicable": 3,
@@ -306,13 +306,13 @@
       },
       "extPoints": {
         "applicable": 12,
-        "pass": 11,
-        "rate": 0.9167
+        "pass": 12,
+        "rate": 1
       },
       "rowButtons": {
         "applicable": 9,
-        "pass": 8,
-        "rate": 0.8889
+        "pass": 9,
+        "rate": 1
       },
       "rowButtonNames": {
         "applicable": 9,
@@ -336,8 +336,8 @@
       },
       "tableOptions.highlightCurrentRow": {
         "applicable": 6,
-        "pass": 6,
-        "rate": 1
+        "pass": 5,
+        "rate": 0.8333
       },
       "tableOptions.multiSelect": {
         "applicable": 6,
@@ -456,8 +456,8 @@
       },
       "columns": {
         "applicable": 3,
-        "pass": 2,
-        "rate": 0.6667
+        "pass": 3,
+        "rate": 1
       },
       "expandConfig": {
         "applicable": 6,
@@ -480,12 +480,12 @@
     "cases": 22,
     "measured": 22,
     "notMeasured": 0,
-    "presenceRate": 1,
-    "membershipRate": 0.9526,
+    "presenceRate": 0.9545,
+    "membershipRate": 0.9427,
     "membershipCorrect": 181,
-    "membershipTotal": 190,
+    "membershipTotal": 192,
     "dialogRate": 1,
-    "exactRate": 0.7273,
+    "exactRate": 0.6818,
     "compileRate": 1,
     "compileMeasured": 22,
     "compileCompiled": 22,
@@ -495,59 +495,65 @@
     "gateFailures": []
   },
   "gateMetric": "definition95",
-  "inSchemaIntentZeroEdit": 0.8918,
-  "coreRate": 0.4948,
-  "inSchemaIntentZeroEditAll": 0.5231,
-  "inSchemaIntentScoped": 0.8402,
-  "inSchemaIntentScopedAll": 0.8472,
-  "exactIntentFull": 0.3402,
-  "exactIntentFullAll": 0.3611,
-  "propSetF1": 0.9924,
-  "propNameMatch": 0.7692,
-  "propNameMatchRows": 216,
-  "attributeAccuracy": 0.9442,
-  "attributeRows": 216,
-  "actionsF1": 0.987,
+  "inSchemaIntentZeroEdit": 0.9655,
+  "coreRate": 0.5271,
+  "inSchemaIntentZeroEditAll": 0.5463,
+  "inSchemaIntentScoped": 0.9113,
+  "inSchemaIntentScopedAll": 0.9163,
+  "exactIntentFull": 0.335,
+  "exactIntentFullAll": 0.3656,
+  "propSetF1": 0.9945,
+  "propNameMatch": 0.7581,
+  "propNameMatchRows": 227,
+  "attributeAccuracy": 0.9445,
+  "attributeRows": 227,
+  "actionsF1": 0.9976,
   "compileRate": 1,
-  "compileMeasured": 407,
-  "compileCompiled": 407,
+  "compileMeasured": 429,
+  "compileCompiled": 429,
   "compileFailure": 0,
   "compileByLang": {
     "zh": {
-      "measured": 216,
-      "compiled": 216,
+      "measured": 227,
+      "compiled": 227,
       "failure": 0
     },
     "en": {
-      "measured": 191,
-      "compiled": 191,
+      "measured": 202,
+      "compiled": 202,
       "failure": 0
     }
   },
-  "modelFailureCompile": 166,
+  "modelFailureCompile": 51,
   "compileFailureSamples": [],
   "typecheck": {
     "mode": "full",
     "samplePerTarget": null,
-    "sampled": 216,
-    "measured": 216,
-    "checked": 216,
-    "ok": 215,
-    "rate": 0.9954,
-    "failure": 1,
-    "modelFailureTypecheck": 23,
+    "sampled": 227,
+    "measured": 227,
+    "checked": 227,
+    "ok": 227,
+    "rate": 1,
+    "coverage": 1,
+    "notMeasured": 0,
+    "failure": 0,
+    "modelFailureTypecheck": 8,
     "notRun": 0,
-    "failureSamples": [
-      "13-all-formtypes.json [vue3] — schema.ts:142:11 — TS2353: Object literal may only specify known properties, and '\"children\"' does not exist in type 'TableColumnDataOption'."
-    ]
+    "failureSamples": []
+  },
+  "notMeasured": {
+    "compile": 0,
+    "typecheck": 0,
+    "fragments": 0,
+    "prd": 0
   },
   "frontDoor": {
-    "rows": 407,
-    "routed": 407,
+    "rows": 429,
+    "routed": 429,
     "rejected": 0,
     "intentRejected": 0,
     "landing": {
-      "table": 407,
+      "table": 429,
       "fragment": 0,
       "empty": 0,
       "rejected": 0,
@@ -555,47 +561,57 @@
     },
     "compileFailures": 0,
     "witnessFailures": 0,
-    "noTableExercised": 407,
+    "noTableExercised": 428,
     "ok": true
   },
   "convergence": {
     "k": 3,
     "source": "heldout",
-    "rateAtK": 0.9,
+    "rateAtK": 1,
     "meanTurnsToConverge": 0.37,
-    "converged": 27,
+    "converged": 30,
     "total": 30,
-    "turn0": 17,
-    "scripted": 10,
-    "withinK": 27
+    "turn0": 19,
+    "scripted": 11,
+    "withinK": 30
   },
   "definition95": {
     "k": 3,
     "source": "heldout",
-    "rate": 0.8918,
-    "pass": 173,
-    "total": 194
+    "rate": 0.9655,
+    "pass": 196,
+    "total": 203,
+    "zeroEdit": {
+      "pass": 185,
+      "total": 203
+    },
+    "convergenceOnly": {
+      "pass": 11,
+      "total": 203
+    },
+    "meanTurns": 0.37
   },
-  "byCapability": {
+  "completeness": {
+    "denominatorKind": "all",
     "propSet": {
-      "applicable": 194,
-      "pass": 187,
-      "rate": 0.9639
+      "applicable": 203,
+      "pass": 199,
+      "rate": 0.9803
     },
     "formtype": {
-      "applicable": 194,
-      "pass": 161,
-      "rate": 0.8299
+      "applicable": 203,
+      "pass": 176,
+      "rate": 0.867
     },
     "membership": {
-      "applicable": 194,
-      "pass": 127,
-      "rate": 0.6546
+      "applicable": 203,
+      "pass": 135,
+      "rate": 0.665
     },
     "actions": {
-      "applicable": 194,
-      "pass": 185,
-      "rate": 0.9536
+      "applicable": 203,
+      "pass": 200,
+      "rate": 0.9852
     },
     "tableBtns": {
       "applicable": 13,
@@ -604,13 +620,13 @@
     },
     "dialogs": {
       "applicable": 15,
-      "pass": 8,
-      "rate": 0.5333
+      "pass": 13,
+      "rate": 0.8667
     },
     "operationColumn": {
       "applicable": 9,
-      "pass": 8,
-      "rate": 0.8889
+      "pass": 9,
+      "rate": 1
     },
     "permissions": {
       "applicable": 8,
@@ -618,14 +634,14 @@
       "rate": 1
     },
     "apiParams": {
-      "applicable": 8,
-      "pass": 8,
+      "applicable": 9,
+      "pass": 9,
       "rate": 1
     },
     "dataOptions": {
-      "applicable": 111,
-      "pass": 49,
-      "rate": 0.4414
+      "applicable": 114,
+      "pass": 53,
+      "rate": 0.4649
     },
     "i18n": {
       "applicable": 11,
@@ -633,8 +649,13 @@
       "rate": 1
     },
     "formLayout": {
-      "applicable": 3,
-      "pass": 3,
+      "applicable": 4,
+      "pass": 4,
+      "rate": 1
+    },
+    "fieldChildren": {
+      "applicable": 1,
+      "pass": 1,
       "rate": 1
     },
     "fieldSpan": {
@@ -643,18 +664,18 @@
       "rate": 0.8571
     },
     "target": {
-      "applicable": 84,
-      "pass": 84,
+      "applicable": 86,
+      "pass": 86,
       "rate": 1
     },
     "mode": {
-      "applicable": 44,
-      "pass": 44,
+      "applicable": 46,
+      "pass": 46,
       "rate": 1
     },
     "virtualScroll": {
-      "applicable": 16,
-      "pass": 16,
+      "applicable": 19,
+      "pass": 19,
       "rate": 1
     },
     "configTableOut": {
@@ -664,18 +685,18 @@
     },
     "isHidden": {
       "applicable": 27,
-      "pass": 23,
-      "rate": 0.8519
+      "pass": 24,
+      "rate": 0.8889
     },
     "reactions": {
       "applicable": 13,
-      "pass": 11,
-      "rate": 0.8462
+      "pass": 13,
+      "rate": 1
     },
     "columns": {
-      "applicable": 32,
-      "pass": 26,
-      "rate": 0.8125
+      "applicable": 34,
+      "pass": 29,
+      "rate": 0.8529
     },
     "expandConfig": {
       "applicable": 15,
@@ -694,8 +715,13 @@
     },
     "mergeConfig": {
       "applicable": 8,
-      "pass": 7,
-      "rate": 0.875
+      "pass": 8,
+      "rate": 1
+    },
+    "vxeConfig": {
+      "applicable": 3,
+      "pass": 3,
+      "rate": 1
     },
     "defaultSort": {
       "applicable": 1,
@@ -708,26 +734,27 @@
       "rate": 1
     }
   },
-  "byCapabilityOnPinned": {
+  "gated": {
+    "denominatorKind": "nl-stated",
     "propSet": {
-      "applicable": 189,
-      "pass": 186,
-      "rate": 0.9841
+      "applicable": 198,
+      "pass": 198,
+      "rate": 1
     },
     "formtype": {
-      "applicable": 16,
-      "pass": 11,
-      "rate": 0.6875
+      "applicable": 19,
+      "pass": 15,
+      "rate": 0.7895
     },
     "membership": {
-      "applicable": 10,
-      "pass": 9,
-      "rate": 0.9
+      "applicable": 11,
+      "pass": 11,
+      "rate": 1
     },
     "actions": {
-      "applicable": 184,
-      "pass": 180,
-      "rate": 0.9783
+      "applicable": 193,
+      "pass": 190,
+      "rate": 0.9845
     },
     "tableBtns": {
       "applicable": 13,
@@ -736,8 +763,8 @@
     },
     "dialogs": {
       "applicable": 12,
-      "pass": 7,
-      "rate": 0.5833
+      "pass": 12,
+      "rate": 1
     },
     "operationColumn": {
       "applicable": 5,
@@ -755,9 +782,9 @@
       "rate": 1
     },
     "dataOptions": {
-      "applicable": 5,
-      "pass": 5,
-      "rate": 1
+      "applicable": 7,
+      "pass": 6,
+      "rate": 0.8571
     },
     "i18n": {
       "applicable": 9,
@@ -765,8 +792,13 @@
       "rate": 1
     },
     "formLayout": {
-      "applicable": 3,
-      "pass": 3,
+      "applicable": 4,
+      "pass": 4,
+      "rate": 1
+    },
+    "fieldChildren": {
+      "applicable": 1,
+      "pass": 1,
       "rate": 1
     },
     "fieldSpan": {
@@ -775,18 +807,18 @@
       "rate": 1
     },
     "target": {
-      "applicable": 74,
-      "pass": 74,
+      "applicable": 75,
+      "pass": 75,
       "rate": 1
     },
     "mode": {
-      "applicable": 39,
-      "pass": 39,
+      "applicable": 40,
+      "pass": 40,
       "rate": 1
     },
     "virtualScroll": {
-      "applicable": 9,
-      "pass": 9,
+      "applicable": 12,
+      "pass": 12,
       "rate": 1
     },
     "configTableOut": {
@@ -796,18 +828,18 @@
     },
     "isHidden": {
       "applicable": 27,
-      "pass": 23,
-      "rate": 0.8519
+      "pass": 24,
+      "rate": 0.8889
     },
     "reactions": {
       "applicable": 13,
-      "pass": 11,
-      "rate": 0.8462
+      "pass": 13,
+      "rate": 1
     },
     "columns": {
-      "applicable": 32,
-      "pass": 26,
-      "rate": 0.8125
+      "applicable": 34,
+      "pass": 29,
+      "rate": 0.8529
     },
     "expandConfig": {
       "applicable": 14,
@@ -826,8 +858,13 @@
     },
     "mergeConfig": {
       "applicable": 8,
-      "pass": 7,
-      "rate": 0.875
+      "pass": 8,
+      "rate": 1
+    },
+    "vxeConfig": {
+      "applicable": 3,
+      "pass": 3,
+      "rate": 1
     },
     "defaultSort": {
       "applicable": 0,
@@ -841,8 +878,8 @@
     }
   },
   "byLanguage": {
-    "zh": 0.4948,
-    "en": 0.2485
+    "zh": 0.5271,
+    "en": 0.5393
   },
   "passed": false
 }

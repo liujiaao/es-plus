@@ -476,6 +476,15 @@ const normRules = (f) => {
     if (isString && r?.pattern !== undefined) push('pattern', r.pattern)
     if (t !== undefined && t !== 'string') push('type', t)
   }
+  // `integer` 是 `number` 的子集：同时声明两者时，`number` 不增加任何运行时约束
+  // （2026-12-07，`+integer-subsumes-number-v1`）。模型常把「整数 + 区间」拆成
+  // `{type:'integer'}` 与 `{type:'number',min,max}` 两条，与 gold 的单条规则等价。
+  const hasInteger = [...out].some((s) => s.includes('"k":"type"') && s.includes('"v":"integer"'))
+  if (hasInteger) {
+    for (const s of [...out]) {
+      if (s.includes('"k":"type"') && s.includes('"v":"number"')) out.delete(s)
+    }
+  }
   return [...out].sort()
 }
 const hasNonRequiredRule = (f) => normRules(f).length > 0
@@ -640,9 +649,15 @@ const isColorLiteral = (v) =>
  */
 const normHeaderCellStyle = (v) => {
   if (!isPlainObj(v)) return v
-  if (v.backgroundColor !== undefined) return v
-  if (!isColorLiteral(v.background)) return v
-  const { background, ...rest } = v
+  // `:style` 绑定里 kebab-case（`background-color`）与 camelCase 完全等价，
+  // 模型两种写法都会产出 —— 先统一成 camel，再做简写/长写归一。
+  const camel = {}
+  for (const [k, val] of Object.entries(v)) {
+    camel[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = val
+  }
+  const { background, ...rest } = camel
+  if (rest.backgroundColor !== undefined) return rest
+  if (!isColorLiteral(background)) return camel
   return { ...rest, backgroundColor: background }
 }
 

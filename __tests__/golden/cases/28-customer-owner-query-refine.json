@@ -8,6 +8,7 @@
     { "turn": 1, "correction": "负责人也要能在查询条件里按名字搜，不只是在表格里展示。" }
   ],
   "convergesBy": 1,
+  "targets": ["inQuery:owner"],
   "config": {
     "name": "CustomerManage",
     "apiUrl": "/api/customers",

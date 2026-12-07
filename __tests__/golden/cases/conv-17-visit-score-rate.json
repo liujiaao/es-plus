@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:score"],
   "config": {
     "name": "Conv17VisitScoreRate",
     "apiUrl": "/api/visit-score-rate",

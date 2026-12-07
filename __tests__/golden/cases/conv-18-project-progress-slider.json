@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:progress"],
   "config": {
     "name": "Conv18ProjectProgressSlider",
     "apiUrl": "/api/project-progress-slider",

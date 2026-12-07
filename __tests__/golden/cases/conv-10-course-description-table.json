@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inTable:description"],
   "config": {
     "name": "Conv10CourseDescriptionTable",
     "apiUrl": "/api/course-description-table",

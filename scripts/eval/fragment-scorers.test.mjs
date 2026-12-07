@@ -919,6 +919,20 @@ console.log('meta-eval: equivalent implementations are accepted')
     check(scoreFragment('form', c.gold, splitRange, maskOf(c)).byDim.fieldRules.pass === true,
       'type+min+max 拆成同 trigger 的三条规则应判等（运行时约束相同）')
 
+    // `integer` 是 `number` 的子集（+integer-subsumes-number-v1）：模型常把「整数 + 区间」
+    // 写成 `{type:'integer'}` 与 `{type:'number', min, max}` 两条 —— 与 gold 的单条等价。
+    const withNumber = clone(c.gold)
+    withNumber.fields.find((f) => f.prop === 'age').rules = [
+      { type: 'integer', message: '必须是整数', trigger: 'change' },
+      { type: 'number', min: 18, max: 65, message: '18-65', trigger: 'change' },
+    ]
+    check(scoreFragment('form', c.gold, withNumber, maskOf(c)).byDim.fieldRules.pass === true,
+      'integer 与 number+range 并存应判等（integer 蕴含 number）')
+    const wrongRange = clone(withNumber)
+    wrongRange.fields.find((f) => f.prop === 'age').rules[1].max = 60
+    check(scoreFragment('form', c.gold, wrongRange, maskOf(c)).byDim.fieldRules.pass === false,
+      '归一 number 后区间仍必须咬住（max 60 ≠ 65）')
+
     // 反例：把 pattern 塞回 type:'email' 的同一条规则 —— email 校验器不跑 pattern，
     // 约束集合里 pattern 整条消失，必须判红（否则 AI-51 的 dispatch 修复被回退）。
     const merged = clone(c.gold)

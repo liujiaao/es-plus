@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inTable:remark"],
   "config": {
     "name": "Conv08MaterialRemarkTable",
     "apiUrl": "/api/material-remark-table",

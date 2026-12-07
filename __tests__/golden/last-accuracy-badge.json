@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "heldout 95%-definition · deepseek-flash",
-  "message": "89.2%",
-  "color": "yellow"
+  "label": "zero-edit 91.1% · heldout 95%-definition (target 95%) · deepseek-flash",
+  "message": "96.6%",
+  "color": "brightgreen"
 }

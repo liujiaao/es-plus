@@ -20,6 +20,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inQuery:supplier"],
   "config": {
     "name": "Conv01PurchaseSupplierQuery",
     "apiUrl": "/api/purchase-supplier-query",

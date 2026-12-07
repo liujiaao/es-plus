@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["isHidden:discount"],
   "config": {
     "name": "Conv23ContractDiscountHidden",
     "apiUrl": "/api/contract-discount-hidden",

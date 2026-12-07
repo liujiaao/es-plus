@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inForm:code"],
   "config": {
     "name": "Conv13ProductCodeForm",
     "apiUrl": "/api/product-code-form",

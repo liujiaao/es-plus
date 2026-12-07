@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inTable:address"],
   "config": {
     "name": "Conv09SupplierAddressTable",
     "apiUrl": "/api/supplier-address-table",

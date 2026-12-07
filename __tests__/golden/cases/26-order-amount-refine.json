@@ -8,6 +8,7 @@
     { "turn": 1, "correction": "订单金额要按数值输入、金额列右对齐显示。" }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:amount"],
   "config": {
     "name": "OrderManage",
     "apiUrl": "/api/orders",

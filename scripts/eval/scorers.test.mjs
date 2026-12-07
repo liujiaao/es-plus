@@ -530,6 +530,32 @@ console.log('meta-eval: columns (explicit column array)')
   Object.assign(layoutOnly.columns[1], { fixed: 'left', align: 'center', sortable: true, minWidth: 90 })
   check(scoreAll(layoutOnly, gold).byCapability.columns.pass === true, 'columns: fixed/align/sortable/minWidth 单侧声明应豁免')
 
+  // 列筛选：text / filterMode / filterMultiple 是行为契约；filters[].value 是作者自选码值
+  // （NL 只给文案「普通/黄金/白金」）—— 与 editRender.options 的 value 同规，换码应免责。
+  const filtGold = clone(gold)
+  filtGold.columns[1].filters = [{ text: '启用', value: 1 }, { text: '禁用', value: 0 }]
+  const filtRecoded = clone(filtGold)
+  filtRecoded.columns[1].filters = [{ text: '启用', value: 'on' }, { text: '禁用', value: 'off' }]
+  check(
+    scoreAll(filtGold, filtRecoded).byCapability.columns.pass === true,
+    'columns: 筛选码值换码、文案一致应免责（value 是作者自选）'
+  )
+  const filtRelabel = clone(filtGold)
+  filtRelabel.columns[1].filters = [{ text: '开启', value: 1 }, { text: '禁用', value: 0 }]
+  check(
+    scoreAll(filtGold, filtRelabel).byCapability.columns.pass === false,
+    'columns: 筛选文案被改应判负（文案是契约）'
+  )
+  const filtMode = clone(filtGold)
+  filtMode.columns[1].filterMultiple = false
+  check(scoreAll(filtGold, filtMode).byCapability.columns.pass === false, 'columns: 单选/多选不同应判负')
+  const filtModeDefault = clone(filtGold)
+  filtModeDefault.columns[1].filterMultiple = true // gold 省略 = 默认 true
+  check(
+    scoreAll(filtGold, filtModeDefault).byCapability.columns.pass === true,
+    'columns: filterMultiple 省略 vs 显式默认应判正（默认值归一）'
+  )
+
   // 非字段列（index/selection）的惯用宽度同规；groups 递归里同样生效
   const selWidth = clone(gold)
   selWidth.columns[0].width = 50
@@ -831,6 +857,25 @@ console.log('meta-eval: golden-corpus capability coverage + mask legality')
     }
     for (const prop of raw.fixedFields ?? []) {
       check(props.has(prop), `${f}: fixedFields 的 "${prop}" 不在 config.fields 中（喂给模型的字段必须真实存在）`)
+    }
+
+    // 收敛语料的纠正必须「有的放矢」（B3）：targets 必填、⊆ pinnedDims、
+    // 且纠正文本确实提到目标字段的 label —— 否则一句万能话术能让任意 case 收敛。
+    if (Array.isArray(raw.refinements) && raw.refinements.length) {
+      const targets = Array.isArray(raw.targets) ? raw.targets : []
+      check(targets.length > 0, `${f}: 精修语料必须声明 targets（这条纠正要改哪些 pinnedDim）`)
+      const correctionText = raw.refinements.map((r) => r?.correction ?? '').join(' ')
+      for (const t of targets) {
+        check((raw.pinnedDims ?? []).includes(t), `${f}: targets "${t}" 必须是 pinnedDims 的子集`)
+        const { field } = parsePinnedDim(t)
+        if (field !== undefined) {
+          const label = g.fields.find((fd) => fd.prop === field)?.label
+          check(
+            !label || correctionText.includes(label),
+            `${f}: 纠正文本没有提到目标字段「${label}」（一句话术不能覆盖所有 case）`,
+          )
+        }
+      }
     }
 
     // 列键分类白名单（A2 / D15）：columns 里出现未分类的键就红 —— 逼新键先落分类。

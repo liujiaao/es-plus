@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:timeSlot"],
   "config": {
     "name": "Conv19DeliveryTimeslotTimepicker",
     "apiUrl": "/api/delivery-timeslot-timepicker",

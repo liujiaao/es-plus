@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inTable:reason"],
   "config": {
     "name": "Conv11AftersaleReasonTable",
     "apiUrl": "/api/aftersale-reason-table",

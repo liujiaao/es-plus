@@ -8,6 +8,7 @@
     { "turn": 1, "correction": "使用状态也要能在查询条件里按选项筛选，不只是在表格里展示。" }
   ],
   "convergesBy": 1,
+  "targets": ["inQuery:status"],
   "config": {
     "name": "AssetLedger",
     "apiUrl": "/api/assets",

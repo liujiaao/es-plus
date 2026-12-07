@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inForm:code"],
   "config": {
     "name": "Conv14ContractCodeForm",
     "apiUrl": "/api/contract-code-form",

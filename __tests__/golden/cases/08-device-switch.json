@@ -8,6 +8,7 @@
     { "turn": 1, "correction": "在线状态其实运维只区分在线和不在线，故障归入离线——合并成在线/离线两态，表单里用开关 Switch 直接切换，别用下拉。" }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:online"],
   "config": {
     "name": "DeviceManage",
     "apiUrl": "/api/devices",

@@ -17,6 +17,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["actions"],
   "config": {
     "name": "Conv24AuditExportAction",
     "apiUrl": "/api/audit-export-action",

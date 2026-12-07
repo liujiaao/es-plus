@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["formtype:level"],
   "config": {
     "name": "Conv20RiskLevelRadio",
     "apiUrl": "/api/risk-level-radio",

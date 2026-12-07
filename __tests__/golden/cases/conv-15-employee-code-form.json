@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inForm:code"],
   "config": {
     "name": "Conv15EmployeeCodeForm",
     "apiUrl": "/api/employee-code-form",

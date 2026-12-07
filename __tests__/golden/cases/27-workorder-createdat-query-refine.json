@@ -8,6 +8,7 @@
     { "turn": 1, "correction": "创建时间也要能当查询条件，按时间区间筛选，不只是在表格里看。" }
   ],
   "convergesBy": 1,
+  "targets": ["inQuery:createdAt"],
   "config": {
     "name": "WorkOrderManage",
     "apiUrl": "/api/work-orders",

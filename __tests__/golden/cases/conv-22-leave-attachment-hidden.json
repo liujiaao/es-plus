@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["isHidden:attachment"],
   "config": {
     "name": "Conv22LeaveAttachmentHidden",
     "apiUrl": "/api/leave-attachment-hidden",

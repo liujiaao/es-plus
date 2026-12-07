@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inQuery:type"],
   "config": {
     "name": "Conv05ProductTypeQuery",
     "apiUrl": "/api/product-type-query",

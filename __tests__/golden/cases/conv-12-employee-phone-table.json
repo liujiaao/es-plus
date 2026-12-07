@@ -18,6 +18,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["inTable:phone"],
   "config": {
     "name": "Conv12EmployeePhoneTable",
     "apiUrl": "/api/employee-phone-table",

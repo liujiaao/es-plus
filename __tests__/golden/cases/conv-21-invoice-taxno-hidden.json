@@ -19,6 +19,7 @@
     }
   ],
   "convergesBy": 1,
+  "targets": ["isHidden:taxNo"],
   "config": {
     "name": "Conv21InvoiceTaxnoHidden",
     "apiUrl": "/api/invoice-taxno-hidden",
