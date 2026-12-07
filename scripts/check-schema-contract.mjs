@@ -26,7 +26,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { transformSync } from 'esbuild'
+import { buildSync } from 'esbuild'
 import {
   readDialogContract,
   readDialogPassthrough,
@@ -74,7 +74,8 @@ function parseFormTypeList(src, label) {
 
 /** 解析 FORM_TYPE_ALIASES（旧写法 → 新写法），用于「枚举 = 规范 ∪ 别名」的判定。 */
 function parseFormTypeAliases(src, label) {
-  const m = src.match(/FORM_TYPE_ALIASES\s*(?::[^=]+)?=\s*\{([\s\S]*?)\n\}/)
+  // 生成文件是单行对象（`{ datePicker: 'DatePicker', … }`），不能要求 `\n}`。
+  const m = src.match(/FORM_TYPE_ALIASES\s*(?::[^=]+)?=\s*\{([\s\S]*?)\}/)
   if (!m) {
     fail(`未能在 ${label} 定位 FORM_TYPE_ALIASES`)
     return null
@@ -88,10 +89,12 @@ function parseFormTypeAliases(src, label) {
 
 function checkFormTypeEnum() {
   let ok = true
-  const coreSrc = read('packages/core/src/constants.ts')
-  const coreTypes = parseFormTypeList(coreSrc, 'core/constants.ts')
+  // Wave 3·C1：VALID_FORM_TYPES / FORM_TYPE_ALIASES 已迁到生成文件（数据段），
+  // constants.ts 只做 re-export。生成文件本身由 `contract:check` 守源。
+  const coreSrc = read('packages/core/src/contract.generated.ts')
+  const coreTypes = parseFormTypeList(coreSrc, 'core/contract.generated.ts')
   if (!coreTypes) return false // parseFormTypeList 已打印原因
-  const coreAliases = parseFormTypeAliases(coreSrc, 'core/constants.ts')
+  const coreAliases = parseFormTypeAliases(coreSrc, 'core/contract.generated.ts')
   if (!coreAliases) return false
   const aliasKeys = Object.keys(coreAliases)
 
@@ -235,7 +238,32 @@ const DUPLICATED_CONTRACT_CONSTANTS = [
  */
 function loadContractExports(file, label) {
   try {
-    const js = transformSync(read(file), { loader: 'ts', format: 'cjs' }).code
+    const src = read(file)
+    // core 零依赖断言：只允许相对导入（C1 之后 core 会 import 同目录的生成文件）。
+    // 关键词必须出现在**语句位置**：`'import'` 是合法字符串值（CRUD 动作），
+    // 早先的无锚点正则会把它当成 import 语句。
+    const specs = [
+      ...src.matchAll(/^\s*import\s[^;]*?from\s*['"]([^'"]+)['"]/gm),
+      ...src.matchAll(/^\s*import\s*['"]([^'"]+)['"]/gm),
+      ...src.matchAll(/^\s*export\s[^;]*?from\s*['"]([^'"]+)['"]/gm),
+      ...src.matchAll(/\brequire\(\s*['"]([^'"]+)['"]\s*\)/g),
+    ].map((m) => m[1])
+    const bare = specs.filter((s) => !s.startsWith('.'))
+    if (bare.length) {
+      fail(`${label} 引入了外部依赖 ${bare.join(', ')} —— core 必须零依赖`)
+      return null
+    }
+    // bundle 而非 transform：constants.ts 现在是 re-export 链（constants → contract.generated），
+    // transform 不会跟随相对导入，求值时会拿到空的导出。
+    const built = buildSync({
+      entryPoints: [join(ROOT, file)],
+      bundle: true,
+      write: false,
+      format: 'cjs',
+      platform: 'node',
+      logLevel: 'silent',
+    })
+    const js = built.outputFiles[0].text
     const module = { exports: {} }
     new Function('module', 'exports', 'require', js)(module, module.exports, () => {
       throw new Error('契约常量文件不得有运行时 import（core 必须零依赖）')

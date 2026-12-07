@@ -172,6 +172,15 @@ function applyEpAttrMap(formtype: string, merged: Record<string, unknown>): void
     }
   }
 
+  // filterable 的语义对齐（Wave 3·C3）：EP 的选择器按 **label** 过滤，而 ADV 的
+  // showSearch 默认按 **value**（optionFilterProp 缺省 = 'value'）。同一份配置在 EP 里
+  // 输入「北」能筛到「北京」，在 ADV 里却得到空列表 —— 用户会以为远程搜索坏了。
+  // 只在用户未显式指定 optionFilterProp 时补默认，保持逃生口。
+  // 仅 Select：Cascader 的 showSearch 是另一套 API（filter 函数/对象），不适用本键。
+  if (formtype === 'Select' && merged.showSearch === true && merged.optionFilterProp === undefined) {
+    merged.optionFilterProp = 'label'
+  }
+
   // EP `collapse-tags`（布尔）→ ADV `maxTagCount`（number | 'responsive'）：
   // 语义转换而非改名 —— EP 折叠后显示首个标签 + 「+N」，对应 ADV maxTagCount: 1。
   if (formtype === 'Select' && merged['collapse-tags'] !== undefined) {

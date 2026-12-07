@@ -185,11 +185,12 @@ function checkRendererCount() {
 
 // ── 4. 站点文档里的控件数量 ──────────────────────────────
 function validFormTypeList() {
-  const src = read('packages/core/src/constants.ts')
+  // Wave 3·C1 后 constants.ts 只做 re-export，数据段在生成文件里。
+  const src = read('packages/core/src/contract.generated.ts')
   if (!src) return null
   const m = src.match(/VALID_FORM_TYPES\s*=\s*\[([\s\S]*?)\]\s*as const/)
   if (!m) {
-    fail('未能在 core/constants.ts 定位 VALID_FORM_TYPES')
+    fail('未能在 core/contract.generated.ts 定位 VALID_FORM_TYPES')
     return null
   }
   return (m[1].match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))
@@ -880,7 +881,13 @@ function checkAccuracyClaims() {
     fail('last-accuracy.json 缺少 definition95.rate / total，无法绑定公开声明')
     return
   }
-  const currentPct = Number((rate * 100).toFixed(1))
+  // 用 pass/total 精确复算，而不是拿 artifact 里四位小数的 rate 再乘 100：
+  // rate 0.9655 是 196/203 的四舍五入，`0.9655*100` 在 JS 里是 96.5499… → "96.5"，
+  // 而徽章由 196/203 生成 "96.6" —— 这会造成一条纯精度假红（2026-12-07 实测踩到）。
+  const pass = art.definition95?.pass
+  const currentPct = Number(
+    (typeof pass === 'number' && total ? (pass / total) * 100 : rate * 100).toFixed(1),
+  )
   const badgeMsg = String(badge.message ?? '')
   // 比数值而非比字符串：徽章生成器用 `toFixed(1)`（`75.0%`），这里若按
   // `${currentPct}%`（`75%`）比字符串，任何恰好落在整十/整尾数的读数都会假红

@@ -43,6 +43,10 @@ const FILE_ALLOWLIST = new Map([
     'packages/core/src/constants.ts',
     'DEFAULT_TOOLBAR_BTNS / DEFAULT_ROW_BTNS 是兼容导出：模块加载时求值、且与 shared/contract.ts 的静态副本逐值比对（check:schema-contract）——不能改成 locale 函数',
   ],
+  [
+    'packages/core/src/contract.generated.ts',
+    '同一份契约数据由 gen-contract 从 shared/contract.ts 生成（Wave 3·C1）；文案属于兼容导出，改动必须回源到 shared，不能在此走 locale',
+  ],
 ])
 
 const read = (p) => readFileSync(join(ROOT, p), 'utf8')

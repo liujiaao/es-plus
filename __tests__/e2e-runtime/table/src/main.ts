@@ -30,8 +30,13 @@ async function installVxe(app: App): Promise<void> {
 }
 
 async function boot(): Promise<void> {
+  const appKind = params.get('app') === 'form' ? 'form' : 'table'
   const root: Component = (
-    lib === 'antdv' ? (await import('./AntdvTableApp.vue')).default : (await import('./TableApp.vue')).default
+    appKind === 'form'
+      ? (await import('./FormApp.vue')).default
+      : lib === 'antdv'
+        ? (await import('./AntdvTableApp.vue')).default
+        : (await import('./TableApp.vue')).default
   ) as Component
 
   const app = createApp(root)

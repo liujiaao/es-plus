@@ -65,12 +65,12 @@ const TEMPLATES = [
   { dir: 'antdv', dep: '@es-plus/adapter-antdv', build: VUE_TSC_BUILD, extraFiles: [], extraDeps: [] },
 ]
 
-/** VALID_FORM_TYPES（core/constants.ts）—— 与其它守卫一致，用正则读单一真源。 */
+/** VALID_FORM_TYPES（core 的生成文件；Wave 3·C1 后 constants.ts 只做 re-export） */
 function parseValidFormTypes() {
-  const src = read(join(ROOT, 'packages/core/src/constants.ts'))
+  const src = read(join(ROOT, 'packages/core/src/contract.generated.ts'))
   const m = src.match(/VALID_FORM_TYPES\s*=\s*\[([\s\S]*?)\]\s*as const/)
   if (!m) {
-    fail('未能在 core/constants.ts 定位 VALID_FORM_TYPES')
+    fail('未能在 core/contract.generated.ts 定位 VALID_FORM_TYPES')
     return null
   }
   return m[1]

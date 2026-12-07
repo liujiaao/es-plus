@@ -62,14 +62,14 @@ export default defineConfig({
       // 用真实 Element Plus 渲染 `@es-plus/vue3` 的 dist 产物 —— Tier 1 的
       // vitest+happy-dom 覆盖不到「点击表头后浏览器里真的重排」这类行为。
       name: 'vue3-table',
-      testMatch: /table-vue3\.spec\.ts/,
+      testMatch: /(table-vue3|form-behavior)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
     },
     {
       // antdv 表格交互腿（W4）：同一套五条交互，换成 Ant Design Vue 的适配器。
       // 与 vue3-table 共用同一台 dev server（`?lib=antdv`），不增加启动成本。
       name: 'antdv-table',
-      testMatch: /table-antdv\.spec\.ts/,
+      testMatch: /(table-antdv|form-behavior)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
     },
   ],

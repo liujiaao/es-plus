@@ -41,12 +41,12 @@ function readContractTypes() {
   return (m[1].match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))
 }
 
-/** VALID_FORM_TYPES（core/constants.ts） */
+/** VALID_FORM_TYPES（core 的生成文件；Wave 3·C1 后 constants.ts 只做 re-export） */
 function readFormTypes() {
-  const src = read('packages/core/src/constants.ts')
+  const src = read('packages/core/src/contract.generated.ts')
   const m = src.match(/VALID_FORM_TYPES\s*=\s*\[([\s\S]*?)\]\s*as const/)
   if (!m) {
-    fail('未能在 core/constants.ts 定位 VALID_FORM_TYPES')
+    fail('未能在 core/contract.generated.ts 定位 VALID_FORM_TYPES')
     return null
   }
   return (m[1].match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))
