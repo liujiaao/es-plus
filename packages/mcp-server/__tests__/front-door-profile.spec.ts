@@ -203,6 +203,17 @@ describe("server instructions", () => {
     // 兼容入口不得再被描述成唯一入口
     expect(text).not.toContain("is the only code-generation entry in this profile");
   });
+
+  // 权限门的失败方向是安全语义：core 是 fail-closed（声明了 permissionValue 的元素被拒绝），
+  // instructions 曾写成 "fails OPEN" —— 宿主会以为不配也安全，实际是内容整块消失。
+  it("permission 缺失一律描述为 fail-closed（不得写成 fails OPEN）", () => {
+    for (const profile of ["full", "front-door"] as const) {
+      const text = buildInstructions(profile);
+      expect(text, `${profile}: 不得出现 fails OPEN`).not.toMatch(/fails\s+OPEN/i);
+      expect(text, `${profile}: 必须写明 fail-closed`).toContain("fails CLOSED");
+      expect(text, `${profile}: 必须点名 permissionValue 的后果`).toContain("permissionValue");
+    }
+  });
 });
 
 describe("工具描述（tools/list 的第一句）", () => {

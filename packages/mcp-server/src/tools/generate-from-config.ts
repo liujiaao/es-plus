@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { generateFromConfig, formatPreflight, validateAndRepair, normalizeTableBtn, repairConfig, buildSemanticWarnings, formatValidationError, StructuredCrudConfigSchema } from "@es-plus/shared";
+import { generateFromConfig, formatPreflight, prepareConfig, normalizeTableBtn, buildSemanticWarnings, formatValidationError, StructuredCrudConfigSchema } from "@es-plus/shared";
 
 // 这两个纯反馈函数已下沉到 shared（`config-feedback.ts`）：场景路由器
 // `generate_scene` 与 `generate_crud` 必须对同一份 config 输出逐字节相同的文案。
@@ -260,17 +260,18 @@ export function registerGenerateFromConfig(server: McpServer) {
         // AN-24：先跑确定性修复环（别名/搬迁/null/成员布尔/弹窗简写），再校验。
         // 这样常见格式错误不会在「校验 → 让模型重写 → 再校验」里白白消耗一轮。
         // `validate_config` 工具**不**走这里，仍是只判不改的诊断面。
-        const prepared = repairConfig(config);
-        const repaired = prepared.config as any;
+        // Wave 3·A1：管线收敛到 shared 的 `prepareConfig`（normalize → 有界 repair → 严格校验），
+        // 与站点/CLI/eval 共用同一份实现；`changes` 是可回显的变更清单。
+        const prepared = prepareConfig(config);
 
         // 前门确定性校验(C2·A3):非法 config 在这里就回结构化错误 + 建议,不进生成、不产半成品。
-        const check = validateAndRepair(repaired);
-        if (!check.valid) {
+        if (!prepared.validation.valid) {
           return {
-            content: [{ type: "text", text: formatValidationError(check) }],
+            content: [{ type: "text", text: formatValidationError(prepared.validation) }],
             isError: true,
           };
         }
+        const repaired = prepared.config as any;
 
         const result = generateFromConfig(repaired);
 

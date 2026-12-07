@@ -67,6 +67,26 @@ export {
   StructuredCrudConfigSchema,
 } from '../../../packages/shared/src/structured-config.schema'
 
+// Wave 3 · A1：站点不再只做 safeParse —— 与 MCP 同一份「归一 → 有界修复 → 严格校验」
+// 管线（含未知键 did-you-mean）。`validate-and-repair` 只 type-import schema-validator，
+// 无 node 内建依赖，可安全进入浏览器包。
+export { prepareConfig, type PreparedConfig } from '../../../packages/shared/src/prepare-config'
+export { validateAndRepair } from '../../../packages/shared/src/validate-and-repair'
+export type { ValidationResult } from '../../../packages/shared/src/schema-validator'
+
+// Wave 3 · B1/B2：需求覆盖对账 + 欠定决策（站点用用户原话当 spec，生成后展示）
+export {
+  checkRequirementCoverage,
+  coverageTargetOfConfig,
+  summarizeCoverage,
+  type CoverageResult,
+} from '../../../packages/shared/src/requirement-coverage'
+export {
+  assessUndetermined,
+  surfaceEntriesOfConfig,
+  type Assumption,
+} from '../../../packages/shared/src/undetermined'
+
 // NL→配置的 system prompt 单一真源（CLI / MCP / eval 用的是同一份）。
 // 本模块是纯字符串拼接 + 类型导入，无 node 依赖，可在浏览器中使用。
 export {

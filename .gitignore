@@ -43,6 +43,10 @@ packages/*/__tests__/.tmp-composition/
 .tmp-eval/
 .tmp-audit/
 .tmp-guard/
+# 会话期验证脚本（定向探针、重基线辅助等）：本地临时，不进版本库
+.tmp-verify/
+# 逐行归因旁路：每次全量本地生成；夜间 workflow 只提交 accuracy/徽章，不提交它
+__tests__/golden/last-accuracy-misses.json
 
 # Tier 2 片段 fixture：gen-fragments.mjs 从 golden 语料生成的片段产物（AI-44）
 __tests__/e2e-runtime/vue2/src/fragments/

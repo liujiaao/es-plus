@@ -2,7 +2,17 @@ import { Command } from "commander";
 import pc from "picocolors";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { validateConfig, listAvailableSchemas, validateAndRepair, type ValidationResult } from '@es-plus/shared';
+import {
+  validateConfig,
+  listAvailableSchemas,
+  validateAndRepair,
+  checkRequirementCoverage,
+  coverageTargetOfConfig,
+  summarizeCoverage,
+  assessUndetermined,
+  surfaceEntriesOfConfig,
+  type ValidationResult,
+} from '@es-plus/shared';
 
 /**
  * `structured-crud-config` 与 MCP `validate_config` 的 `STRUCTURED_CRUD_TYPE` 是同一个
@@ -18,13 +28,27 @@ export const validateCommand = new Command("validate")
     "-s, --schema <type>",
     "schema type: " + [...listAvailableSchemas(), STRUCTURED_CRUD_TYPE].join(", ")
   )
+  .option(
+    "--spec <file>",
+    "需求原文文件（PRD / 线框转写）。提供时额外输出需求覆盖与欠定决策（advisory，不影响退出码）"
+  )
   .description("Validate es-plus config JSON against schema")
-  .action((file: string, options: { schema?: string }) => {
+  .action((file: string, options: { schema?: string; spec?: string }) => {
     const filePath = resolve(process.cwd(), file);
 
     if (!existsSync(filePath)) {
       console.log(pc.red(`✗ 文件不存在: ${filePath}`));
       process.exit(1);
+    }
+
+    let spec: string | undefined;
+    if (options.spec) {
+      const specPath = resolve(process.cwd(), options.spec);
+      if (!existsSync(specPath)) {
+        console.log(pc.red(`✗ spec 文件不存在: ${specPath}`));
+        process.exit(1);
+      }
+      spec = readFileSync(specPath, "utf-8");
     }
 
     let config: unknown;
@@ -42,6 +66,13 @@ export const validateCommand = new Command("validate")
       console.log(
         pc.green(`✔ 校验通过 (schema: ${schemaType})`)
       );
+      if (spec) {
+        if (schemaType !== STRUCTURED_CRUD_TYPE) {
+          console.log(pc.dim("（--spec 的需求覆盖只对 structured-crud-config 生效）"));
+        } else {
+          for (const line of coverageReportLines(config, spec)) console.log(line);
+        }
+      }
     } else {
       console.log(
         pc.red(`✗ 校验失败（${result.errors.length} 个错误）:`)
@@ -83,8 +114,7 @@ export function validateFileConfig(
  * 依据配置对象的独有字段推断 schema 类型（--schema 未显式指定时）。
  * 导出以便单测覆盖分支判定（table-column / table-options / dialog-options / form-item）。
  */
-export function detectSchemaType(config: unknown): string {
-  if (!config || typeof config !== "object") return "form-item";
+export function detectSchemaType(config: unknown): string {  if (!config || typeof config !== "object") return "form-item";
   const obj = config as Record<string, unknown>;
   // ① 结构化 CRUD 整页配置：name + apiUrl + fields[] 是它区别于所有片段配置的独有组合
   //    （片段配置没有 `fields` 数组）。必须**先于** columns 判定 —— StructuredCrudConfig
@@ -102,4 +132,38 @@ export function detectSchemaType(config: unknown): string {
   if ("configTableOut" in obj || "virtual" in obj || "rowkey" in obj || "cachePageSelection" in obj) return "table-options";
   if ("isDraggable" in obj || "maxHeight" in obj || "fullscreen" in obj) return "dialog-options";
   return "form-item";
+}
+
+/**
+ * 需求覆盖 + 欠定决策的人读报告（Wave 3·B1/B2）。
+ *
+ * 纯函数：不读文件、不判退出码 —— CLI 打印与单测共用同一份措辞，避免两处分叉。
+ * 只对 `structured-crud-config` 有意义；其它 schema 没有「需求面」的概念。
+ */
+export function coverageReportLines(config: unknown, spec: string): string[] {
+  const cfg = config as {
+    fields?: readonly {
+      prop: string;
+      label: string;
+      formtype?: string;
+      inQuery?: boolean;
+      inTable?: boolean;
+    }[];
+    actions?: readonly string[];
+  };
+  const coverage = checkRequirementCoverage(spec, coverageTargetOfConfig(cfg));
+  const lines = [pc.dim(`需求覆盖: ${summarizeCoverage(coverage)}`)];
+  for (const m of coverage.missing) lines.push(pc.yellow(`  - 缺: ${m.token} 「${m.evidence}」`));
+  for (const u of coverage.unsupported) {
+    lines.push(pc.yellow(`  - 不支持: ${u.token} 「${u.evidence}」`));
+  }
+  const undetermined = assessUndetermined(surfaceEntriesOfConfig(cfg), spec);
+  if (undetermined.total > 0) {
+    lines.push(pc.dim(`欠定决策: ${undetermined.total} 处（模型按 schema 默认填，需用户确认）`));
+    for (const a of undetermined.assumptions.slice(0, 5)) {
+      lines.push(pc.dim(`  - ${a.path}: ${a.question}`));
+    }
+  }
+  lines.push(pc.dim("（advisory：覆盖 / 欠定只报告，不影响校验结果）"));
+  return lines;
 }

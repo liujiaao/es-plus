@@ -2,7 +2,7 @@ import type { ComposeCrudInput, SurfaceField } from '../compose-crud-config.js'
 import type { StructuredGenerateResult } from '../structured-generator.js'
 import { generateFromConfig } from '../structured-generator.js'
 import { buildPreflight, formatPreflight } from '../preflight.js'
-import { validateAndRepair } from '../validate-and-repair.js'
+import { prepareConfig } from '../prepare-config.js'
 import { buildSemanticWarnings, formatValidationError } from '../config-feedback.js'
 import {
   generateDialogBlock,
@@ -190,13 +190,20 @@ export function emitCrudScene(intent: CrudIntent): SceneArtifactResult {
     }
 
     // 前门确定性校验(C2·A3):组合出的 config 先过权威 Zod 判定,非法则回结构化错误、不生成。
-    const check = validateAndRepair(config)
-    if (!check.valid) {
-      return { text: formatValidationError(check), isError: true }
+    // Wave 3·A1：走与站点/CLI/MCP 相同的唯一管线（normalize → 有界 repair → 严格校验），
+    // 组合层若产生可修复形状，修复记录随警告回显，而不是静默改写。
+    const prepared = prepareConfig(config)
+    if (!prepared.validation.valid) {
+      return { text: formatValidationError(prepared.validation), isError: true }
     }
-
-    const result = generateFromConfig(config as any)
-    const allWarnings = [...composeWarnings, ...result.warnings, ...buildSemanticWarnings(config)]
+    const finalConfig = prepared.config as typeof config
+    const result = generateFromConfig(finalConfig as any)
+    const allWarnings = [
+      ...prepared.changes.map((c) => `自动归一/修复：${c}`),
+      ...composeWarnings,
+      ...result.warnings,
+      ...buildSemanticWarnings(finalConfig),
+    ]
     for (const key of new Set(duplicateDialogKeys)) {
       allWarnings.push(
         `surfaces.dialog 里 '${key}' 出现了多次 —— 同一 key 只能有一个弹窗，后面的定义覆盖了前面的（仅最后一个生效）；请合并字段或改用不同的 key。`,

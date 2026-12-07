@@ -4,8 +4,13 @@ import {
   DEFAULT_SCENE,
   INTENT_VALIDATION_CONTRACT_VERSION,
   SCENE_IDS,
+  checkRequirementCoverage,
+  assessUndetermined,
+  surfaceEntriesOfIntent,
   collectUnknownKeys,
+  summarizeCoverage,
   validateIntentPlan,
+  type CoverageTarget,
   type IntentIssue,
   type SceneId,
 } from "@es-plus/shared";
@@ -37,6 +42,48 @@ interface ToolResult {
 }
 
 const formatIssue = (item: IntentIssue): string => `  - ${item.path || "/"}: ${item.message}`;
+
+/**
+ * 从 intent 投影出「需求覆盖对账」的目标形状（Wave 3·B1）。
+ *
+ * crud 场景看 `surfaces.{query,table,form}`；片段场景（table/form/dialog）看 `fields`。
+ * 片段没有「面」的概念，故 queryLabels/tableLabels 传 undefined —— 对账时字段列举
+ * 不判定（而不是误判成「没进查询面」）。
+ */
+function coverageTargetOfIntent(intent: Record<string, unknown>): CoverageTarget {
+  const asObjects = (v: unknown): Array<Record<string, unknown>> =>
+    Array.isArray(v)
+      ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+      : [];
+  const surfaces = (intent.surfaces ?? {}) as Record<string, unknown>;
+  const q = asObjects(surfaces.query);
+  const t = asObjects(surfaces.table);
+  const f = asObjects(surfaces.form);
+  const flat = asObjects(intent.fields);
+  const all = flat.length ? flat : [...q, ...t, ...f];
+  const byProp = new Map<string, Record<string, unknown>>();
+  for (const x of all) {
+    if (typeof x.prop === "string" && !byProp.has(x.prop)) byProp.set(x.prop, x);
+  }
+  const labelsOf = (arr: Array<Record<string, unknown>>): string[] =>
+    arr.filter((x) => typeof x.label === "string").map((x) => x.label as string);
+  return {
+    fields: [...byProp.values()].map((x) => ({
+      prop: String(x.prop),
+      label: typeof x.label === "string" ? x.label : String(x.prop),
+      formtype: typeof x.formtype === "string" ? x.formtype : undefined,
+    })),
+    // 片段场景（flat fields）没有页面级 actions 概念 → undefined = 不判定动词；
+    // crud 场景保持数组（缺 actions 就是没声明能力，动词应记为 missing）。
+    actions: flat.length
+      ? undefined
+      : Array.isArray(intent.actions)
+        ? intent.actions.map(String)
+        : [],
+    queryLabels: flat.length ? undefined : labelsOf(q),
+    tableLabels: flat.length ? undefined : labelsOf(t),
+  };
+}
 
 function renderReport(
   scene: SceneId,
@@ -164,6 +211,15 @@ export function registerValidateIntent(server: McpServer) {
       }
 
       const ok = errors.length === 0;
+      // Wave 3·B1：有 spec 时做确定性需求对账。**只报告、暂不 gate**（ok 不变）——
+      // 覆盖口径要先在真实语料上观测误报率，再决定是否升级为 error（与 scoped 口径同纪律）。
+      const coverage = spec
+        ? checkRequirementCoverage(spec, coverageTargetOfIntent(intent as Record<string, unknown>))
+        : null;
+      // Wave 3·B2：把「spec 没说的决策」显性化（只报告，不判对错）。
+      const undetermined = spec
+        ? assessUndetermined(surfaceEntriesOfIntent(intent as Record<string, unknown>), spec)
+        : null;
       const payload = {
         contract: INTENT_VALIDATION_CONTRACT_VERSION,
         scene,
@@ -174,13 +230,46 @@ export function registerValidateIntent(server: McpServer) {
         errors,
         warnings: report.warnings,
         stats: report.stats,
+        coverage,
+        undetermined,
       };
+
+      const coverageLines = coverage
+        ? [
+            "",
+            `Coverage (spec-grounded): ${summarizeCoverage(coverage)}`,
+            ...coverage.missing.map((m) => `  - missing: ${m.token} — 「${m.evidence}」`),
+            ...coverage.unsupported.map((u) => `  - unsupported: ${u.token} — 「${u.evidence}」`),
+            ...(coverage.missing.length || coverage.unsupported.length
+              ? ["  (advisory: fix the intent, or declare it out of scope — silence is not satisfaction)"]
+              : []),
+          ]
+        : [];
+
+      const undeterminedLines =
+        undetermined && undetermined.total > 0
+          ? [
+              "",
+              `Undetermined: ${undetermined.total} decision(s) filled from schema defaults` +
+                (undetermined.total > undetermined.assumptions.length
+                  ? ` (first ${undetermined.assumptions.length} shown)`
+                  : ""),
+              ...undetermined.assumptions
+                .slice(0, 5)
+                .map((a) => `  - ${a.path}: ${a.question}`),
+              "  (confirm these with the user — they are not requirements the spec stated)",
+            ]
+          : [];
 
       const result: ToolResult = {
         content: [
           {
             type: "text",
-            text: renderReport(scene, report.capability.target, report.capability.mode, report, errors),
+            text: [
+              renderReport(scene, report.capability.target, report.capability.mode, report, errors),
+              ...coverageLines,
+              ...undeterminedLines,
+            ].join("\n"),
           },
         ],
         structuredContent: payload as unknown as Record<string, unknown>,

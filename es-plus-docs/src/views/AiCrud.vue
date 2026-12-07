@@ -109,6 +109,42 @@
                   <li v-for="(w, idx) in previewWarnings" :key="idx">{{ w }}</li>
                 </ul>
               </el-alert>
+              <!-- B1/B2：需求覆盖 + 欠定决策。放在预览上方，因为它们是「这份产物与
+                   你原话的关系」，不是预览渲染的边界。 -->
+              <el-alert
+                v-if="coverage && coverage.detected.length > 0"
+                type="warning"
+                :closable="false"
+                show-icon
+                class="feature-hints"
+                data-testid="coverage-panel"
+              >
+                <template #title>
+                  <strong>
+                    {{ t('aiCrud.coverageTitle', { covered: coverage.covered.length, total: coverage.detected.length }) }}
+                  </strong>
+                </template>
+                <ul class="feature-hints-list">
+                  <li v-for="m in coverage.missing" :key="m.token">{{ m.token }} — {{ m.evidence }}</li>
+                  <li v-for="u in coverage.unsupported" :key="u.token">{{ u.token }}（声明式 schema 不支持）</li>
+                </ul>
+              </el-alert>
+              <el-alert
+                v-if="assumptions.length > 0"
+                type="info"
+                :closable="false"
+                show-icon
+                class="feature-hints"
+                data-testid="assumptions-panel"
+              >
+                <template #title>
+                  <strong>{{ t('aiCrud.assumptionsTitle', { n: assumptions.length }) }}</strong>
+                </template>
+                <ul class="feature-hints-list">
+                  <li v-for="a in assumptions.slice(0, 3)" :key="a.path">{{ a.question }}</li>
+                </ul>
+                <p class="coverage-hint">{{ t('aiCrud.assumptionsHint') }}</p>
+              </el-alert>
               <!-- 预览渲染的是**生成物本身**：整页交给真正的 es-crud-page；单场景
                    片段交给片段预览（同一份 fields 经 buildFormItem/buildTableColumn）。 -->
               <FragmentPreview
@@ -301,6 +337,9 @@ const mockData = ref<any[]>([])
 const previewHints = ref<string[]>([])
 /** 本次生成被降级/剥离的诉求（如 schema 无法内联的 render） */
 const previewWarnings = ref<string[]>([])
+/** B1/B2：需求覆盖与欠定决策（AI 路径；无 spec 时为空）。 */
+const coverage = ref<{ detected: unknown[]; covered: unknown[]; missing: { token: string; evidence: string }[]; unsupported: { token: string }[] } | null>(null)
+const assumptions = ref<{ path: string; question: string }[]>([])
 /**
  * 本次**实际**走通的引擎。标签不能只看「有没有填 key」：
  * 填了 key 但 OpenAI 报错时走的是规则引擎，标成「AI 引擎」就是假话。
@@ -573,6 +612,8 @@ const runFlow = async (
     previewKey.value += 1
     previewHints.value = result.featureHints ?? []
     previewWarnings.value = [...(result.warnings ?? []), ...(vxeWarning ? [vxeWarning] : [])]
+    coverage.value = (result.coverage as typeof coverage.value) ?? null
+    assumptions.value = result.assumptions ?? []
     engine.value = result.engine
     fallbackReason.value = result.fallbackReason
     mockData.value = result.fragment
@@ -622,6 +663,8 @@ const handleReset = () => {
   fragmentResult.value = null
   previewHints.value = []
   previewWarnings.value = []
+  coverage.value = null
+  assumptions.value = []
   engine.value = null
   fallbackReason.value = undefined
   mockData.value = []

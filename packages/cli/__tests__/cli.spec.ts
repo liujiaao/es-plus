@@ -12,7 +12,7 @@ import {
   isPathInside,
   CLI_TARGETS,
 } from '../src/utils/strings'
-import { detectSchemaType, validateFileConfig } from '../src/commands/validate'
+import { detectSchemaType, validateFileConfig, coverageReportLines } from '../src/commands/validate'
 import { createCommand } from '../src/commands/create'
 import { scaffoldCommand } from '../src/commands/scaffold'
 import { extractJson, AiUnavailableError } from '../src/ai/nl-to-config'
@@ -140,6 +140,39 @@ describe('validate.validateFileConfig — 结构化配置走 Zod 闸', () => {
   it('显式 --schema 覆盖检测', () => {
     const { schemaType } = validateFileConfig({ label: '姓名' }, 'form-item')
     expect(schemaType).toBe('form-item')
+  })
+})
+
+describe('validate.coverageReportLines — B1/B2 需求对账（advisory）', () => {
+  const cfg = {
+    name: 'OrderManage',
+    apiUrl: '/api/orders',
+    fields: [{ prop: 'orderNo', label: '订单号', formtype: 'Input' }],
+    actions: ['add'],
+  }
+
+  it('漏掉的动词进入「缺」，且带原文证据', () => {
+    const text = coverageReportLines(cfg, '支持新增、导出').join('\n')
+    expect(text).toContain('缺: verb:export')
+    expect(text).toContain('导出')
+  })
+
+  it('spec 没提的面产生欠定决策（带问句）', () => {
+    const text = coverageReportLines(cfg, '支持新增、导出').join('\n')
+    expect(text).toContain('欠定决策')
+    expect(text).toMatch(/订单号.*(表格|查询|表单).*对吗/)
+  })
+
+  it('明确说过的决策不产生欠定', () => {
+    const text = coverageReportLines(
+      cfg,
+      '查询条件有订单号；表格展示订单号；表单里填订单号；支持新增',
+    ).join('\n')
+    expect(text).not.toContain('欠定决策')
+  })
+
+  it('始终声明 advisory（不改变校验结果）', () => {
+    expect(coverageReportLines(cfg, '支持新增').join('\n')).toContain('不影响校验结果')
   })
 })
 

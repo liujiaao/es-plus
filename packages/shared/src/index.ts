@@ -86,6 +86,44 @@ export {
   type ConfigRepairKind,
   type RepairConfigResult,
 } from './repair-config.js'
+// Wave 3 · A1：唯一配置准备管线（normalize → 有界 repair → 严格校验），四个宿主共用
+export { prepareConfig, type PreparedConfig } from './prepare-config.js'
+// Wave 3 · B1：NL 证据表（单一出处）+ 需求覆盖对账（确定性、不调模型）
+export {
+  extractSurfaceList,
+  listMentions,
+  listMentionsStrict,
+  statesSurface,
+  sentencesOf,
+  clausesOf,
+  controlEvidence,
+  detectVerbs,
+  COVERAGE_SURFACES,
+  VERB_CUES,
+  FORM_TYPE_CUES,
+  CONSTRAINT_CUES,
+  type SurfaceName,
+} from './nl-evidence.js'
+export {
+  extractRequirements,
+  checkRequirementCoverage,
+  summarizeCoverage,
+  coverageTargetOfConfig,
+  type RequirementKind,
+  type RequirementItem,
+  type CoverageTarget,
+  type CoverageResult,
+} from './requirement-coverage.js'
+// Wave 3 · B2：欠定预算（模型替用户做了哪些决定）
+export {
+  assessUndetermined,
+  surfaceEntriesOfConfig,
+  surfaceEntriesOfIntent,
+  type Assumption,
+  type AssumptionReason,
+  type SurfaceEntry,
+  type UndeterminedField,
+} from './undetermined.js'
 // 组合层:三面字段表 → 一份合法 StructuredCrudConfig（含表格的子集走 generateFromConfig）
 export {
   composeCrudConfig,

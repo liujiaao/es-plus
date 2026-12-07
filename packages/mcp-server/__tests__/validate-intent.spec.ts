@@ -126,6 +126,48 @@ describe("validate_intent — 工具层", () => {
     expect(res.content[0].text).toContain("Warnings");
   });
 
+  it("spec 覆盖对账：漏掉的动词进入 coverage.missing，且不改 ok（advisory）", async () => {
+    const res = await call(tool, {
+      scene: "crud",
+      intent: { ...validIntent(), actions: ["add", "edit", "delete"] },
+      spec: "用户管理，查询条件有用户名；表格展示用户名；支持新增、编辑、删除与导出",
+    });
+    expect(res.isError).toBeFalsy();
+    expect(res.structuredContent.ok).toBe(true);
+    const missing = res.structuredContent.coverage.missing.map((m: any) => m.token);
+    expect(missing).toContain("verb:export");
+    expect(res.content[0].text).toContain("Coverage (spec-grounded)");
+    expect(res.content[0].text).toContain("missing: verb:export");
+  });
+
+  it("spec 欠定：spec 没说的决策进入 undetermined（advisory，不阻塞）", async () => {
+    const res = await call(tool, {
+      scene: "crud",
+      intent: validIntent(),
+      spec: "用户管理，查询条件有用户名。",
+    });
+    expect(res.isError).toBeFalsy();
+    expect(res.structuredContent.undetermined.total).toBeGreaterThan(0);
+    expect(res.content[0].text).toContain("Undetermined:");
+    // 每条都带可展示给用户的问句
+    for (const a of res.structuredContent.undetermined.assumptions) {
+      expect(a.question.length).toBeGreaterThan(0);
+      expect(["nl-silent", "nl-excluded", "schema-default"]).toContain(a.reason);
+    }
+  });
+
+  it("片段场景：没有「面」概念时字段列举不判定，不误报 field missing", async () => {
+    const res = await call(tool, {
+      scene: "form",
+      intent: { fields: [field("userName", "用户名")] },
+      spec: "查询条件有用户名、邮箱",
+    });
+    const fieldMissing = (res.structuredContent.coverage?.missing ?? []).filter(
+      (m: any) => m.kind === "field",
+    );
+    expect(fieldMissing).toEqual([]);
+  });
+
   it("片段场景缺 fields → missing-required，isError", async () => {
     const res = await call(tool, { scene: "table", intent: {} });
     expect(res.isError).toBe(true);

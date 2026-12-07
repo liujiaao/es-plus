@@ -180,7 +180,9 @@ ${step4Call}** — each one flags a likely mapping mistake; fix and
    prerequisites (\`app.use(ESPlus, { httpRequest, permission, t })\`, the UI
    library, and — for mode=sfc dialogs — the JSX plugin) with a copy-once entry
    boilerplate. These do not break compilation; the matching capability silently
-   turns inert, and a missing \`permission\` fails OPEN. When the host already has
+   turns inert, and a missing \`permission\` **fails CLOSED**: every element carrying
+   \`permissionValue\` is denied (buttons disappear, fields/columns are not rendered)
+   — configure \`permission\` before shipping. When the host already has
    an entry, pass it to \`doctor_page\` and act on every \`missing\` line.
 
 ## Resources

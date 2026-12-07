@@ -36,6 +36,13 @@ import {
   generateDialogBlock,
   describeUnrenderedFeatures,
   StructuredCrudConfigSchema,
+  prepareConfig,
+  checkRequirementCoverage,
+  coverageTargetOfConfig,
+  assessUndetermined,
+  surfaceEntriesOfConfig,
+  type CoverageResult,
+  type Assumption,
   FORM_TYPES,
   VALID_FORM_TYPES,
   FORM_TYPE_ALIASES,
@@ -153,6 +160,10 @@ export interface FlowResult {
   jsonView: unknown
   /** Set only on AI path success — passed back next turn as `currentConfig` */
   structuredConfig?: StructuredCrudConfig
+  /** B1：需求覆盖对账（AI 路径；用用户原话当 spec）。 */
+  coverage?: CoverageResult
+  /** B2：欠定决策 —— 模型替用户做的决定（带确认问句）。 */
+  assumptions?: Assumption[]
   traceIds: string[]
   /**
    * Human-readable notes about features the prompt asked for but the preview
@@ -309,15 +320,27 @@ interface ValidationOutcome {
   ok: boolean
   config?: StructuredCrudConfig
   errors: string[]
+  /** 归一/修复改了什么（Wave 3·A1：与 MCP 同一条管线，变更可回显）。 */
+  changes?: string[]
 }
 
 function validateConfig(raw: unknown): ValidationOutcome {
-  const parsed = StructuredCrudConfigSchema.safeParse(raw)
-  if (parsed.success) return { ok: true, config: parsed.data, errors: [] }
-  const errors = parsed.error.issues.map(
-    (i) => `${i.path.join('.') || '(root)'}: ${i.message}`,
-  )
-  return { ok: false, errors }
+  // Wave 3 · A1：站点此前只做 safeParse —— 未知键被 zod 静默 strip，前端会显示
+  // 「校验通过」而 MCP 前门会拒绝同一份配置。现在走与 MCP 相同的唯一管线：
+  // normalize → 有界 repair → 严格校验（含 unknown-keys + did-you-mean）。
+  const prepared = prepareConfig(raw)
+  if (!prepared.validation.valid) {
+    return { ok: false, errors: prepared.validation.errors, changes: prepared.changes }
+  }
+  const parsed = StructuredCrudConfigSchema.safeParse(prepared.config)
+  if (!parsed.success) {
+    return {
+      ok: false,
+      errors: parsed.error.issues.map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`),
+      changes: prepared.changes,
+    }
+  }
+  return { ok: true, config: parsed.data, errors: [], changes: prepared.changes }
 }
 
 export function diffConfigs(
@@ -744,10 +767,12 @@ export async function mcpFlow(
         toolName: routed ? envelopeToolName(parsedJson) : 'validate_config',
         title: routed ? envelopeToolName(parsedJson) : 'validate_config',
         summary: outcome.ok
-          ? 'StructuredCrudConfigSchema ✓'
+          ? `StructuredCrudConfigSchema ✓${outcome.changes?.length ? `（修复 ${outcome.changes.length} 处）` : ''}`
           : `${outcome.errors.length} validation errors`,
         input: parsedJson,
-        output: outcome.ok ? { valid: true, errors: [] } : { valid: false, errors: outcome.errors },
+        output: outcome.ok
+          ? { valid: true, errors: [], changes: outcome.changes }
+          : { valid: false, errors: outcome.errors, changes: outcome.changes },
         status: outcome.ok ? 'success' : 'error',
         error: outcome.ok ? undefined : outcome.errors.slice(0, 3).join('; '),
       })
@@ -884,6 +909,9 @@ export async function mcpFlow(
       generateFromConfig({ ...validatedConfig, mode: 'schema' }).schema ??
       {}
     const preview = previewFromSchema(previewSchema)
+    // Wave 3 · B1/B2：用户原话即 spec —— 生成后立刻对账「缺什么 / 替你决定了什么」。
+    const coverage = checkRequirementCoverage(prompt, coverageTargetOfConfig(validatedConfig))
+    const undetermined = assessUndetermined(surfaceEntriesOfConfig(validatedConfig), prompt)
     return {
       message: {
         id: newId(),
@@ -901,6 +929,8 @@ export async function mcpFlow(
       code: generated.code,
       jsonView: validatedConfig,
       structuredConfig: validatedConfig,
+      coverage,
+      assumptions: undetermined.assumptions,
       previewSchema,
       traceIds,
       target,

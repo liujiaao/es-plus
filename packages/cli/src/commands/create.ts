@@ -3,7 +3,7 @@ import prompts from "prompts";
 import pc from "picocolors";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { generateCrudSchema, generateFromConfig, repairConfig, validateAndRepair } from '@es-plus/shared';
+import { generateCrudSchema, generateFromConfig, prepareConfig } from '@es-plus/shared';
 import { PRESET_EXAMPLES } from './preset-examples.js';
 import { nlToConfig, AiUnavailableError } from '../ai/nl-to-config.js';
 import { toPascalCase, toKebabCase, normalizeTarget, esPlusPkgFor, isValidTarget, isSafePathSegment, isPathInside, CLI_TARGETS } from '../utils/strings.js';
@@ -140,9 +140,10 @@ export const createCommand = new Command("create")
       //   ② `safeParse().data` 已把未知键剥掉，于是 `generateFromConfig` 里那条「这些键不在
       //      配置 schema 里，生成时会被忽略」的告警**永远看不到**它们 —— 拼错的键（rowKey）
       //      在 CLI 路径是纯静默：产物里没有它，也没有任何提示。
-      const prepared = repairConfig(parsed);
+      // Wave 3·A1：与 MCP / 站点共用唯一管线（normalize → 有界 repair → 严格校验）。
+      const prepared = prepareConfig(parsed);
       const repaired = prepared.config as any;
-      const validation = validateAndRepair(repaired);
+      const validation = prepared.validation;
       if (!validation.valid) {
         console.log(pc.red("Config validation failed:"));
         for (const err of validation.errors) console.log(pc.red(`  ${err}`));
