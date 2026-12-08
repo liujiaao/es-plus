@@ -753,7 +753,7 @@ usePageMeta('ai-crud')
 .ai-crud-model-note {
   margin: var(--es-space-4) 0 0;
   font-size: var(--es-text-xs);
-  /* 必须用站点 AA token（#5b6472，白底 5.98）；Element 的 secondary 在页面底色上不过 4.5 */
+  /* 用站点 AA 级次要文字 token；Element 的 secondary 在页面底色上对比度不足 4.5 */
   color: var(--es-text-secondary);
 }
 
