@@ -753,7 +753,8 @@ usePageMeta('ai-crud')
 .ai-crud-model-note {
   margin: var(--es-space-4) 0 0;
   font-size: var(--es-text-xs);
-  color: var(--el-text-color-secondary);
+  /* 必须用站点 AA token（#5b6472，白底 5.98）；Element 的 secondary 在页面底色上不过 4.5 */
+  color: var(--es-text-secondary);
 }
 
 /* 页头收进一块浅色卡：此前标题 + 说明 + 工具条直接铺在页面底色上，
