@@ -9,7 +9,7 @@
     "apiUrl": "/api/stock-qty",
     "fields": [
       { "prop": "goodsName", "label": "商品名称", "formtype": "Input" },
-      { "prop": "qty", "label": "库存数", "formtype": "InputNumber", "inQuery": false }
+      { "prop": "qty", "label": "库存数", "formtype": "InputNumber" }
     ],
     "tableOptions": { "engine": "vxe", "editConfig": { "trigger": "dblclick", "mode": "row", "showStatus": true } },
     "columns": [

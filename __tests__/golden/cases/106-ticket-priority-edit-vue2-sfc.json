@@ -11,7 +11,7 @@
     "mode": "sfc",
     "fields": [
       { "prop": "title", "label": "工单标题", "formtype": "Input" },
-      { "prop": "priority", "label": "优先级", "formtype": "Select", "inQuery": false }
+      { "prop": "priority", "label": "优先级", "formtype": "Select" }
     ],
     "tableOptions": { "engine": "vxe", "editConfig": { "mode": "cell" } },
     "columns": [

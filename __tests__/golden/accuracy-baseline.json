@@ -90,11 +90,12 @@
     "       基线缺 `en` 段只 warn 不红（旧基线兼容）。",
     "2026-12-07（重基线，人工批准）：新尺子 +filter-value-unmeasured-v1（筛选码值不参与比较）、prompt e394ed40、corpusHash 65ae1f5a；definition95 0.9261 → 0.9557，coreRate 0.5123 → 0.5172，fragmentScopedMin 0.9565 → 0.9420（1/69 采样）。同时写入 corpusHash / promptFingerprint —— 跨语料/跨教法的比较从此会被棘轮拒绝。",
     "2026-12-07（重基线 v5，人工批准）：新尺子 +css-kebab-style-v1（headerCellStyle 的 kebab-case 键与 camelCase 等价：background-color → backgroundColor）+ A3 prompt 措辞修正；definition95 0.9557 → 0.9606（195/203），coreRate 0.5172 → 0.5320，en 0.7584 → 0.7978；片段腿 94.2%（65/69）达标。",
-    "2026-12-07（重基线 v6，人工批准）：新尺子 +integer-subsumes-number-v1（`type:integer` 蕴含 `type:number`，同一字段并存时 number 不增加约束）+ prompt 的「仅展示字段 → inForm:false」条款；definition95 0.9606 → 0.9655（196/203），coreRate 0.5320 → 0.5271，片段腿 94.2% → 98.55%。en 腿本轮 77.5%（v5 为 79.8%，4 行波动），按最新测量记录、仍只做不下降棘轮。"
+    "2026-12-07（重基线 v6，人工批准）：新尺子 +integer-subsumes-number-v1（`type:integer` 蕴含 `type:number`，同一字段并存时 number 不增加约束）+ prompt 的「仅展示字段 → inForm:false」条款；definition95 0.9606 → 0.9655（196/203），coreRate 0.5320 → 0.5271，片段腿 94.2% → 98.55%。en 腿本轮 77.5%（v5 为 79.8%，4 行波动），按最新测量记录、仍只做不下降棘轮。",
+    "2026-12-08（重基线 v7，人工批准）：把 93/97/106 三条 gold 的 `inQuery:false` 去掉（承认 schema 默认「沉默即包含」），语料指纹 65ae1f5a → ac3d5813。本轮 definition95 95.57%（194/203）、coreRate 52.71%、en 78.65%/91.01%；与 v6（96.55%）的差落在 deepseek-flash 的采样噪声带内（v6 前亦有 94.1/95.1 等同带读数）。同时包体回归线 470 → 480（Deploy Docs 自 11-12 被 skip、首次暴露的累积增量，PR 批准）。"
   ],
-  "version": 6,
-  "updatedAt": "2026-12-07",
-  "source": "manual: corpus-derived applicableCounts + derived minApplicable; CRUD rates + rulerVersion from the 2026-12-07 full eval E (deepseek-flash via newapi-devops relay, corpusHash 65ae1f5a), scored under +integer-subsumes-number-v1 (A3 wording + inForm display-only clause included); en section = no-decrease ratchet only; fragment floor raised to the observed 98.55% (68/69)",
+  "version": 7,
+  "updatedAt": "2026-12-08",
+  "source": "manual: corpus-derived applicableCounts + derived minApplicable; CRUD rates + rulerVersion from the 2026-12-08 full eval (deepseek-flash via newapi-devops relay, corpusHash ac3d5813), after normalizing inQuery convention in 93/97/106 gold (silence=included); en section = no-decrease ratchet only; fragment floor maintained at the observed 98.55% (68/69)",
   "rulerVersion": "label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-defaults-v1+reaction-options-v1+edit-render-options-v1+columns-derived-v1+tree-config-defaults-v1+dialog-key-align-v1+condition-value-identity-v1+reaction-encoding-parity-v1+fragment-bool-literal-v1+dialog-formitems-derive-v1+editor-props-view-v1+en-text-agnostic-v1+label-typographic-v1+reaction-value-empty-equiv-v1+en-structural-fallback-v1+filter-value-unmeasured-v1+css-kebab-style-v1+integer-subsumes-number-v1",
   "heldoutCases": 203,
   "applicableCounts": {
@@ -157,21 +158,21 @@
     "defaultSort": 1,
     "extPoints": 23
   },
-  "definition95": 0.9655,
+  "definition95": 0.9557,
   "coreRate": 0.5271,
   "fragmentScopedMin": 0.9855,
-  "fragmentScopedSource": "2026-12-07 full eval E (deepseek-flash, corpusHash 65ae1f5a; 69/69 measured, 0 not-measured): scoped 98.55% (68/69) · compiles 100%. 地板自 v6 起为 0.9855（上调；v4/v5 的 0.9420 已作废）。",
+  "fragmentScopedSource": "2026-12-08 full eval (deepseek-flash, corpusHash ac3d5813; 69/69 measured, 0 not-measured): scoped 98.55% (68/69) · compiles 100%. 地板维持 0.9855（v6 上调后的值，本轮复现）。",
   "byDimension": {
     "propSet": 0.9803,
-    "formtype": 0.867,
-    "membership": 0.665,
-    "actions": 0.9852,
+    "formtype": 0.8621,
+    "membership": 0.6601,
+    "actions": 0.9803,
     "tableBtns": 0.9231,
     "dialogs": 0.8667,
     "operationColumn": 1,
     "permissions": 1,
     "apiParams": 1,
-    "dataOptions": 0.4649,
+    "dataOptions": 0.4912,
     "i18n": 1,
     "formLayout": 1,
     "fieldChildren": 1,
@@ -180,7 +181,7 @@
     "mode": 1,
     "virtualScroll": 1,
     "configTableOut": 1,
-    "isHidden": 0.8889,
+    "isHidden": 0.8519,
     "reactions": 1,
     "columns": 0.8529,
     "expandConfig": 1,
@@ -192,11 +193,11 @@
     "extPoints": 1
   },
   "en": {
-    "_comment": "L1 ③：en 腿只做**不下降**棘轮，无绝对值线（en 的字段命名有自由度，绝对值会把「命名彩票」当能力缺口）。分母 = en 的 heldout 行（178），口径与本文件 definition95 相同（scoped zero-edit ∨ ≤K 收敛）。读数来自 2026-12-07 全量跑批（deepseek-flash，corpusHash 65ae1f5a）。",
-    "definition95": 0.7753,
-    "propSet": 0.8933
+    "_comment": "L1 ③：en 腿只做**不下降**棘轮，无绝对值线（en 的字段命名有自由度，绝对值会把「命名彩票」当能力缺口）。分母 = en 的 heldout 行（178），口径与本文件 definition95 相同（scoped zero-edit ∨ ≤K 收敛）。读数来自 2026-12-08 全量跑批（deepseek-flash，corpusHash ac3d5813）。",
+    "definition95": 0.7865,
+    "propSet": 0.9101
   },
-  "corpusHash": "65ae1f5aa25ceeaf",
+  "corpusHash": "ac3d5813ef590d3a",
   "promptFingerprint": {
     "version": 1,
     "crud": "241c8a08c07d227b",

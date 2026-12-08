@@ -737,6 +737,7 @@ eval record 增 `coverage: { detected, covered, missing }`（按 spec 跑），�
 | ④ A3 + 片段尺子修复后 | 96.1%（195/203） | 53.2% | 片段腿 94.2% 达标；重基线 v5 |
 | ⑤ `fieldRules` 归一 + inForm 教学后 | **96.6%（196/203）** | 52.7% | **片段腿 98.55%（68/69）**；重基线 v6 |
 | ⑥ D/E3 落地后 | 95.1%（193/203） | 51.2% | **采样噪声**：两轮 dims 互有升降（propSet 25→22 改善、columns 12→11 改善、membership 136→139 恶化）；未重基线 |
+| ⑦ inQuery gold 归一后 | 95.6%（194/203） | 52.7% | 语料指纹 ac3d5813；重基线 v7；片段 98.55% |
 
 **根因修复（这条让 nightly 断了 25 天）**：`eval-llm.mjs` 的 `legPct` 定义在 `if` 块内、
 却在 en 腿汇总行使用 → 全量跑必在写产物前 `ReferenceError`。nightly 表现为「静默断更」而非崩溃。
@@ -797,6 +798,12 @@ eval record 增 `coverage: { detected, covered, missing }`（按 spec 跑），�
 
 **倾向**：方案 1（改 gold，不改规则）——规则应当由产品语义决定，而不是由 3 条历史用例反向决定。
 
+**决定并执行（2026-12-08，人工批准）**：采用方案 1。93/97/106 三条 gold 去掉被编辑主字段的
+`inQuery:false`（回到 schema 默认「沉默即包含」），**prompt 不动**。语料指纹因此
+`65ae1f5a → ac3d5813`，已按新语料重跑全量并重基线 v7（definition95 95.6%，194/203）。
+另一组 conv-*（18 条纯表格/片段式）保持全 `false` 不动 —— 它们的 NL 明确是「表格展示」，
+与「管理页默认有查询」不是同一语义。
+
 ### 12.3 E3 首次真实观测（2026-12-08 全量）
 
 record 的 `coverage` 块首次落盘：
@@ -813,3 +820,23 @@ record 的 `coverage` 块首次落盘：
 不是 D/E3 引入的回归（D 只加类型快捷属性、E3 是纯观测）。处理：**不重基线、不改 prompt**，
 保留该次真实产物，等下一次跑批或 nightly 复核；同时修掉棘轮的一个真 bug ——
 基线 `promptFingerprint` 存的是完整对象，旧代码按字符串比，导致「基线未记录」误报。
+
+### 12.5 Deploy Docs 包体回归线：470 → 480（2026-12-08，人工批准）
+
+Deploy Docs 自 2026-11-12 起一直被 skip（Typecheck 红），所以这条预算线一个多月没真正跑到；
+恢复后首次测量：`/guide/getting-started` 首屏 **471.9 KB**（入口 392.7），超过 470 回归线。
+量到的是 10-28 收紧（448.6）之后 Wave 1/2/3 的**累积增量**（AI 原生页面、文档站内容、i18n 文案），
+不是某一次提交的突发回归；`target 300` 不变。
+
+经人工批准，`check-bundle-budget.mjs` 的 `ceiling` 抬到 **480**（+2.1% headroom），并在脚本里
+写明理由。约定：下次再抬线仍须先定位增量来源并写明理由，不许连续无理由上调。
+
+### 12.6 本轮收尾后的状态
+
+- Wave 3 设计范围内：A/B/C1/C3/D/E 全部落地；C2 只出方案（v2）；A5/S3/S4/E3 补齐；inQuery 按
+  方案 1 归一 gold 并重基线 v7。
+- 评测：第 ⑦ 轮 95.6%（194/203）、片段 98.55%、coverage 1388/1389。
+- 基线：v7（corpusHash `ac3d5813`，ruler 含 `filter-value-unmeasured-v1 + css-kebab-style-v1 +
+  integer-subsumes-number-v1`，fragmentScopedMin 0.9855）。
+- CI：Typecheck / E2E 绿；Deploy Docs 在抬线后应转绿（待下一次 workflow_run 验证）。
+- 剩余：nightly eval 尚未手动 dispatch 验证；`isHidden`/`columns` 的观测残留；en 覆盖词表。

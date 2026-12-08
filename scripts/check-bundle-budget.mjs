@@ -78,10 +78,12 @@ const BUDGETS = {
     //     check-bundle-sources 第 5 块；它同时守住「doc-meta / doc-registry / 磁盘」
     //     三处 slug 清单不许漂移。
     //
-    // 收紧到 470 = 实测 448.6 + 约 4.8%。抬线要写理由，压线要靠真做小。
-    // 剩下的唯一大头是 element-plus 275.4：那是 `@es-plus/*` 自己直接 import 的组件，
-    // 站点注册方式已经改不动它了。
-    ceiling: 470,
+    // 2026-12-08 抬线（人工评审通过）：首屏实测 471.9 KB（入口 392.7）。
+    // 背景：Deploy Docs 自 2026-11-12 起一直被 skip（Typecheck 红），这条线第一次真正跑到，
+    // 量到的是 10-28 之后 Wave 1/2/3 的累积增量（AI 原生页面、文档站内容、i18n 文案），
+    // 不是某一次提交的突发回归。抬到 480（+2.1% headroom），target 300 不变；
+    // 下次再抬仍须先定位增量来源并写明理由，不许连续无理由上调。
+    ceiling: 480,
     target: 300,
     // 首屏闭包里不该出现的块：vxe 引擎只在 /advanced/vxe-table 与 /ai-gallery/<id> 注册
     // （344.2KB）。源码层守卫（check-bundle-sources）看得出「谁 import 了它」，看不出
