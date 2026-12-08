@@ -840,3 +840,46 @@ Deploy Docs 自 2026-11-12 起一直被 skip（Typecheck 红），所以这条�
   integer-subsumes-number-v1`，fragmentScopedMin 0.9855）。
 - CI：Typecheck / E2E 绿；Deploy Docs 在抬线后应转绿（待下一次 workflow_run 验证）。
 - 剩余：nightly eval 尚未手动 dispatch 验证；`isHidden`/`columns` 的观测残留；en 覆盖词表。
+
+---
+
+## 13. 线上「表单被生成成整页」事故复盘与修复（2026-12-08）
+
+### 13.1 现象
+
+演示站输入「创建一个表单提交的任务：姓名、手机号、邮箱、地址、爱好」，产物是**整页 CRUD**
+（查询 + 5 列 + 新增/编辑/删除），且「爱好」标签下是**空白控件**。用户配置了 AI 模型，界面
+芯片显示「规则引擎（AI 回退）」。
+
+### 13.2 三层根因（都有可复现证据）
+
+1. **AI 调用失败 → 静默回退**：Base URL 填的是网关根地址（少 `/v1`），`POST /chat/completions`
+   返回的是网关的 HTML 首页（HTTP 200）→ `res.json()` 失败 → 回退。证据：直连根路径返回
+   `<!doctype html>`，而 `/v1/chat/completions` 正常。
+2. **规则引擎只会整页 CRUD，且没有任何形状拦截**：回退调 `generateCrudSchema`，它按设计产
+   `formItems + columns + queryBtns + actions`。片段路由只存在于 AI 路径的「信封」约定里，
+   离线/回退路径**没有**——于是「要表单」变成「给管理页」。
+3. **「爱好」→ Checkbox 但无 `dataOptions`**：`crud-engine.ts` 关键词表命中 `爱好 → Checkbox`，
+   离线引擎推断不出选项，渲染器输出空复选框组（标签在、控件空白），校验层也不拦。
+
+对照组：**同一句输入、同一份 system prompt，直连 `/v1` 时模型正确返回
+`{"tool":"generate_form",…,"hobbies":"Input"}`** —— 说明不是模型理解不了，而是请求没走到模型。
+
+### 13.3 修复（按层）
+
+| 层 | 修复 | 守卫 |
+|---|---|---|
+| P0-1 配置 | `normalizeAiBaseUrl`（根地址补 `/v1`、误填 `/chat/completions` 去尾、自建前缀不猜）+ 保存前 `GET {base}/models` 探活，非 JSON / 不可达**禁止保存**并给可执行提示 | `check:ai-endpoint`（12 断言） |
+| P0-2 回退 | `detectRequestShape`（shared，纯规则）判定 form/table/dialog/crud/unknown；**片段意图 + 规则引擎 = fail-closed**（报错说明「要什么/为什么给不了/怎么配」），不再产形状错误的页 | `check:mcp-flow-shape`（8 断言，打包真实 mcp-flow + 假 fetch） |
+| P0-3 呈现 | 回退原因从一次性 toast 升级为**常驻横幅**（含「打开 AI 设置」），芯片仍是 warning 色 | 同上 + 浏览器构建 |
+| P1-4 规则引擎 | 需要选项的控件（Select/Radio/Checkbox/Cascader/TreeSelect/Transfer）在无 `dataOptions` 时**确定降级为 Input**，并把降级原因作为 `warnings` 透出到站点 | shared 单测 + 同一条形状守卫 |
+| P2 对账 | 生成后若形状仍不符（模型无视信封产整页）→ `warnings` 追加形状提示（观测，不拦，避免误杀） | 同一条形状守卫 |
+
+### 13.4 边界与残留
+
+- 形状判定刻意保守：混合面 / 无法判定 → `unknown`，保持原行为（不猜）；「表格 + 单个新增按钮」
+  仍判为 table 片段，「管理页/后台/页面 + 动作」才升级为 crud。
+- AI 产出形状不符**只告警不失败**：模型可能给出了更完整的实现，硬拦会误杀；fail-closed 只用于
+  「根本没有 AI、只能规则引擎」这条确定无法满足片段诉求的路径。
+- 部署侧仍需把 `VITE_AI_BASE_URL` 指向 `/v1` 端点（规范化只兜底标准 OpenAI 路径，不猜自定义前缀）。
+- en 需求的覆盖检测词表仍只有中文措辞（见 §12.3），与本事故独立。

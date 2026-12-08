@@ -93,6 +93,17 @@ export {
   buildNlToConfigSystemPrompt,
 } from '../../../packages/shared/src/ai-nl-to-config-prompt'
 
+// Wave 3 · P0/P2：请求形状检测（整页 CRUD vs 独立表单/表格/弹窗）。
+// 纯字符串规则、无依赖；站点回退拦截与生成后对账共用。
+export {
+  detectRequestShape,
+  fragmentNeedsModelMessage,
+  shapeMismatchWarning,
+  isFragmentShape,
+  type RequestShape,
+  type ShapeVerdict,
+} from '../../../packages/shared/src/intent-shape'
+
 export {
   type TargetFramework,
   DEFAULT_TARGET,

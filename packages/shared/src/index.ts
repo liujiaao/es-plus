@@ -124,6 +124,16 @@ export {
   type SurfaceEntry,
   type UndeterminedField,
 } from './undetermined.js'
+// Wave 3 · P0/P2：请求形状检测（整页 CRUD vs 独立表单/表格/弹窗）——
+// 站点回退拦截与生成后对账共用；纯字符串规则，无模型依赖。
+export {
+  detectRequestShape,
+  fragmentNeedsModelMessage,
+  shapeMismatchWarning,
+  isFragmentShape,
+  type RequestShape,
+  type ShapeVerdict,
+} from './intent-shape.js'
 // 组合层:三面字段表 → 一份合法 StructuredCrudConfig（含表格的子集走 generateFromConfig）
 export {
   composeCrudConfig,

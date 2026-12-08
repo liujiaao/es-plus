@@ -31,6 +31,8 @@ export const SITE_CHECKS = Object.freeze([
   'check:sitemap',
   'check:llms',
   'check:playground-table',
+  'check:ai-endpoint',
+  'check:mcp-flow-shape',
   'check:site-seo',
   'check:bundle-sources',
   'check:distribution',

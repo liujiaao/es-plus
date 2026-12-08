@@ -16,6 +16,12 @@ export interface GeneratedConfig {
    * them the preview silently drops the feature and looks like a bug.
    */
   featureHints?: string[]
+  /**
+   * 生成过程中的**确定性告警**（与 featureHints 不同：featureHints 是「识别到但不支持」，
+   * warnings 是「换了一种能渲染的等价实现，告诉你换了什么」）。当前用于 P1-4：
+   * 需要选项的控件缺 dataOptions → 降级为 Input。
+   */
+  warnings?: string[]
 }
 
 interface ParsedField {
@@ -113,6 +119,14 @@ const NON_FIELD_TOKENS = new Set([
 function inferType(fieldName: string): { type: string; attrs?: Record<string, any> } {
   for (const rule of TYPE_RULES) {
     if (rule.keywords.some(kw => fieldName.toLowerCase().includes(kw.toLowerCase()))) {
+      // P1-4：需要选项的控件（多选/单选/下拉/级联/树选/穿梭）在规则引擎里拿不到选项时，
+      // 渲染出来是**空控件**（标签在、控件空白）—— 2026-12-08 实测「爱好」→ Checkbox
+      // 无 dataOptions 就是这样静默空转。这里确定降级为 Input（可输入的自由文本），
+      // 并把降级原因作为 warning 透出，绝不产出「渲染不出东西」的控件。
+      if (OPTION_REQUIRED_TYPES.has(rule.type) && !getDataOptions(fieldName)) {
+        downgraded.set(fieldName, rule.type)
+        return { type: 'Input' }
+      }
       return { type: rule.type, attrs: rule.attrs }
     }
   }
@@ -120,6 +134,22 @@ function inferType(fieldName: string): { type: string; attrs?: Record<string, an
 }
 
 let fieldCounter = 0
+/** 本轮生成中「因缺少选项而把控件降级为 Input」的记录（fieldName → 原控件类型）。 */
+const downgraded = new Map<string, string>()
+
+/**
+ * 需要 `dataOptions` 才能渲染出内容的控件类型。
+ * 判据与三端渲染器一致：这些控件没有选项时**标签在、控件空白**（不是样式问题，是没有数据）。
+ */
+const OPTION_REQUIRED_TYPES = new Set([
+  'Select',
+  'Radio',
+  'Checkbox',
+  'Cascader',
+  'TreeSelect',
+  'Transfer',
+])
+
 function toProp(fieldName: string): string {
   if (FIELD_PROP_MAP[fieldName]) return FIELD_PROP_MAP[fieldName]
   if (/^[a-zA-Z_$]/.test(fieldName)) return fieldName
@@ -482,9 +512,15 @@ function normalizeSpans(formItems: any[]): void {
 export function generateCrudConfig(input: string): GeneratedConfig {
   // 每次生成重置计数器，保证未命中映射的字段 prop 名确定性（否则跨调用累计 field_N）
   fieldCounter = 0
+  downgraded.clear()
   const fields = parseFields(input)
   const actions = parseActions(input)
   const { featureHints, optionPatches } = detectFeatures(input)
+  // P1-4：缺选项而降级的字段必须透出（而不是静默换控件），否则用户看到控件变了却不知道为什么。
+  const warnings = [...downgraded.entries()].map(
+    ([name, from]) =>
+      `字段「${name}」的控件「${from}」需要选项，规则引擎推断不出选项 → 已降级为 Input（请按需改回「${from}」并补 dataOptions）`,
+  )
 
   const formItems = fields
     .filter(f => f.isQuery)
@@ -606,6 +642,7 @@ export function generateCrudConfig(input: string): GeneratedConfig {
     dialogFormItems,
     hasStatusRender,
     featureHints,
+    warnings,
   }
 }
 

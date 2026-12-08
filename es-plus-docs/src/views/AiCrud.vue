@@ -42,6 +42,23 @@
       </div>
     </div>
 
+    <el-alert
+      v-if="engine === 'rule-fallback' && fallbackReason"
+      type="warning"
+      :closable="false"
+      show-icon
+      class="fallback-banner"
+      data-testid="fallback-banner"
+    >
+      <template #title>{{ t('aiCrud.fallbackBannerTitle') }}</template>
+      <div class="fallback-banner__body">
+        <span>{{ fallbackReason }}</span>
+        <el-button link type="primary" @click="showSettings = true">
+          {{ t('aiCrud.openSettings') }}
+        </el-button>
+      </div>
+    </el-alert>
+
     <div class="ai-crud-content">
       <!-- Left: chat + preset picker -->
       <div class="ai-crud-chat-pane">
@@ -264,7 +281,7 @@
       </el-form>
       <template #footer>
         <el-button @click="showSettings = false">{{ t('aiCrud.cancel') }}</el-button>
-        <el-button type="primary" @click="saveSettings">{{ t('aiCrud.save') }}</el-button>
+        <el-button type="primary" :loading="settingsSaving" @click="saveSettings">{{ t('aiCrud.save') }}</el-button>
       </template>
     </el-dialog>
     <p class="ai-crud-model-note" data-testid="demo-model-note">
@@ -281,7 +298,7 @@ import { Setting, VideoPlay } from '@element-plus/icons-vue'
 import { EsCrudPage } from 'es-plus'
 import { mcpFlow, type ChatMessage, type ReplaySource, type TraceEntry } from '@/utils/mcp-flow'
 // 「免 key（中继）」/「本地代理」/「自带网关」三种宿主的唯一判断处
-import { resolveAiEndpoint } from '@/utils/ai-endpoint'
+import { resolveAiEndpoint, probeAiEndpoint, normalizeAiBaseUrl } from '@/utils/ai-endpoint'
 // 渲染端选项与称呼来自三站清单（与顶栏切换器、案例卡互链同一份）
 import { SITES } from '@/utils/sites'
 import type { StructuredCrudConfig, TargetFramework } from '@es-plus/shared'
@@ -624,10 +641,7 @@ const runFlow = async (
       : generateMockData(
           ((result.previewSchema?.columns as any[]) ?? result.columns ?? []) as any[]
         )
-    if (result.engine === 'rule-fallback') {
-      // 静默回退是最坏的情况：用户填了 key，以为看到的是 AI 产物。
-      ElMessage.warning(fallbackReason.value ?? t('aiCrud.fallbackNotice'))
-    }
+    // 回退不再只弹一次 toast：由模板里的常驻 fallback-banner 展示（含「打开 AI 设置」）。
   } catch (err) {
     const isAbort = err instanceof Error && (err.name === 'AbortError' || err.message === 'aborted')
     if (!isAbort) {
@@ -683,10 +697,33 @@ const handleHighlight = (ids: string[]) => {
   activeTab.value = 'trace'
 }
 
-const saveSettings = () => {
-  if (aiConfig.apiKey && !aiConfig.baseUrl.trim()) {
+/**
+ * 保存 AI 设置：**先规范化 + 探活，再落盘**。
+ *
+ * 2026-12-08 线上事故：Base URL 填了网关根地址（少 `/v1`），`/chat/completions` 返回
+ * HTML 首页 → JSON 解析失败 → 静默回退规则引擎，用户以为「AI 没理解意图」。
+ * 保存时就把这类配置挡掉，并给出「改成 /v1」这种可执行提示。
+ */
+const settingsSaving = ref(false)
+const saveSettings = async () => {
+  const base = normalizeAiBaseUrl(aiConfig.baseUrl)
+  if (!base && (aiConfig.apiKey || RELAY_MODE)) {
     ElMessage.error(t('aiCrud.baseUrlRequired'))
     return
+  }
+  // 只有配置了 key（或中继模式）才需要探活；纯离线设置允许空 base。
+  if (base && (aiConfig.apiKey || RELAY_MODE)) {
+    settingsSaving.value = true
+    try {
+      const probe = await probeAiEndpoint(base, aiConfig.apiKey)
+      if (!probe.ok) {
+        ElMessage.error(probe.reason ?? t('aiCrud.baseUrlInvalid'))
+        return // 不关闭弹窗，让用户就地修
+      }
+      aiConfig.baseUrl = probe.baseUrl
+    } finally {
+      settingsSaving.value = false
+    }
   }
   showSettings.value = false
   // 只持久化 endpoint，不持久化 key —— 页面加载时 key 必须重新输入。
@@ -755,6 +792,17 @@ usePageMeta('ai-crud')
   font-size: var(--es-text-xs);
   /* 用站点 AA 级次要文字 token；Element 的 secondary 在页面底色上对比度不足 4.5 */
   color: var(--es-text-secondary);
+}
+
+/* P0-3：AI 回退必须常驻可见（一次 toast 会被划走），并给出「去设置」入口 */
+.fallback-banner {
+  margin-bottom: var(--es-space-4);
+}
+.fallback-banner__body {
+  display: flex;
+  gap: var(--es-space-3);
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 /* 页头收进一块浅色卡：此前标题 + 说明 + 工具条直接铺在页面底色上，

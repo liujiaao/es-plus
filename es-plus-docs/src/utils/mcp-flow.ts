@@ -47,6 +47,10 @@ import {
   VALID_FORM_TYPES,
   FORM_TYPE_ALIASES,
   buildNlToConfigSystemPrompt,
+  detectRequestShape,
+  fragmentNeedsModelMessage,
+  shapeMismatchWarning,
+  isFragmentShape,
   type CrudSchemaResult,
   type FragmentResult,
   type StructuredCrudConfig,
@@ -632,6 +636,19 @@ export async function mcpFlow(
     status: 'success',
   })
 
+  // 2. request shape — 确定性判定「用户要的是整页还是单个表面」。
+  //    这条判断不依赖模型：既用于回退前的 fail-closed，也用于生成后的形状对账。
+  const shapeVerdict = detectRequestShape(prompt)
+  pushTrace(opts, traceIds, {
+    startedAt: Date.now(),
+    kind: 'mcp_resource_fetch',
+    resourceUri: 'esplus://request-shape',
+    title: 'request shape',
+    summary: `${shapeVerdict.shape}${shapeVerdict.signals.length ? `（${shapeVerdict.signals.join(', ')}）` : ''}`,
+    output: shapeVerdict,
+    status: shapeVerdict.shape === 'unknown' ? 'cached' : 'success',
+  })
+
   let validatedConfig: StructuredCrudConfig | undefined
   /**
    * 单场景片段的产物（AI 路径特有）。与 validatedConfig 互斥：
@@ -937,7 +954,11 @@ export async function mcpFlow(
       // 这里只报「配置里有、预览画不出来」的事实（见 shared/preview-hints）；
       // 不再硬编码空数组 —— 那会让 UI 的提示条永远不出现。
       featureHints: describeUnrenderedFeatures(validatedConfig),
-      warnings: generated.warnings,
+      // P0-2：请求被识别为单面片段、模型却产出整页 CRUD → 观测告警（不静默）。
+      warnings: [
+        ...generated.warnings,
+        ...(shapeMismatchWarning(shapeVerdict.shape) ? [shapeMismatchWarning(shapeVerdict.shape)] : []),
+      ],
       engine: opts.replay ? 'replay' : 'ai',
       kind: 'crud',
     }
@@ -951,6 +972,25 @@ export async function mcpFlow(
   // 于是页面顶部那句「IDE 里 Claude Code 调 MCP server 跑的就是这套逻辑」对离线路径
   // 并不成立：两条路径当时是两套不同实现。换成同一个函数后，这句话才名副其实，
   // 而且**三端 target 支持随之免费获得**（wrapperCode 按 target 生成 vue3/vue2/antdv）。
+  //
+  // P0-2（2026-12-08 线上事故）：形状对不上就 **fail-closed**。规则引擎只会产整页 CRUD；
+  // 用户要的是单个表面时，生成一张「形状错误的页」比明确报错更糟 —— 这正是
+  // “创建一个表单提交的任务”被做成带查询/增删改的管理页的原因。回退前按确定性形状
+  // 判定拦截，并把「要什么 / 为什么给不了 / 怎么给」说清楚。
+  if (isFragmentShape(shapeVerdict.shape)) {
+    const msg = fragmentNeedsModelMessage(shapeVerdict.shape)
+    pushTrace(opts, traceIds, {
+      startedAt: Date.now(),
+      kind: 'mcp_tool_call',
+      toolName: 'generate_crud_schema',
+      title: 'refused: shape ≠ rule-engine capability',
+      summary: msg,
+      input: { shape: shapeVerdict.shape, signals: shapeVerdict.signals },
+      status: 'error',
+      error: msg,
+    })
+    throw new Error(msg)
+  }
   const target = opts.target ?? 'vue3'
   const tcStart = Date.now()
   let legacy: CrudSchemaResult | undefined

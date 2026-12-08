@@ -119,3 +119,27 @@ describe('generateCrudConfig — operation column', () => {
     expect(opCol!.btns.length).toBeGreaterThan(0)
   })
 })
+
+describe('generateCrudConfig — 需要选项的控件缺 dataOptions（P1-4）', () => {
+  it('「爱好」被识别为 Checkbox 但推断不出选项 → 降级为 Input，并给出 warning', () => {
+    const config = generateCrudConfig('创建一个表单提交的任务：姓名、手机号、邮箱、地址、爱好')
+    const hobby = config.formItems.find((f: any) => f.label === '爱好')
+    expect(hobby).toBeDefined()
+    expect(hobby.formtype).toBe('Input')
+    expect(config.warnings?.some((w) => w.includes('爱好') && w.includes('Checkbox'))).toBe(true)
+  })
+
+  it('有选项的「状态」保持 Select（降级规则不得误伤）', () => {
+    const config = generateCrudConfig('查询条件有姓名、状态')
+    const status = config.formItems.find((f: any) => f.label === '状态')
+    expect(status?.formtype).toBe('Select')
+    expect(status?.dataOptions?.length).toBeGreaterThan(0)
+    expect(config.warnings?.some((w) => w.includes('状态'))).toBe(false)
+  })
+
+  it('generateCrudSchema 把降级 warning 一并透出（站点提示条的输入）', async () => {
+    const { generateCrudSchema } = await import('../src/schema-generator')
+    const r = generateCrudSchema('创建一个表单提交的任务：姓名、手机号、邮箱、地址、爱好', 'vue3')
+    expect(r.warnings.some((w) => w.includes('爱好'))).toBe(true)
+  })
+})

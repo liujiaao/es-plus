@@ -57,7 +57,9 @@ export function generateCrudSchema(
     // 规则引擎的识别结果必须原样透出：这既是站点提示条的输入，也是 MCP/CLI
     // 唯一能告诉调用方「哪些诉求没有落地」的渠道。
     featureHints: config.featureHints ?? [],
-    warnings,
+    // P1-4：规则引擎的降级告警（如「爱好」需要选项却推断不出 → 已降级为 Input）
+    // 必须跟产物一起透出；否则用户看到控件变了却没有任何解释。
+    warnings: [...warnings, ...(config.warnings ?? [])],
   }
 }
 
