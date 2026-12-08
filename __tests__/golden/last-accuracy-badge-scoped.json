@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "scoped accuracy · deepseek-flash",
-  "message": "91.1%",
-  "color": "yellow"
+  "message": "89.7%",
+  "color": "orange"
 }

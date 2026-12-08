@@ -134,6 +134,8 @@ export interface FormItemOption {
   emptyPlaceholder?: string
   /** Shortcut: auto-injected into attrs.clearable */
   clearable?: boolean
+  /** Shortcut: auto-injected into attrs.filterable (Select/Cascader searchable) */
+  filterable?: boolean
   /** Shortcut: auto-injected into attrs.disabled */
   disabled?: boolean
   attrs?: Record<string, unknown>

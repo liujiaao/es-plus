@@ -1,5 +1,5 @@
 {
-  "commit": "61bfa166f247f66f7e806d92a06427a27747c251",
+  "commit": "0878adc49a4eb554a55095a246ec7f240ce506b8",
   "runId": null,
   "artifactSource": "local",
   "corpusHash": "65ae1f5aa25ceeaf",
@@ -16,7 +16,7 @@
       "dialog": "6059baa57d887534"
     }
   },
-  "measuredAt": "2026-12-07T09:58:14.193Z",
+  "measuredAt": "2026-12-08T05:12:25.831Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
@@ -56,31 +56,33 @@
     "cases": 69,
     "measured": 69,
     "notMeasured": 0,
-    "core": 0.9855,
-    "scoped": 0.9855,
-    "scopedMin": 0.942,
-    "scopedGateOk": true,
-    "stated": 0.9855,
-    "full": 0.942,
-    "propNameMatch": 0.7877,
+    "core": 0.971,
+    "scoped": 0.971,
+    "scopedMin": 0.9855,
+    "scopedGateOk": false,
+    "stated": 0.9565,
+    "full": 0.913,
+    "propNameMatch": 0.7908,
     "compileRate": 1,
-    "compileMeasured": 69,
-    "compileCompiled": 69,
+    "compileMeasured": 68,
+    "compileCompiled": 68,
     "compileFailure": 0,
-    "gateOk": true,
-    "gateFailures": [],
+    "gateOk": false,
+    "gateFailures": [
+      "片段 scoped 退步：本次 97.1% < 基线地板 98.6%（阈值只经评审下调；若是语料/教学面有意变更，请更新基线并说明）"
+    ],
     "sceneLeg": {
       "attempted": 69,
-      "landed": 69,
-      "rejected": 0,
-      "rejectedModelSide": 0,
+      "landed": 68,
+      "rejected": 1,
+      "rejectedModelSide": 1,
       "intentRejected": 0,
       "witnessFailures": 0,
       "byScene": {
         "table": {
           "attempted": 27,
-          "landed": 27,
-          "rejected": 0,
+          "landed": 26,
+          "rejected": 1,
           "witnessFailures": 0
         },
         "form": {
@@ -102,16 +104,16 @@
         "cases": 27,
         "core": 0.963,
         "scoped": 0.963,
-        "stated": 0.963,
-        "full": 0.8519,
+        "stated": 0.9259,
+        "full": 0.8148,
         "compileRate": 1
       },
       "form": {
         "cases": 21,
-        "core": 1,
-        "scoped": 1,
-        "stated": 1,
-        "full": 1,
+        "core": 0.9524,
+        "scoped": 0.9524,
+        "stated": 0.9524,
+        "full": 0.9524,
         "compileRate": 1
       },
       "dialog": {
@@ -126,8 +128,8 @@
     "byDim": {
       "propSet": {
         "applicable": 69,
-        "pass": 69,
-        "rate": 1
+        "pass": 68,
+        "rate": 0.9855
       },
       "formtype": {
         "applicable": 42,
@@ -306,8 +308,8 @@
       },
       "extPoints": {
         "applicable": 12,
-        "pass": 12,
-        "rate": 1
+        "pass": 11,
+        "rate": 0.9167
       },
       "rowButtons": {
         "applicable": 9,
@@ -495,19 +497,19 @@
     "gateFailures": []
   },
   "gateMetric": "definition95",
-  "inSchemaIntentZeroEdit": 0.9655,
-  "coreRate": 0.5271,
-  "inSchemaIntentZeroEditAll": 0.5463,
-  "inSchemaIntentScoped": 0.9113,
-  "inSchemaIntentScopedAll": 0.9163,
-  "exactIntentFull": 0.335,
-  "exactIntentFullAll": 0.3656,
-  "propSetF1": 0.9945,
-  "propNameMatch": 0.7581,
+  "inSchemaIntentZeroEdit": 0.9507,
+  "coreRate": 0.5123,
+  "inSchemaIntentZeroEditAll": 0.5242,
+  "inSchemaIntentScoped": 0.8966,
+  "inSchemaIntentScopedAll": 0.9031,
+  "exactIntentFull": 0.3547,
+  "exactIntentFullAll": 0.37,
+  "propSetF1": 0.9949,
+  "propNameMatch": 0.7934,
   "propNameMatchRows": 227,
-  "attributeAccuracy": 0.9445,
+  "attributeAccuracy": 0.9424,
   "attributeRows": 227,
-  "actionsF1": 0.9976,
+  "actionsF1": 0.9965,
   "compileRate": 1,
   "compileMeasured": 429,
   "compileCompiled": 429,
@@ -524,7 +526,7 @@
       "failure": 0
     }
   },
-  "modelFailureCompile": 51,
+  "modelFailureCompile": 46,
   "compileFailureSamples": [],
   "typecheck": {
     "mode": "full",
@@ -537,7 +539,7 @@
     "coverage": 1,
     "notMeasured": 0,
     "failure": 0,
-    "modelFailureTypecheck": 8,
+    "modelFailureTypecheck": 11,
     "notRun": 0,
     "failureSamples": []
   },
@@ -561,7 +563,7 @@
     },
     "compileFailures": 0,
     "witnessFailures": 0,
-    "noTableExercised": 428,
+    "noTableExercised": 429,
     "ok": true
   },
   "convergence": {
@@ -578,11 +580,11 @@
   "definition95": {
     "k": 3,
     "source": "heldout",
-    "rate": 0.9655,
-    "pass": 196,
+    "rate": 0.9507,
+    "pass": 193,
     "total": 203,
     "zeroEdit": {
-      "pass": 185,
+      "pass": 182,
       "total": 203
     },
     "convergenceOnly": {
@@ -600,18 +602,18 @@
     },
     "formtype": {
       "applicable": 203,
-      "pass": 176,
-      "rate": 0.867
+      "pass": 178,
+      "rate": 0.8768
     },
     "membership": {
       "applicable": 203,
-      "pass": 135,
-      "rate": 0.665
+      "pass": 131,
+      "rate": 0.6453
     },
     "actions": {
       "applicable": 203,
-      "pass": 200,
-      "rate": 0.9852
+      "pass": 199,
+      "rate": 0.9803
     },
     "tableBtns": {
       "applicable": 13,
@@ -640,8 +642,8 @@
     },
     "dataOptions": {
       "applicable": 114,
-      "pass": 53,
-      "rate": 0.4649
+      "pass": 57,
+      "rate": 0.5
     },
     "i18n": {
       "applicable": 11,
@@ -685,8 +687,8 @@
     },
     "isHidden": {
       "applicable": 27,
-      "pass": 24,
-      "rate": 0.8889
+      "pass": 23,
+      "rate": 0.8519
     },
     "reactions": {
       "applicable": 13,
@@ -695,8 +697,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 28,
+      "rate": 0.8235
     },
     "expandConfig": {
       "applicable": 15,
@@ -748,13 +750,13 @@
     },
     "membership": {
       "applicable": 11,
-      "pass": 11,
-      "rate": 1
+      "pass": 10,
+      "rate": 0.9091
     },
     "actions": {
       "applicable": 193,
-      "pass": 190,
-      "rate": 0.9845
+      "pass": 189,
+      "rate": 0.9793
     },
     "tableBtns": {
       "applicable": 13,
@@ -783,8 +785,8 @@
     },
     "dataOptions": {
       "applicable": 7,
-      "pass": 6,
-      "rate": 0.8571
+      "pass": 7,
+      "rate": 1
     },
     "i18n": {
       "applicable": 9,
@@ -828,8 +830,8 @@
     },
     "isHidden": {
       "applicable": 27,
-      "pass": 24,
-      "rate": 0.8889
+      "pass": 23,
+      "rate": 0.8519
     },
     "reactions": {
       "applicable": 13,
@@ -838,8 +840,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 28,
+      "rate": 0.8235
     },
     "expandConfig": {
       "applicable": 14,
@@ -878,8 +880,29 @@
     }
   },
   "byLanguage": {
-    "zh": 0.5271,
-    "en": 0.5393
+    "zh": 0.5123,
+    "en": 0.5449
+  },
+  "coverage": {
+    "cases": 429,
+    "detected": 1389,
+    "covered": 1388,
+    "missing": 1,
+    "unsupported": 0,
+    "casesWithMissing": 1,
+    "errors": 0,
+    "byLanguage": {
+      "zh": {
+        "detected": 1389,
+        "covered": 1388,
+        "missing": 1
+      },
+      "en": {
+        "detected": 0,
+        "covered": 0,
+        "missing": 0
+      }
+    }
   },
   "passed": false
 }

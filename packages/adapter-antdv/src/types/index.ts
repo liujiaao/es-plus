@@ -112,6 +112,8 @@ export interface FormItemOption {
   /** 详情模式（EsForm mode="detail"）下空值的展示文本，默认 '-' */
   emptyPlaceholder?: string
   clearable?: boolean
+  /** 可搜索快捷方式；ADV 侧映射为 showSearch（并默认按 label 过滤） */
+  filterable?: boolean
   disabled?: boolean
   attrs?: Record<string, unknown>
   /**

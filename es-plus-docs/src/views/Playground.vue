@@ -170,6 +170,7 @@ import { useThemeStore } from '@/stores/theme'
 import esFormSchema from '@/schemas/es-form.schema.json'
 import esTableColumnsSchema from '@/schemas/es-table-columns.schema.json'
 import esTableDataSchema from '@/schemas/es-table-data.schema.json'
+import { validateTableColumns } from '@/utils/validate-table-columns'
 
 // Wire monaco-editor to a Vite-bundled worker and feed the local instance
 // to @guolao/vue-monaco-editor's loader. Without this, the loader pulls
@@ -346,6 +347,9 @@ const tableConfigCode = ref(JSON.stringify(defaultTableColumns, null, 2))
 const tableConfigError = ref('')
 const tableDataCode = ref(JSON.stringify(defaultTableData, null, 2))
 
+/** 合法列键来自本站生成的 schema（与 monaco 语言服务同源，不手写清单）。 */
+const tableColumnKeys = Object.keys(esTableColumnsSchema?.items?.properties ?? {})
+
 const applyTableConfig = () => {
   let cols
   let rows
@@ -357,15 +361,9 @@ const applyTableConfig = () => {
     ElMessage.error(t('playground.jsonError'))
     return
   }
-  // 列缺少 prop / key 时表格会渲染出无名列（与 formtype 那类问题同源的"静默失效"）
-  const problems = []
-  if (!Array.isArray(cols)) problems.push('列配置必须是数组')
-  else {
-    cols.forEach((c, i) => {
-      if (!c || typeof c !== 'object') problems.push(`第 ${i + 1} 列：不是对象`)
-      else if (!c.prop && !c.key) problems.push(`第 ${i + 1} 列（${c.label || '未命名'}）：缺少 prop/key`)
-    })
-  }
+  // 同步兜底：拼错的列键 / 缺 prop-key 会静默渲染出异常列（与 formtype 同类失效），
+  // 不能只等 monaco 的异步 markers。其余类型/嵌套问题仍由 markers 覆盖。
+  const problems = validateTableColumns(cols, tableColumnKeys)
   if (!Array.isArray(rows)) problems.push('数据必须是数组')
   problems.push(...editorErrors('table-columns.json'), ...editorErrors('table-data.json'))
   if (problems.length) {

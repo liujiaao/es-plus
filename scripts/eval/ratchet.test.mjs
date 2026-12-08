@@ -235,6 +235,25 @@ function checkFails(result, substr, label) {
     legacyId.warnings.some((w) => w.includes('基线未记录 corpusHash')),
     `跨语料：基线缺指纹必须提示，实际 = ${JSON.stringify(legacyId.warnings)}`
   )
+
+  // 基线里的 promptFingerprint 实际存的是完整指纹对象（与 artifact 同形）。
+  // 比较口径是 crud 腿；存对象时不得被当成「未记录」，不同时仍要硬失败。
+  const objBase = {
+    ...sameRuler,
+    corpusHash: 'aaa',
+    promptFingerprint: { version: 1, crud: 'bbb', prd: 'p', fragments: { table: 't', form: 'f', dialog: 'd' } },
+  }
+  const objSame = compareToBaseline(cur, objBase, { corpusHash: 'aaa', promptFingerprint: 'bbb' })
+  check(objSame.ok, '跨教法：基线存指纹对象时，crud 相同应正常比较')
+  check(
+    !objSame.warnings.some((w) => w.includes('基线未记录 promptFingerprint')),
+    `跨教法：指纹对象不得被误判为「未记录」，实际 = ${JSON.stringify(objSame.warnings)}`
+  )
+  checkFails(
+    compareToBaseline(cur, objBase, { corpusHash: 'aaa', promptFingerprint: 'ccc' }),
+    'prompt指纹不同，拒绝比较',
+    '跨教法：基线存指纹对象、crud 变了仍必须硬失败'
+  )
 }
 
 // ─── ⑤ 防删难例（合成） ─────────────────────────────────────────────

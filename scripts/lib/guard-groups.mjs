@@ -17,6 +17,8 @@
  * 新增守卫的流程：先在 `check:consistency:legacy` 里插到正确位置，再在下面某个
  * 组里同位置插一行。两处都改完，runner 才会启动。
  */
+import { DOCS_TOKEN_CHECKS, SITE_CHECKS } from './site-checks.mjs'
+
 export const GUARD_GROUPS = Object.freeze([
   {
     id: 'contract-foundation',
@@ -129,36 +131,12 @@ export const GUARD_GROUPS = Object.freeze([
   {
     id: 'site-docs',
     title: '站点结构 / 文档声明 / 分发',
-    steps: [
-      'check:site-nav',
-      'check:doc-nav',
-      'check:dark-mode',
-      'sites:check',
-      'check:readme',
-      'check:site-claims',
-      'check:changelog',
-      'check:page-meta',
-      'check:subpage-title',
-      'check:nav-coverage',
-      'check:search-index',
-      'check:sitemap',
-      'check:llms',
-      'check:site-seo',
-      'check:bundle-sources',
-      'check:distribution',
-      'check:deps',
-      'check:analytics',
-      'check:data-schemas',
-      'check:doc-schemas',
-      'check:brand-assets',
-      'check:theme-bridge',
-      'check:scaffold',
-    ],
+    steps: [...SITE_CHECKS],
   },
   {
     id: 'docs-tokens',
     title: '文档镜像 / 品牌 token',
-    steps: ['schemas:check', 'docs:check', 'check:docs-layout', 'tokens:check', 'brand:check'],
+    steps: [...DOCS_TOKEN_CHECKS],
   },
   {
     id: 'matrix-cases',

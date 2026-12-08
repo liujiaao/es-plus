@@ -327,6 +327,13 @@ export interface FormItemOption {
   emptyPlaceholder?: string
   /** 是否可清除快捷方式（自动注入到 attrs.clearable，attrs 中的同名属性优先） */
   clearable?: boolean
+  /**
+   * 是否可搜索/过滤快捷方式（自动注入到 attrs.filterable，attrs 中的同名属性优先）。
+   *
+   * 与 `clearable` 同级：Select / Cascader / DatePicker 等控件都能消费；ADV 侧由
+   * adapter 映射成 `showSearch`（并补 `optionFilterProp: 'label'`，见 use-form-inputs）。
+   */
+  filterable?: boolean
   /** 是否禁用快捷方式（自动注入到 attrs.disabled / props.disabled，attrs 中的同名属性优先） */
   disabled?: boolean
   /** 透传给输入控件的 HTML 属性（Vue 2 createElement 的 attrs / Vue 3 的非组件 props） */

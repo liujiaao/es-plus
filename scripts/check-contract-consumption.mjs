@@ -68,6 +68,7 @@ const ALLOWLIST = new Map([
   // —— 由 core 统一消费，渲染器不需要感知 ——
   ['FormItemOption.callOptionListFormat', '由 core 的 request.ts 在响应处理链中消费，渲染器无需读取'],
   ['FormItemOption.clearable', '由 core 的 normalizeFormItem 注入 attrs 后由控件消费（渲染器无需直接读）'],
+  ['FormItemOption.filterable', '与 clearable 同级：由 core 的 normalizeFormItem 注入 attrs.filterable；ADV 再由 use-form-inputs 映射成 showSearch（渲染器不直接读该顶层键）'],
   ['FormItemOption.required', '由 core 的 resolveItemValidateProps 消费（渲染器只需展开其返回值）'],
   ['BtnConfig.direction', '由 core 的 resolveButtonSide / splitButtonsByDirection 消费；三端内联的 direction 过滤已删除，改调 core'],
   // 详情模式的展示解析在 core 单源：三端只把 item + model 交给 resolveFormDetailText，

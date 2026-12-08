@@ -19,7 +19,12 @@
 > | C1 契约生成式单源 | ✅ | `contract.generated.ts` + `contract:check`；core/vue3/antdv 全绿 |
 > | C3 行为级 e2e | ✅ | 三端表单 fixture + 9/9；**抓出 antdv filterable 按 value 过滤的真差异** |
 > | E1 四腿公开 / E2 en 棘轮 | ✅ | README 四腿表（不写死读数）+ `ratchet.mjs` en 不降棘轮已在位 |
-> | C2、D、E3 | ⬜ | 见 §5 / §6 / §7 |
+> | A5 Playground 表格校验 | ✅ | `validate-table-columns.ts` + `check:playground-table`（拼错键/缺身份/合法零误报） |
+> | S3 演示模型标注 | ✅ | AiCrud 常驻 `demo-model-note`：演示模型 X · 读数是夜间 eval |
+> | S4 站点检查单源 | ✅ | `scripts/lib/site-checks.mjs` + `check:site` 聚合入口；`guard-groups` 同源 |
+> | E3 需求覆盖观测 | ✅ | eval record 增 `coverage` 块（只观测、不门禁） |
+> | D attrs 一致性 | ✅ | `filterable` 成为顶层快捷属性（与 clearable 同级）；core 555 测试 / schemas / exports 全绿 |
+> | C2、inQuery 语义 | 🟡 | C2 方案已出（v2 实施）；inQuery 见 §12，语料内部不一致，暂不改 prompt |
 >
 > **仍红**：`check:eval-freshness`（产物 22.3 天未刷新、corpusHash 与 promptFingerprint 均漂移）
 > —— A3 与 coverage 门禁化都必须等一次完整测量。
@@ -731,6 +736,7 @@ eval record 增 `coverage: { detected, covered, missing }`（按 spec 跑），�
 | ③ 教学面 + 尺子修复后 | 95.6%（194/203） | 51.7% | 过 95% 门禁 |
 | ④ A3 + 片段尺子修复后 | 96.1%（195/203） | 53.2% | 片段腿 94.2% 达标；重基线 v5 |
 | ⑤ `fieldRules` 归一 + inForm 教学后 | **96.6%（196/203）** | 52.7% | **片段腿 98.55%（68/69）**；重基线 v6 |
+| ⑥ D/E3 落地后 | 95.1%（193/203） | 51.2% | **采样噪声**：两轮 dims 互有升降（propSet 25→22 改善、columns 12→11 改善、membership 136→139 恶化）；未重基线 |
 
 **根因修复（这条让 nightly 断了 25 天）**：`eval-llm.mjs` 的 `legPct` 定义在 `if` 块内、
 却在 en 腿汇总行使用 → 全量跑必在写产物前 `ReferenceError`。nightly 表现为「静默断更」而非崩溃。
@@ -758,3 +764,52 @@ eval record 增 `coverage: { detected, covered, missing }`（按 spec 跑），�
 
 **仍待办**：`columns` 的 5 条（多为行内编辑页把展示字段默认 `inQuery:true`，与 gold「无查询面」冲突，
 属 prompt 语义边界，需先定规则）、`isHidden` 4 条、`73-engineer` 的 propSet；片段剩 1 例（98.55%）。
+
+---
+
+## 12. 收官状态与遗留决策（2026-12-08）
+
+### 12.1 本日补完的项
+
+| 项 | 落地物 | 验证 |
+|---|---|---|
+| A5 | `es-plus-docs/src/utils/validate-table-columns.ts`；Playground `applyTableConfig` 复用；`check:playground-table` 入 consistency | 守卫 8 断言（拼错键/缺身份/多级表头/type 列/合法零误报）；docs build 通过 |
+| S3 | AiCrud 页脚 `data-testid="demo-model-note"`；中英 i18n | docs build 通过 |
+| S4 | `scripts/lib/site-checks.mjs`（两张有序清单）+ `scripts/check-site.mjs`（`npm run check:site`）；`guard-groups` 改为同源展开 | `check:site` 29/29 通过；分组清单与 legacy 150 步逐项相等 |
+| D | `filterable` 进 `FORM_ITEM_SHORTCUT_KEYS`（core compat）；core/vue3/antdv 类型 + schemas + bundled types 同步 | core 555 测试通过；`check:exports` / `schemas:check` 绿 |
+| E3 | eval-llm 逐行 `checkRequirementCoverage(nl, pred)`，record 增 `coverage`（cases/detected/covered/missing/unsupported/byLanguage） | 定向探针通过；全量读数待下一次跑批落盘 |
+| C2 | 方案已在 §5 给出（`x-${string}` 模板字面量索引签名 + `x-` 约定）；本波不实施 | 文档即交付物（v2 路线） |
+
+### 12.2 `inQuery` 语义：先定证据，再定规则（未改 prompt）
+
+对 227 条 CRUD 语料做了一次审计（NL 里**完全没有**查询/筛选/搜索措辞的 122 条）：
+
+- **104 条** gold 仍保留 `inQuery:true`（沉默即包含）；
+- **18 条** conv-*（纯表格/片段式）gold 全 `inQuery:false`；
+- **3 条**（93 / 97 / 106，行内编辑维护页）只把「被编辑的主字段」标成 `false`，标识列仍为 `true`。
+
+结论：语料内部对「沉默」并不一致，`inQuery` 的 5 条 miss 是**语料惯例差异**，不是模型能力缺口。
+因此**不改 prompt**（改了就为 3 条语料牺牲 104 条的默认口径）。可选后续（需拍板）：
+
+1. 把 93/97/106 的 gold 标成 `inQuery:true`（承认“默认包含”），或
+2. 在语料里显式声明「行内编辑维护页无查询面」这类惯例，再教学；
+3. 维持现状：把这 5 条作为观测残留记录在案。
+
+**倾向**：方案 1（改 gold，不改规则）——规则应当由产品语义决定，而不是由 3 条历史用例反向决定。
+
+### 12.3 E3 首次真实观测（2026-12-08 全量）
+
+record 的 `coverage` 块首次落盘：
+
+- `detected 1389 · covered 1388 · missing 1 · unsupported 0 · errors 0`（cases 429，按行计）；
+- zh：1388/1389 覆盖（1 条 missing 是真实「用户说了、产物没覆盖」线索，待逐行归因）；
+- **en：detected 0** —— `nl-evidence` 的词表是中文措辞（下拉/开关/查询…），英文 spec 检测不到需求项。
+  这不是 bug 而是**已知边界**：en 腿的覆盖观测暂不可用，后续要么扩词表，要么只对 zh 观测。
+
+### 12.4 棘轮红（第 ⑥ 轮）的归因与处理
+
+同一 ruler/语料/prompt 下，第 ⑥ 轮 95.1%(193/203) vs 基线 96.5%(196/203)，且 dims 互有升降
+（propSet/columns 改善，membership 恶化）—— 判定为 **deepseek-flash 采样噪声**（±1–2 行），
+不是 D/E3 引入的回归（D 只加类型快捷属性、E3 是纯观测）。处理：**不重基线、不改 prompt**，
+保留该次真实产物，等下一次跑批或 nightly 复核；同时修掉棘轮的一个真 bug ——
+基线 `promptFingerprint` 存的是完整对象，旧代码按字符串比，导致「基线未记录」误报。

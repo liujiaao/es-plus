@@ -267,6 +267,9 @@
         <el-button type="primary" @click="saveSettings">{{ t('aiCrud.save') }}</el-button>
       </template>
     </el-dialog>
+    <p class="ai-crud-model-note" data-testid="demo-model-note">
+      {{ t('aiCrud.modelNote', { demo: aiConfig.model || DEFAULT_AI_MODEL }) }}
+    </p>
   </div>
 </template>
 
@@ -744,6 +747,13 @@ usePageMeta('ai-crud')
   padding: var(--es-space-5);
   max-width: 1600px;
   margin: 80px auto;
+}
+
+/* S3：演示模型 ≠ 徽章读数的模型，必须常驻标注，避免把演示对话当成 eval 证据 */
+.ai-crud-model-note {
+  margin: var(--es-space-4) 0 0;
+  font-size: var(--es-text-xs);
+  color: var(--el-text-color-secondary);
 }
 
 /* 页头收进一块浅色卡：此前标题 + 说明 + 工具条直接铺在页面底色上，

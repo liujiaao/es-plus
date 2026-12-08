@@ -178,7 +178,13 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
     ['corpusHash', '语料', corpusHash],
     ['promptFingerprint', 'prompt', promptFingerprint],
   ]) {
-    const baseVal = baseline[key]
+    // 基线里的 `promptFingerprint` 是完整指纹对象（version/crud/prd/fragments），
+    // 比较的是 crud 腿的字符串 —— 早期基线写成字符串也要继续兼容。
+    const rawBase = baseline[key]
+    const baseVal =
+      key === 'promptFingerprint' && rawBase && typeof rawBase === 'object'
+        ? (rawBase.crud ?? null)
+        : rawBase
     if (typeof baseVal === 'string' && typeof value === 'string' && baseVal !== value) {
       failures.push(
         `基线${label}指纹不同，拒绝比较：基线 ${baseVal} vs 本次 ${value} —— ` +

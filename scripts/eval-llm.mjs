@@ -42,6 +42,8 @@ import {
   generateFromConfig,
   repairConfig,
   buildNlToConfigSystemPrompt,
+  checkRequirementCoverage,
+  coverageTargetOfConfig,
 } from '@es-plus/shared'
 import { scoreAll, CAPABILITY_SCORERS, firstConvergedTurn, meets95Definition, describeDimMiss } from './eval/scorers.mjs'
 import { scoreOptsForLang } from './eval/align.mjs'
@@ -579,6 +581,23 @@ async function main() {
   }
   // 门禁语言 zh 排在前（排序稳定，故语言内部仍保持语料顺序 —— 报告可读、可与历史对齐）。
   const planOrdered = orderPlanGatedFirst(plan)
+  // E3（只观测、不门禁）：需求覆盖对账 —— 拿用户原话当 spec，对**模型实际产出**的配置
+  // 逐项对账（B1 的运行时逻辑，与 validate_intent / 站点面板同一份实现）。
+  // 先观测：连续两周 missing 稳定为 0 之后，才考虑进入门禁。
+  const coverageStats = {
+    cases: 0,
+    detected: 0,
+    covered: 0,
+    missing: 0,
+    unsupported: 0,
+    casesWithMissing: 0,
+    errors: 0,
+    byLanguage: {
+      zh: { detected: 0, covered: 0, missing: 0 },
+      en: { detected: 0, covered: 0, missing: 0 },
+    },
+  }
+
   /**
    * 跑一条 CRUD 计划项，**返回**结果而不直接落账。
    *
@@ -597,6 +616,23 @@ async function main() {
       // 取自 gold（Zod 已应用默认值，恒有值）——即「按契约应得的宿主上下文」。
       const messages = buildInitialMessages(nl, fixedFields, { target: gold.target, mode: gold.mode })
       const pred = await driveToValidConfig(client, system, messages)
+      // E3：需求覆盖对账（只观测）。spec = 用户原话；target = 模型产出的配置。
+      if (pred) {
+        try {
+          const cov = checkRequirementCoverage(nl, coverageTargetOfConfig(pred))
+          for (const b of [coverageStats, coverageStats.byLanguage[lang]]) {
+            b.detected += cov.detected.length
+            b.covered += cov.covered.length
+            b.missing += cov.missing.length
+          }
+          coverageStats.cases++
+          coverageStats.unsupported += cov.unsupported.length
+          if (cov.missing.length) coverageStats.casesWithMissing++
+        } catch {
+          // 覆盖对账是观测项：任何异常都只计数，绝不影响主分。
+          coverageStats.errors++
+        }
+      }
       // AN-12：`compiles` = **产物真的编译过**（SFC 脚本 + 模板 / TS·TSX 模块），
       // 不再只是「generateFromConfig 没抛错」—— 后者只证明配置过了 Zod，产物里的
       // 模板从未被 Vue 编译器看过。`noThrow` 单独保留：生成器抛错与编译失败是两类
@@ -1748,6 +1784,25 @@ async function main() {
   if (byLanguage.en !== null) {
     console.log(`  by language (heldout exactIntentCore): zh ${(byLanguage.zh * 100).toFixed(1)}% (gated) / en ${(byLanguage.en * 100).toFixed(1)}% (observed)`)
   }
+  // E3：需求覆盖（只观测）。missing 是「用户说了、产物没覆盖」的真实对账线索；
+  // unsupported 是 schema 无法承载的约束类（如日期区间），不是模型的锅。
+  if (coverageStats.cases > 0) {
+    const covPct = coverageStats.detected
+      ? ((coverageStats.covered / coverageStats.detected) * 100).toFixed(1)
+      : '0.0'
+    console.log(
+      `  coverage (observed, NOT gated): ${coverageStats.covered}/${coverageStats.detected} covered (${covPct}%)` +
+        ` · ${coverageStats.missing} missing in ${coverageStats.casesWithMissing}/${coverageStats.cases} cases` +
+        (coverageStats.unsupported
+          ? ` · ${coverageStats.unsupported} unsupported (schema 无承载)`
+          : '') +
+        (coverageStats.errors ? ` · ⚠ ${coverageStats.errors} invariant errors` : '')
+    )
+    console.log(
+      `    by lang: zh ${coverageStats.byLanguage.zh.covered}/${coverageStats.byLanguage.zh.detected}` +
+        ` · en ${coverageStats.byLanguage.en.covered}/${coverageStats.byLanguage.en.detected}`
+    )
+  }
   // L1 ③：en 腿的「不下降」读数（无绝对值线）。与基线 `en` 段同口径（heldout + 95% 定义），
   // 退步会在上面 regression guards 里红。
   if (enStats.definition95.rate !== null) {
@@ -2168,6 +2223,18 @@ async function main() {
     completeness: { denominatorKind: 'all', ...byCapability },
     gated: { denominatorKind: 'nl-stated', ...byCapabilityOnPinned },
     byLanguage,
+    // E3 需求覆盖（observed）：spec=用户原话 vs 模型产出的配置。只观测、不门禁；
+    // errors>0 表示对账本身抛错（配置形状超出 CoverageTarget 契约），需要人工看。
+    coverage: {
+      cases: coverageStats.cases,
+      detected: coverageStats.detected,
+      covered: coverageStats.covered,
+      missing: coverageStats.missing,
+      unsupported: coverageStats.unsupported,
+      casesWithMissing: coverageStats.casesWithMissing,
+      errors: coverageStats.errors,
+      byLanguage: coverageStats.byLanguage,
+    },
     passed:
       gateRate >= TARGET_ACCURACY &&
       guards.ok &&

@@ -213,7 +213,7 @@ export function getCallback(
  * 这些属性可以被定义在 FormItemOption 顶层，
  * 内部会自动合并到 attrs 中（attrs 中已有的同名属性优先）
  */
-const FORM_ITEM_SHORTCUT_KEYS = ['placeholder', 'clearable', 'disabled'] as const
+const FORM_ITEM_SHORTCUT_KEYS = ['placeholder', 'clearable', 'filterable', 'disabled'] as const
 
 /**
  * normalizeFormItem 需要的最小结构约束。
@@ -226,6 +226,7 @@ export interface FormItemShortcutSource {
   attrs?: Record<string, unknown>
   placeholder?: unknown
   clearable?: unknown
+  filterable?: unknown
   disabled?: unknown
   // 允许其余字段（prop/label/render…）—— 否则对象字面量会被 excess property 检查拒绝
   [key: string]: unknown

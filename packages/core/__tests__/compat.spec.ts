@@ -250,6 +250,22 @@ describe('compat > normalizeFormItem', () => {
     expect(item.attrs?.clearable).toBe(true)
   })
 
+  // D 批（Wave 3 · attrs 一致性）：filterable 与 clearable 同级，不再要求写进 attrs。
+  it('filterable 自动注入到 attrs', () => {
+    const item = normalizeFormItem({ prop: 'city', label: '城市', filterable: true })
+    expect(item.attrs?.filterable).toBe(true)
+  })
+
+  it('filterable 与显式 attrs.filterable 冲突时 attrs 优先', () => {
+    const item = normalizeFormItem({
+      prop: 'city',
+      label: '城市',
+      filterable: true,
+      attrs: { filterable: false },
+    })
+    expect(item.attrs?.filterable).toBe(false)
+  })
+
   it('disabled 自动注入到 attrs', () => {
     const item = normalizeFormItem({ prop: 'name', label: 'Name', disabled: true })
     expect(item.attrs?.disabled).toBe(true)
