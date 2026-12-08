@@ -83,6 +83,15 @@ check(
   !!r5.result && r5.result.warnings.some((w) => /识别为「独立表单」/.test(w)),
   JSON.stringify(r5.result?.warnings),
 )
+check(
+  'AI 产物给出多文件视图（App.vue 含 <template> + schema.ts 含 pageSchema）',
+  !!r5.result &&
+    Array.isArray(r5.result.codeFiles) &&
+    r5.result.codeFiles.length === 2 &&
+    r5.result.codeFiles.some((f) => f.name === 'App.vue' && f.content.includes('<template>')) &&
+    r5.result.codeFiles.some((f) => f.name === 'schema.ts' && f.content.includes('pageSchema')),
+  JSON.stringify(r5.result?.codeFiles?.map((f) => f.name)),
+)
 
 setFetch(realFetch)
 const r6 = await run('做一个用户管理页：表格显示姓名、爱好，支持新增、编辑、删除', {})
@@ -91,6 +100,14 @@ check(
   '「爱好」缺选项 → 降级 Input 且 warning 透出',
   !!r6.result && (r6.result.warnings ?? []).some((w) => /爱好/.test(w)),
   JSON.stringify(r6.result?.warnings),
+)
+check(
+  '离线产物同样给出 App.vue + schema.ts 两个文件',
+  !!r6.result &&
+    r6.result.codeFiles?.length === 2 &&
+    r6.result.codeFiles.some((f) => f.name === 'App.vue' && f.content.includes('<template>')) &&
+    r6.result.codeFiles.some((f) => f.name === 'schema.ts' && f.content.includes('pageSchema')),
+  JSON.stringify(r6.result?.codeFiles?.map((f) => f.name)),
 )
 
 globalThis.fetch = realFetch

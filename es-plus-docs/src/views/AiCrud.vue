@@ -194,7 +194,20 @@
                 </span>
                 <code class="code-pkg">{{ generatedPkg }}</code>
               </div>
-              <pre class="code-block"><code>{{ generatedCode }}</code></pre>
+              <!-- schema 模式真实产出是**两个文件**：App.vue（含模板）+ schema.ts（数据）。
+                   只展示一个文件会让人以为「没生成组件模板」，故按文件切换。 -->
+              <el-radio-group
+                v-if="codeFiles.length > 1"
+                v-model="activeCodeName"
+                size="small"
+                class="code-files"
+                data-testid="code-file-switcher"
+              >
+                <el-radio-button v-for="f in codeFiles" :key="f.name" :label="f.name">
+                  {{ f.name }}
+                </el-radio-button>
+              </el-radio-group>
+              <pre class="code-block"><code>{{ activeCode }}</code></pre>
             </div>
             <div v-else class="empty-state">
               <el-empty :description="t('aiCrud.emptyCode')" />
@@ -330,6 +343,15 @@ let abortController: AbortController | null = null
 
 // ─── derived display state (drives the 3 right-side tabs) ─────────────────
 const generatedCode = ref('')
+/**
+ * 生成代码的多文件视图。schema 模式真实产物 = `App.vue`（wrapper SFC，含模板）
+ * + `schema.ts`（pageSchema 数据）；`generatedCode` 只是其中一个文件。
+ */
+const codeFiles = ref<Array<{ name: string; content: string }>>([])
+const activeCodeName = ref('')
+const activeCode = computed(
+  () => codeFiles.value.find((f) => f.name === activeCodeName.value)?.content ?? generatedCode.value,
+)
 const generatedConfig = ref<unknown>(null)
 /**
  * 实时预览的数据源：**生成物本身的 CrudPageSchema**，交给 `<es-crud-page>` 渲染。
@@ -615,6 +637,10 @@ const runFlow = async (
     else if (result.structuredConfig) currentStructuredConfig.value = result.structuredConfig
     generatedTarget.value = result.target
     generatedCode.value = result.code
+    codeFiles.value = result.codeFiles?.length
+      ? result.codeFiles
+      : [{ name: 'App.vue', content: result.code }]
+    activeCodeName.value = codeFiles.value[0]?.name ?? ''
     generatedConfig.value = result.jsonView
     // 预览 = 生成物本身（同一份 CrudPageSchema），不再二次映射。
     // 单场景片段不是 CrudPageSchema —— 交给 FragmentPreview，二者互斥。
@@ -675,6 +701,8 @@ const handleReset = () => {
   highlightedIds.value = []
   currentStructuredConfig.value = null
   generatedCode.value = ''
+  codeFiles.value = []
+  activeCodeName.value = ''
   generatedConfig.value = null
   previewSchema.value = null
   fragmentResult.value = null
@@ -934,6 +962,11 @@ usePageMeta('ai-crud')
 .code-area {
   height: 100%;
   overflow: auto;
+}
+
+/* 生成代码的文件切换（schema 模式 = App.vue + schema.ts） */
+.code-files {
+  margin-bottom: var(--es-space-2);
 }
 
 .code-block {

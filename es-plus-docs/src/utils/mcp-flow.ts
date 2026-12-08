@@ -160,6 +160,12 @@ export interface FlowResult {
   columns: unknown[]
   toolbarBtns: unknown[]
   code: string
+  /**
+   * 产物多文件视图。schema 模式真实产出是 **两个文件**：`App.vue`（wrapper SFC，含模板）
+   * + `schema.ts`（pageSchema 数据）。此前站点只展示 `code`（= schema.ts），
+   * 于是用户看到的「生成代码」里没有组件模板 —— 看起来像没生成 UI。UI 必须两者都给出。
+   */
+  codeFiles: Array<{ name: string; content: string }>
   /** What to display in the JSON tab — shape depends on path */
   jsonView: unknown
   /** Set only on AI path success — passed back next turn as `currentConfig` */
@@ -844,6 +850,12 @@ export async function mcpFlow(
       columns: [],
       toolbarBtns: [],
       code: result.code,
+      codeFiles: [
+        {
+          name: kind === 'dialog' ? 'DialogBlock.ts' : kind === 'table' ? 'TableBlock.vue' : 'FormBlock.vue',
+          content: result.code,
+        },
+      ],
       jsonView: config,
       structuredConfig: undefined,
       previewSchema: undefined,
@@ -929,6 +941,18 @@ export async function mcpFlow(
     // Wave 3 · B1/B2：用户原话即 spec —— 生成后立刻对账「缺什么 / 替你决定了什么」。
     const coverage = checkRequirementCoverage(prompt, coverageTargetOfConfig(validatedConfig))
     const undetermined = assessUndetermined(surfaceEntriesOfConfig(validatedConfig), prompt)
+    // schema 模式产两个文件（wrapper SFC + schema.ts）；sfc 模式只有一个 .vue。
+    // 只给 code（= schema.ts）会让「生成代码」看起来没有组件模板。
+    const emitMode = (validatedConfig.mode || 'schema') as 'schema' | 'sfc'
+    const codeFiles =
+      emitMode === 'sfc'
+        ? [{ name: 'App.vue', content: generated.code }]
+        : [
+            ...(generated.wrapperCode
+              ? [{ name: 'App.vue', content: generated.wrapperCode }]
+              : []),
+            { name: 'schema.ts', content: generated.code },
+          ]
     return {
       message: {
         id: newId(),
@@ -944,6 +968,7 @@ export async function mcpFlow(
       columns: preview.columns,
       toolbarBtns: [],
       code: generated.code,
+      codeFiles,
       jsonView: validatedConfig,
       structuredConfig: validatedConfig,
       coverage,
@@ -1057,6 +1082,14 @@ export async function mcpFlow(
     columns: preview.columns,
     toolbarBtns: [],
     code: legacy.wrapperCode,
+    // 离线产物同样是两个文件：wrapper SFC（引用 './schema'）+ pageSchema 数据。
+    codeFiles: [
+      { name: 'App.vue', content: legacy.wrapperCode },
+      {
+        name: 'schema.ts',
+        content: `export const pageSchema = ${JSON.stringify(legacy.schema, null, 2)}\n`,
+      },
+    ],
     jsonView: legacy.schema,
     structuredConfig: undefined, // offline path doesn't produce a StructuredCrudConfig
     previewSchema: legacy.schema,

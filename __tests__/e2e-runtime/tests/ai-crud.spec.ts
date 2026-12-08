@@ -117,6 +117,12 @@ test('离线兜底：不配模型也能出整页预览，并如实标注能力�
   const area = page.locator('[data-testid="preview-area"]')
   await expect(area.getByText('商品名_1', { exact: true })).toBeVisible()
   await expect(area.getByText('商品名_5', { exact: true })).toBeVisible()
+
+  // 生成代码同样是两文件：离线 wrapper SFC（含模板）+ schema.ts 数据。
+  await page.getByRole('tab', { name: '生成代码' }).click()
+  const codePanel = page.getByRole('tabpanel', { name: '生成代码' })
+  await expect(codePanel.locator('[data-testid="code-file-switcher"] .el-radio-button')).toHaveCount(2)
+  await expect(codePanel.locator('.code-block')).toContainText('<template>')
 })
 
 test('AI 整页：配置里的弹窗真的出现在预览里，点开用的是产物里的标题', async ({ page }) => {
@@ -148,6 +154,17 @@ test('AI 整页：配置里的弹窗真的出现在预览里，点开用的是�
   await page.locator('[data-testid="preset-user-mgmt"]').click()
 
   await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('AI 引擎')
+
+  // 生成代码必须给出**两个文件**：App.vue（含 `<template>`，即组件模板）+ schema.ts。
+  // 只展示 schema.ts 会让人误以为「没有生成组件模板」（2026-12-08 反馈）。
+  await page.getByRole('tab', { name: '生成代码' }).click()
+  const codePanel = page.getByRole('tabpanel', { name: '生成代码' })
+  const codeSwitcher = codePanel.locator('[data-testid="code-file-switcher"]')
+  await expect(codeSwitcher).toBeVisible()
+  await expect(codeSwitcher.locator('.el-radio-button')).toHaveCount(2)
+  await expect(codePanel.locator('.code-block')).toContainText('<template>')
+  await codeSwitcher.locator('.el-radio-button').filter({ hasText: 'schema.ts' }).click()
+  await expect(codePanel.locator('.code-block')).toContainText('pageSchema')
 
   await previewTab(page).click()
   const area = page.locator('[data-testid="preview-area"]')

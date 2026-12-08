@@ -883,3 +883,18 @@ Deploy Docs 自 2026-11-12 起一直被 skip（Typecheck 红），所以这条�
   「根本没有 AI、只能规则引擎」这条确定无法满足片段诉求的路径。
 - 部署侧仍需把 `VITE_AI_BASE_URL` 指向 `/v1` 端点（规范化只兜底标准 OpenAI 路径，不猜自定义前缀）。
 - en 需求的覆盖检测词表仍只有中文措辞（见 §12.3），与本事故独立。
+
+### 13.5 追加修复：「生成代码」缺组件模板（2026-12-08）
+
+**现象**：代码页只显示 `export const pageSchema = …`（schema.ts），看不到 `<template>`。
+
+**根因**：schema 模式真实产物是**两个文件**（`App.vue` wrapper SFC + `schema.ts`），但
+`generateFromConfig` 把它们分放在 `code`（= schema.ts）与 `wrapperCode`（= SFC），站点
+只渲染了 `code` —— 模板被生成、没被展示。这不是"没生成"，是"没给出"。
+
+**修复**：`FlowResult` 增 `codeFiles: [{name, content}]`；AI schema 模式 = App.vue + schema.ts，
+AI sfc 模式 = App.vue，片段 = 单文件，离线 = App.vue + schema.ts。AiCrud「生成代码」增加
+文件切换（`data-testid="code-file-switcher"`），默认展示含 `<template>` 的 App.vue。
+
+**验证**：`check:mcp-flow-shape` 增两条断言（AI/离线都必须是两文件且 App.vue 含 `<template>`）；
+浏览器用例「AI 整页」「离线兜底」各增一条：切换器存在、App.vue 有模板、schema.ts 有 pageSchema。
