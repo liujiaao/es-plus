@@ -66,6 +66,18 @@ async function stubModel(page: Page, payload: unknown, status = 200) {
 
 /** 在设置弹窗里填好网关与 key（key 只留在内存，不落盘）。 */
 async function configureAi(page: Page) {
+  // P0-1：保存设置前站点会 `GET {base}/models` 探活（防「少写 /v1 → 回退规则引擎」）。
+  // 这里必须一并打桩，否则探活打到真实 fake 域名会失败、保存被拦、弹窗不关。
+  await page.route('**/v1/models', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: CORS })
+    }
+    return route.fulfill({
+      status: 200,
+      headers: { ...CORS, 'content-type': 'application/json' },
+      body: JSON.stringify({ object: 'list', data: [] }),
+    })
+  })
   await page.getByRole('button', { name: 'AI 设置' }).click()
   const dlg = page.locator('.el-dialog:visible')
   await expect(dlg).toBeVisible()
@@ -205,9 +217,11 @@ test('AI 故障：标签变成「规则引擎（AI 回退）」，不冒充 AI �
   await page.locator('[data-testid="preset-user-mgmt"]').click()
 
   await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('规则引擎（AI 回退）')
-  // 回退不是静默的：页面必须说明「这一次不是 AI 生成的」
-  await expect(page.locator('.el-message').last()).toBeVisible()
-  // 原因挂在引擎标签的 tooltip 上。这条同时守住 ElTooltip 的按需注册 ——
+  // 回退不是静默的：常驻横幅必须说明「这一次不是 AI 生成的」+ 具体原因（P0-3）。
+  const banner = page.locator('[data-testid="fallback-banner"]')
+  await expect(banner).toBeVisible()
+  await expect(banner).toContainText('OpenAI 500')
+  // 原因也挂在引擎标签的 tooltip 上。这条同时守住 ElTooltip 的按需注册 ——
   // 站点是逐组件注册 Element Plus 的，漏一个 `<el-tooltip>` 会静默变成不渲染的未知标签。
   await page.locator('[data-testid="engine-tag"]').hover()
   await expect(page.locator('.el-popper:visible').filter({ hasText: 'OpenAI 500' })).toBeVisible()
@@ -215,6 +229,32 @@ test('AI 故障：标签变成「规则引擎（AI 回退）」，不冒充 AI �
   await previewTab(page).click()
   // 回退产物仍是可用的整页（离线兜底的意义就在这里）
   await expect(page.locator('[data-testid="preview-area"] .el-table')).toBeVisible()
+})
+
+/**
+ * P0-1：Base URL 配错（网关根地址返回 HTML 而非 JSON API）时，保存必须被拦住 ——
+ * 否则一次配置错误会在后面表现成「AI 没理解意图」，2026-12-08 线上即此形态。
+ */
+test('AI 设置：Base URL 探活失败时禁止保存，并给出 /v1 提示', async ({ page }) => {
+  await page.route('**/v1/models', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    return route.fulfill({
+      status: 200,
+      headers: { ...CORS, 'content-type': 'text/html' },
+      body: '<!doctype html><html><body>gateway home</body></html>',
+    })
+  })
+  await gotoCrud(page)
+  await page.getByRole('button', { name: 'AI 设置' }).click()
+  const dlg = page.locator('.el-dialog:visible')
+  await expect(dlg).toBeVisible()
+  await dlg.locator('.el-form-item').filter({ hasText: 'API Key' }).locator('input').fill('sk-test')
+  await dlg.locator('.el-form-item').filter({ hasText: 'Base URL' }).locator('input').fill(AI_BASE)
+  await dlg.getByRole('button', { name: '保存' }).click()
+
+  // 弹窗不关：让用户就地修；错误信息必须指向 /v1
+  await expect(dlg).toBeVisible()
+  await expect(page.locator('.el-message--error').last()).toContainText('/v1')
 })
 
 /**
