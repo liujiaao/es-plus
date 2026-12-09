@@ -12,12 +12,13 @@ import { isInteractiveEventTarget } from '../src/dom-interactive'
  */
 describe('isInteractiveEventTarget — 交互控件不算行点击', () => {
   /** 假 target：closest 命中则返回一个占位元素，否则 null。 */
-  const target = (hit: boolean, selectorSeen?: string[]) => ({
-    closest: (selector: string) => {
-      selectorSeen?.push(selector)
-      return hit ? {} : null
-    },
-  })
+  const target = (hit: boolean, selectorSeen?: string[]) =>
+    ({
+      closest: (selector: string) => {
+        selectorSeen?.push(selector)
+        return hit ? {} : null
+      },
+    }) as unknown as EventTarget
 
   it('closest 命中 → 是交互控件（不当作行点击）', () => {
     expect(isInteractiveEventTarget(target(true))).toBe(true)
