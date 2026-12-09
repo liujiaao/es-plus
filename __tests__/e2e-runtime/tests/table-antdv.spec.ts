@@ -101,3 +101,59 @@ test('行内编辑：vxe 表格点单元格进编辑器，回车后 getUpdateRec
   expect(record.id).toBe(1)
   expect(record.name).toBe('编辑后的姓名')
 })
+
+/**
+ * 边框外观回归（2026-12-09）：antd 把边框表格外框拆在 container / 表头 table / 单元格
+ * 三处画，开固定表头后顶线被裁、右侧竖线由单元格+滚动条占位列各画一次 →
+ * 「顶部两角不闭合 + 右侧表头竖线加粗」。修复后外框**只由 .ant-table-container 画**：
+ * 四边 1px、内部 div/table 的重复顶/右/底线全为 0、滚动条占位列无阴影。
+ */
+test('边框：外框由 container 单元素闭合（四角闭合、表头右缘不加粗）', async ({ page }) => {
+  await openFixture(page)
+  const frame = await page.evaluate(() => {
+    const t = document.querySelector('#main-table .ant-table')
+    if (!t) return null
+    const container = t.querySelector('.ant-table-container')
+    if (!container) return null
+    const cs = getComputedStyle(container)
+    const divs = [
+      ...t.querySelectorAll(
+        ':scope > .ant-table-container > .ant-table-header, :scope > .ant-table-container > .ant-table-body',
+      ),
+    ]
+    const tables = [
+      ...t.querySelectorAll(
+        ':scope > .ant-table-container > .ant-table-header > table, :scope > .ant-table-container > .ant-table-body > table, :scope > .ant-table-container > .ant-table-content > table',
+      ),
+    ]
+    return {
+      container: [
+        cs.borderTopWidth,
+        cs.borderRightWidth,
+        cs.borderBottomWidth,
+        cs.borderLeftWidth,
+        cs.borderStyle,
+        cs.borderRadius,
+      ],
+      divRight: divs.map((d) => getComputedStyle(d).borderRightWidth),
+      divBottom: divs.map((d) => getComputedStyle(d).borderBottomWidth),
+      tableTop: tables.map((x) => getComputedStyle(x).borderTopWidth),
+      scrollbars: [...t.querySelectorAll('th.ant-table-cell-scrollbar')].map((th) => ({
+        right: getComputedStyle(th).borderRightWidth,
+        shadow: getComputedStyle(th).boxShadow,
+      })),
+    }
+  })
+  expect(frame).not.toBeNull()
+  // 四边 1px 实线、直角 → 四角天然闭合
+  expect(frame!.container).toEqual(['1px', '1px', '1px', '1px', 'solid', '0px'])
+  // 内部重复的顶/右/底线全部清零（否则与 container 外框叠成 2px）
+  expect(frame!.divRight.every((w) => w === '0px')).toBe(true)
+  expect(frame!.divBottom.every((w) => w === '0px')).toBe(true)
+  expect(frame!.tableTop.every((w) => w === '0px')).toBe(true)
+  // 滚动条占位列不得再画右边线/阴影
+  for (const s of frame!.scrollbars) {
+    expect(s.right).toBe('0px')
+    expect(s.shadow).toBe('none')
+  }
+})

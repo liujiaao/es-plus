@@ -109,10 +109,9 @@
                 <a-button
                   v-for="(btn, bIdx) in getOperateBtns(column, record)"
                   :key="bIdx"
-                  :type="mapBtnTypeAny(btn.type)"
-                  :danger="mapBtnDanger(btn.type)"
+                  type="link"
                   size="small"
-                  style="margin-right: 4px"
+                  :style="operateBtnStyle(btn.type)"
                   @click.stop="btn.clickEvent?.(record)"
                 >
                   <template #icon v-if="btn.icon">
@@ -207,7 +206,7 @@ import TableBtns from './table-btns.vue'
 import { getGlobalConfig } from '../../../config'
 import { useTableResize } from '../../../composables/use-table-resize'
 import { useTableSelection } from '../../../composables/use-table-selection'
-import { isObject, findValueByKey, mapSize, mapButtonType, mapButtonDanger } from '../../../utils/shared'
+import { isObject, findValueByKey, mapSize } from '../../../utils/shared'
 import { getAdvIconComponent } from '../../../utils/icon'
 import {
   getCallback,
@@ -665,16 +664,17 @@ const vxeFilteredColumns = computed(() => {
           }) || [])
             .map((btn: any) =>
               h(AButton, {
+                // 与 a-table 路径同一形态：文本按钮（link）+ 语义色 inline style。
+                // 行内按钮点击不是「行点击」（customRow.onClick 也会收到这次点击）。
+                type: 'link',
+                style: operateBtnStyle(btn.type),
+                size: 'small',
                 // 行内按钮点击不是「行点击」：ADV 的 customRow.onClick 也会收到这次点击，
                 // 宿主在 @row-click 里开另一个弹窗会把本次动作顶掉（与 vue3/vue2 同因）。
                 onClick: (e: Event) => {
                   e.stopPropagation()
                   btn.clickEvent?.(row)
                 },
-                text: true,
-                type: mapBtnTypeAny(btn.type || 'primary'),
-                danger: mapBtnDanger(btn.type),
-                size: 'small',
               }, () => btn.name)
             ),
         ])
@@ -1103,14 +1103,29 @@ function handleAdvSizeChange(current: number, size: number) {
 }
 
 // ─── 操作列按钮 ─────────────────────────────────────
-function mapBtnType(type?: string): string {
-  return mapButtonType(type)
+/**
+ * 操作列按钮在三端统一渲染为**文本按钮**（可点击的文字，而不是实心按钮）。
+ *
+ * vue3 用 ElButton `text: true`、vue2 用 `type: 'text'`；AntDV 4.2 的 Button **没有**
+ * `text` 属性（4.6 才有），所以这里用 `type="link"`（同样无底/无边框）再注入语义色。
+ * 2026-12-09 线上反馈：antd 站操作列是一排实心按钮，与另两端不一致 —— 根因就是这里
+ * 只绑了 `:type`（primary/danger → 实心），漏了文本形态。
+ *
+ * 颜色沿用 Ant 色板（与 vue2 按 EP 色板注入内联 color 同规）：内联 color 同时压过
+ * link 的默认蓝和 hover 色，保证同一份 schema 在三端语义色一致。
+ */
+const OPERATION_BTN_TYPE_COLOR: Record<string, string> = {
+  primary: '#1677ff',
+  success: '#52c41a',
+  warning: '#faad14',
+  danger: '#ff4d4f',
+  info: '#8c8c8c',
 }
-function mapBtnTypeAny(type?: string): any {
-  return mapButtonType(type)
-}
-function mapBtnDanger(type?: string): boolean {
-  return mapButtonDanger(type)
+function operateBtnStyle(type?: string): Record<string, string> {
+  return {
+    color: OPERATION_BTN_TYPE_COLOR[type || 'primary'] ?? OPERATION_BTN_TYPE_COLOR.primary,
+    marginRight: '4px',
+  }
 }
 
 const isOperateColumn = (column: any) => column?.dataIndex === 'operate' || column?.key === 'operate'
@@ -1706,6 +1721,72 @@ defineExpose({
     // （接入方未定义时回落 #fff，行为不变）
     background-color: var(--es-bg, #fff);
     border-radius: 6px;
+  }
+}
+</style>
+
+<style lang="scss">
+/**
+ * 边框表格的外框统一由 `.ant-table-container` 单个元素绘制（2026-12-09 修复）。
+ *
+ * 为什么需要：antd 4.x 的「边框表格」把外框拆在三处画 ——
+ *   · 左边线：`.ant-table-container` 的 `border-inline-start`；
+ *   · 顶边线：表头 `<table>` 的 `border-top`（顶部滚动模式下表头是独立 table）；
+ *   · 右边线：靠各单元格自己的 `border-inline-end` 拼出来。
+ * 一旦开启固定表头（纵向滚动），表头/表体被拆成两个 `<table>`：表头 table 比外层宽
+ * 一个「滚动条占位列」（本仓实测 850 vs 845），顶边线被 overflow 裁掉，右侧竖线又由
+ * 单元格 + 占位列阴影各画一次 —— 表现为**右上角悬空不闭合 + 右侧表头竖线加粗**。
+ *
+ * 修法：外框只由 container 画（天然四角闭合、单线），内部再画的顶/右/底线全部去掉：
+ *   · 三张 table 的 `border-top`；
+ *   · 表头/表体 div 的 `border-inline-end` / `border-bottom`（旧站点补丁画在这里，
+ *     与 container 重复）；
+ *   · 滚动条占位列的右边线与阴影（它是表头右侧「加粗」的直接来源）。
+ *
+ * 直角：antd 默认 8px 圆角与另两端（Element 直角）不一致，一并归零。
+ * antd 样式经 CSS-in-JS 运行时注入、顺序晚于静态 CSS，故用 !important 保证生效。
+ * 前缀 `.table_component` 收敛作用域，避免影响宿主自己的其它 a-table。
+ */
+.table_component {
+  .ant-table,
+  .ant-table-container,
+  .ant-table-content,
+  .ant-table-header,
+  .ant-table-body,
+  .ant-table-container table > thead > tr:first-child > *,
+  .ant-table-container table > tbody > tr:last-child > * {
+    border-radius: 0 !important;
+    border-start-start-radius: 0 !important;
+    border-start-end-radius: 0 !important;
+    border-end-start-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+
+  .ant-table.ant-table-bordered > .ant-table-container {
+    border: 1px solid var(--es-border, #f0f0f0) !important;
+  }
+
+  .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table,
+  .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body > table,
+  .ant-table.ant-table-bordered > .ant-table-container > .ant-table-content > table {
+    border-top: 0 !important;
+  }
+
+  .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header,
+  .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body {
+    border-inline-end: 0 !important;
+    border-bottom: 0 !important;
+  }
+
+  .ant-table.ant-table-bordered
+    > .ant-table-container
+    > .ant-table-header
+    > table
+    > thead
+    > tr
+    > th.ant-table-cell-scrollbar {
+    border-inline-end: 0 !important;
+    box-shadow: none !important;
   }
 }
 </style>

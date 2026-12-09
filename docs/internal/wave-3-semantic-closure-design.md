@@ -943,3 +943,52 @@ schema 本身完全正确：`operationColumn.btns` 里「查看 → `dialogKey: 
   row-click 忽略交互目标）；vue2 `elTableListeners().row-click` 同一断言；antdv
   `customRow.onClick` 同一断言。
 - 四包全量：core 559 / vue3 731 / vue2 452 / antdv 778，全绿。
+
+---
+
+## 15. antd 表格「顶角不闭合 + 右侧表头竖线加粗」复盘（2026-12-09）
+
+### 15.1 现象
+
+antd 站（es-pc）所有表格案例：边框表格**顶部两角不闭合**（边框线不相交），且**右侧表头竖向分隔线明显比表体粗**。
+
+### 15.2 根因：antd 把外框画在三个元素上，旧站点补丁只补了半边
+
+antd 4.x 的「边框表格」没有单一外框元素，外框分散绘制：
+
+| 边 | 实际绘制元素（实测 computed） |
+|---|---|
+| 左 | `.ant-table-container` 的 `border-inline-start: 1px` |
+| 顶 | 表头 `<table>` 的 `border-top: 1px`（固定表头时表头是独立 table） |
+| 右 | 各单元格自己的 `border-inline-end` 拼出来 |
+| 底 | 表体 div / 单元格 |
+
+开启固定表头（纵向滚动）后，表头与表体被拆成两个 `<table>`：表头 table 比外层宽一个
+**滚动条占位列**（实测 850 vs 845），顶线被 `overflow:hidden` 裁掉；右侧竖线又由
+**滚动条占位列的右边线/阴影** + 站点补丁加在表头 div 上的右边线各画一次 →
+顶角悬空 + 右侧 2px。
+
+站点曾在 `es-pc/src/styles/global.css` 里打补丁（给表头/表体 div 补 `border-inline-end`、
+给表体补 `border-bottom`），但只补半边、且没有清掉滚动条占位列自带的线 → 加粗没解决；
+补丁位置也不对：**外观属于组件包**，每个消费方各打一份必然漂移。
+
+### 15.3 修复：外框只由 `.ant-table-container` 单元素绘制
+
+`@es-plus/adapter-antdv` 的 EsTable 新增全局样式段（前缀 `.table_component` 收敛作用域）：
+
+- `.ant-table-bordered > .ant-table-container { border: 1px solid var(--es-border, #f0f0f0) }`
+  —— 四边由同一元素画，四角天然闭合；
+- 表头/表体/普通内容三张 `<table>` 的 `border-top: 0`（否则与 container 顶框叠 2px）；
+- 表头/表体 div 的 `border-inline-end / border-bottom: 0`（清掉旧补丁位置）；
+- `th.ant-table-cell-scrollbar` 的 `border-inline-end: 0` + `box-shadow: none`
+  ——「右侧表头竖线加粗」的直接来源；
+- 圆角归零（antd 默认 8px，另两端是直角）。
+- 站点 `es-pc/global.css` 的旧补丁**删除**，改为指向组件包的注释（防再次分叉）。
+
+### 15.4 验证
+
+- 实测（es-pc dev，1500/1100/900 三档）：container 四边均 1px、`border-radius:0`；
+  header/body div 的右/底边为 0；scrollbar th 右边线 0、阴影 none；固定表头/普通表/旗舰表三种形态截图确认四角闭合、右缘单线。
+- 浏览器回归：`table-antdv.spec.ts` 新增「边框：外框由 container 单元素闭合」用例
+  （四边 1px + 内部重复线全 0 + scrollbar 列无阴影）。
+- 静态守卫：`check:antd-table-frame`（adapter 规则在位 + 站点无旧补丁），入 consistency。

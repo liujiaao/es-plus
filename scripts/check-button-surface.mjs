@@ -90,4 +90,53 @@ if (failures.length) {
   for (const f of failures) console.error(`  ✗ ${f}`)
   process.exit(1)
 }
-console.log('✅ 按钮面分工守卫通过（prompt 有定位规则 / 两处 schema 说明一致 / EsForm 仍不读 position）')
+
+// ── 5. 操作列按钮形态：三端必须是「可点击文本」 ───────────────────────────────
+// 2026-12-09 线上反馈：antdv 站旗舰案例的操作列是一排**实心按钮**，与 vue3/vue2 的
+// 文本按钮不一致。根因是 adapter 只绑了 `:type`（primary/danger → 实心），漏了文本形态；
+// 而 AntDV 4.2 的 Button 又没有 `text` 属性（4.6 才有），必须用 `type="link"`。
+// 这条守卫把「三端都渲染文本按钮」钉成事实，任何一端改回实心都会红。
+{
+  const vue3Table = read('packages/vue3/src/components/es-table/src/component.vue')
+  const vue2Table = read('packages/vue2/src/components/es-table/component.vue')
+  const antdvTable = read('packages/adapter-antdv/src/components/es-table/src/component.vue')
+
+  // vue3：操作列 render 里 h(ElButton, { text: true, … })（中间可能夹注释，给足窗口）
+  ok(
+    /el\.prop === 'operate'[\s\S]{0,1600}?text:\s*true/.test(vue3Table) ||
+      /h\(ElButton,\s*\{[\s\S]{0,1600}?text:\s*true/.test(vue3Table),
+    'vue3 操作列按钮不再是 text 按钮（h(ElButton, { text: true })? 否则会渲染成实心按钮）'
+  )
+  // vue2：Element UI 用 type: 'text'（props.type 可跨行）
+  ok(
+    /props:\s*\{\s*type:\s*'text',?\s*\}/.test(vue2Table) ||
+      /h\(\s*'el-button'[\s\S]{0,400}?type:\s*'text'/.test(vue2Table),
+    "vue2 操作列按钮不再是 `props: { type: 'text' }`（Element UI 的文本按钮）"
+  )
+  // antdv a-table 路径：type="link" + 语义色 style
+  ok(
+    /<a-button[\s\S]{0,260}?type="link"/.test(antdvTable) &&
+      /operateBtnStyle\(btn\.type\)/.test(antdvTable),
+    'antdv a-table 操作列按钮必须是 `type="link"` + `operateBtnStyle(...)`（文本按钮 + 语义色）'
+  )
+  // antdv vxe 路径：JSX 里 type: 'link'
+  ok(
+    /h\(AButton,\s*\{[\s\S]{0,260}?type:\s*'link'/.test(antdvTable),
+    "antdv vxe 操作列按钮必须是 JSX `type: 'link'`（与 a-table 路径同形）"
+  )
+  // 语义色映射必须存在（三端同义色：primary/success/warning/danger/info）
+  ok(
+    /OPERATION_BTN_TYPE_COLOR[\s\S]{0,400}?danger:/.test(antdvTable) ||
+      /operateBtnStyle/.test(antdvTable),
+    'antdv 操作列缺少语义色映射（danger/success 等会退化成同一种颜色）'
+  )
+}
+
+if (failures.length) {
+  console.error(`\n按钮面 / 操作列按钮形态守卫失败：${failures.length} 条`)
+  for (const f of failures) console.error(`  ✗ ${f}`)
+  process.exit(1)
+}
+console.log(
+  '✅ 按钮面守卫通过（prompt 有定位规则 / 两处 schema 说明一致 / EsForm 仍不读 position / 三端操作列均为文本按钮）'
+)

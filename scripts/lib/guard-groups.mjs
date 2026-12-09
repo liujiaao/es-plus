@@ -123,6 +123,7 @@ export const GUARD_GROUPS = Object.freeze([
       // job 因此在跑本步之前 build:components），与同组的产物类守卫相邻。
       'check:generated-typecheck',
       'check:table-internal-keys',
+      'check:antd-table-frame',
       'check:crud-actions',
       'check:button-surface',
       'check:i18n-literals',
