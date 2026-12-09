@@ -108,3 +108,32 @@ test('行内编辑：vxe 表格点单元格进编辑器，回车后 getUpdateRec
   expect(record.id).toBe(1)
   expect(record.name).toBe('编辑后的姓名')
 })
+
+/**
+ * 空态 + 固定高度布局（2026-12-09 反馈）：容器高度固定时，空表格此前被
+ * `.table_containers` 的 `justify-content: space-between` 推到底部，查询插槽与表头之间
+ * 出现大块空白。修复后表格应紧贴插槽区、从顶部铺满到分页前。
+ */
+test('空态 + 固定高度：表格从顶部紧贴插槽区并铺满（不被推到底部）', async ({ page }) => {
+  await page.goto('/?empty=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#empty-table .el-table')).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const root = document.querySelector('#empty-table .table_component')
+    if (!root) return null
+    const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const slot = rect(root.querySelector('.btn-slot'))
+    const table = rect(root.querySelector('.el-table'))
+    if (!slot || !table) return null
+    return {
+      gap: +(table.top - slot.bottom).toFixed(1),
+      tableHeight: +table.height.toFixed(1),
+    }
+  })
+  expect(layout).not.toBeNull()
+  // 紧贴插槽区顶部（旧实现这里会有 40~50px 空白）
+  expect(layout!.gap).toBeLessThan(3)
+  // 表格铺满固定高度（300px 容器 → 至少 200px 高）
+  expect(layout!.tableHeight).toBeGreaterThan(200)
+})

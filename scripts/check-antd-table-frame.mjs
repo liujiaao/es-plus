@@ -66,6 +66,24 @@ ok(
   'adapter：未把 antd token colorBorderSecondary 透传为 --es-plus-table-border（颜色会与单元格不一致）'
 )
 
+// 3.5) 经典滚动条 gutter：外框必须向内缩滚动条尺寸，否则行底边线在 gutter 处断掉
+//      （2026-12-09「行底边线没有与外框线闭合」；headless overlay 滚动条 gutter=0 测不到）
+ok(
+  /inset:\s*0 var\(--es-plus-table-scrollbar-width/.test(flat) &&
+    /--es-plus-table-scrollbar-width['"]?\s*:/.test(flat) &&
+    /--es-plus-table-scrollbar-height['"]?\s*:/.test(flat),
+  'adapter：外框覆盖层必须按滚动条 gutter 内缩（--es-plus-table-scrollbar-width/height），否则行线在 gutter 处断开'
+)
+ok(
+  /offsetWidth\s*-\s*body\.clientWidth/.test(flat) &&
+    /offsetHeight\s*-\s*body\.clientHeight/.test(flat),
+  'adapter：缺少滚动条 gutter 的运行时测量（body.offsetWidth-clientWidth / offsetHeight-clientHeight）'
+)
+ok(
+  /ant-table-cell-scrollbar[^}]*background:\s*transparent/.test(flat),
+  'adapter：滚动条占位列背景必须透明（guttered 时它会落在外框之外，留下悬空灰条）'
+)
+
 // 4) 真实 border 会撑高 2px 被裁 —— container 必须是 0 border
 ok(
   /\.ant-table\.ant-table-bordered\s*>\s*\.ant-table-container\s*\{[^}]*border:\s*0/.test(flat),
@@ -99,7 +117,19 @@ ok(
   'adapter：滚动条占位列（th.ant-table-cell-scrollbar）右边线与阴影必须清零'
 )
 
-// 7) 站点不得再引入旧补丁
+// 7) 空态/少行数据：body 必须以 scroll.y 为 min-height，否则 a-table 只收缩到内容高，
+//    .table_containers 的 space-between 会把表格推到底部（2026-12-09 第三次反馈）。
+ok(
+  /\.ant-table-body[^{]*\{[^}]*min-height:\s*var\(--es-plus-table-body-min-height/.test(flat),
+  'adapter：.ant-table-body 必须以 var(--es-plus-table-body-min-height) 撑满（否则空表格被推到底部）'
+)
+ok(
+  /--es-plus-table-body-min-height['"]?\s*:/.test(flat) &&
+    /tableScroll\.value\?\.y|tableScroll\.value\.y/.test(flat),
+  'adapter：未把 scroll.y 透传为 --es-plus-table-body-min-height（空态/少行时表格无法铺满）'
+)
+
+// 8) 站点不得再引入旧补丁
 const siteCss = stripComments(read('es-pc/src/styles/global.css'))
 ok(
   !/\.ant-table-bordered\s*>\s*\.ant-table-container\s*>\s*\.ant-table-(header|body)[^{}]*\{[^}]*border-inline-end:\s*1px/.test(

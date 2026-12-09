@@ -1020,3 +1020,31 @@ antd 4.x 的「边框表格」没有单一外框元素，外框分散绘制：
   （覆盖层 1px/z≥10/覆盖整表宽/颜色等于单元格边线色/container border 全 0/内部重复线全 0）。
 - 静态守卫：`check:antd-table-frame` 升级为「根节点覆盖层 + antd token 颜色 + 不占布局 +
   内部重复线清零 + 站点无旧补丁」，入 consistency。
+
+### 15.7 第三轮反馈：经典滚动条 gutter 让行底边线断在外框之前
+
+用户新截图：有纵向滚动条时，每行底边线到右侧就断了，与最外层右边框之间留一条空白；
+底部红线横跨最后一行与分页之间。
+
+**根因：滚动条 gutter 在外框内部。** 经典滚动条（Windows Chrome/Edge；本仓还自定义了
+`::-webkit-scrollbar { width: 6px }`）会占据 `.ant-table-body` 的一条 6px 内部 gutter：
+行/单元格只铺到 `clientWidth`，而外框画在**根节点最外缘**（`offsetWidth`）——
+两者相差正好一个滚动条宽。headless Chromium 用 overlay 滚动条（gutter=0），
+所以此前自动化完全测不出来；headful 实测 `body.offsetWidth−clientWidth = 6`。
+
+**修法：外框按 gutter 内缩（运行时测量，overlay 环境自动退化为 0）。**
+
+- `onMounted` / `onUpdated` 里量 `body.offsetWidth−clientWidth`（纵向滚动条宽）与
+  `offsetHeight−clientHeight`（横向滚动条高），写进根节点 CSS 变量
+  `--es-plus-table-scrollbar-width/height`（只在值变化时写 ref，避免自激渲染）；
+- 外框覆盖层 `inset: 0 var(width) var(height) 0` → 外框变成贴着**内容区**的闭合矩形，
+  行底边线/右边线正好与之相交；gutter 落在框外，由滚动条占用（滚动条与外框共边）；
+- 滚动条占位列 `th.ant-table-cell-scrollbar` 背景透明（guttered 时它落在外框之外，
+  保留底色会变成一条悬空灰条）；
+- headless/overlay 滚动条场景两个变量都是 0，行为与此前一致（e2e 断言用
+  `rootWidth − gutterWidth` 兼容两种环境）。
+
+**验证（headful Chromium，gutter=6）**：`overlay.width=840`（=846−6）、
+`cssVar=6px`、行 `tdRight=1181` 与外框右边线 1181 对齐（像素扫描：右边线 1px #f0f0f0
+连续贯穿表头与表体）；外框底边线/右边线在右下角闭合；`check:antd-table-frame` 增加
+gutter 测量、inset 变量、占位列透明三组断言。

@@ -72,6 +72,12 @@ export default [
       'es-eui/**',
       // Local verification scratchpad — not part of any published package
       'test-project/**',
+      // 守卫脚本的本地产物 / 临时目录：check-ai-relay、check-preview-parity 会 bundle 到
+      // .tmp-guard，本地调试脚本在 .tmp-eval / .tmp-verify。都是 gitignore 的临时物，
+      // 「先跑守卫再跑 lint」时不能因为产物里的 eval 代码误报 error。
+      '.tmp-guard/**',
+      '.tmp-eval/**',
+      '.tmp-verify/**',
       // create-es-plus starter payloads: copied verbatim into generated
       // projects, they import deps that only exist AFTER scaffolding (not in
       // this monorepo's graph) and the vue2 one deliberately uses Vue-2 SFC

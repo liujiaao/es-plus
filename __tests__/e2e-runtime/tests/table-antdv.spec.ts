@@ -141,6 +141,7 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
     const lastTd = lastRow ? [...lastRow.children].at(-1) : null
     const headerThs = [...t.querySelectorAll('thead th')]
     const sampleTh = headerThs[1] ?? headerThs[0]
+    const rootCs = getComputedStyle(t)
     return {
       containerBorders: [
         cs.borderTopWidth,
@@ -149,6 +150,10 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
         cs.borderLeftWidth,
       ],
       rootPosition: root.position,
+      scrollbarVars: {
+        width: rootCs.getPropertyValue('--es-plus-table-scrollbar-width').trim(),
+        height: rootCs.getPropertyValue('--es-plus-table-scrollbar-height').trim(),
+      },
       overlay: {
         borderWidth: overlay.borderTopWidth,
         borderStyle: overlay.borderTopStyle,
@@ -175,7 +180,11 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
   expect(frame!.overlay.borderWidth).toBe('1px')
   expect(frame!.overlay.borderStyle).toBe('solid')
   expect(frame!.overlay.zIndex).toBeGreaterThanOrEqual(10)
-  expect(frame!.overlay.width).toBe(`${frame!.rootWidth}px`)
+  // 经典滚动条（Windows）时外框向内缩 gutter，行底边线才能与外框相交；
+  // headless 用 overlay 滚动条 → gutter=0，此时期望值就是整表宽。
+  const gutterWidth = parseFloat(frame!.scrollbarVars.width || '0') || 0
+  expect(frame!.overlay.width).toBe(`${frame!.rootWidth - gutterWidth}px`)
+  expect(gutterWidth).toBeGreaterThanOrEqual(0)
 
   // 颜色 = antd 单元格边线色（不是站点 --es-border 的深灰）
   expect(frame!.overlay.borderColor).toBe(frame!.cellBorderColor)
@@ -196,4 +205,41 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
     expect(s.right).toBe('0px')
     expect(s.shadow).toBe('none')
   }
+})
+
+/**
+ * 空态 + 固定高度布局（2026-12-09 反馈）：antd 的 `.ant-table-body` 只有 max-height，
+ * 空数据时收缩到内容高；`.table_containers` 的 `justify-content: space-between` 随即把
+ * 表格推到底部（查询插槽与表头之间出现大块空白）。修复后 body 以 scroll.y 为 min-height，
+ * 表格紧贴插槽区、从顶部铺满到分页前。
+ */
+test('空态 + 固定高度：表格从顶部紧贴插槽区并铺满（不被推到底部）', async ({ page }) => {
+  await page.goto('/?lib=antdv&empty=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#empty-table .ant-table')).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const root = document.querySelector('#empty-table .table_component')
+    if (!root) return null
+    const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const slot = rect(root.querySelector('.btn-slot'))
+    const table = rect(root.querySelector('.ant-table'))
+    const holders = rect(root.querySelector('.table_containers'))
+    const body = root.querySelector('.ant-table-body')
+    if (!slot || !table || !holders) return null
+    return {
+      gap: +(table.top - slot.bottom).toFixed(1),
+      tableHeight: +table.height.toFixed(1),
+      tableBottomGap: +(holders.bottom - table.bottom).toFixed(1),
+      bodyMinHeight: body ? getComputedStyle(body).minHeight : null,
+    }
+  })
+  expect(layout).not.toBeNull()
+  // 紧贴插槽区顶部（旧实现这里会有 40~50px 空白）
+  expect(layout!.gap).toBeLessThan(3)
+  // 表格铺满：底部贴住 table_containers 底
+  expect(layout!.tableHeight).toBeGreaterThan(200)
+  expect(layout!.tableBottomGap).toBeLessThan(3)
+  // body 以 scroll.y 为 min-height，空数据也撑满
+  expect(layout!.bodyMinHeight).not.toBe('0px')
 })

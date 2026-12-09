@@ -24,6 +24,14 @@
         :data-source="vxeRows"
       />
     </div>
+
+    <!-- 空态 + 固定高度：模拟「查询表单 + 初始化无数据的表格」。
+         回归点：表格必须从顶部紧贴插槽区、撑满到分页前，而不是被 space-between 推到底部。 -->
+    <div v-if="withEmpty" id="empty-table" class="fixture__table">
+      <es-table :columns="columns" :options="emptyOptions" :data-source="[]">
+        <div class="fixture-empty-header" style="height: 60px">筛选区</div>
+      </es-table>
+    </div>
   </div>
 </template>
 
@@ -36,6 +44,7 @@ const params = new URLSearchParams(window.location.search)
 const rowCount = Number(params.get('rows')) || 60
 const withLocalPagination = params.get('local') !== '0'
 const withVxe = params.get('vxe') === '1'
+const withEmpty = params.get('empty') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -45,6 +54,8 @@ const options = {
   rowkey: 'id',
   ...(withLocalPagination ? { localPagination: true } : {}),
 }
+// 固定高度 + 空数据：容器给定高度（如弹窗/自适应高度卡片）时，表格必须顶部对齐并铺满。
+const emptyOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 300 }
 const pagination = { current: 1, pageSize: 20 }
 
 const tableRef = ref<Record<string, any> | null>(null)

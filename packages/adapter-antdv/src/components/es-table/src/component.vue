@@ -199,7 +199,7 @@ const defaultOptions: TableOptions = {
 </script>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, getCurrentInstance, provide, toRaw, unref, h, onMounted, useAttrs, useSlots } from 'vue'
+import { ref, computed, watch, inject, getCurrentInstance, provide, toRaw, unref, h, onMounted, onUpdated, nextTick, useAttrs, useSlots } from 'vue'
 import { Table as ATable, Pagination as APagination, Spin as ASpin, ConfigProvider as AConfigProvider, Button as AButton, Tooltip as ATooltip, Tag as ATag } from 'ant-design-vue'
 // 命名空间导入只为拿 theme.useToken：大量单测按需 mock 了 ant-design-vue，
 // 不保证导出 theme（命名导入缺失会直接抛错），这里用命名空间 + 能力检测。
@@ -594,9 +594,49 @@ const tableBorderColor = computed(
     (antdToken as { token?: { value?: { colorBorderSecondary?: string } } } | undefined)?.token
       ?.value?.colorBorderSecondary ?? '#f0f0f0',
 )
+/**
+ * 固定高度（heightType: 'height'/'maxHeight'）时 a-table 的 body 只拿到 `max-height`：
+ * 数据为空/行数不足时 body 会收缩到内容高（实测空态 194px vs 239px），
+ * `.table_containers` 的 `justify-content: space-between` 随即把表格推到底部，
+ * 查询表单与表头之间出现大块空白（2026-12-09 反馈「初始化没有数据时表格跑到最下面」）。
+ * 这里把 scroll.y 透传成 body 的 min-height，让表格从顶部铺满、与 EP/Element UI 的
+ * 固定高度表格行为一致。
+ */
+const tableBodyMinHeight = computed(() => toCssSize(tableScroll.value?.y as number | string | undefined) ?? '0px')
+
+/**
+ * 经典滚动条（Windows Chrome/Edge 默认、本仓还自定义了 ::-webkit-scrollbar 6px）会在
+ * `.ant-table-body` 内部占掉一条 gutter：行的右边线/底边线到 gutter 就断了，而外框在
+ * 根节点最外缘 → 每个行底边线与右侧外框之间空 6px（2026-12-09「行底边线没有与外框线
+ * 闭合」）。这里运行时量出 gutter 尺寸，让外框覆盖层向内缩同样距离：
+ *   · 右缩 = 纵向滚动条宽；底缩 = 横向滚动条高；
+ *   · 外框变成「贴着内容区的闭合矩形」，gutter 落在框外（滚动条与外框共边，不悬空）；
+ *   · 无滚动条 / overlay 滚动条（headless、macOS）时两者均为 0，行为与之前完全一致。
+ */
+const tableScrollbar = ref({ width: 0, height: 0 })
+const syncTableScrollbar = () => {
+  const body = tableContainerRef.value?.querySelector?.('.ant-table-body') as HTMLElement | null
+  const width = body ? Math.max(0, body.offsetWidth - body.clientWidth) : 0
+  const height = body ? Math.max(0, body.offsetHeight - body.clientHeight) : 0
+  if (width !== tableScrollbar.value.width || height !== tableScrollbar.value.height) {
+    tableScrollbar.value = { width, height }
+  }
+}
+onMounted(() => {
+  void nextTick(syncTableScrollbar)
+})
+// onUpdated 比逐一订阅列宽/数据/分页更稳：数据、列、容器高度变化都会触发一次重渲染。
+// 只在尺寸真变时写 ref，避免自激循环（第二次 onUpdated 读到相同值即停）。
+onUpdated(() => {
+  syncTableScrollbar()
+})
+
 const rootStyle = computed(() => ({
   [heightType.value]: tabHeight.value,
   '--es-plus-table-border': tableBorderColor.value,
+  '--es-plus-table-body-min-height': tableBodyMinHeight.value,
+  '--es-plus-table-scrollbar-width': `${tableScrollbar.value.width}px`,
+  '--es-plus-table-scrollbar-height': `${tableScrollbar.value.height}px`,
 }))
 
 // ─── 分页布局配置 ───────────────────────────────────
@@ -1816,7 +1856,13 @@ defineExpose({
   .ant-table.ant-table-bordered::after {
     content: '' !important;
     position: absolute !important;
-    inset: 0 !important;
+    // 右边/底边向内缩滚动条 gutter：外框贴着内容区闭合（行底边线与外框相交），
+    // gutter 落在框外由滚动条占用；无滚动条时两个变量都是 0。
+    inset:
+      0
+      var(--es-plus-table-scrollbar-width, 0px)
+      var(--es-plus-table-scrollbar-height, 0px)
+      0 !important;
     border: 1px solid var(--es-plus-table-border, #f0f0f0) !important;
     pointer-events: none !important;
     z-index: 10 !important;
@@ -1832,6 +1878,12 @@ defineExpose({
   .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body {
     border-inline-end: 0 !important;
     border-bottom: 0 !important;
+  }
+
+  // 固定高度时空表/少行数据：body 至少撑到 scroll.y（见脚本里 tableBodyMinHeight 注释），
+  // 否则 max-height 不生效、表格被 space-between 推到底部。
+  .ant-table-body {
+    min-height: var(--es-plus-table-body-min-height, 0);
   }
 
   // 最后一行的底边线 / 最后一列的右边线由外框覆盖层负责；
@@ -1854,6 +1906,9 @@ defineExpose({
     > th.ant-table-cell-scrollbar {
     border-inline-end: 0 !important;
     box-shadow: none !important;
+    // 占位列在 guttered 经典滚动条场景下会落在外框之外，保留表头底色会变成一条
+    // 悬空的灰色竖条；透明后与页面底色一致（外框已把内容区包住）。
+    background: transparent !important;
   }
 }
 </style>
