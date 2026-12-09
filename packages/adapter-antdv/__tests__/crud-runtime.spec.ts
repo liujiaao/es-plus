@@ -237,11 +237,19 @@ describe('CRUD 运行时全链路（adapter-antdv, 真实组件 + 内存后端�
 
     const delBtn = findButtonByText(wrapper.element, '删除')
     expect(delBtn, '行内应渲染出「删除」按钮').toBeTruthy()
-    // danger 视觉对齐 vue3/EP：type:'danger' → ADV danger 布尔 → ant-btn-dangerous（实心红）。
-    // 反例：type:'primary' 的「编辑」按钮不应带 dangerous 类。
-    expect(delBtn!.className, '删除按钮应带 ant-btn-dangerous 类（danger 布尔已生效）').toContain('ant-btn-dangerous')
+    // 2026-12-09：操作列按钮三端统一为**文本按钮**（vue3 text / vue2 type='text'）；
+    // AntDV 用 `ant-btn-link`（4.2 的 Button 还没有 text 属性），语义色由 inline color 承载。
+    // 因此不再断言「实心红 ant-btn-dangerous」，改为：link 形态 + 语义色内联 + 编辑/删除颜色不同。
     const editBtnForContrast = findButtonByText(wrapper.element, '编辑')
-    expect(editBtnForContrast!.className, 'primary 的编辑按钮不应带 dangerous 类').not.toContain('ant-btn-dangerous')
+    for (const [label, btn] of [
+      ['删除', delBtn!],
+      ['编辑', editBtnForContrast!],
+    ] as const) {
+      expect(btn.className, `${label}按钮必须是文本按钮（ant-btn-link）`).toContain('ant-btn-link')
+      expect(btn.className, `${label}按钮不应再是实心按钮`).not.toContain('ant-btn-dangerous')
+      expect(btn.style.color, `${label}按钮应注入语义色`).toBeTruthy()
+    }
+    expect(delBtn!.style.color, 'danger 与 primary 必须使用不同语义色').not.toBe(editBtnForContrast!.style.color)
     delBtn!.click()
     await flushPromises()
     await nextTick()
