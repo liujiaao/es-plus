@@ -200,7 +200,8 @@ export const EMIT_CONTRACT = {
       vue2: {
         'selection-change': {
           reason:
-            'Element UI / vxe-grid 的原生事件：vxe 经 v-on="$listeners" 透传；el-table 经 ' +
+            'Element UI / vxe-grid 的原生事件：vxe 经 `vxeListeners()`（转发 $listeners，' +
+            '并对 row-click 加「交互控件不算行点击」的闸，其余事件原样透传）透传；el-table 经 ' +
             '`elTableListeners()`（转发 $listeners 但剔除 filter-change，由显式处理器归一后 emit）' +
             '透传，Vue 2 的 _g 会把宿主监听器与显式内部监听合并为数组；组件不 emit selection-change，' +
             '避免双触发。virtual 引擎在 Vue 2 不支持，降级 el-table，链路同上。',
@@ -208,7 +209,8 @@ export const EMIT_CONTRACT = {
             {
               engine: 'vxe-grid',
               anchor: '<vxe-engine',
-              anchorTokens: ['v-on="$listeners"', '@selection-change="handleTableSelectionChange"'],
+              anchorTokens: ['v-on="vxeListeners()"', '@selection-change="handleTableSelectionChange"'],
+              sourceTokens: ['const vxeListeners = () =>'],
             },
             {
               engine: 'el-table',
@@ -221,13 +223,14 @@ export const EMIT_CONTRACT = {
         'cell-edit': {
           reason:
             '仅 vxe 引擎会发（el-table / a-table 没有行内编辑）。引擎 emit 后经 es-table 的' +
-            ' `v-on="$listeners"` 直达宿主 —— 与 selection-change 同一条投递方式，组件不 emit，' +
-            '否则同一事件会触发两遍（Vue 2 不会像 Vue 3 那样把两个同名监听合并成数组）。',
+            ' `vxeListeners()`（转发 $listeners）直达宿主 —— 与 selection-change 同一条投递方式，' +
+            '组件不 emit，否则同一事件会触发两遍（Vue 2 不会像 Vue 3 那样把两个同名监听合并成数组）。',
           paths: [
             {
               engine: 'vxe-grid',
               anchor: '<vxe-engine',
-              anchorTokens: ['v-on="$listeners"'],
+              anchorTokens: ['v-on="vxeListeners()"'],
+              sourceTokens: ['const vxeListeners = () =>'],
             },
           ],
         },

@@ -73,6 +73,58 @@ describe('EsTable - 基础渲染', () => {
     expect(wrapper.find('.el-table').exists()).toBe(true)
   })
 
+  /**
+   * 2026-12-09 旗舰案例：点「驳回」却弹出「查看」。
+   * 根因是操作按钮点击继续冒泡 → el-table 派发 row-click → 宿主又打开详情弹窗。
+   * 组件层必须保证：行内按钮的点击不触发行点击；row-click 收到交互控件目标时也不转发。
+   */
+  describe('行点击 vs 行内交互的边界', () => {
+    const columnsWithBtns: TableColumn[] = [
+      { prop: 'name', label: '姓名' },
+      {
+        prop: 'operate',
+        label: '操作',
+        btns: [{ name: '查看', type: 'primary', clickEvent: vi.fn() }],
+      },
+    ]
+
+    it('操作按钮的点击不再冒泡到文档（不会顺带触发 row-click 链）', async () => {
+      const wrapper = mountTable({ dataSource: sampleData, columns: columnsWithBtns })
+      // 表格 body 的自定义 render 在挂载后一 tick 才落 DOM
+      await flushPromises()
+      await nextTick()
+      const btn = wrapper.findAll('button').find((b) => b.text().includes('查看'))
+      expect(btn).toBeTruthy()
+      const docSpy = vi.fn()
+      document.addEventListener('click', docSpy)
+      try {
+        await btn.trigger('click')
+      } finally {
+        document.removeEventListener('click', docSpy)
+      }
+      expect(docSpy).not.toHaveBeenCalled()
+    })
+
+    it('row-click 目标在按钮/输入上 → 不转发给宿主', async () => {
+      const onRowClick = vi.fn()
+      const wrapper = mount(EsTable, {
+        props: { dataSource: sampleData, columns: defaultColumns },
+        attrs: { onRowClick },
+        global: { components: globalComponents },
+      })
+      const table = wrapper.findComponent(ElTable)
+      const btn = document.createElement('button')
+      table.vm.$emit('row-click', sampleData[0], {}, { target: btn })
+      await nextTick()
+      expect(onRowClick).not.toHaveBeenCalled()
+      // 普通单元格照常转发
+      const td = document.createElement('td')
+      table.vm.$emit('row-click', sampleData[0], {}, { target: td })
+      await nextTick()
+      expect(onRowClick).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('hides columns with hidCol', () => {
     const columns: TableColumn[] = [
       { prop: 'name', label: '姓名' },

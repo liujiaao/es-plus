@@ -1152,3 +1152,30 @@ describe('EsTable(antdv) — 默认引擎 exportData（CSV 兜底）', () => {
     expect(() => vm.exportData()).toThrow(/vxe engine/)
   })
 })
+
+/**
+ * 2026-12-09 旗舰案例：点「驳回」弹出「查看」。
+ * ADV 没有原生 row-click，宿主监听经 customRow.onClick 代理；行内按钮点击同样会走到这里，
+ * 必须在组件层拦掉「交互控件上的点击」。
+ */
+describe('EsTable(antdv) — 行点击 vs 行内交互的边界', () => {
+  const props = {
+    dataSource: [{ id: 1, name: '行一' }],
+    columns: [{ prop: 'id', label: 'ID' }, { prop: 'name', label: '姓名' }],
+    options: {} as any,
+    pagination: { total: 1 },
+  }
+
+  it('customRow.onClick：目标是按钮/输入时不转发 onRowClick；普通单元格照常转发', () => {
+    const onRowClick = vi.fn()
+    const wrapper = mount(EsTable, { props, attrs: { onRowClick } as any })
+    const aTable = wrapper.findComponent({ name: 'ATable' })
+    const customRow = (aTable.props() as any).customRow
+    expect(typeof customRow).toBe('function')
+    const rowHandler = customRow(props.dataSource[0], 0)
+    rowHandler.onClick({ target: document.createElement('button') })
+    expect(onRowClick).not.toHaveBeenCalled()
+    rowHandler.onClick({ target: document.createElement('td') })
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+  })
+})

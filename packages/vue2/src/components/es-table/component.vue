@@ -34,7 +34,8 @@
           />
 
           <!-- vxe-table 引擎（options.engine === 'vxe' 时启用） -->
-          <!-- M-7: v-on="$listeners" 透传 row-click/dblclick/contextmenu 等原生事件给 vxe-grid -->
+          <!-- M-7: 透传 row-click/dblclick/contextmenu 等原生事件给 vxe-grid；
+               row-click 先过「交互控件不算行点击」的闸（vxeListeners）。 -->
           <vxe-engine
             v-if="isVxeEngine"
             ref="vxeEngineRef"
@@ -43,7 +44,7 @@
             :table-height="tableHeight"
             :options="mergedOptions"
             :parent-slots="$scopedSlots"
-            v-on="$listeners"
+            v-on="vxeListeners()"
             @selection-change="handleTableSelectionChange"
             @sort-change="handleVxeSortChange"
           />
@@ -240,6 +241,7 @@ import {
   type CsvColumnLike,
   warnVxeOnlyKeysOutsideVxe,
   BASE_TABLE_INTERNAL_KEYS,
+  isInteractiveEventTarget,
 } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../locale'
@@ -868,7 +870,13 @@ export default defineComponent({
                         ? { color: OPERATION_BTN_TYPE_COLOR[btn.type as string] }
                         : undefined,
                       on: {
-                        click: () => btn.clickEvent?.(row),
+                        // 行内按钮的点击不是「行点击」：Element UI 的 el-table 同样会在
+                        // 按钮点击后继续派发 row-click，宿主在 @row-click 里打开另一个弹窗
+                        // 会把本次按钮动作顶掉（旗舰案例「点驳回出现查看弹窗」）。
+                        click: (e: Event) => {
+                          e.stopPropagation()
+                          btn.clickEvent?.(row)
+                        },
                       },
                     },
                     btn.name
@@ -1532,6 +1540,35 @@ export default defineComponent({
       const all = ((instance.proxy as any)?.$listeners || {}) as Record<string, unknown>
       const rest: Record<string, unknown> = { ...all }
       delete rest['filter-change']
+      // 行内按钮/输入上的点击不是「行点击」（三端同一判据，见 core dom-interactive）。
+      // el-table 的 row-click 载荷是 (row, column, event)。
+      const rowClick = rest['row-click'] as
+        | ((row: any, column: any, event: Event) => void)
+        | undefined
+      if (typeof rowClick === 'function') {
+        rest['row-click'] = (row: any, column: any, event: Event) => {
+          if (isInteractiveEventTarget(event?.target)) return
+          rowClick(row, column, event)
+        }
+      }
+      return rest
+    }
+
+    /**
+     * vxe 分支的监听器透传：与 el-table 同一道「交互控件不算行点击」的闸。
+     * vxe 的 row-click 载荷是 (row, event)，这里按「参数里找 Event」兼容两种签名。
+     */
+    const vxeListeners = () => {
+      const all = ((instance.proxy as any)?.$listeners || {}) as Record<string, unknown>
+      const rest: Record<string, unknown> = { ...all }
+      const rowClick = rest['row-click'] as ((...args: any[]) => void) | undefined
+      if (typeof rowClick === 'function') {
+        rest['row-click'] = (...args: any[]) => {
+          const event = args.find((a) => a instanceof Event) as Event | undefined
+          if (isInteractiveEventTarget(event?.target)) return
+          rowClick(...args)
+        }
+      }
       return rest
     }
 
@@ -1725,6 +1762,7 @@ export default defineComponent({
       changeTableSort,
       handleColumnFilterChange,
       elTableListeners,
+      vxeListeners,
       handleSizeChange,
       handleIndexChange,
       // exposed methods (also accessible via $refs.tableRef.xxx in Vue 2)

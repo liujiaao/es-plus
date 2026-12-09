@@ -293,3 +293,5 @@ export {
   isButtonLeft,
   isButtonRight,
 } from './compat.js'
+// 行点击 vs 行内交互控件的边界（三端共用；见 dom-interactive.ts 头注）
+export { isInteractiveEventTarget } from './dom-interactive.js'

@@ -592,3 +592,32 @@ describe('EsTable(vue2) — 默认引擎 exportData（CSV 兜底）', () => {
     expect(() => table.exportData()).toThrow(/vxe engine/)
   })
 })
+
+/**
+ * 2026-12-09 旗舰案例：点「驳回」弹出「查看」。
+ * vue2 把宿主监听透传给 el-table；行内按钮点击会继续冒泡成 row-click，
+ * 组件层的行点击转发必须忽略「来自交互控件」的事件。
+ */
+describe('EsTable(vue2) — 行点击 vs 行内交互的边界', () => {
+  it('elTableListeners().row-click：交互控件目标不转发，普通单元格照常转发', () => {
+    const rowClick = vi.fn()
+    const vm = new Vue({
+      render: (h) =>
+        h(EsTable as any, {
+          props: {
+            dataSource: [{ id: 1 }],
+            columns: [{ prop: 'id', label: 'ID' }],
+            options: {},
+            pagination: { current: 1, pageSize: 10, total: 1 },
+          },
+          on: { 'row-click': rowClick },
+        }),
+    }).$mount()
+    const table = tableOf(vm)
+    const listeners = table.elTableListeners()
+    listeners['row-click']({ id: 1 }, {}, { target: document.createElement('button') })
+    expect(rowClick).not.toHaveBeenCalled()
+    listeners['row-click']({ id: 1 }, {}, { target: document.createElement('td') })
+    expect(rowClick).toHaveBeenCalledTimes(1)
+  })
+})

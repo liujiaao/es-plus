@@ -898,3 +898,48 @@ AI sfc 模式 = App.vue，片段 = 单文件，离线 = App.vue + schema.ts。Ai
 
 **验证**：`check:mcp-flow-shape` 增两条断言（AI/离线都必须是两文件且 App.vue 含 `<template>`）；
 浏览器用例「AI 整页」「离线兜底」各增一条：切换器存在、App.vue 有模板、schema.ts 有 pageSchema。
+
+---
+
+## 14. 旗舰案例「点驳回弹出查看」多弹窗串台复盘（2026-12-09）
+
+### 14.1 现象
+
+合同审批旗舰案例（三站同源）里，在「查看 / 驳回」之间快速来回切换，点「驳回」会弹出
+「合同审批详情」；通过按钮偶尔也被详情弹窗顶掉。**三站点一致**。
+
+### 14.2 根因：组件层，不是 schema
+
+schema 本身完全正确：`operationColumn.btns` 里「查看 → `dialogKey: detail`」、
+「驳回 → `dialogKey: reject`」，宿主用文档化的 `@row-click` 打开详情。问题出在**事件冒泡**：
+
+1. 操作列按钮点击后，事件继续冒泡到 `<tr>` → el-table 派发 `row-click`；
+2. `EsCrudPage` 把 `row-click` 透传为 `row-click` 事件 → 宿主 `handleRowClick` 打开「详情」；
+3. 两次 `openDialog` 落在**同一个 useDialog 单例**上，后开的「详情」覆盖了刚打开的「驳回」——
+   用户看到的就是「点驳回出现查看」。
+
+这也解释了「快速来回切换才明显」：慢速操作时两次弹窗生命周期不重叠，观感正常。
+自动化复现（Playwright，docs 站）在修复前 100% 复现：`close detail → click reject` 后标题仍是
+「合同审批详情」；修复后 5 个 timeing（0/100/200/350/600ms）× 3 轮全部正确。
+
+### 14.3 修复（组件层统一边界，三端共用一条判据）
+
+- **core** 新增 `isInteractiveEventTarget(target)`（`packages/core/src/dom-interactive.ts`）：
+  原生按钮/链接/输入/`role=button|link|checkbox|radio`/contenteditable + 三端组件类名
+  （`.el-*` / `.ant-*`）都算「交互控件」。
+- **三端操作列按钮**：点击处理里 `e.stopPropagation()`（vue3 `h(ElButton, onClick)`、
+  vue2 render `on.click`、antdv 模板 `@click.stop` 与 vxe JSX `onClick`）。
+- **三端 row-click 透传**：el-table 分支、vxe 分支、virtual 分支、antdv 的 `customRow`
+  与 `customCell` 都先过 `isInteractiveEventTarget(event.target)`，交互控件上的点击不再
+  当作行点击；**普通单元格的行点击保持原样**。
+- 顺带修复的同类问题：点选择框、行内链接、行内输入框不再误开详情。
+
+### 14.4 验证
+
+- 浏览器回归 `__tests__/e2e-runtime/tests/flagship-dialogs.spec.ts`（3 条，真实 docs 站）：
+  ① 快速切换 4 轮，标题与可见弹窗数（必须恰为 1）全程正确；② 「通过」只弹 confirm 框、
+  不弹详情；③ 普通金额单元格点击仍打开详情。
+- 单测：core `dom-interactive.spec.ts`（4 条判据）；vue3 `es-table.spec.ts`（按钮点击不冒泡 +
+  row-click 忽略交互目标）；vue2 `elTableListeners().row-click` 同一断言；antdv
+  `customRow.onClick` 同一断言。
+- 四包全量：core 559 / vue3 731 / vue2 452 / antdv 778，全绿。

@@ -113,7 +113,7 @@
                   :danger="mapBtnDanger(btn.type)"
                   size="small"
                   style="margin-right: 4px"
-                  @click="btn.clickEvent?.(record)"
+                  @click.stop="btn.clickEvent?.(record)"
                 >
                   <template #icon v-if="btn.icon">
                     <component :is="getAdvIconComponent(btn.icon)" />
@@ -232,6 +232,7 @@ import {
   warnVxeOnlyKeysOutsideVxe,
   BASE_TABLE_INTERNAL_KEYS,
   withAutoFilters,
+  isInteractiveEventTarget,
 } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
@@ -664,7 +665,12 @@ const vxeFilteredColumns = computed(() => {
           }) || [])
             .map((btn: any) =>
               h(AButton, {
-                onClick: () => btn.clickEvent?.(row),
+                // 行内按钮点击不是「行点击」：ADV 的 customRow.onClick 也会收到这次点击，
+                // 宿主在 @row-click 里开另一个弹窗会把本次动作顶掉（与 vue3/vue2 同因）。
+                onClick: (e: Event) => {
+                  e.stopPropagation()
+                  btn.clickEvent?.(row)
+                },
                 text: true,
                 type: mapBtnTypeAny(btn.type || 'primary'),
                 danger: mapBtnDanger(btn.type),
@@ -854,7 +860,11 @@ const adaptedColumns = computed(() => {
       const shimmedCol = { ...anyCol, prop: anyCol.dataIndex, label: anyCol.title }
       anyCol.customCell = (record: Record<string, unknown>, rowIndex: number) => ({
         ...(typeof prev === 'function' ? prev(record, rowIndex) : {}),
-        onClick: (event: Event) => onCellClick(record, shimmedCol, event),
+        onClick: (event: Event) => {
+          // 在按钮/链接/输入控件上的点击交给它们自己的 handler，不算 cell-click
+          if (isInteractiveEventTarget(event?.target)) return
+          onCellClick(record, shimmedCol, event)
+        },
       })
     }
   }
@@ -952,6 +962,8 @@ const resolvedCustomRow = computed((): any => {
     if (typeof rowStyle === 'function') Object.assign(s, rowStyle({ row: record, rowIndex: index }))
     else if (rowStyle) Object.assign(s, rowStyle)
     const onClick = (event: Event) => {
+      // 行内交互控件上的点击不是「行点击」（三端同一判据，见 core dom-interactive）
+      if (isInteractiveEventTarget(event?.target)) return
       if (highlighted) currentRowKey.value = (record as any)?.[rk] ?? index
       onRowClick?.(record, index, event)
     }

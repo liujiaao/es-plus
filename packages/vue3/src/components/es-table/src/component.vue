@@ -187,6 +187,7 @@ import {
   hasColumnFilters,
   warnVxeOnlyKeysOutsideVxe,
   BASE_TABLE_INTERNAL_KEYS,
+  isInteractiveEventTarget,
 } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
@@ -606,7 +607,13 @@ const filteredColumns = computed(() => {
             })
             .map((btn: any) =>
             h(ElButton, {
-              onClick: () => btn.clickEvent?.(row),
+              // 行内按钮的点击不是「行点击」：不 stopPropagation 的话 el-table 会同时派发
+              // row-click，宿主在 @row-click 里打开另一个弹窗就会把本次按钮动作顶掉
+              //（旗舰案例「点驳回出现查看弹窗」即此：2026-12-09）。
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                btn.clickEvent?.(row)
+              },
               text: true,
               type: btn.type || 'primary'
             }, () => btn.name)
@@ -693,7 +700,11 @@ const forwardVirtualRowEvent = (attr: string) => {
   const handler = fallthroughAttrs[attr] as
     | ((row: Record<string, unknown>, event: Event) => void)
     | undefined
-  return (row: Record<string, unknown>, event: Event) => handler?.(row, event)
+  return (row: Record<string, unknown>, event: Event) => {
+    // 行内按钮/输入上的点击不是「行点击」（与 el-table 分支同一判据，见 core dom-interactive）。
+    if (attr === 'onRowClick' && isInteractiveEventTarget(event?.target)) return
+    handler?.(row, event)
+  }
 }
 
 const handleVirtualRowClick = forwardVirtualRowEvent('onRowClick')
@@ -717,6 +728,14 @@ const vxePassthroughAttrs = computed(() => {
   const result: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(fallthroughAttrs)) {
     if (k.startsWith('on') && !VXE_SKIP_EVENTS.has(k)) result[k] = v
+  }
+  // row-click 同一道「交互控件不算行点击」的闸（vxe 事件载荷为 (row, event)）
+  const rowClick = result.onRowClick as ((row: any, event: Event) => void) | undefined
+  if (typeof rowClick === 'function') {
+    result.onRowClick = (row: any, event: Event) => {
+      if (isInteractiveEventTarget(event?.target)) return
+      rowClick(row, event)
+    }
   }
   return result
 })
@@ -763,6 +782,17 @@ const tableBindAttrs = computed(() => {
       console.warn('[es-plus] 同时设置了 tableOptions.spanMethod 与 mergeConfig —— 显式 spanMethod 生效，mergeConfig 被忽略。')
     } else {
       result.spanMethod = buildRowSpanMethod(mergeCfg.rowsBy, displayDataSource.value as Record<string, unknown>[])
+    }
+  }
+  // 行内按钮/输入上的点击不是「行点击」（与 virtual/vxe 分支同一判据）。
+  // 放在最后：filteredFallthrough 可能带宿主透传的 onRowClick（el-table 三参）。
+  const rowClickHandler = result.onRowClick as
+    | ((row: any, column?: any, event?: any) => void)
+    | undefined
+  if (typeof rowClickHandler === 'function') {
+    result.onRowClick = (row: any, column: any, event: MouseEvent) => {
+      if (isInteractiveEventTarget(event?.target)) return
+      rowClickHandler(row, column, event)
     }
   }
   return result
