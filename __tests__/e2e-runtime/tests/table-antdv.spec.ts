@@ -141,7 +141,6 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
     const lastTd = lastRow ? [...lastRow.children].at(-1) : null
     const headerThs = [...t.querySelectorAll('thead th')]
     const sampleTh = headerThs[1] ?? headerThs[0]
-    const rootCs = getComputedStyle(t)
     return {
       containerBorders: [
         cs.borderTopWidth,
@@ -150,10 +149,6 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
         cs.borderLeftWidth,
       ],
       rootPosition: root.position,
-      scrollbarVars: {
-        width: rootCs.getPropertyValue('--es-plus-table-scrollbar-width').trim(),
-        height: rootCs.getPropertyValue('--es-plus-table-scrollbar-height').trim(),
-      },
       overlay: {
         borderWidth: overlay.borderTopWidth,
         borderStyle: overlay.borderTopStyle,
@@ -180,11 +175,7 @@ test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', asy
   expect(frame!.overlay.borderWidth).toBe('1px')
   expect(frame!.overlay.borderStyle).toBe('solid')
   expect(frame!.overlay.zIndex).toBeGreaterThanOrEqual(10)
-  // 经典滚动条（Windows）时外框向内缩 gutter，行底边线才能与外框相交；
-  // headless 用 overlay 滚动条 → gutter=0，此时期望值就是整表宽。
-  const gutterWidth = parseFloat(frame!.scrollbarVars.width || '0') || 0
-  expect(frame!.overlay.width).toBe(`${frame!.rootWidth - gutterWidth}px`)
-  expect(gutterWidth).toBeGreaterThanOrEqual(0)
+  expect(frame!.overlay.width).toBe(`${frame!.rootWidth}px`)
 
   // 颜色 = antd 单元格边线色（不是站点 --es-border 的深灰）
   expect(frame!.overlay.borderColor).toBe(frame!.cellBorderColor)
@@ -242,4 +233,121 @@ test('空态 + 固定高度：表格从顶部紧贴插槽区并铺满（不被�
   expect(layout!.tableBottomGap).toBeLessThan(3)
   // body 以 scroll.y 为 min-height，空数据也撑满
   expect(layout!.bodyMinHeight).not.toBe('0px')
+})
+
+/**
+ * 固定高度滚动的滚动条外观（2026-12-09 多轮反馈收口）：
+ * 原生滚动条会占 body 内部 gutter，把行底边线截断在外框之前；把外框向内缩又会让
+ * 滚动条「外挂」在表格外、表头行线溢出。最终方案是对齐 Element Plus：
+ * 隐藏原生滚动条（不占布局），框内自绘 overlay thumb —— 行线到外框闭合、滚动条属于表格。
+ */
+test('固定高度滚动：框内 overlay 滚动条（原生隐藏、行线到外框、thumb 跟随滚动）', async ({ page }) => {
+  await page.goto('/?lib=antdv&scroll=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#scroll-table .ant-table')).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const tc = document.querySelector('#scroll-table .table_component')
+    if (!tc) return null
+    const root = tc.querySelector('.ant-table')
+    const body = tc.querySelector('.ant-table-body')
+    if (!root || !body) return null
+    const firstRow = body.querySelector('tbody tr')
+    const lastTd = firstRow ? [...firstRow.children].at(-1) : null
+    const cs = getComputedStyle(body)
+    const thumb = tc.querySelector('.es-table-scrollbar--vertical .es-table-scrollbar__thumb')
+    const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const thumbRect = rect(thumb)
+    return {
+      scrollable: body.scrollHeight > body.clientHeight,
+      nativeHidden:
+        cs.getPropertyValue('scrollbar-width').trim() === 'none' || (cs as unknown as { scrollbarWidth?: string }).scrollbarWidth === 'none',
+      rowRight: lastTd ? +lastTd.getBoundingClientRect().right.toFixed(1) : null,
+      frameRight: +root.getBoundingClientRect().right.toFixed(1),
+      overlayWidth: getComputedStyle(root, '::after').width,
+      rootWidth: +root.getBoundingClientRect().width.toFixed(1),
+      hasThumb: !!thumb,
+      thumbRight: thumbRect ? +thumbRect.right.toFixed(1) : null,
+      thumbStyle: thumb ? thumb.getAttribute('style') : null,
+    }
+  })
+  expect(layout).not.toBeNull()
+  expect(layout!.scrollable).toBe(true)
+  // 原生滚动条已隐藏：没有 gutter，行底边线能铺到外框
+  expect(layout!.nativeHidden).toBe(true)
+  expect(layout!.rowRight).toBe(layout!.frameRight)
+  expect(layout!.overlayWidth).toBe(`${layout!.rootWidth}px`)
+  // overlay thumb 在框内（不越出外框右边线）
+  expect(layout!.hasThumb).toBe(true)
+  expect(layout!.thumbRight!).toBeLessThanOrEqual(layout!.frameRight)
+
+  // 滚轮滚动 → thumb 跟随（transform 变化）
+  const bodyLocator = page.locator('#scroll-table .ant-table-body')
+  await bodyLocator.scrollIntoViewIfNeeded()
+  const bodyBox = await bodyLocator.boundingBox()
+  await page.mouse.move(bodyBox!.x + bodyBox!.width / 2, bodyBox!.y + bodyBox!.height / 2)
+  await page.mouse.wheel(0, 400)
+  await page.waitForTimeout(400)
+  const after = await page.evaluate(() => {
+    const tc = document.querySelector('#scroll-table .table_component')
+    const body = tc.querySelector('.ant-table-body')
+    const thumb = tc.querySelector('.es-table-scrollbar--vertical .es-table-scrollbar__thumb')
+    return {
+      scrollTop: body.scrollTop,
+      thumbStyle: thumb ? thumb.getAttribute('style') : null,
+    }
+  })
+  expect(after.scrollTop).toBeGreaterThan(0)
+  expect(after.thumbStyle).not.toBe(layout!.thumbStyle)
+
+  // 拖拽 thumb → body.scrollTop 增大（用户反馈「纵向滚动条无法拖动」的回归）
+  await page.evaluate(() => {
+    const body = document.querySelector('#scroll-table .ant-table-body')
+    if (body) body.scrollTop = 0
+  })
+  const thumb = page.locator('#scroll-table .es-table-scrollbar--vertical .es-table-scrollbar__thumb')
+  const thumbBox = await thumb.boundingBox()
+  expect(thumbBox).not.toBeNull()
+  await page.mouse.move(thumbBox!.x + thumbBox!.width / 2, thumbBox!.y + thumbBox!.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(thumbBox!.x + thumbBox!.width / 2, thumbBox!.y + thumbBox!.height / 2 + 60, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  const dragged = await page.evaluate(() => {
+    const tc = document.querySelector('#scroll-table .table_component')
+    const body = tc.querySelector('.ant-table-body')
+    return { scrollTop: body.scrollTop }
+  })
+  expect(dragged.scrollTop).toBeGreaterThan(0)
+
+  // 窗体尺寸变化 → overlay 滚动条位置/尺寸必须跟着重算（2026-12-09 反馈）
+  const beforeResize = await page.evaluate(() => {
+    const tc = document.querySelector('#scroll-table .table_component')
+    const body = tc.querySelector('.ant-table-body')
+    const track = tc.querySelector('.es-table-scrollbar--vertical')
+    const r = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const tr = r(track)
+    return { bodyRight: +body.getBoundingClientRect().right.toFixed(1), trackRight: tr ? +tr.right.toFixed(1) : null }
+  })
+  await page.setViewportSize({ width: 1100, height: 900 })
+  await page.waitForTimeout(600)
+  const afterResize = await page.evaluate(() => {
+    const tc = document.querySelector('#scroll-table .table_component')
+    const body = tc.querySelector('.ant-table-body')
+    const track = tc.querySelector('.es-table-scrollbar--vertical')
+    const r = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const tr = r(track)
+    const br = body.getBoundingClientRect()
+    return {
+      bodyRight: +br.right.toFixed(1),
+      trackRight: tr ? +tr.right.toFixed(1) : null,
+      trackHeight: tr ? +tr.height.toFixed(1) : null,
+      bodyClientHeight: body.clientHeight,
+    }
+  })
+  expect(afterResize.trackRight).not.toBeNull()
+  // 滚动条轨道右缘贴住 body 右缘（resize 后仍在正确位置）
+  expect(Math.abs(afterResize.trackRight! - afterResize.bodyRight)).toBeLessThanOrEqual(2)
+  expect(Math.abs(afterResize.trackHeight! - afterResize.bodyClientHeight)).toBeLessThanOrEqual(2)
+  expect(afterResize.bodyRight).not.toBe(beforeResize.bodyRight)
 })

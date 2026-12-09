@@ -149,6 +149,37 @@
               -->
             </template>
           </a-table>
+
+          <!-- 自定义 overlay 滚动条（对齐 Element Plus 的 el-scrollbar 视觉）：
+               原生滚动条会占 body 内部 gutter，把行底边线/右边线截断在外框之前；
+               这里隐藏原生滚动条、在框内自绘 thumb，滚动条成为表格的一部分。
+               thumb 支持拖拽（pointerdown → 窗口级 pointermove/up），与真实滚动条等价。 -->
+          <div v-if="scrollbarState.vertical || scrollbarState.horizontal" class="es-table-scrollbars" aria-hidden="true">
+            <div
+              v-if="scrollbarState.vertical"
+              class="es-table-scrollbar es-table-scrollbar--vertical"
+              :class="{ 'is-dragging': dragging === 'vertical' }"
+              :style="verticalTrackStyle"
+            >
+              <div
+                class="es-table-scrollbar__thumb"
+                :style="verticalThumbStyle"
+                @pointerdown.stop.prevent="onVerticalThumbPointerDown"
+              />
+            </div>
+            <div
+              v-if="scrollbarState.horizontal"
+              class="es-table-scrollbar es-table-scrollbar--horizontal"
+              :class="{ 'is-dragging': dragging === 'horizontal' }"
+              :style="horizontalTrackStyle"
+            >
+              <div
+                class="es-table-scrollbar__thumb"
+                :style="horizontalThumbStyle"
+                @pointerdown.stop.prevent="onHorizontalThumbPointerDown"
+              />
+            </div>
+          </div>
         </div>
 
         <!-- 分页 -->
@@ -199,7 +230,7 @@ const defaultOptions: TableOptions = {
 </script>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, getCurrentInstance, provide, toRaw, unref, h, onMounted, onUpdated, nextTick, useAttrs, useSlots } from 'vue'
+import { ref, computed, watch, inject, getCurrentInstance, provide, toRaw, unref, h, onMounted, onUpdated, onBeforeUnmount, nextTick, useAttrs, useSlots } from 'vue'
 import { Table as ATable, Pagination as APagination, Spin as ASpin, ConfigProvider as AConfigProvider, Button as AButton, Tooltip as ATooltip, Tag as ATag } from 'ant-design-vue'
 // 命名空间导入只为拿 theme.useToken：大量单测按需 mock 了 ant-design-vue，
 // 不保证导出 theme（命名导入缺失会直接抛错），这里用命名空间 + 能力检测。
@@ -605,38 +636,226 @@ const tableBorderColor = computed(
 const tableBodyMinHeight = computed(() => toCssSize(tableScroll.value?.y as number | string | undefined) ?? '0px')
 
 /**
- * 经典滚动条（Windows Chrome/Edge 默认、本仓还自定义了 ::-webkit-scrollbar 6px）会在
- * `.ant-table-body` 内部占掉一条 gutter：行的右边线/底边线到 gutter 就断了，而外框在
- * 根节点最外缘 → 每个行底边线与右侧外框之间空 6px（2026-12-09「行底边线没有与外框线
- * 闭合」）。这里运行时量出 gutter 尺寸，让外框覆盖层向内缩同样距离：
- *   · 右缩 = 纵向滚动条宽；底缩 = 横向滚动条高；
- *   · 外框变成「贴着内容区的闭合矩形」，gutter 落在框外（滚动条与外框共边，不悬空）；
- *   · 无滚动条 / overlay 滚动条（headless、macOS）时两者均为 0，行为与之前完全一致。
+ * 框内 overlay 滚动条（对齐 Element Plus 的 el-scrollbar 视觉）。
+ *
+ * 为什么不用原生滚动条：经典滚动条（Windows Chrome/Edge，本仓还自定义了
+ * `::-webkit-scrollbar 6px`）会在 `.ant-table-body` 内部占一条 gutter，行底边线/右边线
+ * 到 gutter 就断，而外框在根节点最外缘 → 行线与外框之间空 6px（2026-12-09 多次反馈）。
+ * 把外框向内缩虽然能闭合，但滚动条会「外挂」在表格外、表头底边线还会溢出 6px。
+ *
+ * 最终方案：隐藏原生滚动条（不占布局），在表格框内自绘 thumb —— 与 EP 表格一致：
+ *   · 行线铺到外框、表头行线不再溢出；
+ *   · thumb 浮在单元格上（pointer-events:none，不挡点击），视觉上属于表格；
+ *   · 无滚动时（scrollHeight ≤ clientHeight）不渲染，行为与普通表格完全一致。
  */
-const tableScrollbar = ref({ width: 0, height: 0 })
-const syncTableScrollbar = () => {
+const scrollbarState = ref({
+  vertical: false,
+  horizontal: false,
+  top: 0,
+  left: 0,
+  width: 0,
+  height: 0,
+  scrollHeight: 0,
+  scrollWidth: 0,
+  scrollTop: 0,
+  scrollLeft: 0,
+})
+const measureScrollbar = () => {
+  const holders = tableContainerRef.value?.querySelector?.('.table_containers') as HTMLElement | null
   const body = tableContainerRef.value?.querySelector?.('.ant-table-body') as HTMLElement | null
-  const width = body ? Math.max(0, body.offsetWidth - body.clientWidth) : 0
-  const height = body ? Math.max(0, body.offsetHeight - body.clientHeight) : 0
-  if (width !== tableScrollbar.value.width || height !== tableScrollbar.value.height) {
-    tableScrollbar.value = { width, height }
+  if (!holders || !body) {
+    if (scrollbarState.value.vertical || scrollbarState.value.horizontal) {
+      scrollbarState.value = {
+        vertical: false,
+        horizontal: false,
+        top: 0,
+        left: 0,
+        width: 0,
+        height: 0,
+        scrollHeight: 0,
+        scrollWidth: 0,
+        scrollTop: 0,
+        scrollLeft: 0,
+      }
+    }
+    return
+  }
+  const hr = holders.getBoundingClientRect()
+  const br = body.getBoundingClientRect()
+  const next = {
+    vertical: body.scrollHeight > body.clientHeight + 1,
+    horizontal: body.scrollWidth > body.clientWidth + 1,
+    top: Math.round(br.top - hr.top),
+    left: Math.round(br.left - hr.left),
+    width: body.clientWidth,
+    height: body.clientHeight,
+    scrollHeight: body.scrollHeight,
+    scrollWidth: body.scrollWidth,
+    scrollTop: body.scrollTop,
+    scrollLeft: body.scrollLeft,
+  }
+  const prev = scrollbarState.value
+  if (
+    next.vertical !== prev.vertical ||
+    next.horizontal !== prev.horizontal ||
+    next.top !== prev.top ||
+    next.left !== prev.left ||
+    next.width !== prev.width ||
+    next.height !== prev.height ||
+    next.scrollHeight !== prev.scrollHeight ||
+    next.scrollWidth !== prev.scrollWidth ||
+    next.scrollTop !== prev.scrollTop ||
+    next.scrollLeft !== prev.scrollLeft
+  ) {
+    scrollbarState.value = next
+  }
+}
+/**
+ * 窗口/容器尺寸变化时必须重算 overlay 滚动条：
+ *   · window resize 会改变表格宽度（以及 heightType:'height' 下的可视高），
+ *     但**不一定**触发本组件重渲染（antd 内部自行 resize 列宽），只靠 onUpdated 会漏；
+ *   · 因此额外监听 window resize + ResizeObserver（观察组件根节点），
+ *     用 rAF 合并抖动，双 rAF 等 antd/layout 完成后再量（2026-12-09「窗体变化时
+ *     滚动条位置没有跟着变」）。
+ */
+let measureRaf = 0
+let resizeObserver: ResizeObserver | null = null
+const scheduleMeasure = () => {
+  if (measureRaf) cancelAnimationFrame(measureRaf)
+  measureRaf = requestAnimationFrame(() => {
+    measureRaf = requestAnimationFrame(() => {
+      measureRaf = 0
+      measureScrollbar()
+    })
+  })
+}
+const onTableScrollCapture = (event: Event) => {
+  const target = event.target as HTMLElement | null
+  if (!target || !target.classList?.contains('ant-table-body')) return
+  // 滚动只更新两枚偏移，避免每次滚动都量布局
+  if (target.scrollTop !== scrollbarState.value.scrollTop || target.scrollLeft !== scrollbarState.value.scrollLeft) {
+    scrollbarState.value = {
+      ...scrollbarState.value,
+      scrollTop: target.scrollTop,
+      scrollLeft: target.scrollLeft,
+    }
   }
 }
 onMounted(() => {
-  void nextTick(syncTableScrollbar)
+  void nextTick(measureScrollbar)
+  tableContainerRef.value?.addEventListener('scroll', onTableScrollCapture, true)
+  window.addEventListener('resize', scheduleMeasure)
+  if (typeof ResizeObserver !== 'undefined' && tableContainerRef.value) {
+    resizeObserver = new ResizeObserver(() => scheduleMeasure())
+    resizeObserver.observe(tableContainerRef.value)
+  }
 })
-// onUpdated 比逐一订阅列宽/数据/分页更稳：数据、列、容器高度变化都会触发一次重渲染。
+onBeforeUnmount(() => {
+  tableContainerRef.value?.removeEventListener('scroll', onTableScrollCapture, true)
+  window.removeEventListener('resize', scheduleMeasure)
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  if (measureRaf) {
+    cancelAnimationFrame(measureRaf)
+    measureRaf = 0
+  }
+})
+// onUpdated 比逐一订阅列宽/数据/分页更稳：数据、列、容器高度变化都会触发一次重渲染；
 // 只在尺寸真变时写 ref，避免自激循环（第二次 onUpdated 读到相同值即停）。
 onUpdated(() => {
-  syncTableScrollbar()
+  measureScrollbar()
 })
+
+const verticalTrackStyle = computed(() => ({
+  top: `${scrollbarState.value.top}px`,
+  left: `${scrollbarState.value.left + scrollbarState.value.width - 8}px`,
+  width: '8px',
+  height: `${scrollbarState.value.height}px`,
+}))
+const verticalThumbStyle = computed(() => {
+  const { height, scrollHeight, scrollTop } = scrollbarState.value
+  if (!height || !scrollHeight) return {}
+  const thumbHeight = Math.max(24, Math.round((height * height) / scrollHeight))
+  const maxScroll = Math.max(1, scrollHeight - height)
+  const maxOffset = Math.max(0, height - thumbHeight)
+  return {
+    height: `${thumbHeight}px`,
+    transform: `translateY(${Math.round((scrollTop / maxScroll) * maxOffset)}px)`,
+  }
+})
+const horizontalTrackStyle = computed(() => ({
+  top: `${scrollbarState.value.top + scrollbarState.value.height - 8}px`,
+  left: `${scrollbarState.value.left}px`,
+  width: `${scrollbarState.value.width}px`,
+  height: '8px',
+}))
+const horizontalThumbStyle = computed(() => {
+  const { width, scrollWidth, scrollLeft } = scrollbarState.value
+  if (!width || !scrollWidth) return {}
+  const thumbWidth = Math.max(24, Math.round((width * width) / scrollWidth))
+  const maxScroll = Math.max(1, scrollWidth - width)
+  const maxOffset = Math.max(0, width - thumbWidth)
+  return {
+    width: `${thumbWidth}px`,
+    transform: `translateX(${Math.round((scrollLeft / maxScroll) * maxOffset)}px)`,
+  }
+})
+
+/**
+ * overlay 滚动条拖拽：thumb 是 pointer-events:auto 的真实元素，
+ * pointerdown 后挂窗口级 pointermove/up（指针移出 thumb 也继续拖），
+ * 把位移按「1px thumb ≈ (scrollHeight-clientHeight)/(trackHeight-thumbHeight) px 内容」
+ * 换算成 body.scrollTop / scrollLeft；pointerup / unmount 时清理监听。
+ */
+const dragging = ref<'vertical' | 'horizontal' | null>(null)
+const getScrollableBody = () =>
+  tableContainerRef.value?.querySelector?.('.ant-table-body') as HTMLElement | null
+const beginThumbDrag = (
+  axis: 'vertical' | 'horizontal',
+  startPos: number,
+) => {
+  const body = getScrollableBody()
+  if (!body) return
+  dragging.value = axis
+  const startScroll = axis === 'vertical' ? body.scrollTop : body.scrollLeft
+  const onMove = (event: PointerEvent) => {
+    const el = getScrollableBody()
+    if (!el) return
+    if (axis === 'vertical') {
+      const { height, scrollHeight } = scrollbarState.value
+      const thumbHeight = Math.max(24, Math.round((height * height) / scrollHeight))
+      const maxOffset = Math.max(1, height - thumbHeight)
+      const ratio = Math.max(1, scrollHeight - height) / maxOffset
+      el.scrollTop = startScroll + (event.clientY - startPos) * ratio
+    } else {
+      const { width, scrollWidth } = scrollbarState.value
+      const thumbWidth = Math.max(24, Math.round((width * width) / scrollWidth))
+      const maxOffset = Math.max(1, width - thumbWidth)
+      const ratio = Math.max(1, scrollWidth - width) / maxOffset
+      el.scrollLeft = startScroll + (event.clientX - startPos) * ratio
+    }
+  }
+  const onUp = () => {
+    dragging.value = null
+    window.removeEventListener('pointermove', onMove)
+    window.removeEventListener('pointerup', onUp)
+    window.removeEventListener('pointercancel', onUp)
+  }
+  window.addEventListener('pointermove', onMove)
+  window.addEventListener('pointerup', onUp)
+  window.addEventListener('pointercancel', onUp)
+}
+const onVerticalThumbPointerDown = (event: PointerEvent) => {
+  beginThumbDrag('vertical', event.clientY)
+}
+const onHorizontalThumbPointerDown = (event: PointerEvent) => {
+  beginThumbDrag('horizontal', event.clientX)
+}
 
 const rootStyle = computed(() => ({
   [heightType.value]: tabHeight.value,
   '--es-plus-table-border': tableBorderColor.value,
   '--es-plus-table-body-min-height': tableBodyMinHeight.value,
-  '--es-plus-table-scrollbar-width': `${tableScrollbar.value.width}px`,
-  '--es-plus-table-scrollbar-height': `${tableScrollbar.value.height}px`,
 }))
 
 // ─── 分页布局配置 ───────────────────────────────────
@@ -1856,16 +2075,65 @@ defineExpose({
   .ant-table.ant-table-bordered::after {
     content: '' !important;
     position: absolute !important;
-    // 右边/底边向内缩滚动条 gutter：外框贴着内容区闭合（行底边线与外框相交），
-    // gutter 落在框外由滚动条占用；无滚动条时两个变量都是 0。
-    inset:
-      0
-      var(--es-plus-table-scrollbar-width, 0px)
-      var(--es-plus-table-scrollbar-height, 0px)
-      0 !important;
+    // 原生滚动条已隐藏（见下方 .ant-table-body 规则），不再有 gutter，外框可贴根节点四边、
+    // 行底边线/表头行线都能与外框相交。
+    inset: 0 !important;
     border: 1px solid var(--es-plus-table-border, #f0f0f0) !important;
     pointer-events: none !important;
     z-index: 10 !important;
+  }
+
+  // 隐藏原生滚动条：经典滚动条的 gutter 会把行线截断在外框之前（见脚本 scrollbarState 注释）。
+  // 滚动能力保留（wheel/键盘/触控板），视觉滚动条由模板里的 .es-table-scrollbars 自绘。
+  .ant-table-body {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  .ant-table-body::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
+
+  // ── 自绘 overlay 滚动条（对齐 Element Plus el-scrollbar 视觉）────────────────
+  .es-table-scrollbars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  .es-table-scrollbar {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .es-table-scrollbar__thumb {
+    background: var(--es-border, rgba(0, 0, 0, 0.18));
+    border-radius: 3px;
+    opacity: 0.75;
+    transition: opacity 0.2s ease;
+    // 可拖拽：track 本身 pointer-events:none（不挡单元格点击），只有 thumb 接收指针
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .es-table-scrollbar.is-dragging .es-table-scrollbar__thumb,
+  .es-table-scrollbar__thumb:hover {
+    opacity: 1;
+  }
+
+  .es-table-scrollbar--vertical .es-table-scrollbar__thumb {
+    width: 6px;
+    margin-left: 1px;
+  }
+
+  .es-table-scrollbar--horizontal .es-table-scrollbar__thumb {
+    height: 6px;
+    margin-top: 1px;
   }
 
   .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table,

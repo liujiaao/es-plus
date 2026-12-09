@@ -1021,30 +1021,47 @@ antd 4.x 的「边框表格」没有单一外框元素，外框分散绘制：
 - 静态守卫：`check:antd-table-frame` 升级为「根节点覆盖层 + antd token 颜色 + 不占布局 +
   内部重复线清零 + 站点无旧补丁」，入 consistency。
 
-### 15.7 第三轮反馈：经典滚动条 gutter 让行底边线断在外框之前
+### 15.7 第三轮反馈：滚动条与表格边框（最终方案：隐藏原生 + 框内 overlay 滚动条）
 
-用户新截图：有纵向滚动条时，每行底边线到右侧就断了，与最外层右边框之间留一条空白；
-底部红线横跨最后一行与分页之间。
+用户连续三轮反馈：
 
-**根因：滚动条 gutter 在外框内部。** 经典滚动条（Windows Chrome/Edge；本仓还自定义了
-`::-webkit-scrollbar { width: 6px }`）会占据 `.ant-table-body` 的一条 6px 内部 gutter：
-行/单元格只铺到 `clientWidth`，而外框画在**根节点最外缘**（`offsetWidth`）——
-两者相差正好一个滚动条宽。headless Chromium 用 overlay 滚动条（gutter=0），
-所以此前自动化完全测不出来；headful 实测 `body.offsetWidth−clientWidth = 6`。
+1. 有纵向滚动条时，每行底边线到右侧就断，与最外层右边框之间留一条空白；
+2. 底部外框线缺失、表头底边线「溢出」到外框之外；
+3. 滚动条像**外挂在表格外**，和 Element 表格不是一个整体，且「纵向滚动条无法激活拖动」。
 
-**修法：外框按 gutter 内缩（运行时测量，overlay 环境自动退化为 0）。**
+**根因：经典滚动条的 gutter 在 body 内部，而外框/行线分属两层。**
+经典滚动条（Windows Chrome/Edge；本仓还自定义了 `::-webkit-scrollbar { width: 6px }`）
+占据 `.ant-table-body` 的 6px 内部 gutter：行/单元格只铺到 `clientWidth`，外框画在
+`offsetWidth` 最外缘 → 行线永远差 6px 到不了边框。headless Chromium 用 overlay 滚动条
+（gutter=0），所以自动化此前完全测不到；headful 实测 `body.offsetWidth−clientWidth = 6`。
 
-- `onMounted` / `onUpdated` 里量 `body.offsetWidth−clientWidth`（纵向滚动条宽）与
-  `offsetHeight−clientHeight`（横向滚动条高），写进根节点 CSS 变量
-  `--es-plus-table-scrollbar-width/height`（只在值变化时写 ref，避免自激渲染）；
-- 外框覆盖层 `inset: 0 var(width) var(height) 0` → 外框变成贴着**内容区**的闭合矩形，
-  行底边线/右边线正好与之相交；gutter 落在框外，由滚动条占用（滚动条与外框共边）；
-- 滚动条占位列 `th.ant-table-cell-scrollbar` 背景透明（guttered 时它落在外框之外，
-  保留底色会变成一条悬空灰条）；
-- headless/overlay 滚动条场景两个变量都是 0，行为与此前一致（e2e 断言用
-  `rootWidth − gutterWidth` 兼容两种环境）。
+**中间方案（已废弃）：外框按 gutter 内缩。** 能闭合行线，但滚动条被挤到外框之外
+（「外挂」），表头 `<table>` 的底边线仍按 `offsetWidth` 画 → 溢出外框 6px；且自绘边界
+与 EP 的视觉不一致。用户明确要求「滚动条属于表格、与 Element 一致」。
 
-**验证（headful Chromium，gutter=6）**：`overlay.width=840`（=846−6）、
-`cssVar=6px`、行 `tdRight=1181` 与外框右边线 1181 对齐（像素扫描：右边线 1px #f0f0f0
-连续贯穿表头与表体）；外框底边线/右边线在右下角闭合；`check:antd-table-frame` 增加
-gutter 测量、inset 变量、占位列透明三组断言。
+**最终方案：隐藏原生滚动条（不占布局），在框内自绘 overlay 滚动条。** 对齐 EP 的
+`el-scrollbar` 行为：
+
+- `.ant-table-body { scrollbar-width: none }` + `::-webkit-scrollbar { width/height: 0 }`
+  —— 滚动能力保留（wheel/键盘/触控板），但不再预留 gutter；
+- 外框覆盖层恢复 `inset: 0`（贴根节点四边）：行底边线/右边线、表头行线全部与外框相交，
+  表头不再溢出；
+- 组件在 `.table_containers` 内渲染 `.es-table-scrollbars`：量 `body` 相对容器的
+  top/left/clientWidth/clientHeight/scrollHeight/scrollWidth，按比例画竖/横 thumb
+  （`tabHeight` 变化、数据变化、`onUpdated` 时重算；scroll 事件只更新偏移，
+  不反复量布局）；
+- **thumb 可拖拽**（用户反馈「无法拖动」）：`pointerdown` 后挂窗口级
+  `pointermove/pointerup`，按 `(scrollHeight−clientHeight)/(trackHeight−thumbHeight)`
+  的比例把位移换算成 `body.scrollTop/scrollLeft`；thumb 是 `pointer-events:auto`，
+  轨道透明不挡单元格点击；
+- **窗体尺寸变化会重算**（用户反馈「窗体变化时滚动条位置没有跟着变」）：window resize +
+  `ResizeObserver`（观察组件根节点）→ rAF 合并抖动 + 双 rAF 等 antd 列宽/布局完成后再量；
+  只靠 `onUpdated` 会漏（antd 内部 resize 列宽不一定触发本组件重渲染）。
+- 无滚动（`scrollHeight ≤ clientHeight`）时不渲染 thumb，普通表格行为不变；
+- 滚动条占位列 `th.ant-table-cell-scrollbar` 背景透明（表头不再留悬空灰条）。
+
+**验证**：headful（gutter=6）实测 body gutter **0**、行 `tdRight` = 外框右边线（846 全宽）、
+overlay 宽度 = 根宽、thumb 位于框内右缘；滚轮后 `body.scrollTop=293` 且 thumb
+`translateY` 同步变化；拖拽 thumb 后 `scrollTop>0`；headless e2e 用同一条逻辑
+（`?scroll=1` fixture）断言原生隐藏 / 行线到外框 / thumb 在框内 / 滚轮与拖拽都生效。
+`check:antd-table-frame` 增「原生滚动条隐藏 + 框内 overlay 存在 + 状态测量 + 占位列透明」四组断言。

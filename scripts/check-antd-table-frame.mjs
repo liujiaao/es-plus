@@ -66,22 +66,36 @@ ok(
   'adapter：未把 antd token colorBorderSecondary 透传为 --es-plus-table-border（颜色会与单元格不一致）'
 )
 
-// 3.5) 经典滚动条 gutter：外框必须向内缩滚动条尺寸，否则行底边线在 gutter 处断掉
-//      （2026-12-09「行底边线没有与外框线闭合」；headless overlay 滚动条 gutter=0 测不到）
+// 3.5) 滚动条：原生滚动条必须隐藏（其 gutter 会把行线截断在外框之前），
+//      由框内自绘 overlay thumb 承担视觉（对齐 Element Plus el-scrollbar）。
+//      2026-12-09 多轮反馈：把外框向内缩能闭合，但滚动条会「外挂」在表外、表头行线溢出
+//      6px —— 最终改为「隐藏原生 + 框内自绘」。
 ok(
-  /inset:\s*0 var\(--es-plus-table-scrollbar-width/.test(flat) &&
-    /--es-plus-table-scrollbar-width['"]?\s*:/.test(flat) &&
-    /--es-plus-table-scrollbar-height['"]?\s*:/.test(flat),
-  'adapter：外框覆盖层必须按滚动条 gutter 内缩（--es-plus-table-scrollbar-width/height），否则行线在 gutter 处断开'
+  /\.ant-table-body[^{]*\{[^}]*scrollbar-width:\s*none/.test(flat) &&
+    /\.ant-table-body::-webkit-scrollbar[^{]*\{[^}]*width:\s*0/.test(flat),
+  'adapter：原生滚动条必须隐藏（scrollbar-width:none + ::-webkit-scrollbar width/height 0），否则 gutter 会截断行线'
 )
 ok(
-  /offsetWidth\s*-\s*body\.clientWidth/.test(flat) &&
-    /offsetHeight\s*-\s*body\.clientHeight/.test(flat),
-  'adapter：缺少滚动条 gutter 的运行时测量（body.offsetWidth-clientWidth / offsetHeight-clientHeight）'
+  /es-table-scrollbars/.test(flat) && /es-table-scrollbar--vertical/.test(flat),
+  'adapter：缺少框内自绘 scrollbar（.es-table-scrollbars / --vertical），应与 Element 表格的 overlay 滚动条视觉一致'
+)
+ok(
+  /scrollbarState/.test(flat) && /scrollHeight\s*>\s*body\.clientHeight/.test(flat),
+  'adapter：缺少滚动条状态测量（scrollHeight/clientHeight → scrollbarState），thumb 不会出现/跟随滚动'
+)
+ok(
+  /window\.addEventListener\('resize'/.test(flat) &&
+    /new ResizeObserver\(/.test(flat) &&
+    /scheduleMeasure/.test(flat),
+  'adapter：缺少 window resize + ResizeObserver 重算（窗体变化后 overlay 滚动条位置/尺寸会停在旧值）'
+)
+ok(
+  /pointerdown/.test(flat) && /beginThumbDrag/.test(flat),
+  'adapter：overlay 滚动条 thumb 必须可拖拽（pointerdown → 拖动同步 body.scrollTop/scrollLeft）'
 )
 ok(
   /ant-table-cell-scrollbar[^}]*background:\s*transparent/.test(flat),
-  'adapter：滚动条占位列背景必须透明（guttered 时它会落在外框之外，留下悬空灰条）'
+  'adapter：滚动条占位列背景必须透明（否则表头右缘留下一条悬空灰条）'
 )
 
 // 4) 真实 border 会撑高 2px 被裁 —— container 必须是 0 border

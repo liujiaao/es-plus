@@ -32,6 +32,12 @@
         <div class="fixture-empty-header" style="height: 60px">筛选区</div>
       </es-table>
     </div>
+
+    <!-- 固定高度 + 大量行：出现纵向滚动，回归「框内自绘 overlay 滚动条」：
+         原生滚动条已隐藏（不占 gutter），行底边线/表头行线必须与外框相交。 -->
+    <div v-if="withScroll" id="scroll-table" class="fixture__table">
+      <es-table :columns="columns" :options="scrollOptions" :data-source="scrollRows" />
+    </div>
   </div>
 </template>
 
@@ -45,6 +51,7 @@ const rowCount = Number(params.get('rows')) || 60
 const withLocalPagination = params.get('local') !== '0'
 const withVxe = params.get('vxe') === '1'
 const withEmpty = params.get('empty') === '1'
+const withScroll = params.get('scroll') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -56,6 +63,9 @@ const options = {
 }
 // 固定高度 + 空数据：容器给定高度（如弹窗/自适应高度卡片）时，表格必须顶部对齐并铺满。
 const emptyOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 300 }
+// 固定高度 + 40 行：制造纵向溢出，验证 overlay 滚动条与「行线到外框」的闭合。
+const scrollRows = makeRows(40)
+const scrollOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 300 }
 const pagination = { current: 1, pageSize: 20 }
 
 const tableRef = ref<Record<string, any> | null>(null)
