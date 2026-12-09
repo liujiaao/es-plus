@@ -13,7 +13,7 @@
 -->
 <template>
   <a-config-provider :locale="antLocale">
-    <div :ref="setTableContainer" class="table_component" :class="{ 'table-striped': tableOptions.stripe }" :style="{ [heightType]: tabHeight }">
+    <div :ref="setTableContainer" class="table_component" :class="{ 'table-striped': tableOptions.stripe }" :style="rootStyle">
       <a-spin :spinning="loadStatus" :tip="builtinLoadingText">
         <!-- aria-busy：读屏用户靠它知道「拿的是旧数据、正在刷新」；a-spin 只是视觉遮罩 -->
         <div class="table_containers" :aria-busy="loadStatus">
@@ -201,6 +201,9 @@ const defaultOptions: TableOptions = {
 <script setup lang="ts">
 import { ref, computed, watch, inject, getCurrentInstance, provide, toRaw, unref, h, onMounted, useAttrs, useSlots } from 'vue'
 import { Table as ATable, Pagination as APagination, Spin as ASpin, ConfigProvider as AConfigProvider, Button as AButton, Tooltip as ATooltip, Tag as ATag } from 'ant-design-vue'
+// 命名空间导入只为拿 theme.useToken：大量单测按需 mock 了 ant-design-vue，
+// 不保证导出 theme（命名导入缺失会直接抛错），这里用命名空间 + 能力检测。
+import * as AntdLib from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import TableBtns from './table-btns.vue'
 import { getGlobalConfig } from '../../../config'
@@ -564,6 +567,37 @@ const tabHeight = computed(() => {
   if (heightType.value === 'height') return toCssSize(tableOptions.value.height) ?? '100%'
   return '100%'
 })
+
+/**
+ * 表格外框颜色取 antd 自身 token（`colorBorderSecondary`，默认 #f0f0f0），与单元格边框同色。
+ * 不能再用站点 token `--es-border`（#d8dee6 偏深）：外框和单元格会呈现「两种灰」，
+ * 2026-12-09 反馈的「整个表格外框边线颜色与 antd 表格颜色不协调」即此。
+ * 透传给 CSS 自定义属性，样式块里用 `var(--es-plus-table-border, #f0f0f0)` 消费。
+ *
+ * 单测会按需 mock ant-design-vue（常常没有 theme）；vitest 的模块代理在访问缺失导出时
+ * 会直接抛错，所以这里包一层 try/catch + 默认值兜底，组件在测试环境照样可挂载。
+ */
+let antdTheme: { useToken?: () => unknown } | undefined
+try {
+  antdTheme = (AntdLib as unknown as { theme?: { useToken?: () => unknown } }).theme
+} catch {
+  antdTheme = undefined
+}
+let antdToken: unknown
+try {
+  antdToken = typeof antdTheme?.useToken === 'function' ? antdTheme.useToken() : undefined
+} catch {
+  antdToken = undefined
+}
+const tableBorderColor = computed(
+  () =>
+    (antdToken as { token?: { value?: { colorBorderSecondary?: string } } } | undefined)?.token
+      ?.value?.colorBorderSecondary ?? '#f0f0f0',
+)
+const rootStyle = computed(() => ({
+  [heightType.value]: tabHeight.value,
+  '--es-plus-table-border': tableBorderColor.value,
+}))
 
 // ─── 分页布局配置 ───────────────────────────────────
 const paginationLayoutConfig = computed(() => {
@@ -1763,7 +1797,29 @@ defineExpose({
   }
 
   .ant-table.ant-table-bordered > .ant-table-container {
-    border: 1px solid var(--es-border, #f0f0f0) !important;
+    // 外框**不能用真实 border**：固定高度（heightType: 'height'）时 .table_containers
+    // 有 overflow:hidden，真实 border 会让表格总高多 2px，被裁掉的恰好是底边线
+    // （2026-12-09 反馈「有滚动条时表格底部没有边框线」）。
+    border: 0 !important;
+  }
+
+  // 外框覆盖层必须挂在**表格根节点**上：
+  //   · .ant-table-container 的 ::before/::after 已被 antd 用作左右 30px 横向滚动阴影
+  //     （position:absolute;width:30px;z-index:4），挂那里会被覆盖/错位；
+  //   · 覆盖层 z-index 要高于固定列的 sticky 单元格（antd 设置 z-index 2~5），
+  //     否则左右边线会被固定列背景盖住。
+  // 不占布局（position:absolute），所以不会把固定高度表格撑出 1~2px 被裁。
+  .ant-table.ant-table-bordered {
+    position: relative;
+  }
+
+  .ant-table.ant-table-bordered::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border: 1px solid var(--es-plus-table-border, #f0f0f0) !important;
+    pointer-events: none !important;
+    z-index: 10 !important;
   }
 
   .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header > table,
@@ -1775,6 +1831,17 @@ defineExpose({
   .ant-table.ant-table-bordered > .ant-table-container > .ant-table-header,
   .ant-table.ant-table-bordered > .ant-table-container > .ant-table-body {
     border-inline-end: 0 !important;
+    border-bottom: 0 !important;
+  }
+
+  // 最后一行的底边线 / 最后一列的右边线由外框覆盖层负责；
+  // 不清掉会与外框叠成 2px（非滚动表尤其明显：底部线此前「靠表格行自己的底边线」）。
+  .ant-table.ant-table-bordered > .ant-table-container table > thead > tr > th:last-child,
+  .ant-table.ant-table-bordered > .ant-table-container table > tbody > tr > td:last-child {
+    border-inline-end: 0 !important;
+  }
+
+  .ant-table.ant-table-bordered > .ant-table-container table > tbody > tr:last-child > td {
     border-bottom: 0 !important;
   }
 

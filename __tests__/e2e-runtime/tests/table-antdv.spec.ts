@@ -103,12 +103,18 @@ test('行内编辑：vxe 表格点单元格进编辑器，回车后 getUpdateRec
 })
 
 /**
- * 边框外观回归（2026-12-09）：antd 把边框表格外框拆在 container / 表头 table / 单元格
- * 三处画，开固定表头后顶线被裁、右侧竖线由单元格+滚动条占位列各画一次 →
- * 「顶部两角不闭合 + 右侧表头竖线加粗」。修复后外框**只由 .ant-table-container 画**：
- * 四边 1px、内部 div/table 的重复顶/右/底线全为 0、滚动条占位列无阴影。
+ * 边框外观回归（2026-12-09 两轮反馈）：
+ * ① 顶部两角不闭合 + 右侧表头竖线加粗 —— antd 把外框拆在 container / 表头 table /
+ *    单元格三处画，滚动条占位列又叠一条线；
+ * ② 固定高度（有纵向滚动条）时底部没有边框线、外框颜色与单元格不协调 —— 真实 border
+ *    会把表格总高撑 2px，被 .table_containers 的 overflow:hidden 裁掉；站点 token
+ *    --es-border(#d8dee6) 与 antd 单元格 #f0f0f0 不同色。
+ *
+ * 现实现：外框是 `.ant-table` 根节点的绝对定位 ::after 覆盖层（不占布局、z-index 高于
+ * 固定列），颜色取 antd token colorBorderSecondary；container 真实 border 为 0，
+ * 内部重复的顶/右/底线与最后一行/列边线全部清零。
  */
-test('边框：外框由 container 单元素闭合（四角闭合、表头右缘不加粗）', async ({ page }) => {
+test('边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局', async ({ page }) => {
   await openFixture(page)
   const frame = await page.evaluate(() => {
     const t = document.querySelector('#main-table .ant-table')
@@ -116,6 +122,8 @@ test('边框：外框由 container 单元素闭合（四角闭合、表头右缘
     const container = t.querySelector('.ant-table-container')
     if (!container) return null
     const cs = getComputedStyle(container)
+    const root = getComputedStyle(t)
+    const overlay = getComputedStyle(t, '::after')
     const divs = [
       ...t.querySelectorAll(
         ':scope > .ant-table-container > .ant-table-header, :scope > .ant-table-container > .ant-table-body',
@@ -126,18 +134,35 @@ test('边框：外框由 container 单元素闭合（四角闭合、表头右缘
         ':scope > .ant-table-container > .ant-table-header > table, :scope > .ant-table-container > .ant-table-body > table, :scope > .ant-table-container > .ant-table-content > table',
       ),
     ]
+    const bodyRows = [...t.querySelectorAll('tbody tr')].filter(
+      (r) => r.getBoundingClientRect().height > 0,
+    )
+    const lastRow = bodyRows.at(-1)
+    const lastTd = lastRow ? [...lastRow.children].at(-1) : null
+    const headerThs = [...t.querySelectorAll('thead th')]
+    const sampleTh = headerThs[1] ?? headerThs[0]
     return {
-      container: [
+      containerBorders: [
         cs.borderTopWidth,
         cs.borderRightWidth,
         cs.borderBottomWidth,
         cs.borderLeftWidth,
-        cs.borderStyle,
-        cs.borderRadius,
       ],
+      rootPosition: root.position,
+      overlay: {
+        borderWidth: overlay.borderTopWidth,
+        borderStyle: overlay.borderTopStyle,
+        borderColor: overlay.borderTopColor,
+        zIndex: Number(overlay.zIndex || 0),
+        width: overlay.width,
+      },
+      rootWidth: t.getBoundingClientRect().width,
+      cellBorderColor: sampleTh ? getComputedStyle(sampleTh).borderRightColor : null,
       divRight: divs.map((d) => getComputedStyle(d).borderRightWidth),
       divBottom: divs.map((d) => getComputedStyle(d).borderBottomWidth),
       tableTop: tables.map((x) => getComputedStyle(x).borderTopWidth),
+      lastTdBottom: lastTd ? getComputedStyle(lastTd).borderBottomWidth : null,
+      lastTdRight: lastTd ? getComputedStyle(lastTd).borderRightWidth : null,
       scrollbars: [...t.querySelectorAll('th.ant-table-cell-scrollbar')].map((th) => ({
         right: getComputedStyle(th).borderRightWidth,
         shadow: getComputedStyle(th).boxShadow,
@@ -145,12 +170,27 @@ test('边框：外框由 container 单元素闭合（四角闭合、表头右缘
     }
   })
   expect(frame).not.toBeNull()
-  // 四边 1px 实线、直角 → 四角天然闭合
-  expect(frame!.container).toEqual(['1px', '1px', '1px', '1px', 'solid', '0px'])
-  // 内部重复的顶/右/底线全部清零（否则与 container 外框叠成 2px）
+
+  // 外框 = 根节点覆盖层：1px、在布局之上、覆盖整表宽度（四角天然闭合）
+  expect(frame!.overlay.borderWidth).toBe('1px')
+  expect(frame!.overlay.borderStyle).toBe('solid')
+  expect(frame!.overlay.zIndex).toBeGreaterThanOrEqual(10)
+  expect(frame!.overlay.width).toBe(`${frame!.rootWidth}px`)
+
+  // 颜色 = antd 单元格边线色（不是站点 --es-border 的深灰）
+  expect(frame!.overlay.borderColor).toBe(frame!.cellBorderColor)
+
+  // 不占布局：container 真实 border 全 0（否则固定高度下被裁底框），根节点 relative 承载覆盖层
+  expect(frame!.containerBorders).toEqual(['0px', '0px', '0px', '0px'])
+  expect(frame!.rootPosition).toBe('relative')
+
+  // 内部重复的顶/右/底线、最后一行/列边线全部清零（否则与外框叠成 2px）
   expect(frame!.divRight.every((w) => w === '0px')).toBe(true)
   expect(frame!.divBottom.every((w) => w === '0px')).toBe(true)
   expect(frame!.tableTop.every((w) => w === '0px')).toBe(true)
+  expect(frame!.lastTdBottom).toBe('0px')
+  expect(frame!.lastTdRight).toBe('0px')
+
   // 滚动条占位列不得再画右边线/阴影
   for (const s of frame!.scrollbars) {
     expect(s.right).toBe('0px')

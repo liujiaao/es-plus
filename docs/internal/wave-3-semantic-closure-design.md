@@ -972,23 +972,51 @@ antd 4.x 的「边框表格」没有单一外框元素，外框分散绘制：
 给表体补 `border-bottom`），但只补半边、且没有清掉滚动条占位列自带的线 → 加粗没解决；
 补丁位置也不对：**外观属于组件包**，每个消费方各打一份必然漂移。
 
-### 15.3 修复：外框只由 `.ant-table-container` 单元素绘制
+### 15.3 第一轮修复（已被 15.5 取代）：container 单元素真实 border
 
-`@es-plus/adapter-antdv` 的 EsTable 新增全局样式段（前缀 `.table_component` 收敛作用域）：
+第一轮把外框改成 `.ant-table-bordered > .ant-table-container { border: 1px solid var(--es-border, #f0f0f0) }`，
+方向对（四角闭合、单线），但引出两个新问题（见 15.5），最终实现改为根节点覆盖层。
 
-- `.ant-table-bordered > .ant-table-container { border: 1px solid var(--es-border, #f0f0f0) }`
-  —— 四边由同一元素画，四角天然闭合；
-- 表头/表体/普通内容三张 `<table>` 的 `border-top: 0`（否则与 container 顶框叠 2px）；
-- 表头/表体 div 的 `border-inline-end / border-bottom: 0`（清掉旧补丁位置）；
-- `th.ant-table-cell-scrollbar` 的 `border-inline-end: 0` + `box-shadow: none`
-  ——「右侧表头竖线加粗」的直接来源；
-- 圆角归零（antd 默认 8px，另两端是直角）。
-- 站点 `es-pc/global.css` 的旧补丁**删除**，改为指向组件包的注释（防再次分叉）。
+### 15.4 第二轮反馈：底框消失 + 外框颜色不协调
 
-### 15.4 验证
+用户继续反馈（真实截图）：
 
-- 实测（es-pc dev，1500/1100/900 三档）：container 四边均 1px、`border-radius:0`；
-  header/body div 的右/底边为 0；scrollbar th 右边线 0、阴影 none；固定表头/普通表/旗舰表三种形态截图确认四角闭合、右缘单线。
-- 浏览器回归：`table-antdv.spec.ts` 新增「边框：外框由 container 单元素闭合」用例
-  （四边 1px + 内部重复线全 0 + scrollbar 列无阴影）。
-- 静态守卫：`check:antd-table-frame`（adapter 规则在位 + 站点无旧补丁），入 consistency。
+1. **有纵向滚动条（固定高度）时底部没有边框线**；
+2. 无滚动条时底部看起来「靠表格行自己的底边线」，并非外框；
+3. 外框颜色（`--es-border` = #d8dee6）与 antd 单元格边线（#f0f0f0）是两种灰，不协调。
+
+用 Playwright + 像素扫描定位：
+
+- **底框被裁**：container 真实 border 让表格总高多 2px；`heightType: 'height'` 时
+  `.table_containers` 为 `overflow: hidden`，实测 container.bottom − holders.bottom = **1.5px**，
+  裁掉的恰好是 container 底边线（300px 档复现，500px 档有余量所以看得见）。
+- **颜色**：computed `borderColor: rgb(216,222,230)`（站点 token），而单元格是
+  `rgb(240,240,240)` —— 外框必须取 **antd 自己的 token** `colorBorderSecondary`。
+- **container 的伪元素不能用**：CDP 查到 antd 已把
+  `.ant-table-container::before/::after` 用作左右 30px 横向滚动阴影
+  （`position:absolute; width:30px; z-index:4`），挂上去会被覆盖/错位。
+- **outline 也不够**：不占布局、底边可见，但左右边线会被固定列 sticky 单元格
+  （antd z-index 2~5）盖住（旗舰案例固定右列复现）。
+
+### 15.5 最终修复：`.ant-table` 根节点绝对定位覆盖层
+
+- 外框改到**表格根节点**：`.ant-table-bordered { position: relative }` +
+  `.ant-table-bordered::after { position:absolute; inset:0; border:1px solid
+  var(--es-plus-table-border, #f0f0f0); pointer-events:none; z-index:10 }`
+  —— 绝对定位不占布局（不再撑高、底框不被裁），z-index 10 高于固定列（左右边线可见）；
+- 颜色：`theme.useToken().colorBorderSecondary` 经根节点 inline style 透传为
+  `--es-plus-table-border`，与 antd 单元格同色；不再用站点 `--es-border`；
+- container 真实 border 归零；三张 table 的 `border-top`、header/body div 的右/底线、
+  **最后一行 td 的底边、最后一列 td 的右边**、滚动条占位列的右边线/阴影全部清零
+  （否则与外框叠成 2px）；
+- 站点 `es-pc/global.css` 旧补丁删除，只留指向组件包的注释。
+
+### 15.6 验证
+
+- 像素级验证（DPR4 截图 + 逐像素扫描）：旗舰案例（横向滚动+固定右列）、普通表、
+  固定高度 300px/100% 四种形态，**左右上下四边均出现 1px #f0f0f0 线**；
+  `container.bottom − holders.bottom = 0`（不再溢出被裁），`last row/col` 边线为 0。
+- 浏览器回归：`table-antdv.spec.ts`「边框：根节点覆盖层闭合外框 + antd 同色 + 不占布局」
+  （覆盖层 1px/z≥10/覆盖整表宽/颜色等于单元格边线色/container border 全 0/内部重复线全 0）。
+- 静态守卫：`check:antd-table-frame` 升级为「根节点覆盖层 + antd token 颜色 + 不占布局 +
+  内部重复线清零 + 站点无旧补丁」，入 consistency。
