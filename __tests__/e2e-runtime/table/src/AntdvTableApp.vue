@@ -38,6 +38,12 @@
     <div v-if="withScroll" id="scroll-table" class="fixture__table">
       <es-table :columns="columns" :options="scrollOptions" :data-source="scrollRows" />
     </div>
+
+    <!-- 宽列 + 无固定高度：横向滚动走 .ant-table-content（旗舰案例固定列同一条路径），
+         回归横向 overlay 滚动条：原生隐藏、thumb 在框内、可拖动。 -->
+    <div v-if="withHScroll" id="hscroll-table" class="fixture__table">
+      <es-table :columns="wideColumns" :options="hScrollOptions" :data-source="rows" />
+    </div>
   </div>
 </template>
 
@@ -52,6 +58,7 @@ const withLocalPagination = params.get('local') !== '0'
 const withVxe = params.get('vxe') === '1'
 const withEmpty = params.get('empty') === '1'
 const withScroll = params.get('scroll') === '1'
+const withHScroll = params.get('hscroll') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -66,6 +73,16 @@ const emptyOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeig
 // 固定高度 + 40 行：制造纵向溢出，验证 overlay 滚动条与「行线到外框」的闭合。
 const scrollRows = makeRows(40)
 const scrollOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 300 }
+// 宽列 + 固定右列（触发 antd scroll.x='max-content'）→ 横向滚动走 .ant-table-content；
+// 列宽总和大于是容器宽，才有真实横向溢出。
+const wideColumns = [
+  { prop: 'id', label: 'ID', width: 80 },
+  { prop: 'name', label: '姓名', width: 400 },
+  { prop: 'amount', label: '金额', width: 400 },
+  { prop: 'status', label: '状态', width: 400 },
+  { prop: 'remark', label: '备注', width: 400, fixed: 'right' },
+]
+const hScrollOptions = { border: true, rowkey: 'id' }
 const pagination = { current: 1, pageSize: 20 }
 
 const tableRef = ref<Record<string, any> | null>(null)

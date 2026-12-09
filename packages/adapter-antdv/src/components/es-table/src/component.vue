@@ -660,9 +660,23 @@ const scrollbarState = ref({
   scrollTop: 0,
   scrollLeft: 0,
 })
+/**
+ * 滚动宿主：antd 有两种滚动容器 ——
+ *   · 固定表头（scroll.y）→ `.ant-table-body`（表头/表体拆成两张 <table>）；
+ *   · 只横向滚动（scroll.x，如固定列）→ `.ant-table-content`（单张 <table>）。
+ * 两种都要隐藏原生滚动条并绘制 overlay thumb，否则横向滚动条仍会占 gutter/
+ * 落在框外（旗舰案例 scroll.x 走的就是 content）。
+ */
+const getScrollHost = () => {
+  const root = tableContainerRef.value
+  return (
+    (root?.querySelector?.('.ant-table-body') as HTMLElement | null) ??
+    (root?.querySelector?.('.ant-table-content') as HTMLElement | null)
+  )
+}
 const measureScrollbar = () => {
   const holders = tableContainerRef.value?.querySelector?.('.table_containers') as HTMLElement | null
-  const body = tableContainerRef.value?.querySelector?.('.ant-table-body') as HTMLElement | null
+  const body = getScrollHost()
   if (!holders || !body) {
     if (scrollbarState.value.vertical || scrollbarState.value.horizontal) {
       scrollbarState.value = {
@@ -731,7 +745,9 @@ const scheduleMeasure = () => {
 }
 const onTableScrollCapture = (event: Event) => {
   const target = event.target as HTMLElement | null
-  if (!target || !target.classList?.contains('ant-table-body')) return
+  if (!target) return
+  // .ant-table-body（固定表头）或 .ant-table-content（仅横向滚动）都算
+  if (!target.classList?.contains('ant-table-body') && !target.classList?.contains('ant-table-content')) return
   // 滚动只更新两枚偏移，避免每次滚动都量布局
   if (target.scrollTop !== scrollbarState.value.scrollTop || target.scrollLeft !== scrollbarState.value.scrollLeft) {
     scrollbarState.value = {
@@ -808,8 +824,7 @@ const horizontalThumbStyle = computed(() => {
  * 换算成 body.scrollTop / scrollLeft；pointerup / unmount 时清理监听。
  */
 const dragging = ref<'vertical' | 'horizontal' | null>(null)
-const getScrollableBody = () =>
-  tableContainerRef.value?.querySelector?.('.ant-table-body') as HTMLElement | null
+const getScrollableBody = () => getScrollHost()
 const beginThumbDrag = (
   axis: 'vertical' | 'horizontal',
   startPos: number,
@@ -2085,12 +2100,16 @@ defineExpose({
 
   // 隐藏原生滚动条：经典滚动条的 gutter 会把行线截断在外框之前（见脚本 scrollbarState 注释）。
   // 滚动能力保留（wheel/键盘/触控板），视觉滚动条由模板里的 .es-table-scrollbars 自绘。
-  .ant-table-body {
+  // 两种滚动宿主都覆盖：固定表头用 .ant-table-body，仅横向滚动（scroll.x/固定列）用
+  // .ant-table-content —— 旗舰案例的横向滚动条走的是后者。
+  .ant-table-body,
+  .ant-table-content {
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
   }
 
-  .ant-table-body::-webkit-scrollbar {
+  .ant-table-body::-webkit-scrollbar,
+  .ant-table-content::-webkit-scrollbar {
     width: 0 !important;
     height: 0 !important;
     display: none !important;

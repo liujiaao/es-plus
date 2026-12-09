@@ -76,6 +76,15 @@ ok(
   'adapter：原生滚动条必须隐藏（scrollbar-width:none + ::-webkit-scrollbar width/height 0），否则 gutter 会截断行线'
 )
 ok(
+  /\.ant-table-body,\s*\.ant-table-content[^{]*\{[^}]*scrollbar-width:\s*none/.test(flat) &&
+    /\.ant-table-content::-webkit-scrollbar/.test(flat),
+  'adapter：`.ant-table-content` 也要隐藏原生滚动条（scroll.x/固定列的横向滚动宿主，旗舰案例走这条）'
+)
+ok(
+  /getScrollHost/.test(flat) && /ant-table-content/.test(flat),
+  'adapter：滚动宿主未覆盖 `.ant-table-content`（仅横向滚动时 overlay 滚动条不会出现）'
+)
+ok(
   /es-table-scrollbars/.test(flat) && /es-table-scrollbar--vertical/.test(flat),
   'adapter：缺少框内自绘 scrollbar（.es-table-scrollbars / --vertical），应与 Element 表格的 overlay 滚动条视觉一致'
 )

@@ -351,3 +351,62 @@ test('固定高度滚动：框内 overlay 滚动条（原生隐藏、行线到�
   expect(Math.abs(afterResize.trackHeight! - afterResize.bodyClientHeight)).toBeLessThanOrEqual(2)
   expect(afterResize.bodyRight).not.toBe(beforeResize.bodyRight)
 })
+
+/**
+ * 横向滚动条同样走框内 overlay（旗舰案例 scroll.x / 固定列的滚动宿主是
+ * `.ant-table-content` 而非 `.ant-table-body`，2026-12-09 补齐）：
+ * 原生横向滚动条隐藏、thumb 在框内、可拖动。
+ */
+test('横向滚动：.ant-table-content 的 overlay 滚动条可拖动（原生隐藏）', async ({ page }) => {
+  await page.goto('/?lib=antdv&hscroll=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#hscroll-table .ant-table')).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const tc = document.querySelector('#hscroll-table .table_component')
+    if (!tc) return null
+    const root = tc.querySelector('.ant-table')
+    const host = tc.querySelector('.ant-table-content')
+    if (!root || !host) return null
+    const cs = getComputedStyle(host)
+    const thumb = tc.querySelector('.es-table-scrollbar--horizontal .es-table-scrollbar__thumb')
+    const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const hr = rect(host)
+    const tr = rect(thumb)
+    return {
+      scrollable: host.scrollWidth > host.clientWidth,
+      nativeHidden:
+        cs.getPropertyValue('scrollbar-width').trim() === 'none' ||
+        (cs as unknown as { scrollbarWidth?: string }).scrollbarWidth === 'none',
+      hasThumb: !!thumb,
+      thumbRight: tr ? +tr.right.toFixed(1) : null,
+      thumbBottom: tr ? +tr.bottom.toFixed(1) : null,
+      frameRight: +root.getBoundingClientRect().right.toFixed(1),
+      frameBottom: +root.getBoundingClientRect().bottom.toFixed(1),
+      hostBottom: hr ? +hr.bottom.toFixed(1) : null,
+    }
+  })
+  expect(layout).not.toBeNull()
+  expect(layout!.scrollable).toBe(true)
+  expect(layout!.nativeHidden).toBe(true)
+  expect(layout!.hasThumb).toBe(true)
+  // thumb 在框内（不越出外框右/下边线）
+  expect(layout!.thumbRight!).toBeLessThanOrEqual(layout!.frameRight)
+  expect(layout!.thumbBottom!).toBeLessThanOrEqual(layout!.frameBottom)
+
+  // 拖拽横向 thumb → scrollLeft 增大
+  const thumb = page.locator('#hscroll-table .es-table-scrollbar--horizontal .es-table-scrollbar__thumb')
+  await thumb.scrollIntoViewIfNeeded()
+  const box = await thumb.boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + box!.width / 2 + 120, box!.y + box!.height / 2, { steps: 8 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  const scrollLeft = await page.evaluate(() => {
+    const host = document.querySelector('#hscroll-table .ant-table-content')
+    return host ? host.scrollLeft : 0
+  })
+  expect(scrollLeft).toBeGreaterThan(0)
+})

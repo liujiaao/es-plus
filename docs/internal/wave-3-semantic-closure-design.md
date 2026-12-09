@@ -1065,3 +1065,20 @@ overlay 宽度 = 根宽、thumb 位于框内右缘；滚轮后 `body.scrollTop=2
 `translateY` 同步变化；拖拽 thumb 后 `scrollTop>0`；headless e2e 用同一条逻辑
 （`?scroll=1` fixture）断言原生隐藏 / 行线到外框 / thumb 在框内 / 滚轮与拖拽都生效。
 `check:antd-table-frame` 增「原生滚动条隐藏 + 框内 overlay 存在 + 状态测量 + 占位列透明」四组断言。
+
+### 15.8 横向滚动（`scroll.x` / 固定列）同样走框内 overlay
+
+antd 有两种滚动宿主：固定表头（`scroll.y`）用 `.ant-table-body`；**只横向滚动**
+（`scroll.x`，例如旗舰案例的固定右列）用 `.ant-table-content`。15.7 只处理了前者，
+横向滚动条仍是原生样式 → 同样会占 gutter、落在框外。补齐：
+
+- 原生滚动条隐藏规则同时覆盖 `.ant-table-body, .ant-table-content`；
+- 滚动宿主探测 `getScrollHost()` 优先 `.ant-table-body`，否则 `.ant-table-content`；
+  scroll 事件监听、thumb 测量/拖拽全部共用同一套逻辑，横/竖两个 thumb 按需渲染；
+- 守卫补「content 宿主也要隐藏原生滚动条 + overlay 会出现」断言；e2e 新增
+  `?hscroll=1` fixture（宽列 + 固定右列触发 `scroll.x='max-content'`）：
+  原生隐藏 / 横向 thumb 在框内 / 拖动后 `scrollLeft>0`。
+
+**验证（headful，旗舰案例 1080px 视口）**：`.ant-table-content` `scrollWidth 1443 > clientWidth 702`、
+horizontal thumb `right ≤ 外框 right`、`bottom ≤ 外框 bottom`、原生 `scrollbar-width: none`，
+拖动后 `scrollLeft=206`；截图确认横向滚动条位于表格框内底部、不再外挂。
