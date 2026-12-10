@@ -1082,3 +1082,50 @@ antd 有两种滚动宿主：固定表头（`scroll.y`）用 `.ant-table-body`�
 **验证（headful，旗舰案例 1080px 视口）**：`.ant-table-content` `scrollWidth 1443 > clientWidth 702`、
 horizontal thumb `right ≤ 外框 right`、`bottom ≤ 外框 bottom`、原生 `scrollbar-width: none`，
 拖动后 `scrollLeft=206`；截图确认横向滚动条位于表格框内底部、不再外挂。
+
+---
+
+## 16. 三站表格外观一致性审计（2026-12-10）
+
+为避免「用户报一个修一个」，按同一套不变量对三站全量表格做了一次浏览器审计。
+
+### 16.1 审计方法与不变量
+
+**antd 站（es-pc）**：EsTable 页 6 组共 25 个演示 + Advanced 页 15 个演示，headful Chromium
+（Windows 经典滚动条，gutter 真实存在；headless 的 overlay 滚动条测不到 gutter 问题）。
+逐表断言：
+
+1. 边框表必须存在根节点 `::after` 外框，1px 且宽度 = 表宽；
+2. 无横向滚动时表头 `<table>` 右缘不得越出外框；
+3. 滚动宿主（`.ant-table-body` / `.ant-table-content`）有溢出时必须：
+   原生滚动条隐藏（`scrollbar-width:none`）+ 对应轴 overlay thumb 存在，且 thumb 不越出宿主/外框；
+4. 最后一行 `td` 底边线、最后一列 `td` 右边线为 0（否则与外框叠 2px）；
+5. 外框颜色 = antd 单元格边线色（`colorBorderSecondary`）；
+6. 无 pageerror。
+
+**三站同案例对比**（`docs-vue3`/EP、`eui-vue2`/EUI、`pc-antd`/ADV）：旗舰案例 + 分页演示，
+比较「操作列按钮形态 / 外框 / 滚动条实现」：
+
+| 项 | vue3（Element Plus） | vue2（Element UI） | antd（ADV） |
+|---|---|---|---|
+| 操作列按钮 | `el-button is-text`，透明底 + 语义色 | `el-button--text`，透明底 + 语义色 | `ant-btn-link`，透明底 + 语义色 |
+| 外框 | el-table 边框 | el-table 边框 | 根节点 `::after` 1px（antd 自身外框是拆开画的） |
+| 滚动条 | `el-scrollbar__bar` overlay（2 条） | `el-scrollbar__bar` overlay | 自绘 `.es-table-scrollbar__thumb` overlay |
+| 表头/行线与外框 | 由 el-table 自身闭合 | 由 el-table 自身闭合 | 已对齐（15.5–15.8） |
+
+### 16.2 结果
+
+- antd 站 **40/40** 表格通过上述不变量（审计脚本另有 2 条为「非 EsTable 包装的裸 a-table」
+  与「取样表头单元格无边框」的脚本误报，已排除）；
+- 三站旗舰案例的操作列按钮、外框、滚动条行为一致；EP/EUI 用组件库自带 overlay 滚动条，
+  ADV 用组件包自绘（因为 antd 没有 overlay 滚动条能力，且经典滚动条会破坏外框闭合）；
+- 回归网：`check:antd-table-frame`（静态，adapter 规则 + 站点无旧补丁）、四包单测、
+  antdv e2e 4 条（外框 / 空态铺满 / 纵向滚动 + 拖拽 / 横向滚动 + 拖拽）、vue3 空态 1 条。
+
+### 16.3 复现方式
+
+- 审计需 **headful** Chromium（`chromium.launch({ headless: false })`），headless 的 overlay
+  滚动条 `gutter=0`，15.7 的 gutter 问题在 headless 下不可见；
+- 三站 dev server：docs `51731`、es-eui `8080`、es-pc `3000+`；逐表取
+  `getComputedStyle(root, '::after')`、滚动宿主 `scrollWidth/Height`、thumb rect 与
+  `last td` 边线做断言即可复跑。
