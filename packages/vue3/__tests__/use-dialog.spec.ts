@@ -318,6 +318,37 @@ describe('useDialog - 生命周期', () => {
       expect(document.querySelectorAll('.dialog-containers').length).toBeGreaterThan(0)
     })
 
+    // 2026-12-10 线上复现：cacheKey 弹窗点「关闭」/右上角 X 后关不掉。
+    // 根因：手工 render 的实例没有 v-model:visible 回写，组件内部只 emit('update:visible')
+    // 不会改 props.visible → dialogVisible getter 恒为 true。initInstance 必须桥接。
+    // 2026-12-10 三站复现：缓存实例沿用工厂默认 destroyOnClose:true，关闭即销毁内容，
+    // 重开时内部状态全丢（文档站「缓存实例」演示输入被清空）。
+    // 注意：EsDialog 未把 destroyOnClose 声明成 prop，它经 $attrs 透传给 el-dialog，
+    // 因此这里断言的是 vNode props（真实下发值），而不是 component.props。
+    it('缓存实例关闭不销毁内容：工厂 destroyOnClose 缺省必须为 false（显式 true 尊重）', () => {
+      const dialog = useDialog()
+      const r1 = dialog({ title: '缓存', render: () => h('div', 'x'), cacheKey: 'k-nodestroy' })
+      expect((r1.instance?.props as Record<string, unknown>)?.destroyOnClose).toBe(false)
+      const r2 = dialog({ title: '缓存', render: () => h('div', 'x'), cacheKey: 'k-destroy', destroyOnClose: true })
+      expect((r2.instance?.props as Record<string, unknown>)?.destroyOnClose).toBe(true)
+    })
+
+    it('组件自发关闭（X/取消/ESC → emit update:visible false）必须真的收起，且能再次打开', async () => {
+      const dialog = useDialog()
+      const { instance } = dialog({ title: '缓存', render: () => h('div', 'x'), cacheKey: 'k-self-close' })
+      expect(instance?.component?.props?.visible).toBe(true)
+
+      // 与 el-dialog 右上角 X / configBtn close / ESC 同一条链路
+      instance.component.emit('update:visible', false)
+      await nextTick()
+      expect(instance?.component?.props?.visible).toBe(false)
+
+      // 再次同 cacheKey 打开 → 必须重新可见（否则缓存的弹窗永远打不开）
+      const reopened = dialog({ title: '缓存', render: () => h('div', 'x'), cacheKey: 'k-self-close' })
+      await nextTick()
+      expect(reopened.instance?.component?.props?.visible).toBe(true)
+    })
+
     // 回归：程序化关闭不经过组件事件（不 emit 'closed'），TTL 必须在 closeCache 里补武装
     it('程序化 close() 关闭缓存实例后同样武装 TTL（不会永久常驻）', () => {
       vi.useFakeTimers()

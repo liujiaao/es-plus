@@ -116,7 +116,18 @@ const initInstance = (
   container: HTMLElement,
   appContext: any,
 ) => {
-  const vNode = createVNode(Component, props)
+  // 编程式 instance 没有父级 v-model:visible 来回写 visible：es-dialog 的关闭链
+  // （configBtn 的 close / 右上角 X / 取消 / 遮罩 / ESC）只 emit('update:visible', false)。
+  // 不桥接回 props，props.visible 会一直是 true —— 关闭后重开时 watch 不触发，
+  // 内部 dialogVisible 停在 false，缓存实例就再也打不开（2026-12-10 三站复现）。
+  let vNode: any = null
+  const mergedProps = { ...(props as Record<string, unknown>) }
+  if (!('onUpdate:visible' in mergedProps) && !('onUpdateVisible' in mergedProps)) {
+    mergedProps['onUpdate:visible'] = (val: boolean) => {
+      if (vNode?.component?.props) vNode.component.props.visible = val
+    }
+  }
+  vNode = createVNode(Component, mergedProps)
 
   if (appContext) {
     vNode.appContext = appContext
@@ -233,19 +244,33 @@ export function useDialog(
     const originalOnClosed = out.onClosed as Function | undefined
     out.onClosed = (...args: unknown[]) => {
       originalOnClosed?.(...args)
+      // 组件**自发关闭**（configBtn 的 close / 右上角 X / ESC / 点遮罩）走的是
+      // 组件内部 doClose → emit('closed')，不会回写 visible —— 手工 render 的 vNode
+      // 没有 `update:visible` 监听者。缓存实例若不在这里把 visible 落回 false，
+      // 弹窗就永远关不掉（2026-12-10 三站复现：点「关闭」后弹窗仍在）。
+      const cached = instanceCache.get(cacheKey)
+      if (cached?.vNode?.component?.props) {
+        cached.vNode.component.props.visible = false
+      }
       armCacheDestroy(cacheKey)
     }
     return out
   }
 
   /** 为一次 cacheKey 打开创建独立缓存条目（独立 container，关闭不卸载） */
-  const openCached = (cacheKey: string, dialogOptions: DialogOptions) => {
+  const openCached = (cacheKey: string, dialogOptions: DialogOptions, explicitDestroyOnClose = false) => {
     const cacheContainer = document.createElement('div')
     cacheContainer.className = 'dialog-containers'
 
+    // cacheKey 的语义是「复用实例、保留内部状态」，所以关闭后**不能**销毁内容：
+    // 工厂默认 destroyOnClose:true（普通弹窗关闭即卸载），缓存实例若沿用它会一次关闭
+    // 就把内部状态清空 —— 文档站「缓存实例」演示重开输入为空正是这条（2026-12-10 三站复现）。
+    // 用户显式传 destroyOnClose:true 时尊重之。
+    const cacheOptions = { ...(dialogOptions as Record<string, unknown>), destroyOnClose: explicitDestroyOnClose }
+
     const cVNode = initInstance(
       Component,
-      toCacheProps(dialogOptions as Record<string, unknown>, cacheKey) as DialogOptions,
+      toCacheProps(cacheOptions, cacheKey) as DialogOptions,
       cacheContainer,
       appContext,
     )
@@ -254,7 +279,7 @@ export function useDialog(
       container: cacheContainer,
       // 基线存**原始** props（不含包装）：命中时以它为底叠加本次 opts，
       // 包装交给 toCacheProps 统一再套一层，避免基线里压着一层过期包装
-      baseProps: pickProps(dialogOptions as Record<string, unknown>),
+      baseProps: pickProps(cacheOptions),
       timer: null,
     })
     return cVNode
@@ -296,7 +321,7 @@ export function useDialog(
       }
 
       if (cacheKey) {
-        const cVNode = openCached(cacheKey, dialogOptions)
+        const cVNode = openCached(cacheKey, dialogOptions, (dialogOptions as Record<string, unknown>).destroyOnClose === true)
         return { instance: cVNode, close: () => closeCache(cacheKey), destroy }
       }
 
@@ -401,7 +426,7 @@ export function useDialog(
     }
 
     if (cacheKey) {
-      const cVNode = openCached(cacheKey, mergedOptions)
+      const cVNode = openCached(cacheKey, mergedOptions, (dialogOptions as Record<string, unknown>).destroyOnClose === true)
       return { instance: cVNode, close: () => closeCache(cacheKey), destroy }
     }
 

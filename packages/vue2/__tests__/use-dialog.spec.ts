@@ -436,6 +436,33 @@ describe('useDialog — 延迟销毁竞态', () => {
 
 // ─── 回归：缓存实例的回调必须能更新（此前 pickProps + applyOptionsToVm 双双丢弃 on*）──
 describe('useDialog — cacheKey 复用时的回调更新', () => {
+  // 2026-12-10 三站复现：缓存实例沿用工厂默认 destroyOnClose:true → 关闭即销毁内容，
+  // 重开时内部状态全丢。cacheKey 语义要求关闭不销毁（显式 true 时尊重）。
+  it('缓存实例关闭不销毁内容：destroyOnClose 缺省必须为 false（显式 true 尊重）', () => {
+    const propsDataAt = (i: number) => (MockCtor.mock.calls[i]?.[0] as any)?.propsData
+    const dialog = useDialog()
+    dialog({ cacheKey: 'k-nodestroy' } as any)
+    expect(propsDataAt(0)?.destroyOnClose).toBe(false)
+    dialog({ cacheKey: 'k-destroy', destroyOnClose: true } as any)
+    expect(propsDataAt(1)?.destroyOnClose).toBe(true)
+  })
+
+  // 2026-12-10：cacheKey 弹窗点「关闭」/X 后关不掉。编程式实例没有 :visible.sync 回写，
+  // 组件内部只 emit('update:visible')。initInstance 的桥接必须把 false 落回 vm.visible，
+  // 否则弹窗保持打开、缓存实例也永远重开不了。
+  it('组件自发关闭（emit update:visible false）必须真的收起，且可再次打开', () => {
+    const dialog = useDialog()
+    dialog({ cacheKey: 'k-bridge' } as any)
+    // mock vm 不消费 propsData，这里手动置为「已打开」，再走组件自发关闭链路
+    vm.visible = true
+
+    ;(vm as any).$emit('update:visible', false)
+    expect(vm.visible).toBe(false)
+
+    dialog({ cacheKey: 'k-bridge' } as any)
+    expect(vm.visible).toBe(true)
+  })
+
   it('同一 cacheKey 第二次打开：新 onClosed 生效，旧回调不再被调用', () => {
     const first = vi.fn()
     const second = vi.fn()

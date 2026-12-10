@@ -1129,3 +1129,54 @@ horizontal thumb `right ≤ 外框 right`、`bottom ≤ 外框 bottom`、原生 
 - 三站 dev server：docs `51731`、es-eui `8080`、es-pc `3000+`；逐表取
   `getComputedStyle(root, '::after')`、滚动宿主 `scrollWidth/Height`、thumb rect 与
   `last td` 边线做断言即可复跑。
+
+---
+
+## 17. 缓存实例弹窗（cacheKey）关不掉 / 状态丢失复盘（2026-12-10）
+
+### 17.1 现象
+
+文档站「useDialog 高级弹窗 → 实例与定制 → 缓存实例（cacheKey）」：点弹窗内的「关闭」
+关不掉（弹窗仍在），有控制台报错；即使关掉，重开后输入的内容也不在了。三站同源。
+
+### 17.2 根因（两个独立缺陷，都在组件包的 use-dialog）
+
+**缺陷 A：程序化实例缺少 `update:visible` 回写桥（vue3 / antdv）。**
+`useDialog` 用 `createVNode + render` 手工挂载弹窗，没有父级 `v-model:visible`。而
+`es-dialog` 的关闭链（configBtn 的 `close`、右上角 X、ESC、遮罩）只做
+`emit('update:visible', false)`（vue3 的 `dialogVisible` getter 直接读
+`props.visible`）——没人回写，`props.visible` 恒为 true：
+
+- vue3：**关不掉**（getter 读 props，仍为 true）；
+- antdv：内部 `dialogVisible` ref 会收起，但 `props.visible` 仍 true —— 下次以同
+  cacheKey 打开时 `watch(props.visible)` 不触发，内部 ref 停在 false，**重开打不开**。
+
+vue2 的 `initInstance` 早已有这条桥（`$on('update:visible', v => vm.visible = v)`），
+所以三端症状不同但根因同族。修法：vue3/antdv 的 `initInstance` 在用户未显式传
+`onUpdate:visible` 时，注入桥接监听，把 `update:visible` 写回 `component.props.visible`。
+
+**缺陷 B：cacheKey 实例继承了 `destroyOnClose: true` 的工厂默认（三端）。**
+`useDialog` 给普通弹窗定 `destroyOnClose: true`（关闭即销毁内容，符合「一次性弹窗」语义）。
+cacheKey 分支原样沿用 → 关闭时内容被卸载，缓存实例只剩壳，重开重新挂载组件，
+internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroyOnClose` 缺省改为
+**false**（缓存语义 = 关闭不销毁内容），用户显式传 `true` 时尊重；三端
+`openCached`/mergedOptions 同步，`baseProps` 记录修正后的值，命中缓存时以它为底。
+
+### 17.3 验证
+
+- 线上文档站复现脚本（headless）：修复前 configBtn「关闭」后 `.el-dialog:visible = 1`；
+  修复后 = 0，且重开输入值保留；ESC / 遮罩 / 自定义头部 X 四条关闭链路全部生效，无 pageerror。
+- 三端单测各 +2：
+  - 「组件自发关闭（emit update:visible false）必须真的收起，且能再次打开」；
+  - 「缓存实例关闭不销毁内容：destroyOnClose 缺省 false（显式 true 尊重）」。
+  vue3 733 / vue2 454 / antdv 780 全绿。
+- e2e：`__tests__/e2e-runtime/tests/dialog-cache.spec.ts` 在真实文档站覆盖
+  「关闭按钮 / ESC / X + 重开保留输入 + 无 pageerror」。
+- 守卫：`check:type-exports` 的 `cacheKey` 能力登记不变（三端都已实现，本次是行为修正）。
+
+### 17.4 排错记录（教训）
+
+修复过程里用 PowerShell `Get-Content -Raw` + `WriteAllText` 批量替换 vue3/antdv 的
+`use-dialog.ts`，把 UTF-8 中文注释读成 ANSI（mojibake）并破坏括号结构 → 测试 transform
+失败。已用 `git checkout --` 恢复后改用编辑工具逐处修改。**涉及中文字符串/注释的源文件
+不要用 PowerShell 默认编码做批量替换**（本仓此前也踩过 `Set-Content` 的同款坑）。

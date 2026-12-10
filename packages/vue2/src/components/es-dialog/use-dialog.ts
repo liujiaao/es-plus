@@ -529,6 +529,14 @@ export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {})
         ...dialogOptions,
       } as DialogOptions
 
+      // cacheKey 的语义是「复用实例、保留内部状态」，关闭后不能销毁内容：
+      // 工厂默认 destroyOnClose:true（普通弹窗关闭即卸载），缓存实例若沿用它会一次
+      // 关闭就把内部状态清空 —— 文档站「缓存实例」演示重开输入为空正是这条
+      // （2026-12-10 三站复现）。用户显式传 destroyOnClose:true 时尊重之。
+      if (cacheKey) {
+        mergedOptions.destroyOnClose = (dialogOptions as Record<string, unknown>).destroyOnClose === true
+      }
+
       const originalOnClosed = (mergedOptions as Record<string, unknown>).onClosed as
         | Function
         | undefined

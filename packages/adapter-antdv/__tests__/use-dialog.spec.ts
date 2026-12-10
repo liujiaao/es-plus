@@ -325,6 +325,17 @@ describe('useDialog — cacheKey 实例缓存', () => {
     expect(mockCreateVNode.mock.calls[0][1]?.cacheKey).toBeUndefined()
   })
 
+  // 2026-12-10 三站复现：缓存实例沿用工厂默认 destroyOnClose:true，关闭即销毁内容，
+  // 重开时内部状态全丢（文档站「缓存实例」演示输入被清空）。
+  it('缓存实例关闭不销毁内容：工厂 destroyOnClose 缺省必须为 false', () => {
+    const dialog = useDialog()
+    dialog({ cacheKey: 'k-nodestroy', title: 'A' })
+    expect(mockCreateVNode.mock.calls[0][1]?.destroyOnClose).toBe(false)
+    // 用户显式 true 时尊重
+    dialog({ cacheKey: 'k-destroy', title: 'B', destroyOnClose: true })
+    expect(mockCreateVNode.mock.calls[1][1]?.destroyOnClose).toBe(true)
+  })
+
   it('close 只翻转该缓存实例的 visible，不卸载容器', () => {
     const dialog = useDialog()
     const { instance, close } = dialog({ cacheKey: 'k1', title: 'A' })
@@ -332,6 +343,24 @@ describe('useDialog — cacheKey 实例缓存', () => {
     expect(instance.component.props.visible).toBe(false)
     // 缓存实例关闭后仍留在 DOM，等待 TTL 回收
     expect(document.body.childElementCount).toBe(1)
+  })
+
+  // 2026-12-10 线上复现：cacheKey 弹窗点「关闭」/右上角 X 之后关不掉或重开不了。
+  // 根因：手工 render 的实例没有任何 v-model:visible 回写，组件 doClose 只
+  // emit('update:visible')，props.visible 恒为 true → 内部 dialogVisible 停在旧值。
+  it('手工实例必须桥接 update:visible → props.visible（关得掉、重开得起来）', () => {
+    const dialog = useDialog()
+    const { instance } = dialog({ cacheKey: 'k-bridge', title: 'A' })
+    const bridge = mockCreateVNode.mock.calls[0][1]?.['onUpdate:visible']
+    expect(typeof bridge).toBe('function')
+
+    // 与 configBtn close / 右上角 X / ESC 同一条链路
+    ;(bridge as Function)(false)
+    expect(instance.component.props.visible).toBe(false)
+
+    // 再次同 cacheKey 打开：visible 必须回到 true（否则缓存的弹窗永远打不开）
+    dialog({ cacheKey: 'k-bridge' })
+    expect(instance.component.props.visible).toBe(true)
   })
 
   // 回归：程序化关闭不经过组件事件（不 emit 'closed'），TTL 必须在 closeCache 里补武装
