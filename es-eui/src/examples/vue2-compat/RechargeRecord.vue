@@ -239,8 +239,12 @@ export default defineComponent({
             click: async (instance, { close }) => {
               const formCmp = instance
               if (!formCmp) return
-              const valid = await formCmp.validate()
-              if (!valid) return
+              // validate() 不通过是 reject：不 catch 会变成 Unhandled promise rejection
+              try {
+                await formCmp.validate()
+              } catch {
+                return
+              }
               const payload = formCmp.getModel()
               // TODO: 替换为真实接口调用，例如：
               //   await requestAPI({ url: '/recharge/create', method: 'POST', data: payload })

@@ -1180,3 +1180,71 @@ internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroy
 `use-dialog.ts`，把 UTF-8 中文注释读成 ANSI（mojibake）并破坏括号结构 → 测试 transform
 失败。已用 `git checkout --` 恢复后改用编辑工具逐处修改。**涉及中文字符串/注释的源文件
 不要用 PowerShell 默认编码做批量替换**（本仓此前也踩过 `Set-Content` 的同款坑）。
+
+---
+
+## 18. 三站全案例浏览器审计（2026-12-10）
+
+用户要求：三站点所有案例逐个用自动化浏览器审查样式与交互，发现瑕疵逐个修复。
+执行方式：三站各起 dev server，三个子代理并行穷举（只读源码、只写 `.tmp-audit/<site>/`），
+逐页/逐分组/逐 demo 截图 + 真实点击（弹窗/抽屉/消息捕获后关闭），汇总后由主代理复核修复。
+
+### 18.1 覆盖
+
+| 站点 | 页面 | 分组 | demo/案例 | 点击 | 截图 |
+|---|---|---|---|---|---|
+| docs（Vue3 + EP） | 14 | — | 全量路由页 + 组件/高级演示 | — | 217 |
+| es-pc（Vue3 + ADV） | 27 | 15 | 104 demo | 392 | 261 |
+| es-eui（Vue2 + EUI） | — | — | 100 demo | 304 | — |
+
+### 18.2 确认并修复的缺陷
+
+1. **`/ai-gallery/purchase-approval` 整页白屏（三站，high）**
+   - 现象：直接访问该 URL 白屏；pageerror `Cannot read properties of undefined (reading 'formItems')`；
+     antdv 端还伴随 `useInjectMenu(...)` 为 undefined 的级联报错。
+   - 根因：`purchase-approval` 在 manifest 里是 `host.kind: "custom"`（专属页 `/ai-generated`），
+     **没有 schema**；三站 AiGallery 详情页却把所有 `entry` 都交给通用宿主 `ai-case-host`，
+     EsCrudPage 拿到 undefined schema 渲染崩掉。
+   - 修复：三站详情页按 host 分流 —— 仅 `host.kind === 'generic'` 渲染 `ai-case-host`；
+     custom 案例渲染信息页 + 指向 `host.route` 的按钮；未知 id 仍走原有 empty。
+   - 防回归：`check:ai-gallery-host-guard`（三站模板静态断言）+ e2e
+     「画廊详情页按宿主分流」（custom → 信息页/链接；generic → 正常宿主；无 pageerror）。
+
+2. **antdv 固定列场景 `minWidth` 列被压成几十 px（`/es-table#fixed`、`/es-crud-page`
+   完整业务场景，medium）**
+   - 现象：声明 `minWidth:200` 的「性别/爱好/特长」实测 51/37/37px，表头竖排单字、
+     单元格只剩「-」；「创建日期」列被压到约 40px。
+   - 根因：a-table 的列只有 `width`、**没有 `minWidth`**（ant-design-vue 4.x）；固定列会开
+     `scroll.x='max-content'`（表宽=列宽和），只有 `minWidth` 的列没有宽度可依 → 被内容压缩。
+   - 修复：`adaptedColumns` 在横向滚动模式（`hasFixedColumn`）下把 `minWidth` 落成 `width`；
+     非滚动表保持 `minWidth` 语义不变。单测 +2（固定列转换 / 非滚动不变）。
+   - 验证：`/es-table#fixed` 实测 邮箱/性别/爱好/特长 = 200px；`/es-crud-page` 创建日期 120px。
+
+3. **es-eui 5 个 demo 用回调式 `validate((valid) => …)`（medium）**
+   - 现象：点提交无反应；校验失败时 `Unhandled promise rejection: Error: EsForm validation failed`。
+   - 根因：`EsForm.validate()` 三端都是 Promise 语义（通过 resolve / 不通过 reject，
+     **没有回调参数**；eui 的 dev guide/quickstart 自己就写了这条），demo 仍按 Element UI
+     旧回调风格写 → 回调永不执行。
+   - 修复：`DialogNativeForm` / `CustomRender` / `DynamicRule` / `FormNested` / `Validation`
+     改为 `.then(...).catch(...)`；`RechargeRecord` 的 `await validate()` 补 catch。
+   - 防回归：`check:demo-validate-promise` 扫描三站源码禁止 `.validate((` 回调风格；
+     eui 实机复验：空表单点提交出现「请检查表单填写 / 嵌套字段校验未通过」，无 pageerror。
+
+### 18.3 复核后剔除的误报（规则）
+
+- **表格/内容「溢出预览容器」**：固定列 / scroll.x 表的 `table` 元素本来宽于滚动视口
+  （横向滚动容器内），不是布局缺陷；审计脚本初版未识别滚动宿主，产生大量 low 误报。
+- **「点击无响应」**：`展开全部`（onMounted 已展开）/ 纯展示型 icon 按钮 /
+  对静态 mock 点「查询/重置」（数据相同无 DOM 变化）均属预期。
+- **eui 表单内嵌表格点击后行数变化**：删除=删行、提交=提示成功、重置=清空明细，均为 demo
+  设计行为；首版用页面级 table 选择器误判。
+- **`ERR_CONNECTION_TIMED_OUT`（外链头像 / GoatCounter）**：审计环境离线，非站点缺陷。
+- **`/`、`/quickstart` 的 `useInjectMenu` 报错**：dev/HMR 冷启噪声，隔离复跑 0 复现。
+
+### 18.4 审计方法沉淀
+
+- 三站 dev：docs `51731`（源码模式）、es-pc `3016+`（消费 dist）、es-eui `8081`（webpack）；
+- 逐页：`pageerror` + console error 采集 → 分组切换 → 逐 demo 截图 + 按钮点击 →
+  覆盖层（dialog/message-box）捕获文案后 ESC/关闭 → 断言关键元素变化/宽高/滚动宿主；
+- 页面级横向滚动、页头/列宽挤压、表头竖排单字是可机械判定的高价值样式信号；
+- 「溢出预览容器」必须排除滚动容器内部元素，否则误报率极高。

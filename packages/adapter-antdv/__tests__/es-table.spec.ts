@@ -98,6 +98,44 @@ describe('EsTable — 基础渲染', () => {
     const vm = wrapper.vm as any
     expect(vm.adaptedColumns).toHaveLength(1)
   })
+
+  // 2026-12-10 全站审计：a-table 列只认 width，不认 minWidth。固定列会开
+  // scroll.x='max-content'，只有 minWidth 的列会被压到几十 px（表头竖排单字）。
+  it('固定列 + minWidth：横向滚动模式下 minWidth 落成 width，列不再被压扁', () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [
+          { prop: 'id', label: 'ID', width: 80 },
+          { prop: 'email', label: 'Email', minWidth: 200 },
+          { prop: 'status', label: 'Status', width: 120, fixed: 'right' },
+        ],
+      },
+    })
+    const vm = wrapper.vm as any
+    const email = vm.adaptedColumns.find((c: any) => c.dataIndex === 'email')
+    expect(email.width).toBe(200)
+    expect(email.minWidth).toBeUndefined()
+    // 原本带 width 的列不受影响
+    const id = vm.adaptedColumns.find((c: any) => c.dataIndex === 'id')
+    expect(id.width).toBe(80)
+  })
+
+  it('非横向滚动（无固定列）：minWidth 语义保持原样', () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [
+          { prop: 'id', label: 'ID', width: 80 },
+          { prop: 'email', label: 'Email', minWidth: 200 },
+        ],
+      },
+    })
+    const vm = wrapper.vm as any
+    const email = vm.adaptedColumns.find((c: any) => c.dataIndex === 'email')
+    expect(email.minWidth).toBe(200)
+    expect(email.width).toBeUndefined()
+  })
 })
 
 describe('EsTable — 分页', () => {

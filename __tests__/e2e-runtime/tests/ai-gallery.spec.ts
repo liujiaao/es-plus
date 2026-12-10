@@ -720,3 +720,35 @@ test('A9 三栏对照：12 个数字与三份源码全部来自度量单源，�
   // AI 栏现场演示的入口指向它自己的案例页（那里由 employee-roster 的 e2e 背书）
   await expect(page.locator('[data-testid="native-vs-ai"] a[href*="employee-roster"]')).toBeVisible()
 })
+
+/**
+ * 画廊详情页的宿主分流（2026-12-10 全站审计）：直接访问 /ai-gallery/purchase-approval
+ * 会整页白屏 —— 它是 custom 宿主案例（专属页 /ai-generated），却没有 schema，
+ * 被通用宿主当 generic 渲染时 EsCrudPage 收到 undefined，抛
+ * `Cannot read properties of undefined (reading 'formItems')`。
+ *
+ * 三站（docs / es-pc / es-eui）的 AiGallery 都必须：
+ *   · custom 宿主案例 → 信息页 + 专属页链接，绝不渲染通用宿主；
+ *   · generic 宿主案例 → 正常渲染 ai-case-host；
+ *   · 全程无 pageerror。
+ */
+test('画廊详情页按宿主分流：custom 案例给出专属页入口，generic 案例正常渲染', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  const custom = manifest.cases.find((c) => c.id === 'purchase-approval')!
+  const generic = manifest.cases.find((c) => c.id === 'employee-roster')!
+
+  await gotoApp(page, `/#/ai-gallery/${custom.id}`)
+  await expect(page.locator('.el-empty')).toContainText('有独立专属页面')
+  await expect(page.locator('.ai-case-host')).toHaveCount(0)
+  const href = await page.locator('.el-empty a').first().getAttribute('href')
+  expect(href ?? '').toContain('/ai-generated')
+
+  await gotoApp(page, `/#/ai-gallery/${generic.id}`)
+  await expect(page.locator('.ai-case-host')).toHaveCount(1)
+  await expect(page.locator('.ai-case-hero h1')).toContainText(generic.title)
+
+  expect(errors).toEqual([])
+})

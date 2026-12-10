@@ -78,6 +78,7 @@ export default [
       '.tmp-guard/**',
       '.tmp-eval/**',
       '.tmp-verify/**',
+      '.tmp-audit/**',
       // create-es-plus starter payloads: copied verbatim into generated
       // projects, they import deps that only exist AFTER scaffolding (not in
       // this monorepo's graph) and the vue2 one deliberately uses Vue-2 SFC

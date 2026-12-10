@@ -1130,6 +1130,22 @@ const adaptedColumns = computed(() => {
     }
   }
 
+  // a-table 的列**只有 width、没有 minWidth**（ant-design-vue 4.x 的 column 类型里
+  // minWidth 不是受支持的列属性）。固定列会开 `scroll.x='max-content'`（表格宽度=列宽和），
+  // 此时只有 minWidth 的列没有宽度可依，会被内容压到几十 px：表头竖排单字、内容只剩
+  // 「-」（2026-12-10 全站审计：/es-table#fixed 的「性别/爱好/特长」minWidth:200 实测 37px，
+  // /es-crud-page 完整业务场景的「创建日期」同理）。
+  // 横向滚动模式下把 minWidth 落成 width（固定布局本来就不做弹性分配）；非滚动表保持
+  // minWidth 语义不动 —— 那里 a-table 会按容器宽 100% 排布，没有可用的 minWidth 实现。
+  if (hasFixedColumn.value) {
+    for (const c of cols) {
+      if (c.minWidth != null && c.width == null) {
+        c.width = c.minWidth
+        delete c.minWidth
+      }
+    }
+  }
+
   // 合并单元格（AI-23）：a-table **没有** span-method prop，跨端通道是**列级 customCell**
   // （`(record, rowIndex) => ({ rowSpan, colSpan })`，0 = 该格被合并掉，与 el-table/antdv 一致）。
   // 用 core 的 buildColumnSpans 预计算每列 span，避免逐格重算。

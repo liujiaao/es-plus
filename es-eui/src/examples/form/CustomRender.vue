@@ -27,13 +27,15 @@ export default {
           name: '提交',
           type: 'primary',
           click: (model, formRef) => {
-            formRef.validate((valid) => {
-              if (!valid) {
+            // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 审计）。
+            formRef
+              .validate()
+              .then(() => {
+                this.$message.success('已提交：' + JSON.stringify(model))
+              })
+              .catch(() => {
                 this.$message.error('请先填写标题')
-                return
-              }
-              this.$message.success('已提交：' + JSON.stringify(model))
-            })
+              })
           }
         }
       ],

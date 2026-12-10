@@ -623,12 +623,17 @@ export default {
             key: 'confirm',
             click: (instance, { close, getRefs }) => {
               formRef = getRefs('nativeForm')
-              formRef.validate((valid) => {
-                if (valid) {
+              // EsForm.validate() 是 Promise 语义（通过 resolve / 不通过 reject），没有回调参数；
+              // 旧写法 validate((valid) => …) 的回调永远不会执行（2026-12-10 全站审计）。
+              formRef
+                .validate()
+                .then(() => {
                   this.\$message.success(\`提交成功: \${formData.name} / \${formData.email}\`)
                   close()
-                }
-              })
+                })
+                .catch(() => {
+                  this.\$message.error('请检查表单填写')
+                })
             }
           }
         ]
@@ -5708,13 +5713,15 @@ export default {
           name: '提交',
           type: 'primary',
           click: (model, formRef) => {
-            formRef.validate((valid) => {
-              if (!valid) {
+            // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 审计）。
+            formRef
+              .validate()
+              .then(() => {
+                this.\$message.success('已提交：' + JSON.stringify(model))
+              })
+              .catch(() => {
                 this.\$message.error('请先填写标题')
-                return
-              }
-              this.\$message.success('已提交：' + JSON.stringify(model))
-            })
+              })
           }
         }
       ],
@@ -6107,10 +6114,15 @@ export default {
           name: '校验并提交',
           type: 'primary',
           click: (model, formRef) => {
-            formRef.validate((valid) => {
-              if (valid) this.\$message.success('校验通过，提交数据：' + JSON.stringify(model))
-              else this.\$message.error('请检查表单填写')
-            })
+            // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 审计）。
+            formRef
+              .validate()
+              .then(() => {
+                this.\$message.success('校验通过，提交数据：' + JSON.stringify(model))
+              })
+              .catch(() => {
+                this.\$message.error('请检查表单填写')
+              })
           }
         }
       ]
@@ -6369,13 +6381,15 @@ export default defineComponent({
     const submit = () => {
       const form = formRef.value
       if (!form) return
-      form.validate((valid) => {
-        if (valid) {
+      // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 全站审计）。
+      form
+        .validate()
+        .then(() => {
           Message.success('已提交：' + model.customerName + ' / ' + model.address.city)
-        } else {
+        })
+        .catch(() => {
           Message.warning('嵌套字段校验未通过')
-        }
-      })
+        })
     }
 
     return { formRef, model, formItems, formRules, fillSample, clearAll, submit }
@@ -7482,13 +7496,15 @@ export default {
           name: '提交',
           type: 'primary',
           click: (model, formRef) => {
-            formRef.validate((valid) => {
-              if (valid) {
+            // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 审计）。
+            formRef
+              .validate()
+              .then(() => {
                 this.\$message.success('验证通过！')
-              } else {
+              })
+              .catch(() => {
                 this.\$message.error('请检查表单填写')
-              }
-            })
+              })
           }
         },
         {
@@ -10717,8 +10733,12 @@ export default defineComponent({
             click: async (instance, { close }) => {
               const formCmp = instance
               if (!formCmp) return
-              const valid = await formCmp.validate()
-              if (!valid) return
+              // validate() 不通过是 reject：不 catch 会变成 Unhandled promise rejection
+              try {
+                await formCmp.validate()
+              } catch {
+                return
+              }
               const payload = formCmp.getModel()
               // TODO: 替换为真实接口调用，例如：
               //   await requestAPI({ url: '/recharge/create', method: 'POST', data: payload })

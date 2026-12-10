@@ -86,13 +86,15 @@ export default defineComponent({
     const submit = () => {
       const form = formRef.value
       if (!form) return
-      form.validate((valid) => {
-        if (valid) {
+      // EsForm.validate() 是 Promise 语义；旧回调写法永远不会被调用（2026-12-10 全站审计）。
+      form
+        .validate()
+        .then(() => {
           Message.success('已提交：' + model.customerName + ' / ' + model.address.city)
-        } else {
+        })
+        .catch(() => {
           Message.warning('嵌套字段校验未通过')
-        }
-      })
+        })
     }
 
     return { formRef, model, formItems, formRules, fillSample, clearAll, submit }

@@ -81,12 +81,17 @@ export default {
             key: 'confirm',
             click: (instance, { close, getRefs }) => {
               formRef = getRefs('nativeForm')
-              formRef.validate((valid) => {
-                if (valid) {
+              // EsForm.validate() 是 Promise 语义（通过 resolve / 不通过 reject），没有回调参数；
+              // 旧写法 validate((valid) => …) 的回调永远不会执行（2026-12-10 全站审计）。
+              formRef
+                .validate()
+                .then(() => {
                   this.$message.success(`提交成功: ${formData.name} / ${formData.email}`)
                   close()
-                }
-              })
+                })
+                .catch(() => {
+                  this.$message.error('请检查表单填写')
+                })
             }
           }
         ]
