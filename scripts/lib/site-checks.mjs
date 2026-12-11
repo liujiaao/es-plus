@@ -35,6 +35,7 @@ export const SITE_CHECKS = Object.freeze([
   'check:mcp-flow-shape',
   'check:demo-validate-promise',
   'check:ai-gallery-host-guard',
+  'check:pc-large-data-guard',
   'check:site-seo',
   'check:bundle-sources',
   'check:distribution',

@@ -1279,4 +1279,7 @@ internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroy
        （`fixed:true → 'left'`），单测 +1。修复前 `/advanced` 排序+固定列示例每次加载都刷
        `Index 0 of columns missing fixed='left' prop`，且冻结列从第 1 列才生效。
    - 验证（es-pc 实机）：单示例加载 ~0.5s 渲染当前页；进阶 5 示例全部挂载 ~2.7s（模块已编译），
-     无 pageerror/告警；排序点击后文案 `age 升序`；多选翻页行内容变化、每页 10 行。
+     无 pageerror/告警；排序点击后文案 `age 升序`；多选翻页行内容变化、每页 10 行；
+   - 防回归：`check:pc-large-data-guard` —— 静态断言 `es-pc` 的 6 个 `VirtualTable*.vue`
+     大数据 demo 必须 `localPagination: true`（请求模式除外），且文案不得再写
+     「一次渲染 1 万 / 短暂等待」。
