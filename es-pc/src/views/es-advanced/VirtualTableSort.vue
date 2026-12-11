@@ -1,6 +1,6 @@
 <template>
   <div class="virtual-sort-demo">
-    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">排序与固定列 — sortable + fixed 左右冻结</h4>
+    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">排序与固定列 — sortable + fixed 左右冻结（1 万行 · 客户端分页）</h4>
     <es-table
       ref="tableRef"
       :columns="columns"
@@ -23,7 +23,10 @@ const tableRef = ref<InstanceType<typeof EsTable> | null>(null)
 const sortInfo = ref('')
 
 const columns = [
-  { type: 'index', label: '序号', width: 70 },
+  // antd 要求 fixed:'left' 的列从第 0 列开始连续排列，否则告警
+  // 「Index 0 of `columns` missing `fixed='left'` prop」且冻结列视觉错位 ——
+  // 序号列也是前置列，必须一起冻结。
+  { type: 'index', label: '序号', width: 70, fixed: 'left' },
   { prop: 'name', label: '姓名', width: 120, fixed: 'left' },
   { prop: 'age', label: '年龄', width: 80, sortable: true },
   { prop: 'score', label: '分数', width: 100, sortable: true },
@@ -40,9 +43,11 @@ const tableOptions = {
   rowkey: 'id',
   heightType: 'height' as const,
   tabHeight: 420,
+  // 1 万行只在内存中，按页渲染（a-table 无虚拟滚动，一次性渲染会冻结页面）
+  localPagination: true,
 }
 
-const pagination = ref({ pageSize: 10000, current: 1, total: 0 })
+const pagination = ref({ pageSize: 100, current: 1, total: 0 })
 
 const cities = ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '西安']
 const departments = ['技术部', '产品部', '设计部', '市场部', '运营部']

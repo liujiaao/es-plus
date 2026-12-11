@@ -1,6 +1,6 @@
 <template>
   <div class="virtual-row-style-demo">
-    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">行样式与高亮 — rowClassName + row-click 事件</h4>
+    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">行样式与高亮 — rowClassName + row-click 事件（1 万行 · 客户端分页）</h4>
     <div style="margin-bottom: 12px; font-size: 13px; color: #909399;">
       <span>单击行高亮并查看详情。红色行 = 异常，绿色行 = 完成，默认 = 进行中</span>
     </div>
@@ -50,9 +50,11 @@ const tableOptions = {
     if (row.status === '完成') return 'row-success'
     return ''
   },
+  // 1 万行只在内存中，按页渲染（a-table 无虚拟滚动，一次性渲染会冻结页面）
+  localPagination: true,
 }
 
-const pagination = ref({ pageSize: 10000, current: 1, total: 0 })
+const pagination = ref({ pageSize: 100, current: 1, total: 0 })
 
 const statuses = ['进行中', '完成', '异常', '待开始']
 const priorities = ['P0', 'P1', 'P2', 'P3']

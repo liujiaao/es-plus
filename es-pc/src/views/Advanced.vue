@@ -219,9 +219,9 @@
 
     <!-- 万行数据 -->
     <section id="large-data">
-      <h2>万行数据（a-table 无虚拟滚动）</h2>
+      <h2>万行数据 · 客户端分页（a-table 无虚拟滚动）</h2>
       <p>
-        一次渲染 1 万行。<strong>注意：a-table 没有虚拟滚动</strong> ——
+        内存中 1 万行数据，表格按页渲染（默认每页 100 行）。<strong>注意：a-table 没有虚拟滚动</strong> ——
         <code>options.virtual</code> 在 antdv 端会告警并回退默认引擎；真正需要虚拟滚动请用
         <code>engine: 'vxe'</code>（见「vxe 高性能引擎 → 虚拟滚动」）。
       </p>
@@ -229,8 +229,8 @@
         v-if="!showVirtual"
         type="info"
         show-icon
-        message="该示例初始化时会生成 1 万条数据，渲染需短暂等待。"
-        description="EsTable 对 dataSource 的深度监听在数据量较大时会有短暂卡顿，点击下方按钮按需加载。"
+        message="该示例在内存中生成 1 万条数据，表格只渲染当前页（客户端分页），加载后即可交互。"
+        description="a-table 一次渲染上万行会明显卡顿（2026-12-10 审计实测单页 1 万行会让页面冻结分钟级），所以这里用 localPagination 按页切片。"
         style="margin-bottom: 16px"
       >
         <template #action>
@@ -247,12 +247,13 @@
     <!-- 大数据量进阶 -->
     <section id="large-data-advanced">
       <h2>大数据量进阶</h2>
-      <p>1 万行数据下的排序、固定列、多选、自定义渲染、行样式与完整 CRUD。</p>
+      <p>1 万行数据下的排序、固定列、多选、自定义渲染、行样式与完整 CRUD（均为客户端分页，只渲染当前页）。</p>
       <a-alert
         v-if="!showVirtualAdvanced"
         type="info"
         show-icon
-        message="以下示例均使用 1 万条数据，渲染需短暂等待。"
+        message="以下示例均持有 1 万条数据，但按页渲染（每页 100 行 / 多选示例每页 10 行），加载后即可交互。"
+        description="a-table 没有虚拟滚动；单页渲染上万行会冻结页面。大数据量请用 localPagination 分页或 engine: 'vxe'。"
         style="margin-bottom: 16px"
       >
         <template #action>

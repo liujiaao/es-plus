@@ -342,6 +342,17 @@ describe('EsTable — AN-09 前置列合成', () => {
     expect(cols.map((c) => c.dataIndex)).toEqual(['_sn', 'name'])
   })
 
+  // 2026-12-10 审计：antd 要求 fixed:'left' 从第 0 列连续；序号列被合成时若不转发
+  // fixed，会出现「Index 0 missing fixed='left'」告警 + 冻结列从第 1 列才生效。
+  it("显式 type:'index' 列的 fixed 必须转发（fixed:true → 'left'）", () => {
+    const left = colsOf({}, [{ type: 'index', width: 70, fixed: true }, { prop: 'name', label: 'Name' }])
+    expect(left[0]).toMatchObject({ dataIndex: '_sn', fixed: 'left' })
+    const right = colsOf({}, [{ type: 'index', width: 70, fixed: 'right' }, { prop: 'name', label: 'Name' }])
+    expect(right[0]).toMatchObject({ dataIndex: '_sn', fixed: 'right' })
+    const plain = colsOf({}, [{ type: 'index', width: 70 }, { prop: 'name', label: 'Name' }])
+    expect(plain[0].fixed).toBeUndefined()
+  })
+
   it("显式 type:'index' 列 + options.snIndex → 只保留显式那条（不重复）", () => {
     const cols = colsOf({ snIndex: true }, [{ type: 'index', width: 70 }, { prop: 'name', label: 'Name' }])
     const sn = cols.filter((c) => c.dataIndex === '_sn')

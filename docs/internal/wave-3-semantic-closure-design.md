@@ -1248,3 +1248,35 @@ internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroy
   覆盖层（dialog/message-box）捕获文案后 ESC/关闭 → 断言关键元素变化/宽高/滚动宿主；
 - 页面级横向滚动、页头/列宽挤压、表头竖排单字是可机械判定的高价值样式信号；
 - 「溢出预览容器」必须排除滚动容器内部元素，否则误报率极高。
+
+### 18.5 补齐审计（2026-12-11）
+
+上一轮遗留两个缺口，本轮补齐并修复新发现：
+
+1. **docs 站全量 demo 已覆盖**：`advanced/*` 实为 3 个页面 ×（13+25+16）个分组案例，
+   加上 components 5 页（es-form / es-table / es-crud-page / es-error-boundary / svg-icon），
+   完整脚本跑完 **110 案例 / 24 分组 / 358 次点击**；`/components/es-dialog`、
+   `/components/es-vxe-table` 是**不存在的路由**（dialog/vxe 在 advanced 下），不列入。
+   新增 findings 26 条，复核全部为已知误报类（滚动容器内表格宽度、树已默认展开、
+   装饰性 icon 按钮、外链超时），**无新缺陷**。
+2. **画廊详情页 30 个（3 站 × 10 案例）全部复验**：7 个 generic 案例三站都正常渲染
+   宿主（表格行 / 表单 / 按钮），3 个 custom 案例三站都显示专属页入口且不渲染通用宿主，
+   0 pageerror。engine-lab 首轮「0 行」是选择器漏了 vxe 行（`.vxe-body--row` 50 行），误报。
+3. **万行数据示例会冻结页面（es-pc `/advanced`，high）**
+   - 现象：点「加载示例」后页面主线程冻结；2026-12-10 实测 **>10 分钟无响应**
+     （Playwright 连 `evaluate` 都挂起）。原文案「渲染需短暂等待」不成立。
+   - 根因：这几个 demo 把 1 万行（部分 50000）直接交给 a-table；a-table 没有虚拟滚动。
+     更关键的是：它们传了 `v-model:pagination` 却没开 `options.localPagination`，
+     组件不会切片 —— `displayDataSource` 返回全量 dataSource，a-table 一次渲染全部行；
+     多选示例（1000 行 / pageSize 10）也因此**翻页完全失效、跨页勾选无意义**。
+   - 修复：
+     - `VirtualTable / Sort / CustomRender / RowStyle`：`localPagination: true` +
+       `pageSize: 100`（1 万行仅在内存，按页渲染）；Sort 的排序处理仍对全量数据排序后切片；
+     - `VirtualTableSelect`：`localPagination: true`（1000 行 / 每页 10 行，翻页与跨页勾选恢复）；
+     - 文案改为「1 万行在内存 · 客户端分页（a-table 无虚拟滚动）」，并明说「单页渲染上万行
+       会冻结页面；虚拟滚动请用 engine:'vxe'」；
+     - 顺带修 antdv「固定列从第 0 列连续」告警：`createSnAdvColumn` 转发 `fixed`
+       （`fixed:true → 'left'`），单测 +1。修复前 `/advanced` 排序+固定列示例每次加载都刷
+       `Index 0 of columns missing fixed='left' prop`，且冻结列从第 1 列才生效。
+   - 验证（es-pc 实机）：单示例加载 ~0.5s 渲染当前页；进阶 5 示例全部挂载 ~2.7s（模块已编译），
+     无 pageerror/告警；排序点击后文案 `age 升序`；多选翻页行内容变化、每页 10 行。

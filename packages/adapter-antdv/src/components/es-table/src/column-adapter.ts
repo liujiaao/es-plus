@@ -101,7 +101,7 @@ export function adaptColumn(
 export function createSnAdvColumn(col?: TableColumn): Record<string, unknown> {
   // 默认宽度 / 标题取 core 的单一来源（AN-09），避免三端序号列各写一份字面量
   const defaults = LEADING_COLUMN_DEFAULTS.index
-  return {
+  const snCol: Record<string, unknown> = {
     dataIndex: '_sn',
     key: '_sn',
     title: (col?.label as string) || defaults.label,
@@ -109,6 +109,13 @@ export function createSnAdvColumn(col?: TableColumn): Record<string, unknown> {
     align: col?.align || defaults.align,
     customRender: ({ index }: { index: number }) => index + 1,
   }
+  // 冻结列必须转发：antd 的 useColumns 会校验「fixed:'left' 的列必须从第 0 列连续」，
+  // 序号列是最常见的第 0 列。若声明了 fixed:'left' 却被适配器丢掉，用户要么看到
+  // `Index 0 of columns missing fixed='left' prop` 告警，要么冻结列从第 1 列才生效
+  // （2026-12-10 审计：pc /advanced 排序+固定列示例每次加载都刷这条告警）。
+  if (col?.fixed === true) snCol.fixed = 'left'
+  else if (col?.fixed) snCol.fixed = col.fixed
+  return snCol
 }
 
 /**

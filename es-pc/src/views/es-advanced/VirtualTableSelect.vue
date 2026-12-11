@@ -41,6 +41,9 @@ const tableOptions = {
   // 跨页记忆：翻页后勾选不丢，getSelectionRows() 取的是所有页的并集
   cachePageSelection: true,
   border: true,
+  // 本地分页：1000 行只在内存中，每页渲染 10 行（否则 pagination 不切片，
+  // 1000 行会一次性交给 a-table，翻页/跨页勾选全部失效）
+  localPagination: true,
 }
 
 const departments = ['技术部', '产品部', '设计部', '市场部', '运营部']

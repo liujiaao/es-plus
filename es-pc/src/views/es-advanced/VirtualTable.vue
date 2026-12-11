@@ -1,6 +1,6 @@
 <template>
   <div class="virtual-table-demo">
-    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">万行数据 — 一次渲染 1 万条（默认引擎）</h4>
+    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">万行数据 — 1 万行在内存 · 客户端分页（a-table 无虚拟滚动）</h4>
     <es-table
       ref="tableRef"
       :columns="columns"
@@ -35,9 +35,12 @@ const tableOptions = {
   rowkey: 'id',
   heightType: 'height' as const,
   tabHeight: 500,
+  // a-table 没有虚拟滚动：必须开本地分页，只把当前页交给 a-table 渲染。
+  // 不开的话 1 万行会一次性渲染（2026-12-10 审计实测主线程冻结 >10 分钟）。
+  localPagination: true,
 }
 
-const pagination = ref({ pageSize: 10000, current: 1, total: 0 })
+const pagination = ref({ pageSize: 100, current: 1, total: 0 })
 
 const departments = ['技术部', '产品部', '设计部', '市场部', '运营部', '财务部', '人事部']
 const statuses = ['在职', '离职', '休假']
@@ -61,9 +64,9 @@ function generateMockData(count: number) {
 const tableData = ref<Record<string, unknown>[]>([])
 
 onMounted(() => {
-  // 注：EsTable 内部对 dataSource 做了深度监听（deep watch），数据量过大时会冻结主线程。
-  // 此处使用 1 万条数据以兼顾演示效果与响应速度；如需更大数据量，改用 vxe 引擎的
-  // 虚拟滚动（engine: 'vxe' + vxeConfig.scrollY），a-table 本身不提供虚拟滚动。
+  // 1 万行只保留在内存里（localPagination 按页切片，a-table 每页只渲染 100 行）。
+  // 不开本地分页而把 1 万行一次交给 a-table 时，深度监听 + 全量 DOM 会冻结主线程。
+  // 需要虚拟滚动请用 engine: 'vxe' 的 vxe-grid。
   tableData.value = generateMockData(10000)
   pagination.value.total = tableData.value.length
 })

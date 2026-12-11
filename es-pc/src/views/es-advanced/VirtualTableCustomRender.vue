@@ -1,6 +1,6 @@
 <template>
   <div class="virtual-render-demo">
-    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">自定义渲染 — Progress / Tag / 具名插槽</h4>
+    <h4 style="margin-bottom: 12px; color: var(--es-text-regular);">自定义渲染 — Progress / Tag / 具名插槽（1 万行 · 客户端分页）</h4>
     <es-table
       ref="tableRef"
       :columns="columns"
@@ -60,9 +60,11 @@ const tableOptions = {
   rowkey: 'id',
   heightType: 'height' as const,
   tabHeight: 480,
+  // 1 万行只在内存中，按页渲染（a-table 无虚拟滚动，一次性渲染会冻结页面）
+  localPagination: true,
 }
 
-const pagination = ref({ pageSize: 10000, current: 1, total: 0 })
+const pagination = ref({ pageSize: 100, current: 1, total: 0 })
 
 const provinces = ['广东', '浙江', '江苏', '北京', '上海']
 const cities: Record<string, string[]> = {
