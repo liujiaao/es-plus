@@ -124,6 +124,7 @@ export const GUARD_GROUPS = Object.freeze([
       'check:generated-typecheck',
       'check:table-internal-keys',
       'check:antd-table-frame',
+      'check:antd-dialog-fullscreen',
       'check:crud-actions',
       'check:button-surface',
       'check:i18n-literals',

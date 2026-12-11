@@ -51,12 +51,19 @@
     <div v-if="withOverflow" id="overflow-table" class="fixture__table fixture__table--narrow">
       <es-table :columns="overflowColumns" :options="overflowOptions" :data-source="rows" />
     </div>
+
+    <!-- 全屏弹窗几何回归（2026-12-11：headful Windows 下弹窗贴到视口底部）：
+         全屏 modal 必须绝对定位铺满 wrap，且 wrap 自身不得出现滚动条。 -->
+    <div v-if="withDialog" class="fixture__bar">
+      <button id="open-fullscreen-dialog" class="fixture__btn" @click="openFullscreenDialog">打开全屏弹窗</button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { h, nextTick, onMounted, ref } from 'vue'
 import { makeColumns, makeEditableColumns, makeRows } from './data'
+import { useDialog } from '@es-plus/adapter-antdv'
 
 // 与 TableApp.vue 同构，只是底层库换成 Ant Design Vue（`?lib=antdv`）。
 const params = new URLSearchParams(window.location.search)
@@ -67,6 +74,7 @@ const withEmpty = params.get('empty') === '1'
 const withScroll = params.get('scroll') === '1'
 const withHScroll = params.get('hscroll') === '1'
 const withOverflow = params.get('overflow') === '1'
+const withDialog = params.get('dialog') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -102,6 +110,17 @@ const overflowColumns = [
 ]
 const overflowOptions = { border: true, rowkey: 'id' }
 const pagination = { current: 1, pageSize: 20 }
+
+// 全屏弹窗回归夹具：与站点 demo 同一调用方式（useDialog + fullscreen:true）
+const dialog = useDialog()
+function openFullscreenDialog() {
+  dialog({
+    title: '全屏弹窗',
+    fullscreen: true,
+    render: () => h('div', { class: 'fixture-dialog-body' }, '全屏模式'),
+    configBtn: [{ name: '关闭', click: (_: unknown, { close }: { close: () => void }) => close() }],
+  })
+}
 
 const tableRef = ref<Record<string, any> | null>(null)
 const exportResult = ref('')

@@ -453,3 +453,54 @@ test('无固定列 + 列宽和 > 容器：自动横向滚动、列不被压扁',
   })
   expect(scrollLeft).toBeGreaterThan(0)
 })
+
+// 2026-12-11 报障回归：antd 站 /es-dialog「全屏弹窗」在 headful Windows（经典滚动条）下
+// 贴到视口底部。根因：100vw/100vh + wrap overflow:auto + antd centered 基线布局。
+// 全屏必须绝对定位铺满 wrap（100%），wrap 自身不得出现任何滚动条。
+test('全屏弹窗：铺满 wrap 且 wrap 无内部滚动条（不贴底部）', async ({ page }) => {
+  await page.goto('/?lib=antdv&dialog=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await page.locator('#open-fullscreen-dialog').click()
+
+  const wrapSel = '.ant-modal-wrap.es-dialog-fullscreen'
+  await expect(page.locator(wrapSel)).toBeVisible()
+  // antd 打开动画是 zoom（transform:scale，origin 在底部附近），动画期间 rect 会短暂偏移/缩放；
+  // 等动画结束再量几何（真实用户看到的是稳定态）。
+  await page.waitForTimeout(600)
+
+  const geo = await page.evaluate(() => {
+    const wrap = document.querySelector('.ant-modal-wrap.es-dialog-fullscreen') as HTMLElement
+    const modal = wrap.querySelector('.ant-modal') as HTMLElement
+    const content = wrap.querySelector('.ant-modal-content') as HTMLElement
+    const r = modal.getBoundingClientRect()
+    return {
+      wrap: { clientW: wrap.clientWidth, clientH: wrap.clientHeight, scrollW: wrap.scrollWidth, scrollH: wrap.scrollHeight },
+      modal: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) },
+      contentH: Math.round(content.getBoundingClientRect().height),
+      modalPos: getComputedStyle(modal).position,
+    }
+  })
+  // 全屏 = 绝对定位铺满 wrap 内容盒，而不是 100vh 基线溢出到容器底部
+  expect(geo.modalPos).toBe('absolute')
+  expect(Math.abs(geo.modal.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(geo.modal.h - geo.wrap.clientH)).toBeLessThanOrEqual(1)
+  expect(Math.abs(geo.modal.w - geo.wrap.clientW)).toBeLessThanOrEqual(1)
+  expect(Math.abs(geo.contentH - geo.wrap.clientH)).toBeLessThanOrEqual(1)
+  // wrap 自身不能出滚动条（经典滚动条下会吃掉 6px 把弹窗挤到底部）
+  expect(geo.wrap.scrollH).toBeLessThanOrEqual(geo.wrap.clientH + 1)
+  expect(geo.wrap.scrollW).toBeLessThanOrEqual(geo.wrap.clientW + 1)
+
+  // 退出全屏 → 回到窗口态并居中；再进全屏 → 仍铺满
+  await page.locator('.ant-modal .es-dialog-header-actions button[aria-label="退出全屏"]').click()
+  await expect(page.locator('.ant-modal-wrap.es-dialog-fullscreen')).toHaveCount(0)
+  const windowed = await page.evaluate(() => {
+    const m = document.querySelector('.ant-modal') as HTMLElement
+    const r = m.getBoundingClientRect()
+    return { y: Math.round(r.y), h: Math.round(r.height) }
+  })
+  expect(windowed.y).toBeGreaterThan(0)
+  await page.locator('.ant-modal .es-dialog-header-actions button[aria-label="全屏"]').click()
+  await expect(page.locator('.ant-modal-wrap.es-dialog-fullscreen')).toBeVisible()
+  await page.locator('.ant-modal .es-dialog-header-actions button[aria-label="关闭"]').click()
+  await expect(page.locator('.ant-modal-wrap.es-dialog-fullscreen')).toHaveCount(0)
+})

@@ -1314,3 +1314,35 @@ internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroy
 `/es-dialog`、`/es-vxe-table`、`/advanced` 全表回归：0 个挤压表、仅溢出表出现滚动条、
 0 页面级横向滚动；单测 +3（溢出判定/不溢出保持 minWidth/固定列不变）、e2e 新增
 「无固定列 + 列宽和 > 容器 → 自动横滚且列不被压扁」（fixture `?lib=antdv&overflow=1`）。
+
+### 18.7 antd 全屏弹窗定位/铺满修复（2026-12-11 两次反馈）
+
+**现象①**：`/es-dialog` 点「全屏弹窗」后，弹窗只贴在视口**最底部**（一张 90px 高的白条）。
+**现象②**：修完定位后弹窗正确置顶铺宽，但**底部没有铺满**：头部+正文+底部按钮只占顶部
+约 280px，下方仍是遮罩。
+
+**根因（三层）**：
+1. 全屏实现用 `width:100vw` + `.ant-modal-content{height:100vh}`；antd modal wrap 是
+   `position:fixed; overflow:auto`，**Windows 经典滚动条**让 wrap 的 `clientW/H` 比
+   100vw/100vh 小 → wrap 先出横滚、再出纵滚（scrollHeight 1996 = ::before 995 + modal 1001）；
+2. antd centered 用 `::before{height:100%}` + `.ant-modal{display:inline-block; vertical-align:middle}`；
+   modal 高度 ≥ wrap 内容高时，inline-block 基线布局把满高 modal **推到容器底部**；
+3. `.ant-modal-body` 写死 `height: viewH(innerHeight-135)`，进一步把 wrap 撑出滚动条；
+   且 antd 4.x（vc-dialog）在 `.ant-modal` 与 `.ant-modal-content` 之间还有一层**无类名
+   panel div（height:auto）**，只给 content 设 `height:100%` 会按 auto 解析 → 底部不铺满。
+
+**修复**：
+- 全屏 wrap `overflow:hidden`（全屏绝不允许 wrap 自己滚动）；
+- `.ant-modal` 改 `position:absolute; top/left:0; width/max-width:100%; height:100%`，
+  并 `display:flex; flex-direction:column`；
+- 补 `.ant-modal > div`（panel 层）`height:100%; display:flex; flex-direction:column; min-height:0`，
+  `.ant-modal-content` `height:100%; flex:1; min-height:0`，`.ant-modal-body` `flex:1; overflow:auto`；
+- hostBindings：全屏宽度用 `'100%'`（不用 100vw）、全屏时关闭 `centered`；
+- `initDialogHeight`：全屏不再写死 body 高度（交给 flex）。
+
+**验证**：headful Chromium（Windows 经典滚动条，用户同环境）实测全屏：wrap
+`clientH=scrollH=1001`、`overflow:hidden`，modal/content `1001×1652 @ y=0`，body 893、
+footer 贴底 957；退出全屏回到窗口态居中、再进全屏仍铺满；normal/限高/可拖拽弹窗不受影响。
+e2e 新增「全屏弹窗：铺满 wrap 且 wrap 无内部滚动条」（fixture `?lib=antdv&dialog=1`，
+含动画结束等待），antdv-table **14/14**；静态守卫 `check:antd-dialog-fullscreen`
+钉死「100% 铺满 + 无 100vh/100vw + panel 高度链 + 全屏关闭 centered」，consistency 157/157。

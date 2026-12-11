@@ -416,7 +416,10 @@ const initDialogHeight = computed((): Record<string, string> => {
     }
     return { maxHeight: `${viewH}px`, overflowY: 'auto' }
   }
-  return { height: `${viewH}px`, overflowY: 'auto' }
+  // 全屏：高度交给 flex（.ant-modal-content 已是 column flex，body flex:1）。
+  // 这里不能再写死 height: viewH(innerHeight-135)，否则 body 比可用空间高、
+  // 经典滚动条环境下会把 wrap 撑出滚动条，弹窗被基线布局顶到视口底部（2026-12-11 报障）。
+  return { overflowY: 'auto' }
 })
 
 // ─── top 映射 wrapStyle（关闭 centered）──────────────
@@ -464,8 +467,14 @@ const hostBindings = computed<Record<string, unknown>>(() => {
     ...merged,
     wrapClassName: modalWrapClass.value,
     wrapStyle: wrapStyle.value,
-    width: isFullscreen.value ? '100vw' : props.width,
-    centered: props.alignCenter !== false && !props.top,
+    // 全屏不能用 100vw：vw 含经典滚动条宽度（Windows），比 wrap 内容宽 → wrap 出横向
+    // 滚动条 → clientHeight 少 6px → 100vh 内容纵向溢出，最终弹窗被 antd centered 的
+    // inline-block 基线布局顶到视口底部（2026-12-11 报障）。用 100% 贴合 wrap。
+    width: isFullscreen.value ? '100%' : props.width,
+    // 全屏关闭 centered：否则 .ant-modal-centered 的 ::before + vertical-align:middle
+    // 在「modal 高度 >= wrap 高度」时会把 modal 基线溢出到容器底部；全屏改由全局
+    // CSS 的 position:absolute; inset:0 铺满 wrap。
+    centered: props.alignCenter !== false && !props.top && !isFullscreen.value,
     onCancel: handleClose,
   }
 })
@@ -596,20 +605,46 @@ defineExpose({ close: handleClose, closed: handleClose, toggleFullscreen, doClos
 
 <style lang="scss">
 .es-dialog-fullscreen {
+  /* 全屏 wrap 自己绝不能出滚动条：经典滚动条（Windows 6px）会吃掉 clientHeight/Width，
+     使 100vh/100vw 内容溢出，最终弹窗被顶到视口底部（2026-12-11 报障，headful 必现）。 */
+  &.ant-modal-wrap {
+    overflow: hidden;
+  }
   .ant-modal {
+    /* 绝对定位铺满 wrap：脱离 antd centered 的 inline-block 基线布局，
+       高度/宽度都用 100%（贴合 wrap 内容盒），而不是 100vh/100vw。 */
+    position: absolute;
     top: 0 !important;
-    padding-bottom: 0;
-    max-width: 100vw;
+    left: 0;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100%;
     margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  /* antd 4.x（vc-dialog）在 .ant-modal 与 .ant-modal-content 之间还有一个**无类名的定位 div**
+     （panel 容器），默认 height:auto —— 只给 .ant-modal-content 设 height:100% 时，它会按
+     这层 auto 高度解析，全屏只剩「头部 + 正文」那点高度，底部一片遮罩（2026-12-11 二次反馈）。
+     补齐这层高度链：modal → wrapper → content 全部 flex 填充。 */
+  .ant-modal > div {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .ant-modal-content {
-    height: 100vh;
+    height: 100%;
+    flex: 1;
+    min-height: 0;
     border-radius: 0;
     display: flex;
     flex-direction: column;
   }
   .ant-modal-body {
     flex: 1;
+    min-height: 0;
     overflow: auto;
   }
 }
