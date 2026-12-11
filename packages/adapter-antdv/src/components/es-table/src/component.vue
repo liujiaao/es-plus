@@ -485,6 +485,64 @@ const rowKeyValue = computed(() => {
 // 弹性列（无 width）自动吸收剩余空间（对齐 el-table 铺满行为）。
 const hasFixedColumn = computed(() => props.columns.some((col) => !!col.fixed))
 
+// ─── 横向溢出判定（无固定列时也要能横滚）──────────────────────────────
+// a-table 默认 table-layout + 宽度 100%：列的 width/minWidth 只是「建议值」，
+// 列宽总和超过容器时浏览器会按比例压缩列（表头竖排单字、内容只剩「-」），
+// **只有设置 scroll.x 才会切到固定列宽 + 横向滚动**。此前适配器只在有固定列时设
+// scroll.x='max-content'，于是「无固定列、但列宽和 > 容器」的表格既被挤扁又没有
+// 滚动条（2026-12-11 报障：/advanced 主表点选→从表重查，订单号/客户列竖排）。
+// 这里在运行时量容器宽，用列宽和判定是否溢出；溢出则 scroll.x=列宽和。
+const tableContainerWidth = ref(0)
+/** 横向溢出时，既无 width 也无 minWidth 的弹性列落成的宽度。
+ *  对齐 Element Plus el-table 的默认 min-width 80：EP 里弹性列也是「至少 80，超出容器才横滚」。 */
+const FLEX_COLUMN_WIDTH = 80
+
+/** 展平分组表头，算出「显式列宽」总和（弹性列按 FLEX_COLUMN_WIDTH 计）。 */
+const columnWidthSum = computed(() => {
+  const flatten = (list: readonly Record<string, unknown>[]): Record<string, unknown>[] =>
+    list.flatMap((c) =>
+      Array.isArray(c.children) && c.children.length
+        ? flatten(c.children as Record<string, unknown>[])
+        : [c],
+    )
+  let sum = 0
+  let hasIndexColumn = false
+  for (const c of flatten(props.columns as unknown as Record<string, unknown>[])) {
+    // 选择列由 rowSelection 渲染、展开列由 expandedRowRender 渲染，不占数据列宽
+    if (c.type === 'selection' || c.type === 'expand') continue
+    if (c.type === 'index') hasIndexColumn = true
+    // 隐藏列不渲染，不计入（避免「有隐藏的宽列」时误判溢出）
+    if (c.hidCol) continue
+    const width = Number(c.width)
+    const minWidth = Number(c.minWidth)
+    if (Number.isFinite(width) && width > 0) sum += width
+    else if (Number.isFinite(minWidth) && minWidth > 0) sum += minWidth
+    else if (c.btns && Array.isArray(c.btns)) sum += c.btns.length * 70 + 20
+    else sum += FLEX_COLUMN_WIDTH
+  }
+  // 合成序号列（options.snIndex 且未显式声明 type:'index'）也要占宽
+  if (tableOptions.value?.snIndex && !hasIndexColumn) sum += 60
+  return sum
+})
+/** 列宽总和 > 容器宽 → 必须横滚（不能交给 a-table 压缩）。首帧容器宽未知（0）时按不溢出处理。 */
+const isColumnOverflow = computed(() => tableContainerWidth.value > 0 && columnWidthSum.value > tableContainerWidth.value)
+
+/** 递归把 minWidth 落成 width；overflow 模式下给弹性列补默认宽度，避免 scroll 模式压成 0。 */
+const applyFixedColumnWidths = (list: Record<string, unknown>[], fillFlex: boolean) => {
+  for (const c of list) {
+    if (Array.isArray(c.children) && c.children.length) {
+      applyFixedColumnWidths(c.children as Record<string, unknown>[], fillFlex)
+      continue
+    }
+    if (c.width == null && c.minWidth != null) {
+      c.width = c.minWidth
+      delete c.minWidth
+    } else if (fillFlex && c.width == null) {
+      c.width = FLEX_COLUMN_WIDTH
+    }
+  }
+}
+
 const tableScroll = computed(() => {
   const scroll: Record<string, unknown> = {}
   if (heightType.value === 'height' || heightType.value === 'maxHeight') {
@@ -492,6 +550,9 @@ const tableScroll = computed(() => {
   }
   if (hasFixedColumn.value) {
     scroll.x = 'max-content'
+  } else if (isColumnOverflow.value) {
+    // 数字 x：表格宽度 = 列宽和，超出的部分交给 .ant-table-content 横滚 + overlay thumb
+    scroll.x = columnWidthSum.value
   }
   return Object.keys(scroll).length ? scroll : undefined
 })
@@ -696,6 +757,12 @@ const measureScrollbar = () => {
   }
   const hr = holders.getBoundingClientRect()
   const br = body.getBoundingClientRect()
+  // 容器可用宽：驱动 isColumnOverflow（列宽和 > 容器 → 自动横滚）。
+  // 只在数值变化时写 ref，避免 onUpdated → measure → 重渲染自激。
+  const containerWidth = holders.clientWidth
+  if (containerWidth > 0 && containerWidth !== tableContainerWidth.value) {
+    tableContainerWidth.value = containerWidth
+  }
   const next = {
     vertical: body.scrollHeight > body.clientHeight + 1,
     horizontal: body.scrollWidth > body.clientWidth + 1,
@@ -743,6 +810,33 @@ const scheduleMeasure = () => {
     })
   })
 }
+/**
+ * 表格子树的 DOM 变化观察者（观察组件根，而不是某一个滚动宿主）。
+ *
+ * 为什么需要：antd 的「异步数据填充 / 列宽二次布局 / 固定表头与固定列的 DOM 迁移」会在
+ * 本组件 onUpdated 与 nextTick 之后才把 scrollWidth 撑开，且这些内部重渲染**不会**触发
+ * 父组件的 onUpdated（2026-12-11 报障：/advanced 的 row-approval 表 heightType 固定表头，
+ * scrollWidth 846→900 发生在测量之后，横向 overlay thumb 一直不出现，手动 resize 才出现）。
+ * ResizeObserver 只看盒尺寸，heightType 下表体高度固定 → 不会触发。
+ *
+ * 因此观察**组件根**的子树（行/单元格增删、colgroup style 宽度、body↔content 结构切换
+ * 都在根内），rAF 合并后重测；自身 overlay thumb 的 style 变化也会命中，但 measure 在
+ * 尺寸未变时不写 ref，一次即停，不会自激。
+ */
+let hostObserver: MutationObserver | null = null
+const bindScrollHostObserver = () => {
+  const root = tableContainerRef.value
+  if (!root || hostObserver) return
+  if (typeof MutationObserver === 'undefined') return
+  hostObserver = new MutationObserver(() => scheduleMeasure())
+  hostObserver.observe(root, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['style', 'class'],
+  })
+}
 const onTableScrollCapture = (event: Event) => {
   const target = event.target as HTMLElement | null
   if (!target) return
@@ -758,7 +852,11 @@ const onTableScrollCapture = (event: Event) => {
   }
 }
 onMounted(() => {
-  void nextTick(measureScrollbar)
+  void nextTick(() => {
+    measureScrollbar()
+    // 宿主 DOM 就绪后再挂观察者：antd 异步数据/二次布局晚于 onUpdated 时靠它补测
+    bindScrollHostObserver()
+  })
   tableContainerRef.value?.addEventListener('scroll', onTableScrollCapture, true)
   window.addEventListener('resize', scheduleMeasure)
   if (typeof ResizeObserver !== 'undefined' && tableContainerRef.value) {
@@ -771,6 +869,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', scheduleMeasure)
   resizeObserver?.disconnect()
   resizeObserver = null
+  hostObserver?.disconnect()
+  hostObserver = null
   if (measureRaf) {
     cancelAnimationFrame(measureRaf)
     measureRaf = 0
@@ -778,7 +878,10 @@ onBeforeUnmount(() => {
 })
 // onUpdated 比逐一订阅列宽/数据/分页更稳：数据、列、容器高度变化都会触发一次重渲染；
 // 只在尺寸真变时写 ref，避免自激循环（第二次 onUpdated 读到相同值即停）。
+// 同时重绑宿主观察者：scroll.x 开关会让 antd 在 .ant-table-body / .ant-table-content
+// 两种结构间切换，观察者要跟着换节点，否则新的滚动宿主没人观察。
 onUpdated(() => {
+  bindScrollHostObserver()
   measureScrollbar()
 })
 
@@ -1131,19 +1234,15 @@ const adaptedColumns = computed(() => {
   }
 
   // a-table 的列**只有 width、没有 minWidth**（ant-design-vue 4.x 的 column 类型里
-  // minWidth 不是受支持的列属性）。固定列会开 `scroll.x='max-content'`（表格宽度=列宽和），
-  // 此时只有 minWidth 的列没有宽度可依，会被内容压到几十 px：表头竖排单字、内容只剩
-  // 「-」（2026-12-10 全站审计：/es-table#fixed 的「性别/爱好/特长」minWidth:200 实测 37px，
-  // /es-crud-page 完整业务场景的「创建日期」同理）。
-  // 横向滚动模式下把 minWidth 落成 width（固定布局本来就不做弹性分配）；非滚动表保持
-  // minWidth 语义不动 —— 那里 a-table 会按容器宽 100% 排布，没有可用的 minWidth 实现。
-  if (hasFixedColumn.value) {
-    for (const c of cols) {
-      if (c.minWidth != null && c.width == null) {
-        c.width = c.minWidth
-        delete c.minWidth
-      }
-    }
+  // minWidth 不是受支持的列属性）。两种场景必须把宽度落成 width：
+  //   · 固定列：scroll.x='max-content'（表格宽度=列宽和）；
+  //   · 列宽和 > 容器（isColumnOverflow）：scroll.x=列宽和，否则列被按比例压缩。
+  // 不落 width 的 minWidth 在这些横向滚动模式里没有宽度可依，会被内容压到几十 px：
+  // 表头竖排单字、内容只剩「-」（2026-12-10 全站审计：/es-table#fixed 的
+  // 「性别/爱好/特长」minWidth:200 实测 37px；2026-12-11 无固定列的溢出表同样被挤扁）。
+  // 非滚动表保持 minWidth 语义不动 —— 那里 a-table 按容器宽 100% 排布，没有 minWidth 实现。
+  if (hasFixedColumn.value || isColumnOverflow.value) {
+    applyFixedColumnWidths(cols, isColumnOverflow.value)
   }
 
   // 合并单元格（AI-23）：a-table **没有** span-method prop，跨端通道是**列级 customCell**

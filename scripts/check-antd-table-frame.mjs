@@ -152,6 +152,25 @@ ok(
   'adapter：未把 scroll.y 透传为 --es-plus-table-body-min-height（空态/少行时表格无法铺满）'
 )
 
+// 7.5) 2026-12-11：无固定列、列宽和 > 容器时必须**自动横向滚动**，不能再让 a-table
+//   把列按比例压扁（/advanced 主表点选→从表重查：订单号/客户 压成竖排单字且无滚动条）。
+ok(
+  /columnWidthSum/.test(flat) && /isColumnOverflow/.test(flat) && /tableContainerWidth/.test(flat),
+  'adapter：缺少「容器宽 + 列宽和」横向溢出判定（isColumnOverflow/columnWidthSum/tableContainerWidth）'
+)
+ok(
+  /applyFixedColumnWidths/.test(flat),
+  'adapter：溢出时必须把 minWidth/弹性列落成 width（applyFixedColumnWidths），否则 scroll 模式下列被压成 0'
+)
+ok(
+  /scroll\.x\s*=\s*columnWidthSum\.value/.test(flat),
+  'adapter：溢出时 scroll.x 必须设为列宽和（否则 antd 仍按容器 100% 压缩列宽）'
+)
+ok(
+  /new MutationObserver\(/.test(flat) && /tableContainerRef\.value/.test(flat),
+  'adapter：缺少组件子树 MutationObserver 补测（antd 异步数据/二次布局晚于 onUpdated 时横向滚动条不会出现）'
+)
+
 // 8) 站点不得再引入旧补丁
 const siteCss = stripComments(read('es-pc/src/styles/global.css'))
 ok(
@@ -167,5 +186,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  '✅ antd 表格外框守卫：根节点覆盖层 + antd token 颜色 + 不占布局 + 内部重复线清零 + 站点无旧补丁',
+  '✅ antd 表格外框守卫：根节点覆盖层 + antd token 颜色 + 不占布局 + 内部重复线清零 + 站点无旧补丁 + 无固定列溢出自动横滚'
 )

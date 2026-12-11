@@ -410,3 +410,46 @@ test('横向滚动：.ant-table-content 的 overlay 滚动条可拖动（原生�
   })
   expect(scrollLeft).toBeGreaterThan(0)
 })
+
+// 2026-12-11 报障回归：/advanced「主表点选 → 从表重查」的两张表没有 fixed 列，
+// 列宽和 > 容器，antd 默认把列按比例压扁（订单号/客户竖排单字）且没有横向滚动条。
+// 适配器必须按「列宽和 > 容器宽 → scroll.x」自动横滚，并保持声明宽度。
+test('无固定列 + 列宽和 > 容器：自动横向滚动、列不被压扁', async ({ page }) => {
+  await page.goto('/?lib=antdv&overflow=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+
+  const table = page.locator('#overflow-table')
+  await expect(table.locator('.ant-table-thead th').first()).toBeVisible()
+
+  const host = await table.evaluate((el) => {
+    const h = el.querySelector('.ant-table-content') || el.querySelector('.ant-table-body')
+    return h ? { clientWidth: h.clientWidth, scrollWidth: h.scrollWidth } : null
+  })
+  expect(host).not.toBeNull()
+  expect(host!.scrollWidth).toBeGreaterThan(host!.clientWidth + 1)
+
+  const widths = await table
+    .locator('.ant-table-thead th')
+    .evaluateAll((ths) => ths.map((th) => Math.round(th.getBoundingClientRect().width)))
+  // 每列都保持可读宽度（不是被压成 <40px 的竖排单字），总宽 ≥ 声明列宽和
+  expect(widths.every((w) => w >= 60)).toBe(true)
+  expect(widths.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(560)
+
+  // overlay 横向滚动条出现，且拖动真的改变 scrollLeft
+  const thumb = page.locator('#overflow-table .es-table-scrollbar--horizontal .es-table-scrollbar__thumb')
+  await expect(thumb).toBeVisible()
+  // 页面里还有主表等更高内容：先把 thumb 滚进视口，否则 mouse 坐标落在视口外拖不到
+  await thumb.scrollIntoViewIfNeeded()
+  const box = await thumb.boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box!.x + box!.width / 2 + 100, box!.y + box!.height / 2, { steps: 6 })
+  await page.mouse.up()
+  await page.waitForTimeout(300)
+  const scrollLeft = await table.evaluate((el) => {
+    const h = el.querySelector('.ant-table-content') || el.querySelector('.ant-table-body')
+    return h ? h.scrollLeft : 0
+  })
+  expect(scrollLeft).toBeGreaterThan(0)
+})

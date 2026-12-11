@@ -44,6 +44,13 @@
     <div v-if="withHScroll" id="hscroll-table" class="fixture__table">
       <es-table :columns="wideColumns" :options="hScrollOptions" :data-source="rows" />
     </div>
+
+    <!-- 无固定列 + 列宽总和 > 容器宽：antd 默认会把列**按比例压扁**，必须由适配器
+         自动开 scroll.x 走横向滚动（2026-12-11 报障：/advanced 主表点选→从表重查
+         的「订单号/客户」列被压成竖排单字、且没有滚动条）。 -->
+    <div v-if="withOverflow" id="overflow-table" class="fixture__table fixture__table--narrow">
+      <es-table :columns="overflowColumns" :options="overflowOptions" :data-source="rows" />
+    </div>
   </div>
 </template>
 
@@ -59,6 +66,7 @@ const withVxe = params.get('vxe') === '1'
 const withEmpty = params.get('empty') === '1'
 const withScroll = params.get('scroll') === '1'
 const withHScroll = params.get('hscroll') === '1'
+const withOverflow = params.get('overflow') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -83,6 +91,16 @@ const wideColumns = [
   { prop: 'remark', label: '备注', width: 400, fixed: 'right' },
 ]
 const hScrollOptions = { border: true, rowkey: 'id' }
+// 列宽和 594px > 窄容器 360px；没有任何 fixed 列 —— 旧实现会压扁且无滚动条。
+const overflowColumns = [
+  { prop: 'id', label: 'ID', width: 64 },
+  { prop: 'name', label: '姓名', minWidth: 140 },
+  { prop: 'email', label: '邮箱', minWidth: 110 },
+  { prop: 'department', label: '部门', width: 100 },
+  { prop: 'amount', label: '金额', width: 110 },
+  { prop: 'status', label: '状态', width: 90 },
+]
+const overflowOptions = { border: true, rowkey: 'id' }
 const pagination = { current: 1, pageSize: 20 }
 
 const tableRef = ref<Record<string, any> | null>(null)

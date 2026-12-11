@@ -136,6 +136,51 @@ describe('EsTable — 基础渲染', () => {
     expect(email.minWidth).toBe(200)
     expect(email.width).toBeUndefined()
   })
+
+  // 2026-12-11 报障：无固定列、列宽和 > 容器时，antd 默认把列按比例压扁且不出滚动条。
+  // 适配器按容器宽判定溢出，溢出则 scroll.x = 列宽和，并把 minWidth/弹性列落成 width。
+  it('列宽和 > 容器宽（无固定列）：自动 scroll.x=列宽和，列宽落地不被压扁', async () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [
+          { prop: 'orderNo', label: '订单号', minWidth: 140 },
+          { prop: 'customer', label: '客户', minWidth: 110 },
+          { prop: 'lineCount', label: '明细', width: 64 },
+          { prop: 'amount', label: '金额', width: 110 },
+          { prop: 'status', label: '状态', width: 90 },
+          { prop: 'edited', label: '联动', width: 80 },
+        ],
+      },
+    })
+    const vm = wrapper.vm as any
+    vm.tableContainerWidth = 360
+    await nextTick()
+    expect(vm.isColumnOverflow).toBe(true)
+    expect(vm.tableScroll.x).toBe(594)
+    const widths = vm.adaptedColumns.map((c: any) => c.width)
+    expect(widths).toEqual([140, 110, 64, 110, 90, 80])
+    expect(vm.adaptedColumns.every((c: any) => c.minWidth === undefined)).toBe(true)
+  })
+
+  it('列宽和 <= 容器宽：不出横向滚动、不落固定宽度', async () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [
+          { prop: 'orderNo', label: '订单号', minWidth: 140 },
+          { prop: 'amount', label: '金额', width: 110 },
+        ],
+      },
+    })
+    const vm = wrapper.vm as any
+    vm.tableContainerWidth = 1200
+    await nextTick()
+    expect(vm.isColumnOverflow).toBe(false)
+    expect(vm.tableScroll?.x).toBeUndefined()
+    // minWidth 在非滚动模式保留原语义（antd 无 minWidth，由容器 100% 布局消化）
+    expect(vm.adaptedColumns.find((c: any) => c.dataIndex === 'orderNo').minWidth).toBe(140)
+  })
 })
 
 describe('EsTable — 分页', () => {

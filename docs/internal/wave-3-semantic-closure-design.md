@@ -1283,3 +1283,34 @@ internal state（输入框内容）全丢。修法：cacheKey 分支把 `destroy
    - 防回归：`check:pc-large-data-guard` —— 静态断言 `es-pc` 的 6 个 `VirtualTable*.vue`
      大数据 demo 必须 `localPagination: true`（请求模式除外），且文案不得再写
      「一次渲染 1 万 / 短暂等待」。
+
+### 18.6 antd 表格「列被压扁且不出横向滚动条」（2026-12-11 报障）
+
+**现象**：es-pc `/advanced`「主表点选 → 从表重查」两张表，订单号/客户列被压成竖排单字、
+内容只剩「-」，容器明显装不下却没有横向滚动条；用户预期是列宽总和 > 表格总宽时自动横滚。
+
+**根因（两层）**：
+1. a-table 默认布局：列的 `width/minWidth` 只是「建议值」，总宽超过容器时浏览器按比例
+   压缩列；**只有设置 `scroll.x` 时 antd 才切到固定列宽 + 横向滚动**。适配器此前只在
+   `hasFixedColumn` 时设 `scroll.x='max-content'`，没有覆盖「无固定列但列宽和 > 容器」。
+2. 覆盖性：即便加判定，antd 的异步数据/固定表头/列宽二次布局会把 `scrollWidth` 在
+   `onUpdated` 与 `nextTick` **之后**才撑开（实测 row-approval 表 846→900），而父组件的
+   `onUpdated` 不会因 antd 内部重渲染触发；`ResizeObserver` 只看盒尺寸（固定高度下表体
+   高度不变）也不触发 → 横向 overlay 滚动条一直不出现（手动 resize 才出现）。
+
+**修复**：
+- 运行时量容器宽 `tableContainerWidth`（`measureScrollbar` 更新），计算列宽和
+  `columnWidthSum`（含分组表头展开、跳过 selection/expand/hidCol、合成序号列、操作列按
+  `btns*70+20`、弹性列按 80 = Element Plus 默认 min-width）；
+- `isColumnOverflow = 列宽和 > 容器宽`：无固定列且溢出时 `scroll.x = 列宽和`；
+- 溢出/固定列模式下 `applyFixedColumnWidths` 把 minWidth 落成 width、弹性列补默认宽，
+  让列保持声明宽度而不被压缩；
+- 组件根挂 `MutationObserver`（childList/subtree/characterData/style-class，rAF 合并），
+  antd 内部二次布局后补测，横向滚动条不再依赖手动 resize；
+- overlay 横向 thumb 自动出现、可拖动（复用 15.8 的 thumb 机制）。
+
+**验证**：报障 Demo 两表 `scrollWidth > clientWidth`、列宽 140/110/64/110/90/80 与
+110/… 全部落地、overlay thumb 可拖（scrollLeft 0→193）；`/es-table`、`/es-crud-page`、
+`/es-dialog`、`/es-vxe-table`、`/advanced` 全表回归：0 个挤压表、仅溢出表出现滚动条、
+0 页面级横向滚动；单测 +3（溢出判定/不溢出保持 minWidth/固定列不变）、e2e 新增
+「无固定列 + 列宽和 > 容器 → 自动横滚且列不被压扁」（fixture `?lib=antdv&overflow=1`）。
