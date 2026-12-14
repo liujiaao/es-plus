@@ -508,30 +508,67 @@ export type DialogCallOptions = DialogModalOptions | DialogDrawerOptions
 export interface EsFormInstance {
   validate: () => Promise<boolean>
   resetFields: () => void
-  clearValidate: () => void
+  clearValidate: (props?: string | string[]) => void
+  /** 校验单个 / 一组字段（返回 Promise；失败时 reject，同 validate） */
+  validateField: (props: string | string[]) => Promise<unknown>
+  /** 滚动到指定字段 */
+  scrollToField: (prop: string) => void
+  /** 底层表单实例（逃生舱；类型由宿主自行断言） */
+  getFormRef: () => unknown
+  /** 按字段 prop 列表触发远程选项加载（apiParams） */
+  formItmeRequestInstance: (propsList: string[]) => Promise<void>
+  /** 手动同步一次「错误文案 ↔ 控件 aria」关联（D29） */
+  syncA11y: () => void
 }
 
 export interface EsTableInstance {
   /** 触发请求（可传额外查询参数） */
   httpRequestInstance: (model?: Record<string, unknown>) => Promise<unknown>
+  /** 最近一次自动加载（onMounted / visibleShow）的错误；成功后复位为 null */
+  requestError: unknown
+  /** 当前选中行（当前页；cachePageSelection 开启时含跨页缓存） */
+  getSelectionRows: () => Record<string, unknown>[]
   /** 清除当前页选择 */
   clearSelection: () => void
   /** 切换某一行的选中状态 */
   toggleRowSelection: (row: Record<string, unknown>, selected?: boolean) => void
   /** 清除所有页选择（含跨页缓存） */
   clearAllSelection: () => void
-  /** 刷新当前页：保留页码重新取数 + 重排布局，返回 Promise */
+  /** 按行键移除选择（同时取消勾选）；返回实际移除的行数 */
+  removeSelection: (keys: readonly unknown[] | unknown) => number
+  /** 刷新当前页：保留页码重新取数 + 重排布局（请求模式下会发起一次请求），返回 Promise */
   refresh: (model?: Record<string, unknown>) => Promise<unknown> | void
   /** 重新加载：回到第 1 页重新取数（搜索/重置语义），返回 Promise */
   reload: (model?: Record<string, unknown>) => Promise<unknown> | void
   /** 仅重排列宽/布局，不重新取数（纯布局逃生舱） */
   doLayout: () => void
-  /** 导出（vxe 引擎走原生 exportData；默认引擎走 core CSV 兜底，返回是否已下载） */
+  /** 滚动到指定行（行索引） */
+  scrollToRow: (row: number) => void
+  /** vxe 行内编辑：已修改 / 新增 / 删除的行（非 vxe 引擎返回空数组） */
+  getUpdateRecords: () => Record<string, unknown>[]
+  getInsertRecords: () => Record<string, unknown>[]
+  getRemoveRecords: () => Record<string, unknown>[]
+  /** vxe 行内编辑：撤销修改（可指定行）；非 vxe 引擎为空操作 */
+  revertData: (rows?: Record<string, unknown> | Record<string, unknown>[]) => void
+  /** vxe 行内编辑：清除激活单元格 */
+  clearActived: () => void
+  /** vxe 行内编辑：清空校验态 */
+  clearValidate: () => void
+  /** vxe 行内编辑：触发校验（可指定行）；非 vxe 引擎为空操作 */
+  validate: (rows?: Record<string, unknown>[]) => Promise<unknown> | unknown
+  /**
+   * 导出：引擎有原生 exportData 时用它（vxe-table）；默认引擎（el-table / a-table）
+   * 走 core 的 CSV 兜底，`exportConfig.type` 仅支持 `csv`（其它格式只能配 vxe 引擎）。
+   * 默认引擎下返回 `boolean`（是否真正触发下载，SSR 为 false）。
+   * vxe4 的 <vxe-grid> 不代理该方法，组件内部已下沉到 <vxe-table>。
+   */
   exportData: (opts?: Record<string, unknown>) => Promise<unknown> | boolean | void
-  /** 打印（vxe4 的 grid 不代理该方法，组件内部已下沉到 <vxe-table>） */
+  /** 打印：内部已下沉到 <vxe-table>（vxe4 grid 不代理 print） */
   print: (opts?: Record<string, unknown>) => Promise<unknown> | void
   /** 取打印用 HTML（保留完整多级表头，配合 patchHtmlRowSpans 修正合并单元格） */
   getPrintHtml: (opts?: Record<string, unknown>) => Promise<{ html: string }>
+  /** 原始 vxe 实例（仅 vxe 引擎；其余返回 null）—— 100% vxe 方法/事件访问入口 */
+  vxeInstance: () => unknown
 }
 
 // ============================================================================

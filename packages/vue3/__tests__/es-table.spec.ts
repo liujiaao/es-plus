@@ -1237,3 +1237,41 @@ describe('EsTable — 默认引擎 exportData（CSV 兜底）', () => {
     )
   })
 })
+
+describe('EsTable — selection-change 显式 emit（2026-12-14）', () => {
+  // 回归：此前 vue3 把 selection-change 交给 el-table/vxe 原生事件经 attrs 透传，
+  // 宿主监听器与内部处理器的执行顺序取决于 Vue 的监听合并 ⇒ 示例要 nextTick 才能读
+  // getSelectionRows()，且事件未进 defineEmits（无类型）。现在组件先更新内部选区再 emit。
+  it('监听器在内部选区更新之后收到；payload 为当前页选中行；只触发一次', async () => {
+    const seen: Record<string, unknown>[][] = []
+    let snapshot: unknown[] | null = null
+    let vmRef: Record<string, any> | null = null
+    const wrapper = mount(EsTable, {
+      props: {
+        dataSource: sampleData,
+        columns: [{ type: 'selection', width: 50 }, ...defaultColumns],
+        options: { rowkey: 'name' } as TableOptions,
+        pagination: { current: 1, pageSize: 10, total: 2 },
+      },
+      attrs: {
+        onSelectionChange: (rows: Record<string, unknown>[]) => {
+          seen.push(rows)
+          snapshot = vmRef?.getSelectionRows?.() ?? null
+        },
+      },
+      global: { components: globalComponents },
+    })
+    vmRef = wrapper.vm as unknown as Record<string, any>
+    await nextTick()
+
+    const inner = wrapper.findComponent({ name: 'ElTable' })
+    inner.vm.$emit('selection-change', [sampleData[0]])
+    await nextTick()
+
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toEqual([sampleData[0]])
+    // 顺序：回调里同步读 getSelectionRows() 已能看到新选区（不再需要 nextTick）
+    expect(snapshot).toEqual([sampleData[0]])
+    expect(wrapper.emitted('selection-change')).toHaveLength(1)
+  })
+})

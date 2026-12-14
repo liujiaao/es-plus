@@ -13,6 +13,7 @@
         :pagination="pagination"
         :data-source="rows"
         @change-table-sort="onSort"
+        @selection-change="onSelectionChange"
       />
     </div>
 
@@ -70,6 +71,18 @@ const onSort = (payload: Record<string, unknown>) => {
   sortEvents.push({ prop: payload?.prop, order: payload?.order })
 }
 
+/**
+ * 选择事件记录（P0-2a）：断言 (a) 每次勾选恰好触发一次（无透传双触发）；
+ * (b) 回调里**同步**读 getSelectionRows() 已等于 payload（先更新内部选区再 emit）。
+ */
+const selectionEvents: Array<{ ids: unknown[]; snapshotIds: unknown[] }> = []
+const onSelectionChange = (payload: Record<string, unknown>[]) => {
+  selectionEvents.push({
+    ids: payload.map((r) => r.id),
+    snapshotIds: (tableRef.value?.getSelectionRows?.() ?? []).map((r: { id: unknown }) => r.id),
+  })
+}
+
 // 默认引擎没有原生导出：这里走的是 core 的 exportTableCsv（DOM anchor 下载），
 // 正是三端宿主真正会用到的那条路径。
 const handleExport = () => {
@@ -95,6 +108,7 @@ onMounted(async () => {
   ;(window as unknown as Record<string, unknown>).__fixture = {
     lib: 'vue3',
     sortEvents,
+    selectionEvents,
     selection: () => tableRef.value?.getSelectionRows?.() ?? [],
     updateRecords: () => vxeRef.value?.getUpdateRecords?.() ?? [],
     // D7：从数据源里删行但**不动选择**（验证组件自己在 dataSource 变化时回收）

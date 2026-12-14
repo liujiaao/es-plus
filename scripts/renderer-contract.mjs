@@ -119,6 +119,9 @@ export const FORM_RENDER_CONTRACT = {
  *     而不是在三端补一套新的向外事件。
  *   - es-table `update:dataSource`：vue2 引擎**有意移除**回传（组件注释自述），
  *     故 vue2 不声明；片段/SFC/legacy 生成器的 vue2 分支也不得发 `.sync`（F7）。
+ *   - es-table `selection-change`：**vue3 于 2026-12-14 由透传改为显式 emit**（先更新内部选区
+ *     再 emit，宿主读 `getSelectionRows()` 不再需要 nextTick；`onSelectionChange` 已从 el-table/vxe
+ *     的透传管道剔除，避免双触发）。vue2 仍走 `$listeners` 透传（见 forwarded.vue2）；antdv 一直是显式 emit。
  */
 export const EMIT_CONTRACT = {
   'es-form': {
@@ -170,33 +173,6 @@ export const EMIT_CONTRACT = {
       },
     },
     forwarded: {
-      vue3: {
-        'selection-change': {
-          reason:
-            'el-table / vxe-grid / virtual-engine 的原生事件：默认与 vxe 引擎经 attrs 透传，' +
-            'virtual 引擎显式绑定后转调 attrs 上的宿主监听器；组件不 emit，避免与原生派发重复。' +
-            '三端载荷一致：当前页选中行数组（跨页全集用 getSelectionRows()）。',
-          paths: [
-            {
-              engine: 'el-table',
-              anchor: '<el-table',
-              anchorTokens: ['v-bind="tableBindAttrs"', '@selection-change="handleTableSelectionChange"'],
-              sourceTokens: ['const tableBindAttrs = computed', 'filteredFallthrough[k] = v'],
-            },
-            {
-              engine: 'vxe-grid',
-              anchor: '<vxe-engine',
-              anchorTokens: ['v-bind="vxePassthroughAttrs"', '@selection-change="handleVirtualSelectionChange"'],
-            },
-            {
-              engine: 'virtual-engine',
-              anchor: '<virtual-engine',
-              anchorTokens: ['@selection-change="handleVirtualEngineSelectionChange"'],
-              sourceTokens: ['fallthroughAttrs.onSelectionChange'],
-            },
-          ],
-        },
-      },
       vue2: {
         'selection-change': {
           reason:

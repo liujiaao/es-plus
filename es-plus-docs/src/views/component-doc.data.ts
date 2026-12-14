@@ -365,7 +365,7 @@ export const docsData: Record<string, any> = {
         { name: 'pagination-current-change', params: '(pagination)', desc: '页码变化时触发' },
         { name: 'size-change', params: '(pagination, size)', desc: '每页条数变化时触发' },
         { name: 'change-table-sort', params: '({ column, prop, order })', desc: '排序变化时触发：column 为列配置，prop 为字段名，order 为 ascending / descending / null（三引擎同一形状）' },
-        { name: 'selection-change', params: '(rows)', desc: '勾选变化：当前页选中行数组（default / virtual / vxe 同口径）；跨页全集用 getSelectionRows() 取' },
+        { name: 'selection-change', params: '(rows)', desc: '勾选变化：当前页选中行数组（default / virtual / vxe 同口径）；组件先更新内部选区再 emit，回调里可**同步**读 getSelectionRows()（2026-12-14 起 vue3 为显式 emit，不再需要 nextTick）；跨页全集用它取' },
         { name: 'filter-change', params: '({ prop, values })', desc: '列筛选变化：逐列派发，prop 为字段名、values 为选中值数组（清空时为空数组）。本地过滤由引擎完成，监听本事件用于服务端筛选（自行带条件重取）。default / vxe 同形；a-table 一次 change 会按列逐条派发；虚拟引擎不发' },
         { name: 'cell-edit', params: '({ row, prop, value, oldValue })', desc: 'vxe 行内编辑提交（失焦 / 换行时）：每改一格发一条，未改值不发。vxe 原生 edit-closed 只给 { row, column }，这里把字段名与旧值一并补上；行模式（editConfig.mode: "row"）一次会话改几格就发几条' },
         { name: 'request-error', params: '(error)', desc: '自动取数失败时触发；错误同时挂在 requestError 上，成功后复位为 null' }

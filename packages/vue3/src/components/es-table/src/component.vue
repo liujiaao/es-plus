@@ -224,6 +224,11 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:dataSource': [data: Record<string, unknown>[]]
+  // 选择变化：当前页选中行数组（跨页全集用 getSelectionRows()）。
+  // 2026-12-14 起由「attrs 透传内层原生事件」改为**显式 emit**：先更新内部选区再派发，
+  // 宿主监听器里读 getSelectionRows() 不再需要 nextTick；同时把 onSelectionChange 从
+  // el-table/vxe 的透传管道剔除，避免与原生事件双触发。契约见 scripts/renderer-contract.mjs。
+  'selection-change': [rows: Record<string, unknown>[]]
   'update:pagination': [pagination: PaginationConfig]
   'pagination-current-change': [pagination: PaginationConfig]
   'size-change': [pagination: PaginationConfig, size: number]
@@ -725,10 +730,12 @@ const rootPassthroughAttrs = computed(() => {
   }
   return result
 })
-// vxe 事件 attrs 穿透管道：过滤掉 component.vue 已处理的 5 个标准事件
+// vxe 事件 attrs 穿透管道：过滤掉 component.vue 已处理的 6 个标准事件
+// （onSelectionChange 自 2026-12-14 起由组件显式 emit，不能再透传给 vxe-grid，否则双触发）
 const VXE_SKIP_EVENTS = new Set([
   'onUpdate:dataSource', 'onUpdate:pagination',
   'onPaginationCurrentChange', 'onSizeChange', 'onChangeTableSort',
+  'onSelectionChange',
 ])
 const vxePassthroughAttrs = computed(() => {
   const result: Record<string, unknown> = {}
@@ -747,10 +754,13 @@ const vxePassthroughAttrs = computed(() => {
 })
 
 const tableBindAttrs = computed(() => {
-  // class/style 已由根 div 通过 rootPassthroughAttrs 接收，不再传给 el-table 避免双重绑定
+  // class/style 已由根 div 通过 rootPassthroughAttrs 接收，不再传给 el-table 避免双重绑定。
+  // onSelectionChange 同理：selection-change 现在是组件显式 emit（先更新内部选区再派发），
+  // 若再把宿主监听器透传给 el-table，会与原生事件双触发（一次原生、一次显式）。
+  const SKIP = new Set(['class', 'style', 'onSelectionChange'])
   const filteredFallthrough: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(fallthroughAttrs)) {
-    if (k !== 'class' && k !== 'style') filteredFallthrough[k] = v
+    if (!SKIP.has(k)) filteredFallthrough[k] = v
   }
   const result: Record<string, unknown> = { ...tableAttrs.value, ...filteredFallthrough }
   if (tableOptions.value.rowkey) {
@@ -949,27 +959,34 @@ const {
   () => tableOptions.value.cachePageSelection !== false,
 )
 
+/**
+ * 选择变化的**唯一出口**：先更新内部选区，再显式 emit。
+ *
+ * 顺序是契约的一部分：宿主的 `@selection-change` 回调里读 `getSelectionRows()` 必须是
+ * 新选区（旧实现靠 el-table 原生事件 + attrs 透传，宿主监听器与内部处理器的执行顺序
+ * 取决于 Vue 的监听合并，示例因此要 `nextTick`）。
+ */
+const notifySelectionChange = (rows: Record<string, unknown>[]) => {
+  handleSelectionChange(rows, paginationConfig.value.current || 1)
+  emit('selection-change', rows)
+}
+
 const handleTableSelectionChange = (val: Record<string, unknown>[]) => {
-  handleSelectionChange(val, paginationConfig.value.current || 1)
+  notifySelectionChange(val)
 }
 
 const handleVirtualSelectionChange = (rows: Record<string, unknown>[]) => {
-  handleSelectionChange(rows, paginationConfig.value.current || 1)
+  notifySelectionChange(rows)
 }
 
 /**
  * virtual 引擎的选择变化。
  *
- * 与 vxe 分支不同：vxe 走 `vxePassthroughAttrs` 把 `<es-table @xxx>` 原样转发给 vxe-grid，
- * 而 virtual 分支是显式绑定、一个 on* 都没接（同 handleVirtualRowClick 处的原因）——
- * 若不在这里补一条边，`@selection-change` 在 virtual 模式下会被静默吞掉。
+ * 与 vxe / el-table 分支不同：virtual 分支是显式绑定、一个 on* 都没接（同 handleVirtualRowClick
+ * 处的原因）—— 现在与另两条路径共用 `notifySelectionChange`（先更新选区再 emit）。
  */
 const handleVirtualEngineSelectionChange = (rows: Record<string, unknown>[]) => {
-  handleVirtualSelectionChange(rows)
-  const handler = fallthroughAttrs.onSelectionChange as
-    | ((rows: Record<string, unknown>[]) => void)
-    | undefined
-  handler?.(rows)
+  notifySelectionChange(rows)
 }
 
 // 请求逻辑

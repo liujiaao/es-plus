@@ -43,7 +43,7 @@ const COMPONENTS = {
     ['vue2', 'packages/vue2/src/components/es-form/es-form.vue', /\.expose\(\s*\{/],
   ],
   EsDialog: [
-    ['vue3', 'packages/vue3/src/components/es-dialog/src/component.vue', /instance\.exposed\s*=\s*\{/],
+    ['vue3', 'packages/vue3/src/components/es-dialog/src/component.vue', /defineExpose\(\s*\{/],
     ['antdv', 'packages/adapter-antdv/src/components/es-dialog/src/component.vue', /defineExpose\(\s*\{/],
     ['vue2', 'packages/vue2/src/components/es-dialog/component.vue', /const\s+exposed\s*=\s*\{/],
   ],

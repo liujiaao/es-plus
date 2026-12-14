@@ -153,7 +153,13 @@
 > 主站补 `<EsDialog>` 组件页 + 新增声明式示例 `dialog/14-declarative`、新增
 > `check:prose-schema` / `check:crud-demo-contract`（链 183 → **185 步**）、强化 component-catalog
 > 的 docsData slug 校验。验证：一致性链 **185/185**、Playwright **21/21**、es-pc 构建通过。
-> **P0-2（组件契约补齐）与 P0-3（`useComposition`）待执行。**
+>
+> **P0-2a 已完成（同日）** —— 实例类型对齐真实 expose（`EsTableInstance` 22 项 / `EsFormInstance` 8 项，
+> core + vue3 + antdv 一致）、`EsDialog` 改 `defineExpose`（d.ts 有 `close/closed/toggleFullscreen/doClose`）、
+> vue3 `selection-change` 由 forwarded 改为**显式 emit**（先更新内部选区再派发；`onSelectionChange` 从
+> el-table/vxe 透传管道剔除防双触发；契约 `renderer-contract` 与 `check-site-api-drift` 同步）。
+> 验证：vue3 单测 **755/755**、真实浏览器 e2e **7/7**、`check:exports`/`check:parity`/`check:api` 全绿、
+> 一致性链 **185/185**。**P0-2b（EsForm submit / v-model:selection / slot 矩阵）与 P0-3 待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

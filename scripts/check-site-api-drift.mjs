@@ -332,17 +332,17 @@ const COMPONENTS = {
 
 // ── 透传事件：真实可用，但不由组件 emit ──────────────────────────────
 //
-// `selection-change` 是 el-table / vxe-grid 的原生事件：三端都把宿主写下的监听器透传到
-// 内层表格（vue2 靠 `v-on="$listeners"`，vue3 靠 `fallthroughAttrs`），组件自身从不
-// emit。文档必须写（读者要用它），但源码 emits 里永远查不到 —— 直接豁免会让守卫从
-// 「查幻影 API」退化成「永久谎言」。所以每条豁免都先证明透传链路还在：源文件里仍要
-// 出现该事件名（`@selection-change`）或它的 onXxx 形式（`onSelectionChange`）。
+// `selection-change` 在 vue2 仍是 el-table / vxe-grid 的原生事件：宿主监听器经
+// `v-on="$listeners"`/`elTableListeners()` 透传到内层表格，组件自身不 emit。文档必须写
+// （读者要用它），但源码 emits 里查不到 —— 直接豁免会让守卫退化成「永久谎言」，所以每条
+// 豁免都先证明透传链路还在：源文件里仍要出现该事件名或 onXxx 形式。
+// 注：vue3 自 2026-12-14 起改为**显式 emit**（先更新内部选区再派发，见 renderer-contract），
+// 因此不在本表；antdv 一直是显式 emit。
 const FORWARDED_EVENTS = {
   'selection-change': {
-    why: 'el-table / vxe-grid 原生事件，由 attrs 透传',
+    why: 'vue2：el-table / vxe-grid 原生事件，由 $listeners 透传；vue3/antdv 已改为显式 emit',
     files: [
       'packages/vue2/src/components/es-table/component.vue',
-      'packages/vue3/src/components/es-table/src/component.vue',
     ],
   },
   'cell-edit': {
@@ -548,8 +548,7 @@ const VUE3_COMPONENTS = {
   'es-form': { file: 'packages/vue3/src/components/es-form/src/es-form.vue', noEmits: true },
   'es-table': {
     file: 'packages/vue3/src/components/es-table/src/component.vue',
-    // 透传事件：文档要写，但不在 defineEmits 里（见 FORWARDED_EVENTS）
-    forwarded: ['selection-change'],
+    // 2026-12-14 起 selection-change 为显式 emit（不再走 forwarded），文档表直接对 defineEmits 校验
   },
   'es-crud-page': { file: 'packages/vue3/src/components/es-crud-page/src/es-crud-page.vue' },
 }

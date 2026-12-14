@@ -137,3 +137,31 @@ test('空态 + 固定高度：表格从顶部紧贴插槽区并铺满（不被�
   // 表格铺满固定高度（300px 容器 → 至少 200px 高）
   expect(layout!.tableHeight).toBeGreaterThan(200)
 })
+
+/**
+ * 选择事件（P0-2a）：vue3 于 2026-12-14 把 selection-change 从「attrs 透传内层原生事件」
+ * 改为组件显式 emit。本用例在真实浏览器里锁三件事：
+ *   1. 每次勾选**恰好一次**事件（onSelectionChange 不再透传给 el-table，无双触发）；
+ *   2. 回调里同步读 getSelectionRows() 已等于 payload（先更新内部选区再 emit，不需要 nextTick）；
+ *   3. payload 仍是当前页选中行数组（语义未变）。
+ */
+test('选择事件：显式 emit 单次触发，回调内 getSelectionRows() 已同步更新', async ({ page }) => {
+  await openFixture(page)
+  const labels = page.locator('#main-table .el-table__body-wrapper tbody tr.el-table__row .el-checkbox')
+  await labels.nth(0).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as Record<string, any>).__fixture.selectionEvents.length))
+    .toBe(1)
+  await labels.nth(1).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as Record<string, any>).__fixture.selectionEvents.length))
+    .toBe(2)
+
+  const events = await page.evaluate(
+    () => (window as unknown as Record<string, any>).__fixture.selectionEvents as Array<Record<string, unknown>>,
+  )
+  expect(events).toEqual([
+    { ids: [1], snapshotIds: [1] },
+    { ids: [1, 2], snapshotIds: [1, 2] },
+  ])
+})

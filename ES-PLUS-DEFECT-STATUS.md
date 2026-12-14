@@ -344,3 +344,29 @@ es-pc 构建通过；生成物（sitemap / llms / feature-coverage / GUARDS-INDE
 
 **下一步**：P0-2 组件契约补齐（类型化句柄 / `selection-change` / `EsForm` submit / slot 矩阵 / 三端 parity）
 → P0-3 `useComposition`。每项落地前同样先核对源码再实施、配浏览器验证。
+
+---
+
+## 组合能力 P0-2a 落地（2026-12-14 · 第 81 轮）
+
+先核对源码再落地（**两处推翻了原计划**，避免误判）：
+
+1. `renderer-contract.mjs` 把 `selection-change` 登记为 vue3/vue2 **forwarded**（原生事件经 attrs 透传），
+   并规定「已登记 forwarded 的端不得再声明」——只加 `defineEmits` 会**双触发**。
+2. 三端 expose 实际一致（table 22 项 / form 8 项），`EsTableInstance`/`EsFormInstance` 只是**类型落后**（10 / 3 项）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 实例类型对齐真实 expose | ✅ `EsTableInstance` 22 项 / `EsFormInstance` 8 项（core + vue3 + antdv 成员集一致） | `check:exports` 成员级比对通过；`bundled/types.d.ts` 重生成 |
+| `EsDialog` defineExpose | ✅ 运行时 `instance.exposed` → `defineExpose`；d.ts 暴露 `close/closed/toggleFullscreen/doClose` | `es-dialog-expose.spec.ts`；`check:exposed-api` 锚点同步 |
+| `selection-change` 显式 emit（vue3） | ✅ 先更新内部选区再 emit；`onSelectionChange` 从 el-table/vxe 透传剔除防双触发；vue2 保持透传、antdv 本就显式 | 单测（时序/载荷/单次）+ e2e（真实浏览器：单次触发 + 回调内 `getSelectionRows()` 已同步） |
+| 契约同步 | ✅ `renderer-contract.mjs` 删 `forwarded.vue3['selection-change']` 并登记裁决；`check-site-api-drift` 只保留 vue2 透传 | `check:parity`、`check:site-api-drift` 绿 |
+
+**验证**：vue3 单测 **755/755**；真实浏览器 e2e **7/7**；`check:exports` / `check:parity` / `check:api` /
+`check:threeway` / `check:site-api-drift` / `check:component-api` / `check:option-shape` 全绿；
+一致性链 **185/185**。
+
+**下一步（P0-2b）**：`EsForm` 的 `submit/invalid/update:model`（校验通过才发）+ `EsTable` 的
+`v-model:selection`（`update:selection` 归一化 keys，保持 `selection-change` 载荷兼容）+ slot 矩阵补齐
+（`empty`/`title` 等）；随后 P0-3 `useComposition`。各项仍需先核对源码（含 `renderer-contract` /
+`check-site-api-drift` 的 forwarded 与文档对账规则）+ 浏览器验证。

@@ -508,16 +508,16 @@ provide('bodyFormInstance', (e: any) => {
   lyFormInstance.value = e
 })
 
-if (instance) {
-  instance.exposed = {
-    // 三端统一命名：close（标准）/ closed（别名，历史兼容）走闸门；
-    // toggleFullscreen 切全屏；doClose 绕过 beforeClose 强制关闭。
-    close: handleClose,
-    closed: handleClose,
-    toggleFullscreen: handleFullscreen,
-    doClose,
-  }
-}
+// 三端统一命名：close（标准）/ closed（别名，历史兼容）走闸门；
+// toggleFullscreen 切全屏；doClose 绕过 beforeClose 强制关闭。
+// 用 defineExpose 而不是运行期写 `instance.exposed`：后者不进编译产物 d.ts，
+// 模板 ref 上这些方法就没有类型（S-06）。语义完全等价。
+defineExpose({
+  close: handleClose,
+  closed: handleClose,
+  toggleFullscreen: handleFullscreen,
+  doClose,
+})
 </script>
 
 <style lang="scss" scoped>
