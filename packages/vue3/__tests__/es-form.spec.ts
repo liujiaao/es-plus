@@ -227,7 +227,12 @@ describe('EsForm - 配置渲染', () => {
     // 这是一条**刻意的否定事实** —— 查询/重置由内部 triggerEvent 联动 es-table。
     expect(wrapper.emitted('confirm')).toBeUndefined()
     expect(onConfirm).not.toHaveBeenCalled()
-    expect((wrapper.vm.$options as { emits?: unknown }).emits).toBeUndefined()
+    // 2026-12-14（P0-2b-2）：EsForm 现在声明 submit / invalid（configBtn key='submit' 的 opt-in 事件），
+    // 但 confirm / reset 仍**不在** emits 里 —— 这条否定事实不变。
+    const emits = (wrapper.vm.$options as { emits?: Record<string, unknown> }).emits
+    expect(emits).toBeDefined()
+    expect(emits?.confirm).toBeUndefined()
+    expect(emits?.reset).toBeUndefined()
   })
 
   it('loads remote data via apiParams', async () => {
@@ -546,5 +551,53 @@ describe('EsForm - AI-07 字段联动 reactions', () => {
     await dbl()
     expect(model.region).toBe('js')
     expect(changes).toBe(3)
+  })
+})
+
+describe('EsForm — submit 管道（configBtn key=submit，P0-2b-2）', () => {
+  // 环境注记：happy-dom 下 Element Plus 的 form.validate() 即使有 required 规则也 resolve true
+  // （纯 EP 最小复现同样如此，async-validator 的失败字段在这个环境里丢失）——所以「校验未通过」
+  // 分支在单测里通过覆写表单实例的 validate 为 reject 来验证**接线**；真实校验链路由浏览器 e2e 验收。
+  const items = [{ prop: 'name', label: '姓名', formtype: 'Input', span: 24 }]
+
+  it('校验未通过：发 invalid、不发 submit，也不调用按钮 click', async () => {
+    const model = reactive({ name: '' })
+    const click = vi.fn()
+    const wrapper = mountForm({
+      model,
+      formItemList: items,
+      configBtn: [{ name: '提交', key: 'submit', type: 'primary', click }],
+    })
+    const form = (wrapper.vm as unknown as { getFormRef: () => { validate: () => Promise<unknown> } }).getFormRef()
+    form.validate = () => Promise.reject({ name: [{ message: '姓名必填' }] })
+    const btn = wrapper.findAll('button').find((b) => b.text().includes('提交'))
+    expect(btn, '提交按钮应渲染').toBeTruthy()
+    await btn!.trigger('click')
+    await flushPromises()
+    await nextTick()
+    expect(wrapper.emitted('invalid')).toHaveLength(1)
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(click).not.toHaveBeenCalled()
+  })
+
+  it('校验通过：发 submit（含 model）并调用 click；进行中重复点击被忽略', async () => {
+    const model = reactive({ name: '张三' })
+    const click = vi.fn()
+    const wrapper = mountForm({
+      model,
+      formItemList: items,
+      configBtn: [{ name: '提交', key: 'submit', type: 'primary', click }],
+    })
+    const btn = wrapper.findAll('button').find((b) => b.text().includes('提交'))
+    // 同一 tick 连点两次：第二次必须被 submitting 闸门忽略
+    const first = btn!.trigger('click')
+    const second = btn!.trigger('click')
+    await Promise.all([first, second])
+    await flushPromises()
+    await nextTick()
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+    expect(wrapper.emitted('submit')![0][0]).toEqual({ model: { name: '张三' } })
+    expect(click).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('invalid')).toBeUndefined()
   })
 })

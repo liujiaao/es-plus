@@ -279,6 +279,20 @@
       bordered
     />
 
+    <h2>事件</h2>
+    <p>
+      查询/重置仍由按钮的 <code>triggerEvent</code> 在组件内部联动表格，不派发 confirm / reset；
+      <code>submit</code> / <code>invalid</code> 是 <code>configBtn</code> 中 <code>key: 'submit'</code>
+      的按钮的 opt-in 校验结果事件。
+    </p>
+    <a-table
+      :dataSource="formEvents"
+      :columns="eventColumns"
+      :pagination="false"
+      size="small"
+      bordered
+    />
+
     <h2>FormItemOption 配置</h2>
     <p>
       <code>formItemList</code> 的每一项。字段名与语义三端一致；本端（Ant Design Vue）的
@@ -458,6 +472,17 @@ const formMethods = [
   { key: '7', prop: 'formItmeRequestInstance', params: '(propsList)', desc: '手动触发字段级数据请求（源码即此拼写，非笔误可改）' },
 ]
 
+const eventColumns = [
+  { title: '事件', dataIndex: 'event', key: 'event', width: 220 },
+  { title: '回调参数', dataIndex: 'params', key: 'params', width: 220 },
+  { title: '说明', dataIndex: 'desc', key: 'desc' },
+]
+
+const formEvents = [
+  { key: '1', event: 'submit', params: '({ model })', desc: "configBtn 中 key: 'submit' 的按钮校验通过后派发（含当前 model）；校验未通过不发，改发 invalid" },
+  { key: '2', event: 'invalid', params: '({ errors })', desc: '上述提交按钮校验未通过时派发（不触发 submit，也不调用按钮的 click）' },
+]
+
 const formItemOptions = [
   { key: '1', prop: 'prop', type: 'string', default: '-', desc: '字段名（必填，支持 user.name 这类嵌套路径）' },
   { key: '2', prop: 'label', type: 'string', default: '-', desc: '标签文本' },
@@ -504,7 +529,7 @@ const layoutFormProps = [
 
 const formBtns = [
   { key: '1', prop: 'name', type: 'string', default: '-', desc: '按钮文本' },
-  { key: '2', prop: 'key', type: 'string', default: '-', desc: '按钮唯一标识；query / rest 配合 triggerEvent 触发联动' },
+  { key: '2', prop: 'key', type: 'string', default: '-', desc: '按钮唯一标识；query / rest 配合 triggerEvent 触发联动；submit 启用内建提交管道（校验通过发 submit、失败发 invalid）' },
   { key: '3', prop: 'type', type: 'string', default: 'default', desc: '按钮类型：primary / default / dashed / text / link / danger' },
   { key: '4', prop: 'size', type: 'string', default: '-', desc: '按钮尺寸：large / middle / small' },
   { key: '5', prop: 'icon', type: 'string', default: '-', desc: '图标名称' },

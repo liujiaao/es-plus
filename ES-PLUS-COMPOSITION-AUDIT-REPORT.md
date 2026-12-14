@@ -166,7 +166,14 @@
 > 契约 `expected`、三站 Events 表、llms 生成物同步。**未做受控回填**（`selection` prop）——当前是
 > `@update:selection` 单向同步通道，避免半受控假象。
 > 验证：vue3 单测 67/67（es-table spec）、antdv 81/81、vue2 40/40、e2e **7/7**、一致性链 **185/185**。
-> **P0-2b-2（EsForm submit 管道）与 P0-2b-3（slot 矩阵）、P0-3 待执行。**
+>
+> **P0-2b-2 已完成（同日）** —— `EsForm` 提交管道：`configBtn key='submit'` 启用内建校验 →
+> 通过发 `submit({model})`、失败只发 `invalid({errors})`；进行中防重入 + 按钮自动 loading/disabled；
+> 普通按钮与 query/rest 行为不变。三站 API 表补齐、`EMIT_CONTRACT['es-form']` 更新、新示例
+> `form/24-submit`（docsData + feature-coverage + llms）。
+> 验证：vue3 33/33、antdv 25/25、vue2 30/30；**真实浏览器 e2e 12/12**（三端 form-behavior 含 submit 用例）；
+> 文档站浏览器验收 **9/9**（新示例空必填→invalid + 错误文案，填好→submit 含 model）；一致性链 **185/185**。
+> **P0-2b-3（slot 矩阵）与 P0-3 待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

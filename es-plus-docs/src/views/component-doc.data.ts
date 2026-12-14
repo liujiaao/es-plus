@@ -106,7 +106,8 @@ export const docsData: Record<string, any> = {
       { group: '模式与组合', key: 'search-form', title: '组合搜索', description: 'isHidden 条件显隐 + apiParams 异步选项 + 更多/收起，完整搜索表单模式。', component: getComponent('form/18-search-form'), code: code('form/18-search-form') },
       { group: '模式与组合', key: 'form-groups', title: '分组容器：页签 / 分步 / 折叠面板', description: '字段上写 group、layout 里声明组 —— Tabs / Steps / Collapse 由 EsForm 自己渲染，三端同一套分桶规则；未分组字段落进「其他」或按 ungrouped 丢弃。', component: getComponent('form/22-form-groups'), code: code('form/22-form-groups') },
       { group: '模式与组合', key: 'form-nested', title: '嵌套对象：一个标题 + 一组子字段', description: '父字段写 children：容器只出整行标题、不绑定数据，子字段用相对 prop 绑定到嵌套模型（province → address.province），栅格按容器内数量自动算。支持一层，三端行为一致。', component: getComponent('form/23-form-nested'), code: code('form/23-form-nested') },
-      { group: '模式与组合', key: 'form-group', title: '进阶：多实例组合与逐组校验', description: '用容器组件包裹多个 EsForm、共用一个 model。演示内置分组管不了的难点 —— 保存时逐组校验，并把第一个出错的组切到前台；分步模式下「下一步」只校验当前步。', component: getComponent('form/21-form-group'), code: code('form/21-form-group') }
+      { group: '模式与组合', key: 'form-group', title: '进阶：多实例组合与逐组校验', description: '用容器组件包裹多个 EsForm、共用一个 model。演示内置分组管不了的难点 —— 保存时逐组校验，并把第一个出错的组切到前台；分步模式下「下一步」只校验当前步。', component: getComponent('form/21-form-group'), code: code('form/21-form-group') },
+      { group: '上传与按钮', key: 'submit', title: '提交管道：校验通过才发 submit', description: 'configBtn 写 key: "submit" 即启用内建提交管道：必填未填只发 invalid、不发 submit；校验通过才发 submit（含当前 model）；提交进行中按钮自动 loading 且重复点击被忽略。普通按钮的 click 写法完全不受影响。', component: getComponent('form/24-submit'), code: code('form/24-submit') }
     ],
     api: {
       props: [
@@ -166,7 +167,7 @@ export const docsData: Record<string, any> = {
       ],
       'BtnConfig': [
         { name: 'name', type: 'string', default: '-', desc: '按钮文本' },
-        { name: 'key', type: 'string', default: '-', desc: '按钮唯一标识；"query" / "rest"（不是 reset）配合 triggerEvent: true 时触发表格联动' },
+        { name: 'key', type: 'string', default: '-', desc: '按钮唯一标识；"query" / "rest"（不是 reset）配合 triggerEvent: true 时触发表格联动；"submit" 启用内建提交管道（校验通过发 submit、失败发 invalid，进行中防重入）' },
         { name: 'type', type: 'string', default: '-', desc: '按钮类型：primary/success/warning/danger/info' },
         { name: 'icon', type: 'string', default: '-', desc: '图标名称（Element Plus Icons）' },
         { name: 'direction', type: 'string', default: '-', desc: '位置：left / right' },
@@ -174,9 +175,12 @@ export const docsData: Record<string, any> = {
         { name: 'click', type: 'Function', default: '-', desc: '(model, formRef, httpRequestInstance) => void' },
         { name: 'triggerEvent', type: 'boolean', default: '-', desc: 'true 时自动触发表格查询/表单重置' }
       ],
-      // EsForm 不向外派发 confirm / reset：查询与重置由按钮的 triggerEvent 在组件内部完成
-      // （见 es-form.vue 顶部注释）。此前这里列了两条不存在的事件，宿主照着写只会得到静默 no-op。
-      events: [],
+      // 查询/重置仍由 triggerEvent 在组件内部联动表格（不派发 confirm/reset）；
+      // submit/invalid 是 configBtn key='submit' 的 opt-in 校验结果事件（2026-12-14，P0-2b-2）。
+      events: [
+        { name: 'submit', params: '({ model })', desc: "configBtn 中 key='submit' 的按钮校验通过后派发（含当前 model）；校验未通过不发，改发 invalid" },
+        { name: 'invalid', params: '({ errors })', desc: '上述提交按钮校验未通过时派发（不触发 submit，也不调用按钮的 click）' },
+      ],
       methods: [
         { name: 'validate', params: '-', desc: '校验整个表单，返回 Promise<boolean>' },
         { name: 'resetFields', params: '-', desc: '重置所有字段' },

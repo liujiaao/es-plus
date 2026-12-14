@@ -1,6 +1,6 @@
 {
   "$schema": "https://liujiaao.github.io/es-plus/ai/feature-coverage.schema.json",
-  "note": "AI 可达性台账：文档站 103 例特性演示 × 分层可达性。单一真源——由 scripts/check-feature-coverage.mjs 守卫，与磁盘 examples/**/*.vue、两个 *.data.ts 的 getComponent 引用三方 1:1 咬合。行档由 tokens 最弱档派生。 2026-12-14：补 dialog/14-declarative（声明式 <es-dialog> 示例，P0-1）。",
+  "note": "AI 可达性台账：文档站 103 例特性演示 × 分层可达性。单一真源——由 scripts/check-feature-coverage.mjs 守卫，与磁盘 examples/**/*.vue、两个 *.data.ts 的 getComponent 引用三方 1:1 咬合。行档由 tokens 最弱档派生。 2026-12-14：补 dialog/14-declarative（声明式 <es-dialog> 示例，P0-1）。 2026-12-14：补 form/24-submit（key=submit 内建提交管道示例，P0-2b-2）。",
   "tiers": {
     "A": "前门声明式一步可达（generate_crud）",
     "B": "声明式，但需 generate_crud_from_config（前门刻意不收）",
@@ -221,6 +221,15 @@
       "tokens": [
         "formtype",
         "validation"
+      ]
+    },
+    {
+      "id": "form/24-submit",
+      "group": "es-form",
+      "title": "提交管道：校验通过才发 submit",
+      "tokens": [
+        "validation",
+        "hostOrchestration"
       ]
     },
     {

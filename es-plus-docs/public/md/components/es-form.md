@@ -42,6 +42,7 @@ type: 'component'
 - 分组容器：页签 / 分步 / 折叠面板 —— 字段上写 group、layout 里声明组 —— Tabs / Steps / Collapse 由 EsForm 自己渲染，三端同一套分桶规则；未分组字段落进「其他」或按 ungrouped 丢弃。
 - 嵌套对象：一个标题 + 一组子字段 —— 父字段写 children：容器只出整行标题、不绑定数据，子字段用相对 prop 绑定到嵌套模型（province → address.province），栅格按容器内数量自动算。支持一层，三端行为一致。
 - 进阶：多实例组合与逐组校验 —— 用容器组件包裹多个 EsForm、共用一个 model。演示内置分组管不了的难点 —— 保存时逐组校验，并把第一个出错的组切到前台；分步模式下「下一步」只校验当前步。
+- 提交管道：校验通过才发 submit —— configBtn 写 key: "submit" 即启用内建提交管道：必填未填只发 invalid、不发 submit；校验通过才发 submit（含当前 model）；提交进行中按钮自动 loading 且重复点击被忽略。普通按钮的 click 写法完全不受影响。
 
 ## API
 
@@ -117,7 +118,7 @@ type: 'component'
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | name | string | - | 按钮文本 |
-| key | string | - | 按钮唯一标识；"query" / "rest"（不是 reset）配合 triggerEvent: true 时触发表格联动 |
+| key | string | - | 按钮唯一标识；"query" / "rest"（不是 reset）配合 triggerEvent: true 时触发表格联动；"submit" 启用内建提交管道（校验通过发 submit、失败发 invalid，进行中防重入） |
 | type | string | - | 按钮类型：primary/success/warning/danger/info |
 | icon | string | - | 图标名称（Element Plus Icons） |
 | direction | string | - | 位置：left / right |
@@ -127,7 +128,10 @@ type: 'component'
 
 ### events
 
-> EsForm 不派发事件：查询与重置由按钮的 triggerEvent 在组件内部完成，宿主拿到的是 v-model 的 model 与 configBtn[].click 回调。
+| 名称 | 参数 | 说明 |
+| --- | --- | --- |
+| submit | ({ model }) | configBtn 中 key='submit' 的按钮校验通过后派发（含当前 model）；校验未通过不发，改发 invalid |
+| invalid | ({ errors }) | 上述提交按钮校验未通过时派发（不触发 submit，也不调用按钮的 click） |
 
 ### methods
 

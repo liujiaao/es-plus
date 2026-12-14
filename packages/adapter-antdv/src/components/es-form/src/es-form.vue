@@ -75,7 +75,7 @@
                       :danger="mapBtnDanger(it.type)"
                       :size="mapBtnSize(it.size)"
                       :disabled="resolveBtnDisabled(it)"
-                      :loading="it.loading"
+                      :loading="resolveBtnLoading(it)"
                       @click="() => clickBtn(it)"
                     >
                       <template #icon v-if="it.icon">
@@ -98,7 +98,7 @@
                       :danger="mapBtnDanger(it.type)"
                       :size="mapBtnSize(it.size)"
                       :disabled="resolveBtnDisabled(it)"
-                      :loading="it.loading"
+                      :loading="resolveBtnLoading(it)"
                       @click="() => clickBtn(it)"
                     >
                       <template #icon v-if="it.icon">
@@ -152,7 +152,7 @@
                     :danger="mapBtnDanger(it.type)"
                     :size="mapBtnSize(it.size)"
                     :disabled="resolveBtnDisabled(it)"
-                    :loading="it.loading"
+                    :loading="resolveBtnLoading(it)"
                     @click="() => clickBtn(it)"
                   >
                     <template #icon v-if="it.icon">
@@ -270,6 +270,13 @@ import { provideAntLocale } from '../../../use-ant-locale'
 // 日期面板 / 上传列表 / 下拉「无数据」全是英文，且没有地方能改。
 // 宿主优先（`localeData` / `antLocale` / `elLocale`），见 use-ant-locale.ts。
 provideAntLocale()
+
+const emit = defineEmits<{
+  /** configBtn 中 key='submit' 的按钮校验通过后派发（含当前 model） */
+  submit: [payload: { model: Record<string, unknown> }]
+  /** 上述提交按钮校验未通过时派发（不派发 submit，也不调用按钮 click） */
+  invalid: [payload: { errors: unknown }]
+}>()
 
 // ─── Props（对齐 vue3，无 formProps prop）─────────────
 const props = withDefaults(
@@ -419,9 +426,13 @@ const filterOptions = (it: BtnConfig) => {
   return opt
 }
 
+const isSubmitBtn = (it: BtnConfig) => it.key === 'submit'
 const resolveBtnDisabled = (it: BtnConfig): boolean => {
+  if (isSubmitBtn(it) && submitting.value) return true
   return typeof it.disabled === 'function' ? it.disabled() || false : it.disabled || false
 }
+const resolveBtnLoading = (it: BtnConfig): boolean =>
+  Boolean(it.loading) || (isSubmitBtn(it) && submitting.value)
 
 // 'danger' 属于 ADV 的 LegacyButtonType，type 槽不接受（danger 需独立布尔 prop 承载）；
 // type='primary' + :danger 布尔 = 实心红，对齐 vue3/EP 的 danger 视觉。
@@ -438,6 +449,8 @@ function mapBtnSize(size?: string): SizeType {
 
 // ─── Refs ───────────────────────────────────────────
 const formRef = ref<unknown>(null)
+/** 提交进行中：防重入（重复点击被忽略，提交按钮自动 loading + disabled） */
+const submitting = ref(false)
 const formInstance = ref<Record<string, unknown>>({})
 
 /**
@@ -740,9 +753,27 @@ const detailText = (item: FormItemOption): string => resolveFormDetailText(item,
 const isRenderBtn = computed(() => typeof props.renderBtn === 'function')
 
 // ─── 按钮点击（对齐 vue3 clickBtn / queryTableRequest）──
+/**
+ * 提交按钮（configBtn[].key === 'submit'）的 **opt-in** 管道（对齐 vue3）：
+ * 校验通过 → emit('submit', { model }) → 若配了 click 再调用；校验失败 → emit('invalid', { errors })。
+ * 提交进行中再次点击被忽略（按钮同时 loading + disabled）。
+ */
 const clickBtn = async (it: BtnConfig) => {
   if (it.triggerEvent && ['query', 'rest'].includes(it.key || '')) {
     queryTableRequest(props.model, formRef.value as any, it.key)
+  } else if (it.key === 'submit') {
+    if (submitting.value) return
+    submitting.value = true
+    try {
+      const f = formRef.value as { validate?: () => Promise<unknown> } | null
+      if (f?.validate) await f.validate()
+      emit('submit', { model: props.model })
+      it.click?.(props.model, formRef.value, getTableInstant.value?.httpRequestInstance)
+    } catch (errors) {
+      emit('invalid', { errors })
+    } finally {
+      submitting.value = false
+    }
   } else {
     if (it.key === 'rest' && formRef.value) {
       ;(formRef.value as any).resetFields()

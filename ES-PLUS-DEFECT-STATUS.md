@@ -389,3 +389,30 @@ es-pc 构建通过；生成物（sitemap / llms / feature-coverage / GUARDS-INDE
 
 **下一步**：P0-2b-2 `EsForm` submit 管道（`submit/invalid` + `submitting` + `configBtn[].action` opt-in；
 需同步三端文档事件表与 `EMIT_CONTRACT['es-form']`）→ P0-2b-3 slot 矩阵 → P0-3 `useComposition`。
+
+---
+
+## 组合能力 P0-2b-2 落地（2026-12-14 · 第 83 轮）：`EsForm` 提交管道
+
+**设计（先核对源码后调整）**：原计划加 `BtnConfig.action` 字段 + `submitting` prop，但这会牵动 BtnConfig 三端类型、
+嵌套配置文档表与 props 表；源码里 `query` / `rest` 已有「`key` + `triggerEvent`」的**键约定**先例，
+故改为 **`key: 'submit'` opt-in**（零类型/零 props 变更），并用手内 `submitting` 状态自动驱动按钮
+`loading`/`disabled`（无需宿主传 prop）；**普通按钮与 query/rest 行为完全不变**（既有示例把校验写在 click 里）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 三端 `EsForm` | ✅ `emits` 增加 `submit` / `invalid`；`key:'submit'` 先校验：通过→`submit({model})`→（有 click 再调用），失败→只 `invalid({errors})`；进行中防重入 + 自动 loading/disabled | vue3 `clickBtn` 分支；antdv `resolveBtnDisabled`；vue2 `emits` + setup return `resolveBtnLoading` |
+| 契约 | ✅ `EMIT_CONTRACT['es-form'].expected = ['submit','invalid']`；查询/重置仍不向外派发 | `check:parity` 绿 |
+| 三站文档 | ✅ vue3 docsData events、es-pc `formEvents` 表、es-eui `EsFormDocs` Events 表；`check-site-api-drift` 去两处 `noEmits`；BtnConfig `key` 说明补 submit；llms 重生成 | `check:site-api-drift` / `check:llms` 绿 |
+| 新功能示例 | ✅ `form/24-submit`（`Submit.vue`）：空必填→invalid、填好→submit 含 model，页面实时回显；已登记 docsData + feature-coverage + llms | 文档站浏览器 **9/9**（含真实校验错误文案「请输入标题 / 请输入负责人」；无本站失败/JS 错；截图 `.tmp-p02b2/shots/submit-example.png`） |
+| 单测 | ✅ vue3 **33/33**（新增 2 例 submit 管道）；antdv **25/25**；vue2 **30/30** | 注：happy-dom 下 EP `validate()` 对必填也 resolve true（纯 EP 最小复现一致）→ 失败分支单测覆写 validate reject 验接线，真实校验由 e2e 验 |
+| 真实浏览器 e2e | ✅ **12/12**：vue3 / antdv / vue2 三端 `form-behavior.spec.ts` 新增 submit 用例（空必填→只发 invalid、不发 submit；填好→submit 含 model） | 三端 FormApp 夹具各加 submit 表单 |
+| 全量门禁 | ✅ 一致性链 **185/185**；vue3 / antdv / vue2 构建通过 | — |
+
+**过程中被真实浏览器/守卫抓到的三个真问题**：
+1. vue2 模板用了 `resolveBtnLoading` 但 setup return 漏了它 → 浏览器 `TypeError: e.resolveBtnLoading is not a function`
+   （整块表单渲染为空）；补 return 修复。
+2. antdv 按钮在两个中文字间自动插空格（`提交` → `提 交`）→ e2e 写死文本会超时；改用 `/提\s*交/`。
+3. 组件页示例按分组标签渲染 → 新示例在「上传与按钮」组，浏览器验收需先切组（否则误判「示例没渲染」）。
+
+**下一步**：P0-2b-3 slot 矩阵（`es-table` 的 `empty` 槽、`es-dialog` 的 `title` 槽跨端统一）→ P0-3 `useComposition`。

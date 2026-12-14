@@ -22,6 +22,17 @@
     />
     <button id="btn-validate-path" type="button" @click="runPathValidate">校验路径表单</button>
     <pre data-testid="path-validate-result">{{ pathValidateResult }}</pre>
+
+    <!-- P0-2b-2：configBtn key='submit' 的 opt-in 提交管道（必填未填只发 invalid；填好发 submit） -->
+    <es-form
+      id="submit-form"
+      :model="submitModel"
+      :form-item-list="submitItems"
+      :config-btn="submitBtns"
+      @submit="onSubmit"
+      @invalid="onInvalid"
+    />
+    <pre data-testid="submit-events">{{ submitLog }}</pre>
   </div>
 </template>
 
@@ -62,6 +73,21 @@ export default {
         },
       ],
       pathValidateResult: '(未运行)',
+      // ── P0-2b-2：submit 管道 ──
+      submitModel: { title: '' },
+      submitItems: [
+        {
+          prop: 'title',
+          label: '标题',
+          formtype: 'Input',
+          span: 24,
+          placeholder: '请输入标题',
+          formItemOptions: { rules: [{ required: true, message: '请输入标题' }] },
+        },
+      ],
+      submitBtns: [{ name: '提交', key: 'submit', type: 'primary' }],
+      submitEvents: [],
+      submitLog: '[]',
       items: [
         { prop: 'name', label: '姓名', formtype: 'Input', span: 24, clearable: true, placeholder: '请输入姓名' },
         {
@@ -87,6 +113,14 @@ export default {
     },
   },
   methods: {
+    onSubmit(payload) {
+      this.submitEvents.push('submit:' + JSON.stringify(payload && payload.model))
+      this.submitLog = JSON.stringify(this.submitEvents)
+    },
+    onInvalid() {
+      this.submitEvents.push('invalid')
+      this.submitLog = JSON.stringify(this.submitEvents)
+    },
     async runPathValidate() {
       try {
         await this.$refs.pathForm.validate()

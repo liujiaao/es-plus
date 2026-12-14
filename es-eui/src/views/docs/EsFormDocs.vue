@@ -401,6 +401,29 @@
           </tr>
         </tbody>
       </table>
+
+      <h3>Events</h3>
+      <table class="table-props">
+        <thead>
+          <tr>
+            <th>事件名</th>
+            <th>说明</th>
+            <th>回调参数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>submit</td>
+            <td>configBtn 中 <code>key: 'submit'</code> 的按钮校验通过后派发（含当前 model）；校验未通过不发，改发 invalid</td>
+            <td>({ model })</td>
+          </tr>
+          <tr>
+            <td>invalid</td>
+            <td>上述提交按钮校验未通过时派发（不触发 submit，也不调用按钮的 click）</td>
+            <td>({ errors })</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
 
     <!-- 开发规范与技巧 -->

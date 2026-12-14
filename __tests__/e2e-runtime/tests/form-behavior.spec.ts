@@ -65,3 +65,27 @@ test.describe('form control behavior', () => {
     await expect(page.getByTestId('form-model')).toContainText('"code":""')
   })
 })
+
+test.describe('submit 管道（configBtn key=submit，P0-2b-2）', () => {
+  test('必填未填只发 invalid；填好后发 submit（真实校验，三端）', async ({ page }, testInfo) => {
+    const lib = libOf(testInfo.project.name)
+    await page.goto(`/?app=form&lib=${lib}`)
+
+    const form = page.locator('#submit-form')
+    // 注意：Ant Design Vue 会在两个中文字之间自动插空格（提交 → 提 交），
+    // 三端用正则匹配，别写死连续字符串。
+    const btn = form.locator('button', { hasText: /提\s*交/ })
+    const events = page.getByTestId('submit-events')
+
+    // 1) 必填未填：真实表单校验失败 → invalid，且**不发** submit
+    await btn.click()
+    await expect(events).toContainText('"invalid"')
+    await expect(events).not.toContainText('"submit:')
+
+    // 2) 填好后再点：校验通过 → submit（含当前 model）
+    await form.locator('input[placeholder="请输入标题"]').fill('测试标题')
+    await btn.click()
+    await expect(events).toContainText('"submit:')
+    await expect(events).toContainText('测试标题')
+  })
+})

@@ -26,6 +26,17 @@
     />
     <button id="btn-validate-path" type="button" @click="runPathValidate">校验路径表单</button>
     <pre data-testid="path-validate-result" class="fixture__result">{{ pathValidateResult }}</pre>
+
+    <!-- P0-2b-2：configBtn key='submit' 的 opt-in 提交管道（必填未填只发 invalid；填好发 submit） -->
+    <es-form
+      id="submit-form"
+      :model="submitModel"
+      :form-item-list="submitItems"
+      :config-btn="submitBtns"
+      @submit="onSubmit"
+      @invalid="onInvalid"
+    />
+    <pre data-testid="submit-events" class="fixture__result">{{ submitLog }}</pre>
   </div>
 </template>
 
@@ -71,6 +82,30 @@ const pathItems = [
     formItemOptions: { rules: [{ required: true, message: '请输入编码' }] },
   },
 ]
+// ── P0-2b-2：submit 管道 ──────────────────────────────
+const submitModel = reactive({ title: '' })
+const submitItems = [
+  {
+    prop: 'title',
+    label: '标题',
+    formtype: 'Input',
+    span: 24,
+    placeholder: '请输入标题',
+    formItemOptions: { rules: [{ required: true, message: '请输入标题' }] },
+  },
+]
+const submitBtns = [{ name: '提交', key: 'submit', type: 'primary' }]
+const submitEvents: string[] = []
+const submitLog = ref('[]')
+const onSubmit = (payload: { model?: Record<string, unknown> }) => {
+  submitEvents.push('submit:' + JSON.stringify(payload?.model))
+  submitLog.value = JSON.stringify(submitEvents)
+}
+const onInvalid = () => {
+  submitEvents.push('invalid')
+  submitLog.value = JSON.stringify(submitEvents)
+}
+
 const pathFormRef = ref()
 const pathValidateResult = ref('(未运行)')
 

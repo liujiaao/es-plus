@@ -61,7 +61,8 @@
                       v-if="checkPermission(it.permissionValue)"
                       v-bind="filterOptions(it)"
                       :icon="getCompIcon(it.icon)"
-                      :disabled="typeof it.disabled === 'function' ? it.disabled() || false : it.disabled || false"
+                      :disabled="resolveBtnDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                       @click="() => clickBtn(it)"
                     >
                       {{ it.name }}
@@ -76,7 +77,8 @@
                       v-if="checkPermission(it.permissionValue)"
                       v-bind="filterOptions(it)"
                       :icon="getCompIcon(it.icon)"
-                      :disabled="typeof it.disabled === 'function' ? it.disabled() || false : it.disabled || false"
+                      :disabled="resolveBtnDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                       @click="() => clickBtn(it)"
                     >
                       {{ it.name }}
@@ -124,7 +126,8 @@
                       v-if="checkPermission(it.permissionValue)"
                       v-bind="filterOptions(it)"
                       :icon="getCompIcon(it.icon)"
-                      :disabled="typeof it.disabled === 'function' ? it.disabled() || false : it.disabled || false"
+                      :disabled="resolveBtnDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                       @click="() => clickBtn(it)"
                     >
                       {{ it.name }}
@@ -240,6 +243,13 @@ import { useElementLocale, provideElementLocale } from '../../../use-element-loc
 // 优先级见 use-element-locale.ts：宿主注入 > configureEsPlus({locale}) > zh-CN。
 provideElementLocale()
 
+const emit = defineEmits<{
+  /** configBtn 中 key='submit' 的按钮校验通过后派发（含当前 model） */
+  submit: [payload: { model: Record<string, unknown> }]
+  /** 上述提交按钮校验未通过时派发（不派发 submit，也不调用按钮 click） */
+  invalid: [payload: { errors: unknown }]
+}>()
+
 const props = withDefaults(
   defineProps<{
     model: Record<string, unknown>
@@ -326,6 +336,8 @@ const filterOptions = (it: BtnConfig) => {
 
 // Refs
 const refs = ref<unknown>(null)
+/** 提交进行中：防重入（重复点击被忽略，提交按钮自动 loading + disabled） */
+const submitting = ref(false)
 const formInstance = ref<Record<string, unknown>>({})
 
 /**
@@ -591,11 +603,40 @@ const detailText = (item: FormItemOption): string => resolveFormDetailText(item,
 
 const isRenderBtn = computed(() => typeof props.renderBtn === 'function')
 
+const isSubmitBtn = (it: BtnConfig) => it.key === 'submit'
+const resolveBtnDisabled = (it: BtnConfig): boolean => {
+  if (isSubmitBtn(it) && submitting.value) return true
+  return typeof it.disabled === 'function' ? it.disabled() || false : it.disabled || false
+}
+const resolveBtnLoading = (it: BtnConfig): boolean =>
+  Boolean(it.loading) || (isSubmitBtn(it) && submitting.value)
+
+/**
+ * 提交按钮（configBtn[].key === 'submit'）的 **opt-in** 管道：
+ *   校验通过 → emit('submit', { model }) → 若配了 click 再调用（兼容旧写法）；
+ *   校验失败 → emit('invalid', { errors })，不触发 click、不发 submit；
+ *   提交进行中再次点击被忽略（按钮同时 loading + disabled）。
+ *
+ * 普通按钮（无 key='submit'）与 query/rest 行为完全不变 —— 既有示例把校验写在 click 里，
+ * 不能被内置校验改变语义。
+ */
 const clickBtn = async (it: BtnConfig) => {
   if (it.triggerEvent && ['query', 'rest'].includes(it.key || '')) {
     queryTableRequest(props.model, refs.value as any, it.key)
+  } else if (it.key === 'submit') {
+    if (submitting.value) return
+    submitting.value = true
+    try {
+      const formRef = getFormRef()
+      if (formRef?.validate) await formRef.validate()
+      emit('submit', { model: props.model })
+      it.click?.(props.model, refs.value, getTableInstant.value?.httpRequestInstance)
+    } catch (errors) {
+      emit('invalid', { errors })
+    } finally {
+      submitting.value = false
+    }
   } else {
-
      // await refs.value.validate()
      if (it.key === 'rest' && refs.value) {
          ;(refs.value as any).resetFields()

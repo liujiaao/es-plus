@@ -130,8 +130,12 @@ export const EMIT_CONTRACT = {
       vue2: 'packages/vue2/src/components/es-form/es-form.vue',
       antdv: 'packages/adapter-antdv/src/components/es-form/src/es-form.vue',
     },
-    expected: [],
-    why: 'es-form 的查询/重置在内部联动 es-table（triggerEvent），不向外派发事件。',
+    expected: ['submit', 'invalid'],
+    why:
+      '查询/重置仍在内部联动 es-table（triggerEvent），不向外派发；submit / invalid 是 ' +
+      "configBtn key='submit' 的 opt-in 校验结果事件（校验通过才发 submit，失败发 invalid），" +
+      '三端同形（2026-12-14，P0-2b-2）。',
+  
   },
   'es-dialog': {
     sources: {

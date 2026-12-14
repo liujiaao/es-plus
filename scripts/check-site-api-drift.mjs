@@ -258,6 +258,7 @@ const PAGES = [
     sections: [
       { title: 'Props', kind: 'props', component: 'EsForm' },
       { title: 'Methods', kind: 'exposed', component: 'EsForm' },
+      { title: 'Events', kind: 'emits', component: 'EsForm' },
     ],
   },
   {
@@ -445,7 +446,7 @@ for (const [component, cfg] of Object.entries(COMPONENTS)) {
 // 文档侧也不是 HTML 表，而是 `<script setup>` 里喂给 `<a-table>` 的数组。
 const ADAPTER_COMPONENTS = {
   // EsForm 不向外派发事件（查询/重置由按钮的 triggerEvent 在组件内部完成），因此没有 defineEmits
-  EsForm: { file: 'packages/adapter-antdv/src/components/es-form/src/es-form.vue', noEmits: true },
+  EsForm: { file: 'packages/adapter-antdv/src/components/es-form/src/es-form.vue' },
   EsTable: { file: 'packages/adapter-antdv/src/components/es-table/src/component.vue' },
   EsDialog: { file: 'packages/adapter-antdv/src/components/es-dialog/src/component.vue' },
   EsCrudPage: { file: 'packages/adapter-antdv/src/components/es-crud-page/src/es-crud-page.vue' },
@@ -453,7 +454,7 @@ const ADAPTER_COMPONENTS = {
 
 /** es-pc 页面里承载 API 的数组。`events` / `methods` 缺省表示该组件没有（不要求成表） */
 const ADAPTER_PAGES = [
-  { file: 'es-pc/src/views/EsForm.vue', component: 'EsForm', props: 'formProps', methods: 'formMethods' },
+  { file: 'es-pc/src/views/EsForm.vue', component: 'EsForm', props: 'formProps', events: 'formEvents', methods: 'formMethods' },
   { file: 'es-pc/src/views/EsTable.vue', component: 'EsTable', props: 'tableProps', events: 'tableEvents', methods: 'tableMethods' },
   { file: 'es-pc/src/views/EsDialog.vue', component: 'EsDialog', props: 'dialogProps', events: 'dialogEvents', methods: 'dialogMethods' },
   { file: 'es-pc/src/views/EsCrudPage.vue', component: 'EsCrudPage', props: 'crudProps', events: 'crudEvents', methods: 'crudMethods' },
@@ -545,7 +546,7 @@ for (const page of ADAPTER_PAGES) {
 // 同一条规矩：数据里的每一项都必须是源码真实存在的键，源码新增的键也必须落到数据里。
 const VUE3_DOC_FILE = 'es-plus-docs/src/views/component-doc.data.ts'
 const VUE3_COMPONENTS = {
-  'es-form': { file: 'packages/vue3/src/components/es-form/src/es-form.vue', noEmits: true },
+  'es-form': { file: 'packages/vue3/src/components/es-form/src/es-form.vue' },
   'es-table': {
     file: 'packages/vue3/src/components/es-table/src/component.vue',
     // 2026-12-14 起 selection-change 为显式 emit（不再走 forwarded），文档表直接对 defineEmits 校验

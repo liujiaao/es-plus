@@ -72,6 +72,7 @@
                       v-bind="filterOptions(it)"
                       :icon="getCompIcon(it.icon)"
                       :disabled="resolveDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                       @click="clickBtn(it)"
                     >
                       {{ it.name }}
@@ -88,6 +89,7 @@
                       v-bind="filterOptions(it)"
                       :icon="getCompIcon(it.icon)"
                       :disabled="resolveDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                       @click="clickBtn(it)"
                     >
                       {{ it.name }}
@@ -124,6 +126,7 @@
                     v-bind="filterOptions(it)"
                     :icon="getCompIcon(it.icon)"
                     :disabled="resolveDisabled(it)"
+                      :loading="resolveBtnLoading(it)"
                     @click="clickBtn(it)"
                   >
                     {{ it.name }}
@@ -427,7 +430,10 @@ export default defineComponent({
     /** 字段映射注入函数 */
     fieldFieldOutput: { type: [Function, Object] as PropType<FieldOutputProvider>, default: undefined },
   },
+  // P0-2b-2：submit/invalid 是 configBtn key='submit' 的 opt-in 校验结果事件（查询/重置仍不外发）
+  emits: ['submit', 'invalid'],
   setup(props, ctx) {
+    const emit = ctx.emit
     const instance = getCurrentInstance()
     /**
      * Vue 2.7 的 setup(props, ctx) 中 ctx 仅有 attrs/listeners/slots/emit/expose，
@@ -529,11 +535,17 @@ export default defineComponent({
       }
       return opt
     }
+    /** 提交进行中：防重入（重复点击被忽略，提交按钮自动 loading + disabled） */
+    const submitting = ref(false)
+    const isSubmitBtn = (it: BtnConfig) => it.key === 'submit'
     const resolveDisabled = (it: BtnConfig): boolean => {
+      if (isSubmitBtn(it) && submitting.value) return true
       const d = it.disabled
       if (typeof d === 'function') return Boolean((d as () => boolean | undefined)())
       return Boolean(d)
     }
+    const resolveBtnLoading = (it: BtnConfig): boolean =>
+      Boolean(it.loading) || (isSubmitBtn(it) && submitting.value)
 
     // ─── refs ──
     const formInstance = ref<Record<string, unknown>>({})
@@ -917,10 +929,31 @@ export default defineComponent({
       }
     }
 
-    const clickBtn = (it: BtnConfig) => {
-      const formRef = (templateRefs().formRef as unknown) as { resetFields?: () => void } | null
+    /**
+     * 提交按钮（configBtn[].key === 'submit'）的 **opt-in** 管道（对齐 vue3/antdv）：
+     * 校验通过 → emit('submit', { model }) → 若配了 click 再调用；校验失败 → emit('invalid', { errors })。
+     * 提交进行中再次点击被忽略（按钮同时 loading + disabled）。
+     */
+    const clickBtn = async (it: BtnConfig) => {
+      const formRef = (templateRefs().formRef as unknown) as {
+        resetFields?: () => void
+        validate?: () => Promise<unknown>
+      } | null
       if (it.triggerEvent && ['query', 'rest'].includes(it.key || '')) {
         queryTableRequest(resolvedModel.value, formRef, it.key)
+      } else if (it.key === 'submit') {
+        if (submitting.value) return
+        submitting.value = true
+        try {
+          if (formRef?.validate) await formRef.validate()
+          emit('submit', { model: resolvedModel.value })
+          const httpFn = (getTableInstant.value as { httpRequestInstance?: (p: unknown) => void } | null)?.httpRequestInstance
+          it.click?.(resolvedModel.value, formRef as unknown, httpFn)
+        } catch (errors) {
+          emit('invalid', { errors })
+        } finally {
+          submitting.value = false
+        }
       } else {
         if (it.key === 'rest' && formRef) {
           formRef.resetFields?.()
@@ -1179,6 +1212,7 @@ export default defineComponent({
       getCompIcon,
       filterOptions,
       resolveDisabled,
+      resolveBtnLoading,
       handleBtnClick,
       clickBtn,
       initFormItemOptions,
