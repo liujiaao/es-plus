@@ -35,7 +35,8 @@
  *   })
  */
 
-import { configureEsPlus } from '@es-plus/core'
+import { configureEsPlus, resolveLocaleName } from '@es-plus/core'
+import { applyElementLocale, elementLocaleHint, type ElementLocaleApply } from './element-locale'
 // 全局 HTTP 请求自由函数：供 AI 生成的 CRUD 包装代码 import 后直接调用
 import { httpRequest, createGlobalConfigView } from '@es-plus/core'
 import type { EsTableGlobalConfig, EsFormGlobalConfig } from '@es-plus/core'
@@ -99,6 +100,29 @@ const install = (Vue: Vue2Constructor, options: InstallOptions = {}) => {
   // 带前缀）全部由 core 的 configureEsPlus **写入时**归一 —— 此前这里有一份本地
   // normalizeLegacyOptions 做同样的三件事，任一处漏改就是一类「配了等于没配」。
   configureEsPlus(options as any)
+
+  /**
+   * D9（vue2 端）：Element UI 的 locale 是**全局单例**，没有 `ElConfigProvider`
+   * 也没有可注入的 key（vue3 / antdv 那种按子树注入在这里做不到）。
+   *
+   * 所以只在**宿主显式把 locale 交给 ESPlus** 时替它调 `use()`，让 Element UI 跟上；
+   * 宿主自己 `Vue.use(ElementUI, { locale })` 配置时不该再给 ESPlus 传 locale ——
+   * 两边都配会互相覆盖（谁后跑谁生效），这一点写进 README。
+   *
+   * 判定「显式传了」而不是「猜宿主配了什么」：Element UI 不导出当前 lang，猜错会
+   * 静默改掉宿主的选择 —— 那比不改更糟。
+   */
+  if (options.locale !== undefined) {
+    const name = resolveLocaleName()
+    // 宿主可用 `elementLocaleApply` 一行接上（拿到 locale 名，自行调 Element UI 的 use/Vue.use）。
+    const applied = applyElementLocale(name, {
+      apply: options.elementLocaleApply as ElementLocaleApply | undefined,
+    })
+    if (!applied && !options.silenceLocaleNotice) {
+      // eslint-disable-next-line no-console
+      console.warn(elementLocaleHint(name))
+    }
+  }
 
   // 全局注册所有组件
   if (!options.skipComponentRegistration) {

@@ -11,6 +11,7 @@
 
 import { ref, nextTick, watch, unref, onMounted, onBeforeUnmount } from '../vue-compat'
 import type { Ref } from '../vue-compat'
+import { computeTableHeight, parseTabHeight } from '@es-plus/core'
 
 /**
  * 兼容三种入参：原始值、ref/computed、getter。
@@ -31,19 +32,7 @@ function readOption<T>(value: MaybeRefLike<T> | undefined): T | undefined {
  *                                `parseInt('1.5rem')` 更是得到 1。这类值只能交给「量真实容器」
  *   'invalid' / undefined       → { fallback }  完全没有数字 → 沿用 450 默认
  */
-type TabHeightParse = { kind: 'px'; value: number } | { kind: 'measure' } | { kind: 'fallback' }
-
-function parseTabHeight(value: number | string | undefined): TabHeightParse {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? { kind: 'px', value } : { kind: 'fallback' }
-  }
-  if (typeof value !== 'string') return { kind: 'fallback' }
-  const trimmed = value.trim()
-  const px = /^(-?\d+(?:\.\d+)?)(px)?$/i.exec(trimmed)
-  if (px) return { kind: 'px', value: Number(px[1]) }
-  if (/^-?\d+(?:\.\d+)?[a-z%]+$/i.test(trimmed)) return { kind: 'measure' }
-  return { kind: 'fallback' }
-}
+// 高度算法（`tabHeight` 三类解析 + 高度算式）在 core，三端同一份。
 
 export function useTableResize(
   tableContainerRef: { value: HTMLElement | null },
@@ -97,24 +86,16 @@ export function useTableResize(
     const heightType = getHeightType()
     const tabHeight = getTabHeight()
 
-    const tabHeightParsed = parseTabHeight(tabHeight)
-    const containerHeight =
-      tabHeightParsed.kind === 'px'
-        ? tabHeightParsed.value
-        : heightType === 'height' || tabHeightParsed.kind === 'measure'
-          ? getParentContentHeight(element.parentElement) || element.offsetHeight
-          : 450
+    const containerHeight = element.parentElement?.offsetHeight || element.offsetHeight
 
-    const maxContainer = !isNaN(containerHeight) ? containerHeight : 450
-    const minTableNum = maxContainer - totalContainerNum()
-    const tabContainer = isNegative(minTableNum) ? totalContainerNum() + 300 : maxContainer
-
-    const paginationHeight = paginationRef.value?.offsetHeight || 0
-    const headBarHeight = headBarRef.value?.offsetHeight || 0
-    const tbBtnHeight = tbBtnRef.value?.$el?.offsetHeight || 0
-
-    const newHeight =
-      Math.floor(tabContainer) - Math.round(paginationHeight + headBarHeight + tbBtnHeight)
+    const newHeight = computeTableHeight({
+      heightType,
+      tabHeight: parseTabHeight(tabHeight),
+      containerHeight,
+      headBarHeight: headBarRef.value?.offsetHeight || 0,
+      tbBtnHeight: tbBtnRef.value?.$el?.offsetHeight || 0,
+      paginationHeight: paginationRef.value?.offsetHeight || 0,
+    })
     if (tableHeight.value !== newHeight) {
       tableHeight.value = newHeight
     }

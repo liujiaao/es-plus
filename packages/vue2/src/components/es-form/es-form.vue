@@ -167,11 +167,24 @@
  *  - 工具栏 dropdown 暂未实现自定义查询/自定义表格 → 后续 phase 5 验证后再补
  */
 
-import { defineComponent, ref, computed, watch, inject, getCurrentInstance, nextTick, h, type PropType } from '../../vue-compat'
+import {
+  defineComponent,
+  ref,
+  computed,
+  watch,
+  inject,
+  getCurrentInstance,
+  nextTick,
+  h,
+  onMounted,
+  onBeforeUnmount,
+  type PropType,
+} from '../../vue-compat'
 import { useFormInputs } from '../../composables/use-form-inputs'
 import { useFormLayout } from '../../composables/use-form-layout'
 import { useFormRequest } from '../../composables/use-form-request'
 import { mapSize } from '../../utils/size'
+import { wireFormItemA11y } from '@es-plus/core'
 import {
   getGlobalConfig,
   resolveComponentConfig,
@@ -939,6 +952,38 @@ export default defineComponent({
       validateField: (props: string | string[], cb?: (msg: string) => void) => void
     }
 
+    /**
+     * 把「错误文案」与控件的 aria 关联起来（D29）。
+     *
+     * 实测：校验失败后 input 的 `aria-describedby` / `aria-invalid` 都是 null，
+     * 错误节点连 id 都没有 —— 读屏用户听不到错误文案。Element UI 同样不建这条关联。
+     * 逻辑在 core 的 `wireFormItemA11y`（三端同一份），这里只传本端选择器。
+     */
+    const a11yRoot = () => (instance?.proxy?.$el as HTMLElement | null | undefined) ?? null
+    const syncA11y = () => {
+      nextTick(() => {
+        wireFormItemA11y(a11yRoot(), {
+          itemSelector: '.el-form-item',
+          errorSelector: '.el-form-item__error',
+          errorClassName: 'is-error',
+          idPrefix: 'es-form-err',
+        })
+      })
+    }
+
+    let a11yObserver: MutationObserver | null = null
+    onMounted(() => {
+      syncA11y()
+      const root = a11yRoot()
+      if (!root || typeof MutationObserver === 'undefined') return
+      a11yObserver = new MutationObserver(() => syncA11y())
+      a11yObserver.observe(root, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true })
+    })
+    onBeforeUnmount(() => {
+      a11yObserver?.disconnect()
+      a11yObserver = null
+    })
+
     const validate = (): Promise<boolean> => {
       const ref = getFormRef()
       // 无表单实例：与 vue3/antdv 的 getFormRef()?.validate()（await undefined）一致——放行
@@ -948,22 +993,39 @@ export default defineComponent({
       // EsCrudPage 的提交流程只靠 await validate() 抛错来中止（返回值被忽略），
       // 若此处像旧实现那样 resolve(false)，非法的新增/编辑表单会被静默提交并关闭弹窗
       // （三端里唯独 vue2 绕过校验）。reject 才能与另两端一致地拦截非法提交。
+      let settled = false
+      const settle = (fn: () => void) => {
+        if (settled) return
+        settled = true
+        syncA11y()
+        fn()
+      }
       return new Promise<boolean>((resolve, reject) => {
         try {
           const maybePromise = (ref as unknown as { validate: (cb: (valid: boolean) => void) => void | Promise<boolean> }).validate((valid: boolean) => {
-            if (valid) resolve(true)
-            else reject(new Error('EsForm validation failed'))
+            if (valid) settle(() => resolve(true))
+            else settle(() => reject(new Error('EsForm validation failed')))
           })
           if (maybePromise && typeof (maybePromise as Promise<boolean>).then === 'function') {
-            ;(maybePromise as Promise<boolean>).then(() => resolve(true)).catch(reject)
+            ;(maybePromise as Promise<boolean>)
+              .then(() => settle(() => resolve(true)))
+              .catch((e) => settle(() => reject(e)))
           }
         } catch (e) {
-          reject(e)
+          settle(() => reject(e))
         }
       })
     }
-    const resetFields = () => getFormRef()?.resetFields()
-    const clearValidate = (p?: string | string[]) => getFormRef()?.clearValidate(p)
+    const resetFields = () => {
+      const r = getFormRef()?.resetFields()
+      syncA11y()
+      return r
+    }
+    const clearValidate = (p?: string | string[]) => {
+      const r = getFormRef()?.clearValidate(p)
+      syncA11y()
+      return r
+    }
 
     // element-ui 的 validateField 是**纯 callback 式**（返回 undefined），而 vue3(Element Plus) /
     // antdv(Ant Design Vue) 的同名方法返回 Promise：通过 resolve(true)，不通过 reject。
@@ -1079,6 +1141,8 @@ export default defineComponent({
         clearValidate,
         validateField,
         scrollToField,
+        /** D29：手动触发一次 aria 关联（宿主自行渲染错误节点后可用）。 */
+        syncA11y,
       })
     }
 

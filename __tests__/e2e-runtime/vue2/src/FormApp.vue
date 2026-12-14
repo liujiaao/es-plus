@@ -3,6 +3,25 @@
     <span data-testid="form-lib">{{ lib }}</span>
     <es-form :model="model" :form-item-list="items" :config-btn="[]" />
     <pre data-testid="form-model">{{ modelJson }}</pre>
+
+    <!-- D2：Upload 必须有可点击的默认触发器（与 vue3/antdv 的 FormApp 同形） -->
+    <es-form
+      id="upload-form"
+      :model="uploadModel"
+      :form-item-list="uploadItems"
+      :config-btn="[]"
+    />
+
+    <!-- D11：点路径 / 数组路径的必填校验（与 vue3/antdv 的 FormApp 同形） -->
+    <es-form
+      id="path-form"
+      ref="pathForm"
+      :model="pathModel"
+      :form-item-list="pathItems"
+      :config-btn="[]"
+    />
+    <button id="btn-validate-path" type="button" @click="runPathValidate">校验路径表单</button>
+    <pre data-testid="path-validate-result">{{ pathValidateResult }}</pre>
   </div>
 </template>
 
@@ -19,6 +38,30 @@ export default {
     return {
       lib: 'vue2',
       model: { name: '', city: '', code: '' },
+      // ── D2 ──
+      uploadModel: { avatar: [] },
+      uploadItems: [
+        { prop: 'avatar', label: '头像', formtype: 'Upload', span: 24, attrs: { listType: 'text' } },
+      ],
+      // ── D11 ──
+      pathModel: { user: { name: '' }, list: [{ code: '' }] },
+      pathItems: [
+        {
+          prop: 'user.name',
+          label: '姓名',
+          formtype: 'Input',
+          span: 24,
+          formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] },
+        },
+        {
+          prop: 'list[0].code',
+          label: '编码',
+          formtype: 'Input',
+          span: 24,
+          formItemOptions: { rules: [{ required: true, message: '请输入编码' }] },
+        },
+      ],
+      pathValidateResult: '(未运行)',
       items: [
         { prop: 'name', label: '姓名', formtype: 'Input', span: 24, clearable: true, placeholder: '请输入姓名' },
         {
@@ -41,6 +84,19 @@ export default {
   computed: {
     modelJson() {
       return JSON.stringify(this.model)
+    },
+  },
+  methods: {
+    async runPathValidate() {
+      try {
+        await this.$refs.pathForm.validate()
+        this.pathValidateResult = 'PASSED'
+      } catch (e) {
+        // 三端 reject 载荷结构不同（EP: {errorFields,…} / ADV、EUI: 各自形状），
+        // 故只记录「被拒」这一事实；错误文案由 spec 在 DOM 里断言。
+        const keys = e && typeof e === 'object' ? Object.keys(e).sort().join(',') : String(e)
+        this.pathValidateResult = `REJECTED:${keys}`
+      }
     },
   },
 }

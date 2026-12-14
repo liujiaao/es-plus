@@ -175,7 +175,7 @@ export default { name: 'EsForm' }
 // `queryTableRequest` 通过 triggerEvent 联动父级 es-table（三端同一行为，antdv 文件头
 // 早已写明）。此前这里声明并定义了 confirm/reset 却零调用点 —— 宿主写 `@confirm`
 // 只会得到静默。声明了却永不触发 = 承诺了不存在的能力，故一并删除（F5a）。
-import { ref, computed, watch, inject, getCurrentInstance, nextTick, h, defineComponent, type PropType } from 'vue'
+import { ref, computed, watch, inject, getCurrentInstance, nextTick, h, defineComponent, onMounted, onBeforeUnmount, type PropType } from 'vue'
 import {
   ElRow,
   ElCol,
@@ -202,6 +202,7 @@ import { getGlobalConfig } from '../../../config'
 import useDialog from '../../es-dialog/src/use-dialog'
 import EsTable from '../../es-table'
 import type { FormItemOption, BtnConfig, LayoutFormProps, FormGroupLayout } from '../../../types'
+import { wireFormItemA11y } from '@es-plus/core'
 import type { FieldOutputProvider, ConfigFormFieldOut, ResolvedFormGroup } from '@es-plus/core'
 import {
   resolveFormLayProps,
@@ -232,6 +233,12 @@ import {
 } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
+import { useElementLocale, provideElementLocale } from '../../../use-element-locale'
+
+// D9：把 UI 库 locale 注入给子树的 EP 控件（等价于 el-config-provider，但不改 DOM）。
+// 此前 es-form **完全没有**注入点 —— 英文宿主里 DatePicker/Upload 等内置文案仍是中文。
+// 优先级见 use-element-locale.ts：宿主注入 > configureEsPlus({locale}) > zh-CN。
+provideElementLocale()
 
 const props = withDefaults(
   defineProps<{
@@ -948,14 +955,74 @@ const formItmeRequestInstance = async (propsList: string[]) => {
 // 暴露组件实例方法
 const getFormRef = () => refs.value as { validate: () => Promise<boolean>; resetFields: () => void; clearValidate: (props?: string | string[]) => void; validateField: (props: string | string[]) => Promise<boolean>; scrollToField: (prop: string) => void }
 
+/**
+ * 把「错误文案」与控件的 aria 关联起来（D29）。
+ *
+ * 实测（真实浏览器）：校验失败后 input 的 `aria-describedby` / `aria-invalid` 都是 null，
+ * 错误 div 连 id 都没有 —— 读屏用户永远听不到「请输入姓名」。EP 只给表单项加 `is-error` 类，
+ * 不建这条关联，只能由我们在错误节点出现后补。
+ *
+ * 覆盖两条路径：
+ *   ① 宿主调 `validate()` / `validateField()`（暴露方法里包一层）；
+ *   ② **库自己触发**的校验（`rules` 带 `trigger: 'blur'`、或 `reactions` 派生的必填规则）——
+ *      这类不走暴露方法，故用 MutationObserver 盯 `is-error` 类的出现/消失。
+ */
+const a11yRoot = () => (instance?.proxy?.$el as HTMLElement | null | undefined) ?? null
+const syncA11y = () => {
+  nextTick(() => {
+    wireFormItemA11y(a11yRoot(), {
+      itemSelector: '.el-form-item',
+      errorSelector: '.el-form-item__error',
+      errorClassName: 'is-error',
+      idPrefix: 'es-form-err'
+    })
+  })
+}
+
+let a11yObserver: MutationObserver | null = null
+onMounted(() => {
+  syncA11y()
+  const root = a11yRoot()
+  if (!root || typeof MutationObserver === 'undefined') return
+  // 只关心「表单项错误态」的增删：class 变化 + 子节点变化；回调里统一后处理（幂等）
+  a11yObserver = new MutationObserver(() => syncA11y())
+  a11yObserver.observe(root, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true })
+})
+onBeforeUnmount(() => {
+  a11yObserver?.disconnect()
+  a11yObserver = null
+})
+
 defineExpose({
   formItmeRequestInstance,
   getFormRef,
-  validate: () => getFormRef()?.validate(),
-  resetFields: () => getFormRef()?.resetFields(),
-  clearValidate: (props?: string | string[]) => getFormRef()?.clearValidate(props),
-  validateField: (props: string | string[]) => getFormRef()?.validateField(props),
-  scrollToField: (prop: string) => getFormRef()?.scrollToField(prop)
+  validate: async () => {
+    try {
+      return await getFormRef()?.validate()
+    } finally {
+      syncA11y()
+    }
+  },
+  resetFields: () => {
+    const r = getFormRef()?.resetFields()
+    syncA11y()
+    return r
+  },
+  clearValidate: (props?: string | string[]) => {
+    const r = getFormRef()?.clearValidate(props)
+    syncA11y()
+    return r
+  },
+  validateField: async (props: string | string[]) => {
+    try {
+      return await getFormRef()?.validateField(props)
+    } finally {
+      syncA11y()
+    }
+  },
+  scrollToField: (prop: string) => getFormRef()?.scrollToField(prop),
+  /** 手动触发一次 aria 关联（宿主自行渲染错误节点后可用）。 */
+  syncA11y
 })
 </script>
 

@@ -21,6 +21,8 @@
 //   node run-golden.mjs --target antdv  # only antdv-target cases
 //   node run-golden.mjs --kind fragment # only fragment cases (form/table/dialog)
 //   node run-golden.mjs --keep-on-failure
+//   node run-golden.mjs --shard 2/4        # 第 3 片（0 基）—— CI 按片并行，见 typecheck.yml
+
 
 import { writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
@@ -103,6 +105,7 @@ async function main() {
       target: { type: 'string' }, // optional filter: only this effective target
       kind: { type: 'string' }, // optional filter: crud | fragment（便于单独验证片段链路）
       'keep-on-failure': { type: 'boolean', default: false },
+      shard: { type: 'string' }, // i/n（0 基）：把语料切片，CI 上按片并行
     },
   })
 
@@ -111,11 +114,48 @@ async function main() {
     ...crud.map((c) => ({ ...c, kind: 'crud' })),
     ...fragments.map((c) => ({ ...c, kind: 'fragment' })),
   ]
+  if (values.shard && !/^\d+\/\d+$/.test(values.shard)) {
+    console.error(`[golden] --shard 需要 i/n 形式（如 0/4），收到 "${values.shard}"`)
+    process.exit(1)
+  }
+
   const cases = allCases.filter(
     (c) =>
       (!values.target || targetOf(c) === values.target) &&
       (!values.kind || c.kind === values.kind)
   )
+
+  /**
+   * 分片：按**排序后的稳定性**取模，保证不同机器/不同 job 拿到同一份切片。
+   *
+   * 为什么按 file 排序而不是保持原顺序：语料目录读取顺序不保证稳定，
+   * 直接用索引取模会让同一片在不同机器上覆盖不同用例 —— 分片跑绿了却漏了别的用例。
+   *
+   * 为什么仍然按 target 分组：每个 target 的 npm install 是这条链路里最贵的一步，
+   * 分片只在用例维度切，不破坏「一个 target 一次装依赖」的前提。
+   */
+  const shardInfo = values.shard
+    ? (() => {
+        const [i, n] = values.shard.split('/').map(Number)
+        if (!(n > 0) || i < 0 || i >= n) {
+          console.error(`[golden] --shard ${values.shard} 越界（应为 0..${n - 1}/${n}）`)
+          process.exit(1)
+        }
+        return { index: i, count: n }
+      })()
+    : null
+
+  if (shardInfo) {
+    const sorted = [...cases].sort((a, b) => String(a.file).localeCompare(String(b.file)))
+    const before = cases.length
+    cases.length = 0
+    sorted.forEach((c, idx) => {
+      if (idx % shardInfo.count === shardInfo.index) cases.push(c)
+    })
+    console.log(
+      `[golden] shard ${shardInfo.index}/${shardInfo.count}：${cases.length}/${before} 条用例`,
+    )
+  }
 
   if (cases.length === 0) {
     console.error(

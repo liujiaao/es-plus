@@ -17,10 +17,14 @@ import {
   ElCheckbox,
   ElSwitch,
   ElRate,
-  ElUpload
+  ElUpload,
+  ElButton
 } from 'element-plus'
 import type { FormItemOption } from '../types'
 import { normalizeFormType, getNestedValue, setNestedValue, VALID_FORM_TYPES } from '@es-plus/core'
+// Upload 默认触发器文案从**包内** locale 桥取（core 的静态函数拿不到响应式依赖，
+// 切语言时按钮文案不会重算）。
+import { resolveBuiltinText } from '../locale'
 export { getNestedValue, setNestedValue } from '@es-plus/core'
 
 /** 表单控件渲染回调的上下文参数类型（与 FormItemOption.render 的 ctx 一致） */
@@ -411,13 +415,23 @@ export function useFormInputs() {
           const slots: Record<string, (...args: unknown[]) => ReturnType<typeof hFn>> = {}
 
           // #trigger / #default 插槽
-          if (triggerRender) {
-            const listType = elUploadProps['listType'] || elUploadProps['list-type']
-            if (listType === 'picture-card') {
-              slots.trigger = () => triggerRender(hFn)
-            } else {
-              slots.default = () => triggerRender(hFn)
-            }
+          //
+          // D2：**没有 triggerRender 时也必须给一个默认触发器**。ElUpload 的可点击区域
+          // 就是这两个插槽 —— 不给就渲染出一个看不见、点不到的控件，而配置本身完全合法、
+          // 零告警。vue2 端一直有默认「选择文件」按钮，三端因此行为不一致。
+          // 文案走内置字典（`selectFile`），英文宿主不会拿到中文按钮。
+          const listType = elUploadProps['listType'] || elUploadProps['list-type']
+          const triggerVNode = triggerRender
+            ? triggerRender(hFn)
+            : hFn(
+                ElButton,
+                { size: 'small', type: 'primary' },
+                () => resolveBuiltinText('selectFile')
+              )
+          if (listType === 'picture-card') {
+            slots.trigger = () => triggerVNode
+          } else {
+            slots.default = () => triggerVNode
           }
 
           // #file 插槽：自定义文件列表项渲染

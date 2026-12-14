@@ -133,7 +133,7 @@ export default { name: 'EsDialog' }
 import { ref, reactive, computed, inject, watch, onMounted, onBeforeUnmount, provide, getCurrentInstance, type VNode } from 'vue'
 import { CloseOutlined, FullscreenOutlined, FullscreenExitOutlined } from '@ant-design/icons-vue'
 import { getGlobalConfig } from '../../../config'
-import { checkPermissionValue } from '@es-plus/core'
+import { checkPermissionValue, nextZIndex, releaseZIndex } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
 import { mapButtonType, mapButtonDanger, mapSize } from '../../../utils/shared'
@@ -148,7 +148,7 @@ import RenderJsx from './render-jsx.vue'
 // 对齐 @es-plus/vue3（其 EsDialog 直接 import ElDialog/ElButton/ElIcon），确保在 useDialog 命令式
 // 渲染的脱离子树（appContext 为 null，全局注册不可见）中仍能解析弹窗骨架组件。
 import { Modal as AModal, Drawer as ADrawer, Button as AButton, Space as ASpace, Spin as ASpin } from 'ant-design-vue'
-import zhCN from 'ant-design-vue/es/locale/zh_CN'
+import { useAntLocale } from '../../../use-ant-locale'
 
 // 图标按钮的可访问名（locale 单源；弹窗头部只有图标，没有可见文字）。
 // computed：宿主在 app.use 时才配置 locale，模块级常量会冻在 import 时的缺省中文；
@@ -225,9 +225,9 @@ const instance = getCurrentInstance()
 const esPlus = inject<Record<string, unknown> | null>('$EsPlus', null) ?? getGlobalConfig() ?? {}
 
 // ─── 国际化（对齐 vue3 locale 注入）─────────────────
-const antLocale = ref(zhCN)
-const injectedLocale = inject('antLocale', null) || inject('elLocale', null)
-if (injectedLocale) antLocale.value = injectedLocale as any
+// D9：locale 不再写死 `zhCN`；宿主注入（`localeData` / `antLocale` / `elLocale`）优先，
+// 其余按 `configureEsPlus({ locale })` 派生 —— 与 es-table 同一条判据。
+const antLocale = useAntLocale()
 
 // ─── 权限 ───────────────────────────────────────────
 const checkPermission = (pvalue?: string): boolean =>
@@ -242,6 +242,25 @@ provide('bodyFormInstance', (e: unknown) => {
   lyFormInstance.value = e
 })
 
+// ─── 叠放顺序（D24 · 方案 B：我们自己的 dialog 之间「后开的在上」）────────
+// 打开时从 core 的号码池取号，关闭时归还；号码经 hostBindings 传给底层
+// a-modal / a-drawer 的 zIndex prop。只覆盖本库创建的弹窗 —— 不接管 antd 的
+// 全局 z-index 层级（库自己的 popup 仍归库，见 D24 决策）。
+// SSR 不取号：服务端没有真实叠放，且卸载钩子不在服务端执行（会污染号码池）；
+// 客户端 hydrate 后由 onMounted 补取。
+const dialogZIndex = ref<number | null>(null)
+
+const acquireDialogZIndex = () => {
+  if (dialogZIndex.value !== null || typeof window === 'undefined') return
+  dialogZIndex.value = nextZIndex()
+}
+
+const releaseDialogZIndex = () => {
+  if (dialogZIndex.value === null) return
+  releaseZIndex(dialogZIndex.value)
+  dialogZIndex.value = null
+}
+
 // ─── 可见性（由 doClose 唯一控制，对齐 vue3 dialogVisible）──
 const dialogVisible = ref(props.visible !== false)
 watch(() => props.visible, (val) => {
@@ -250,10 +269,25 @@ watch(() => props.visible, (val) => {
   if (val) emit('open')
 })
 
+// D24：可见态是唯一的打开/关闭信号 —— false→true 取号、true→false 归还。
+// immediate 覆盖「程序化 useDialog 挂载时已可见」这条路径（antdv 的缺省可见态是 true）。
+watch(
+  dialogVisible,
+  (val) => {
+    if (val) acquireDialogZIndex()
+    else releaseDialogZIndex()
+  },
+  { immediate: true },
+)
+
 // 程序化调用（useDialog）挂载时 visible 已为 true，watch 不会触发，
 // 需在此补发 open，保证 onOpen 生命周期回调可用（对齐 vue3）。
 onMounted(() => {
-  if (props.visible) emit('open')
+  if (props.visible) {
+    // D24：SSR 首屏可见的弹窗在客户端 hydrate 后补取号码（setup 时无 window 未取）
+    acquireDialogZIndex()
+    emit('open')
+  }
 })
 
 // 原生关闭按钮只在「调用方没有自绘头部」时放出。
@@ -310,8 +344,15 @@ function toggleFullscreen() {
   isFullscreen.value = !isFullscreen.value
 }
 
+/**
+ * 关闭全屏。500ms 延迟等关闭动画结束；定时器必须存句柄并清理（D31）——
+ * 否则同一实例复用时，上一次的悬空定时器会改掉下一次打开的全屏态。
+ */
+let fullscreenResetTimer: ReturnType<typeof setTimeout> | null = null
 function closeFullscreen() {
-  setTimeout(() => {
+  if (fullscreenResetTimer) clearTimeout(fullscreenResetTimer)
+  fullscreenResetTimer = setTimeout(() => {
+    fullscreenResetTimer = null
     if (isFullscreen.value) isFullscreen.value = false
   }, 500)
 }
@@ -373,6 +414,13 @@ watch(isFullscreen, (val) => {
 })
 
 onBeforeUnmount(() => {
+  // D31：清掉可能仍在等待的全屏复位定时器
+  if (fullscreenResetTimer) {
+    clearTimeout(fullscreenResetTimer)
+    fullscreenResetTimer = null
+  }
+  // D24：卸载时归还号码（打开状态下被销毁时不能泄漏）
+  releaseDialogZIndex()
   isDragging.value = false
   // 拖拽途中卸载：移除残留在 document 上的 mousemove/mouseup 监听，防止泄漏（对齐 vue2）
   if (activeDragCleanup) activeDragCleanup()
@@ -454,6 +502,8 @@ const hostBindings = computed<Record<string, unknown>>(() => {
     const horizontal = props.direction === 'rtl' || props.direction === 'ltr'
     return {
       ...merged,
+      // D24：叠放顺序由本组件统一分配（显式键在透传之后，同名透传会被覆盖）
+      zIndex: dialogZIndex.value ?? undefined,
       placement: DRAWER_PLACEMENT[props.direction] ?? 'right',
       // a-drawer teleport 到 body，scoped 样式穿不透；用 rootClassName 挂一个全局钩子，
       // 在下方 <style>（非 scoped）里给抽屉补上与弹窗一致的头部/正文/底部内边距。
@@ -465,6 +515,8 @@ const hostBindings = computed<Record<string, unknown>>(() => {
   }
   return {
     ...merged,
+    // D24：叠放顺序由本组件统一分配（显式键在透传之后，同名透传会被覆盖）
+    zIndex: dialogZIndex.value ?? undefined,
     wrapClassName: modalWrapClass.value,
     wrapStyle: wrapStyle.value,
     // 全屏不能用 100vw：vw 含经典滚动条宽度（Windows），比 wrap 内容宽 → wrap 出横向

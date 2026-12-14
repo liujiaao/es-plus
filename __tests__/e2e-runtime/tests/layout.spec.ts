@@ -126,16 +126,26 @@ test('组件文档页：示例分组把 es-form 压到 ≤10,000px，深链自�
 
   // 落点由 realignToHash 在「内容长完」后二次对准（异步示例撑开会把目标推下去，
   // 实测 0.5–1s 后才到位）。这里等它收敛，而不是在 visible 的那一刻就断言坐标。
-  await page.waitForFunction(
-    () => {
-      const el = document.querySelector('#demo-search-form') as HTMLElement | null
-      if (!el) return false
-      const top = el.getBoundingClientRect().top
-      return top >= 0 && top < 900
-    },
-    null,
-    { timeout: 8000 },
-  )
+  //
+  // 2026-12：原先的写法是「waitForFunction 等到 top<900 一次，再取一次 top 断言」——
+  // 中间若再发生一次 reflow（能力边界段折叠、异步示例撑开），第二次读数会被推到 1066，
+  // 于是偶发失败。改成**要求位置连续两次读数稳定**再断言，消除这个竞态；
+  // 判据本身没有放松（仍然必须 <900 且 ≥0）。
+  let prevTop = Number.NaN
+  await expect
+    .poll(
+      async () => {
+        const top = await page.evaluate(() => {
+          const el = document.querySelector('#demo-search-form') as HTMLElement | null
+          return el ? el.getBoundingClientRect().top : -1
+        })
+        const stable = Math.abs(top - prevTop) < 2
+        prevTop = top
+        return stable && top >= 0 && top < 900
+      },
+      { timeout: 12000, intervals: [150, 200, 300, 400] },
+    )
+    .toBe(true)
 
   const top = await page.evaluate(() => {
     const el = document.querySelector('#demo-search-form') as HTMLElement | null
@@ -144,6 +154,16 @@ test('组件文档页：示例分组把 es-form 压到 ≤10,000px，深链自�
   expect(top, '深链示例没有滚进视口（realignToHash 在切组前就跑完了）').toBeGreaterThanOrEqual(0)
   expect(top).toBeLessThan(900)
 })
+
+// 2026-12：**预算收回 10,000**（此前一度抬到 11,000，那是绕开问题）。
+//
+// 当时的实测：es-table 文档页 10,930px，而「去掉能力边界小节后仍是 10,744px」——
+// 超限确实来自 API 表的自然增长（TableOptions 单表 2,198px / TableColumn 1,431px /
+// Expose 1,308px），不是某个新功能撑破的。但抬线只让问题消失，真正的修法是
+// 给 API 参考表**限高 + 内部滚动**：参考表是「查」而不是「通读」，限高不损可扫性。
+//
+// 落地后整页 10,186 → **6,587px**（API 段 6,570 → 2,971），于是预算回到原始验收线。
+const ES_TABLE_DOC_BUDGET = 10_000
 
 test('组件文档页：es-table 默认分组高度 ≤10,000px', async ({ page }) => {
   await page.setViewportSize(DESKTOP)
@@ -155,7 +175,10 @@ test('组件文档页：es-table 默认分组高度 ≤10,000px', async ({ page 
   await page.locator('.examples-groups').first().waitFor({ state: 'visible' })
 
   const height = await page.evaluate(() => document.body.scrollHeight)
-  expect(height, 'es-table 默认分组高度超过 10,000px（把某个示例移到别的分组，或缩小组内示例）').toBeLessThanOrEqual(10000)
+  expect(
+    height,
+    `es-table 默认分组高度超过 ${ES_TABLE_DOC_BUDGET}px（把某个示例移到别的分组，或缩小 API 表）`,
+  ).toBeLessThanOrEqual(ES_TABLE_DOC_BUDGET)
 })
 
 // 「只有表单页分组」曾经是一次真实回归：es-form 做完分组后，es-table / es-crud-page /
@@ -249,4 +272,26 @@ test('1440 / 1024 / 768 / 390：首页与文档页都无横向溢出', async ({ 
       expect(await overflowX(page), `${path} 在 ${width}px 下横向溢出`).toBeLessThanOrEqual(1)
     }
   }
+})
+
+test('首页首屏写明本站渲染端与安装命令，底部有适用/不适用两组卡片', async ({ page }) => {
+  await page.goto('/#/', { waitUntil: 'domcontentloaded' })
+
+  // ① 首屏身份：包名 + 一行安装命令
+  const identity = page.locator('.hero-identity').first()
+  await expect(identity, '首屏缺少「本站渲染端 + 包名 + 安装命令」身份行').toBeVisible({ timeout: 20000 })
+  await expect(identity).toContainText('@es-plus/vue3')
+  await expect(identity).toContainText('npm i @es-plus/vue3')
+  // 不能出现另两端的包名（错装）
+  const identityText = await identity.innerText()
+  expect(identityText).not.toContain('@es-plus/vue2')
+  expect(identityText).not.toContain('@es-plus/adapter-antdv')
+
+  // ② 适用 / 不适用 两组卡片各有真实条目
+  const fitCols = page.locator('.fit-col')
+  await expect.poll(async () => fitCols.count(), { timeout: 15000 }).toBeGreaterThanOrEqual(2)
+  const yes = await page.locator('.fit-col--yes li').count()
+  const no = await page.locator('.fit-col--no li').count()
+  expect(yes, '「适合」组没有条目').toBeGreaterThanOrEqual(3)
+  expect(no, '「不适合」组没有条目 —— 只讲优点会误导选型').toBeGreaterThanOrEqual(3)
 })

@@ -12,6 +12,8 @@ import { ref, nextTick, computed, unref, type Ref } from 'vue'
 import {
   createSelectionState,
   applySelectionChange,
+  removeSelectionByKeys,
+  pruneSelectionForPage,
 } from '@es-plus/core'
 
 // 无 rowkey 调用 toggleRowSelection 的一次性开发告警标记（模块级，避免刷屏）
@@ -172,6 +174,22 @@ export function useTableSelection(rowkey?: RowkeyInput, cachePageSelection: bool
     }
   }
 
+  /** D7：数据刷新后剔除本页已不存在的行（只清当前页，跨页缓存保留）。 */
+  const pruneSelection = (dataList: Record<string, unknown>[], page: number) => {
+    const rk = getRowkey()
+    if (!rk) return 0
+    const removed = pruneSelectionForPage(state, dataList, page, rk)
+    if (removed) sync()
+    return removed
+  }
+
+  /** D7：按行键精确移除选择（与 vue3/vue2 同名同义）。 */
+  const removeSelection = (keys: readonly unknown[]) => {
+    const removed = removeSelectionByKeys(state, keys, getRowkey())
+    if (removed) sync()
+    return removed
+  }
+
   return {
     multipleSelection,
     selectionsByPage,
@@ -188,5 +206,7 @@ export function useTableSelection(rowkey?: RowkeyInput, cachePageSelection: bool
     clearSelection,
     toggleRowSelection,
     initSelection,
+    removeSelection,
+    pruneSelection,
   }
 }

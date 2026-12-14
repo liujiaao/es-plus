@@ -25,6 +25,10 @@ const PORT = 51730
 const DOCS_PORT = 51731
 // 表格 fixture（vue3 / antdv 共用）：`?lib=` 选库，见 table/src/main.ts。
 const TABLE_PORT = 51740
+// S28：两个子站的浏览器级覆盖。此前 es-pc / es-eui **完全没有 Playwright 项目** ——
+// 导航、页面结构、iframe 嵌入只有静态守卫兜着，真实浏览器里坏没坏没人知道。
+const PC_PORT = 51750
+const EUI_PORT = 51751
 
 export default defineConfig({
   testDir: './tests',
@@ -41,12 +45,12 @@ export default defineConfig({
       name: 'vue2',
       // 窄屏腿（mobile.spec.ts）打的是主站，不属于 vue2 fixture —— 两个都要排除，
       // 否则 vue2 那条 dev server 会去跑一个它根本不服务的站点。
-      testIgnore: /(ai-gallery|ai-crud|mobile|layout|contrast|table-vue3|table-antdv|flagship-dialogs|dialog-cache)\.spec\.ts/,
+      testIgnore: /(ai-gallery|ai-crud|mobile|layout|contrast|table-vue3|table-antdv|flagship-dialogs|dialog-cache|selection-d7|a11y|stage4-sites|subsites)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
     },
     {
       name: 'ai-gallery-docs',
-      testMatch: /(ai-gallery|ai-crud|layout|contrast|flagship-dialogs|dialog-cache)\.spec\.ts/,
+      testMatch: /(ai-gallery|ai-crud|layout|contrast|flagship-dialogs|dialog-cache|stage4-sites)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${DOCS_PORT}` },
     },
     {
@@ -54,6 +58,9 @@ export default defineConfig({
       // 与它共用同一个 webServer，所以这条 project 不增加任何 CI 启动成本。
       // 断言与分工见 tests/mobile.spec.ts 头注；静态四条见 scripts/check-mobile.mjs。
       name: 'mobile-docs',
+      // 全量跑时同机并发 6 个 webServer，vite 冷启动 + 移动设备模拟会超过默认 30s（实测 29.6s 撞线）。
+      // 给 tests 内断言留出时间；**不放松任何判据**。
+      timeout: 90_000,
       testMatch: /mobile\.spec\.ts/,
       use: { ...devices['Pixel 5'], baseURL: `http://localhost:${DOCS_PORT}` },
     },
@@ -62,15 +69,37 @@ export default defineConfig({
       // 用真实 Element Plus 渲染 `@es-plus/vue3` 的 dist 产物 —— Tier 1 的
       // vitest+happy-dom 覆盖不到「点击表头后浏览器里真的重排」这类行为。
       name: 'vue3-table',
-      testMatch: /(table-vue3|form-behavior)\.spec\.ts/,
+      // parity-table 是**三端矩阵**：同一份 spec 在 vue3/antdv 两个 project 上各跑一遍，
+      // 断言只落在行为上（按钮进没进 DOM、业务字段有没有被吃掉），不落在实现上。
+      testMatch: /(table-vue3|form-behavior|parity-table|form-parity|selection-d7|a11y)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
     },
     {
       // antdv 表格交互腿（W4）：同一套五条交互，换成 Ant Design Vue 的适配器。
       // 与 vue3-table 共用同一台 dev server（`?lib=antdv`），不增加启动成本。
       name: 'antdv-table',
-      testMatch: /(table-antdv|form-behavior)\.spec\.ts/,
+      // 与 vue3-table 共用同一台 dev server 与同一份 parity spec —— 差异只来自 UI 库。
+      testMatch: /(table-antdv|form-behavior|parity-table|form-parity|selection-d7|a11y)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
+    },
+    {
+      // es-pc（Ant Design Vue 站）：打的是**构建产物**（vite preview），不是 dev server ——
+      // 子站上线的是 dist，dev server 绿而产物坏是有过的（如静态外壳缺失）。
+      name: 'subsite-pc',
+      testMatch: /subsites\.spec\.ts/,
+      use: (() => {
+        const baseURL = `http://localhost:${PC_PORT}`
+        return { ...devices['Desktop Chrome'], baseURL, _site: 'es-pc' }
+      })(),
+    },
+    {
+      // es-eui（Vue 2 + Element UI 站）：webpack 产物，用仓库内的零依赖静态服务。
+      name: 'subsite-eui',
+      testMatch: /subsites\.spec\.ts/,
+      use: (() => {
+        const baseURL = `http://localhost:${EUI_PORT}`
+        return { ...devices['Desktop Chrome'], baseURL, _site: 'es-eui' }
+      })(),
     },
   ],
   webServer: [
@@ -101,6 +130,23 @@ export default defineConfig({
       command: 'npx --no-install vite --port 51740 --strictPort',
       cwd: './table',
       url: `http://localhost:${TABLE_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      // S28：es-pc 的**构建产物**（先 `npm run build` in es-pc）
+      command: 'npx --no-install vite preview --port 51750 --strictPort',
+      cwd: '../../es-pc',
+      url: `http://localhost:${PC_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      // S28：es-eui 的 webpack 产物 —— 用仓库内零依赖静态服务，
+      // 避免给 CI 多一个第三方包下载步骤（版本漂移会让「本地绿、CI 红」）。
+      command: 'node ../scripts/serve-static.mjs dist 51751',
+      cwd: '../../es-eui',
+      url: `http://localhost:${EUI_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

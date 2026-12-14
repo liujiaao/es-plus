@@ -339,6 +339,29 @@ describe('EsTable(vue2) - 列级 permissionValue 门控', () => {
 })
 
 // ── 尺寸契约：number | string 都必须是真能力（三端同规）──────────────────────
+// D1：AI 契约用 prop:'action'，此前只认 'operate' → 行内按钮 render 不注入
+describe("EsTable(vue2) — D1 操作列 'operate' / 'action' 等价", () => {
+  for (const prop of ['operate', 'action']) {
+    it(`prop:'${prop}' + btns ⇒ 注入按钮 render，不注入 formatter`, async () => {
+      const vm = mountTable({
+        columns: [{ prop: 'id', label: 'ID' }, { prop, label: '操作', btns: [{ name: '编辑' }] }],
+      })
+      await vm.$nextTick()
+      const col = tableOf(vm).filteredColumns.find((c: any) => c.prop === prop)
+      expect(typeof col.render, `prop='${prop}'`).toBe('function')
+      expect(col.formatter).toBeUndefined()
+    })
+  }
+
+  it("prop:'action' 无 btns ⇒ 普通数据列（注入 formatter，不注入 render）", async () => {
+    const vm = mountTable({ columns: [{ prop: 'action', label: '操作类型' }] })
+    await vm.$nextTick()
+    const col = tableOf(vm).filteredColumns.find((c: any) => c.prop === 'action')
+    expect(typeof col.formatter).toBe('function')
+    expect(col.render).toBeUndefined()
+  })
+})
+
 describe('EsTable(vue2) — 尺寸契约 number | string', () => {
   const heightOf = (props: Record<string, unknown>) => (tableOf(mountTable(props)).$el as HTMLElement).style.height
 

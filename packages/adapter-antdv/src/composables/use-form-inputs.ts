@@ -51,10 +51,13 @@ import {
   Switch,
   Rate,
   Upload,
+  Button,
 } from 'ant-design-vue'
 import type { FormItemOption } from '../types'
 import { normalizeFormType, VALID_FORM_TYPES } from '@es-plus/core'
 import { getNestedValue, setNestedValue, isObject } from '../utils/shared'
+// Upload 默认触发器文案从**包内** locale 桥取（core 的静态函数拿不到响应式依赖）。
+import { resolveBuiltinText } from '../locale'
 
 type FormInputCtx = { row: FormItemOption; index: number }
 
@@ -714,11 +717,17 @@ export function useFormInputs() {
           }
 
           // ADV Upload 插槽
+          //
+          // D2：**没有 triggerRender 时也必须给默认触发器**。ADV Upload 的可点击区就是
+          // #default slot —— 不给她，`formtype: 'Upload'` 会渲染成一个看不见、点不到的
+          // 控件（配置合法、零告警）。vue2 端一直有默认「选择文件」，三端因此不一致。
+          // 文案走内置字典（`selectFile`），英文宿主不会拿到中文按钮。
           const slots: Record<string, (...args: unknown[]) => ReturnType<typeof hFn>> = {}
-          if (triggerRender) {
-            // ADV Upload 触发区用 #default slot（ADV 无 #trigger，必要偏离）
-            slots.default = () => triggerRender(hFn)
-          }
+          // ADV Upload 触发区用 #default slot（ADV 无 #trigger，必要偏离）
+          slots.default = () =>
+            triggerRender
+              ? triggerRender(hFn)
+              : hFn(Button, { size: 'small', type: 'primary' }, () => resolveBuiltinText('selectFile'))
           if (fileRender) {
             // ADV itemRender 自定义文件项；onRemove 调用 actions.remove（ADV Upload 实例无 handleRemove）
             ;(uploadCfg as any).itemRender = ({ file, actions }: { file: Record<string, unknown>; actions?: { remove?: (file: unknown) => void } }) => {

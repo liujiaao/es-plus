@@ -1,30 +1,21 @@
 <template>
   <!-- 分组列处理 -->
+  <!--
+    D3：**自递归**渲染 groups，支持任意层级。
+
+    此前这里是手写的两层：外层 `cols.groups` → 内层 el-table-column，内层**不再看**
+    `item.groups`。于是 README 里那个「基本信息 → 地址 → 省份/城市」的三层示例在默认
+    引擎下第三层被静默丢弃（不报错、不告警，只是列消失了）。vxe 引擎与 antdv 端都
+    递归到 N 层 —— 同一份配置换个引擎/换个渲染器就少一列。
+
+    用同一个组件递归（`<ColumnItem>` 自引用）而不是再写一层嵌套：层数不再是代码里的常量。
+  -->
   <el-table-column v-if="cols.groups && Array.isArray(cols.groups)" v-bind="columnBindAttr(cols)">
-    <el-table-column
+    <column-item
       v-for="(item, index) in cols.groups"
       :key="item.prop || item.key || index"
-      v-bind="columnBindAttr({ ...item, columnIndex: index })"
-    >
-      <template v-if="item.render && typeof item.render === 'function'" #default="scope">
-        <render-dom-tb
-          v-if="scope && scope.row"
-          :row="scope.row"
-          :index="scope.$index"
-          :data-key="item.prop || item.key"
-          :render="item.render"
-        />
-        <span v-else>-</span>
-      </template>
-      <template v-else-if="item.scopedSlots && item.scopedSlots.customRender" #default="scope">
-        <slot
-          v-if="scope && scope.row"
-          v-bind="{ ...item, row: scope.row, column: scope.column, scope: scope }"
-          :name="item.scopedSlots!.customRender"
-        />
-        <span v-else>-</span>
-      </template>
-    </el-table-column>
+      :cols="{ ...item, columnIndex: index }"
+    />
   </el-table-column>
 
   <!-- 自定义渲染函数列 -->
@@ -72,6 +63,13 @@
   <!-- 普通列 -->
   <el-table-column v-else v-bind="columnBindAttr(cols)" />
 </template>
+
+<script lang="ts">
+// D3：自递归需要「组件名」。`<script setup>` 里不能直接声明 name（Vue 3.2 没有
+// defineOptions），所以额外挂一个普通 script 块导出 name —— 模板里 `<column-item>`
+// 因此能引用自身，层级深度不再是写死的常量。
+export default { name: 'EsColumnItem' }
+</script>
 
 <script setup lang="ts">
 import { h, defineComponent, inject } from 'vue'

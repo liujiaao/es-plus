@@ -34,6 +34,8 @@
 
 import { getNestedValue, setNestedValue, normalizeFormType, VALID_FORM_TYPES } from '@es-plus/core'
 import type { FormItemOption, ModelData } from '@es-plus/core'
+// Upload 默认触发器文案从**包内** locale 桥取（core 的静态函数拿不到响应式依赖）。
+import { resolveBuiltinText } from '../locale'
 
 /**
  * Vue 2 createElement 函数类型
@@ -490,10 +492,15 @@ export function useFormInputs() {
             fileRender?: (h: CreateElement, file: unknown, onRemove: () => void) => unknown
           }).fileRender
 
-          // 默认 trigger 按钮（size 与 EsForm 默认 mini 对齐，避免视觉割裂）
+          // 默认 trigger 按钮（size 与 EsForm 默认 mini 对齐，避免视觉割裂）。
+          // 文案走内置字典而不是字面量（D9）：此前这里写死中文，英文宿主会拿到
+          // 整页英文 + 一个中文按钮，而 check:i18n-literals 抓不到（它扫的是字典里
+          // 出现过的 zh 值，这个字符串从没进过字典）。
           const triggerVnode = triggerRender
             ? triggerRender(h)
-            : h('el-button', { props: { size: 'mini', type: 'primary' } }, ['选择文件'])
+            : h('el-button', { props: { size: 'mini', type: 'primary' } }, [
+                resolveBuiltinText('selectFile'),
+              ])
 
           // ── 上传成功处理（与 es-eui 保持一致的字段抽取规则） ──
           const processSuccess = (response: Record<string, unknown> | undefined, file: Record<string, unknown>, list: unknown[]) => {

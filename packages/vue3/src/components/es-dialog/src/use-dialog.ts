@@ -1,4 +1,5 @@
 import { createVNode, getCurrentInstance, getCurrentScope, onScopeDispose, render } from 'vue'
+import { assertClientSide } from '@es-plus/core'
 import EsDialog from './component.vue'
 import type { DialogCallOptions, DialogOptions } from '../../../types'
 
@@ -147,6 +148,10 @@ const initInstance = (Component: any, props: DialogOptions, container: HTMLEleme
 export function useDialog(Component?: any, opt?: { onlyInstance?: false }): DialogCallableWithDestroy
 export function useDialog(Component?: any, opt?: { onlyInstance: true }): DialogCallable
 export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {}) {
+  // D10：命令式弹窗依赖 document（创建容器 + 挂到 body），SSR 期调用只会得到裸
+  // ReferenceError。这里前置一条可操作错误（三端同一份实现，见 core 的 assertClientSide）。
+  assertClientSide('useDialog')
+
   Component = Component || EsDialog
   const options = Object.assign({ onlyInstance: false }, opt)
   const instance = getCurrentInstance()

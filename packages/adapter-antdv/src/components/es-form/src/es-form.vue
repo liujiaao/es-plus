@@ -197,7 +197,7 @@ export default { name: 'EsForm' }
 </script>
 
 <script setup lang="ts">
-import { ref, computed, watch, inject, getCurrentInstance, nextTick, h, defineComponent, type PropType } from 'vue'
+import { ref, computed, watch, inject, getCurrentInstance, nextTick, h, defineComponent, onMounted, onBeforeUnmount, type PropType } from 'vue'
 import type { VNode } from 'vue'
 // 本地导入并按模板标签命名（AForm↔<a-form> 等），使模板解析为直接组件引用而非全局 resolveComponent。
 // 对齐 @es-plus/vue3（其 EsForm 直接 import ElForm/ElFormItem…），确保在 useDialog 命令式渲染的
@@ -261,7 +261,15 @@ import { getAdvIconComponent } from '../../../utils/icon'
 import useDialog from '../../es-dialog/src/use-dialog'
 import EsTable from '../../es-table'
 import type { FormItemOption, BtnConfig, LayoutFormProps, FormGroupLayout } from '../../../types'
+import { wireFormItemA11y } from '@es-plus/core'
 import type { FieldOutputProvider, ResolvedFormGroup } from '@es-plus/core'
+import { provideAntLocale } from '../../../use-ant-locale'
+
+// D9：把 UI 库 locale 注入给子树的 ADV 控件（等价于 a-config-provider，但不改 DOM）。
+// 此前 es-form **完全没有**注入点 —— ADV 的默认 locale 是 en_US，所以中文宿主里
+// 日期面板 / 上传列表 / 下拉「无数据」全是英文，且没有地方能改。
+// 宿主优先（`localeData` / `antLocale` / `elLocale`），见 use-ant-locale.ts。
+provideAntLocale()
 
 // ─── Props（对齐 vue3，无 formProps prop）─────────────
 const props = withDefaults(
@@ -1105,19 +1113,70 @@ const getFormRef = () =>
     scrollToField: (prop: AdvNamePath) => void
   }
 
+/**
+ * 把「错误文案」与控件的 aria 关联起来（D29）。
+ *
+ * 实测：校验失败后 input 的 `aria-describedby` / `aria-invalid` 都是 null，
+ * 错误节点连 id 都没有 —— 读屏用户听不到错误文案。ADV 同样不建这条关联。
+ * 逻辑在 core 的 `wireFormItemA11y`（三端同一份），这里只传本端选择器。
+ */
+const a11yRoot = () => (instance?.proxy?.$el as HTMLElement | null | undefined) ?? null
+const syncA11y = () => {
+  nextTick(() => {
+    wireFormItemA11y(a11yRoot(), {
+      itemSelector: '.ant-form-item',
+      errorSelector: '.ant-form-item-explain-error',
+      errorClassName: 'ant-form-item-has-error',
+      idPrefix: 'es-form-err',
+    })
+  })
+}
+
+let a11yObserver: MutationObserver | null = null
+onMounted(() => {
+  syncA11y()
+  const root = a11yRoot()
+  if (!root || typeof MutationObserver === 'undefined') return
+  a11yObserver = new MutationObserver(() => syncA11y())
+  a11yObserver.observe(root, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true })
+})
+onBeforeUnmount(() => {
+  a11yObserver?.disconnect()
+  a11yObserver = null
+})
+
 defineExpose({
   formItmeRequestInstance,
   getFormRef,
-  validate: () => getFormRef()?.validate(),
-  resetFields: () => getFormRef()?.resetFields(),
+  validate: async () => {
+    try {
+      return await getFormRef()?.validate()
+    } finally {
+      syncA11y()
+    }
+  },
+  resetFields: () => {
+    const r = getFormRef()?.resetFields()
+    syncA11y()
+    return r
+  },
   // 嵌套字段保持 `'user.name'` 入参可用：转成数组 name path 后再交给 ADV
   clearValidate: (props?: string | string[]) => {
     const f = getFormRef()
     if (!f) return
     props === undefined ? f.clearValidate() : f.clearValidate(toAdvNamePathList(props))
+    syncA11y()
   },
-  validateField: (props: string | string[]) => getFormRef()?.validateField(toAdvNamePathList(props)),
+  validateField: async (props: string | string[]) => {
+    try {
+      return await getFormRef()?.validateField(toAdvNamePathList(props))
+    } finally {
+      syncA11y()
+    }
+  },
   scrollToField: (prop: string) => getFormRef()?.scrollToField(toAdvNamePath(prop)),
+  /** 手动触发一次 aria 关联（宿主自行渲染错误节点后可用）。 */
+  syncA11y,
 })
 </script>
 
@@ -1192,6 +1251,9 @@ defineExpose({
     .btn-right {
       display: flex;
       align-items: center;
+        :deep(.ant-form-item) {
+    margin-bottom: 0px
+  }
     }
   }
 

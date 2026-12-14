@@ -85,6 +85,33 @@ describe('EsTable — 基础渲染', () => {
     expect(hasOperateCol).toBe(true)
   })
 
+  // D1：AI 契约用 prop:'action'，此前 antdv 只认 'operate' → 行内按钮不渲染
+  it("操作列 prop:'action' + btns → 同样适配为操作列", () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [
+          ...defaultProps.columns,
+          { prop: 'action', label: '操作', btns: [{ name: '编辑', clickEvent: () => {} }] },
+        ],
+      },
+    })
+    const vm = wrapper.vm as any
+    expect(vm.adaptedColumns.some((c: any) => c.dataIndex === 'operate')).toBe(true)
+  })
+
+  it("prop:'action' 无 btns → 仍是普通数据列", () => {
+    const wrapper = mount(EsTable, {
+      props: {
+        ...defaultProps,
+        columns: [...defaultProps.columns, { prop: 'action', label: '操作类型' }],
+      },
+    })
+    const vm = wrapper.vm as any
+    expect(vm.adaptedColumns.some((c: any) => c.dataIndex === 'operate')).toBe(false)
+    expect(vm.adaptedColumns.some((c: any) => c.dataIndex === 'action')).toBe(true)
+  })
+
   it('hidCol → 列被过滤', () => {
     const wrapper = mount(EsTable, {
       props: {

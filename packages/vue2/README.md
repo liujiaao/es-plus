@@ -9,6 +9,36 @@
 
 **Live demos, one config, three renderers**: [Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) — this package is the last one. [Docs](https://main.esplus-ai.com/) · [GitHub](https://github.com/liujiaao/es-plus)
 
+## SSR（服务端渲染）支持范围
+
+| 能力 | SSR 可用 | 说明 |
+| --- | --- | --- |
+| `EsForm` / `EsTable` 等**声明式**组件 | ✅ | 纯渲染，不依赖 `window`/`document`；水合后交互正常 |
+| `useDialog()` / `useMessage()` 等**命令式** API | ❌ | 需要 `document` 创建容器并挂到 `body`，只能在客户端调用 |
+
+命令式 API 若在 SSR 期被调用，会抛出**可操作的错误**（而不是裸 `ReferenceError`）：
+
+```
+[@es-plus] `useDialog()` 只能在浏览器端调用：服务端渲染（SSR）时没有 document。
+  · 把它放进 `onMounted()`、生命周期钩子之外的用户事件（click 等），或者只在客户端组件里调用；
+  · SSR 页面可以正常渲染 EsForm / EsTable（纯声明式），但**弹窗是客户端能力**；
+```
+
+正确写法：
+
+```ts
+import { onMounted } from 'vue'
+import { useDialog } from '@es-plus/vue2'
+
+onMounted(() => {
+  // 只在客户端执行 —— SSR 渲染阶段不会跑
+  dialog.open({/* ... */})
+})
+```
+
+> 这条边界是**刻意的**：SSR 的价值是首屏 HTML 与 SEO，弹窗本就不可见；
+> 与其在服务端硬造一个假容器，不如把限制说清楚、把错误写明白。
+
 ## Why @es-plus/vue2
 
 - **Same config, two frameworks** — a single `columns` / `formItemList` definition powers both Vue 2 and Vue 3 deployments. No rewrites when migrating, no divergence between teams on different stacks.

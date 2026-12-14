@@ -121,7 +121,18 @@ export default { name: 'EsDialog' }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, reactive, getCurrentInstance, provide, inject, useAttrs, onMounted, watch } from 'vue'
+import {
+  computed,
+  ref,
+  reactive,
+  getCurrentInstance,
+  provide,
+  inject,
+  useAttrs,
+  onMounted,
+  onBeforeUnmount,
+  watch,
+} from 'vue'
 import { ElConfigProvider, ElDialog, ElDrawer, ElButton, ElIcon, vLoading } from 'element-plus'
 import { FullScreen, Close, CopyDocument } from '@element-plus/icons-vue'
 import RenderJsx from './render-jsx.vue'
@@ -130,7 +141,7 @@ import EsForm from '../../es-form'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { getGlobalConfig } from '../../../config'
-import { checkPermissionValue } from '@es-plus/core'
+import { checkPermissionValue, nextZIndex, releaseZIndex } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
 import type { BtnConfig } from '../../../types'
@@ -184,6 +195,25 @@ const props = withDefaults(
 const isDrawer = computed(() => props.type === 'drawer')
 const hostComponent = computed(() => (isDrawer.value ? ElDrawer : ElDialog))
 
+// ─── 叠放顺序（D24 · 方案 B：我们自己的 dialog 之间「后开的在上」）────────
+// 打开时从 core 的号码池取号，关闭时归还；号码经 hostBindings 传给底层
+// ElDialog / ElDrawer 的 zIndex prop。只覆盖本库创建的弹窗 —— 不接管 Element Plus
+// 的全局 z-index 上下文（库自己的 popup 层级仍归库，见 D24 决策）。
+// SSR 不取号：服务端没有真实叠放，且卸载钩子不在服务端执行（会污染号码池）；
+// 客户端 hydrate 后由 onMounted 补取。
+const dialogZIndex = ref<number | null>(null)
+
+const acquireDialogZIndex = () => {
+  if (dialogZIndex.value !== null || typeof window === 'undefined') return
+  dialogZIndex.value = nextZIndex()
+}
+
+const releaseDialogZIndex = () => {
+  if (dialogZIndex.value === null) return
+  releaseZIndex(dialogZIndex.value)
+  dialogZIndex.value = null
+}
+
 /**
  * 两个底座共有的键（appendTo/appendToBody）之外，各自专有的键在这里分流：
  *   - el-drawer 的「尺寸」叫 size，方向叫 direction；它没有 draggable / fullscreen。
@@ -195,6 +225,8 @@ const hostBindings = computed<Record<string, unknown>>(() => {
   if (isDrawer.value) {
     return {
       ...merged,
+      // D24：叠放顺序由本组件统一分配（显式键在透传之后，同名透传会被覆盖）
+      zIndex: dialogZIndex.value ?? undefined,
       direction: props.direction,
       size: props.width,
       appendTo: props.appendTo,
@@ -203,6 +235,8 @@ const hostBindings = computed<Record<string, unknown>>(() => {
   }
   return {
     ...merged,
+    // D24：叠放顺序由本组件统一分配（显式键在透传之后，同名透传会被覆盖）
+    zIndex: dialogZIndex.value ?? undefined,
     draggable: props.isDraggable,
     width: props.width,
     fullscreen: isFullscreen.value,
@@ -292,8 +326,18 @@ const filterOptions = (it: BtnConfig) => {
   return opt
 }
 
+/**
+ * 关闭全屏。延迟 500ms 是为了等关闭动画结束再复位（立刻复位会让动画中途跳变）。
+ *
+ * 定时器必须存句柄并清理（D31）：
+ *   · 同一实例被 useDialog 复用时，上一次的悬空定时器会把**下一次**打开的全屏态改掉；
+ *   · 组件卸载后回调仍在写已卸载实例的 ref。
+ */
+let fullscreenResetTimer: ReturnType<typeof setTimeout> | null = null
 const closeFullscreen = () => {
-  setTimeout(() => {
+  if (fullscreenResetTimer) clearTimeout(fullscreenResetTimer)
+  fullscreenResetTimer = setTimeout(() => {
+    fullscreenResetTimer = null
     if (isFullscreen.value) {
       isFullscreen.value = false
     }
@@ -343,10 +387,21 @@ const initDialogCls = computed(() => {
   return 'dialogFull'
 })
 
-const getMaxContentHeight = () => {
-  const viewH = window.innerHeight
-  return Math.max(viewH - 135, 200)
-}
+/**
+ * 视口高度 —— **SSR 安全**（D10）。
+ *
+ * 此前这里是 `window.innerHeight`，而调用它的 `initDialogHeight` 是 **computed**：
+ * computed 在**渲染期**求值，于是服务端渲染（没有 `window`）直接抛
+ * `window is not defined` —— 一个纯展示属性把整页 SSR 打挂。
+ *
+ * 现在：SSR 用确定默认值，客户端 `onMounted` 后立刻改正 + 监听 resize。
+ * 用 ref 而不是「函数里判断 typeof window」，是因为后者在 computed 里只读不可观察 ——
+ * 值不会在客户端 hydrate 后自动重算。
+ */
+const SSR_VIEWPORT_HEIGHT = 800
+const viewportHeight = ref(typeof window === 'undefined' ? SSR_VIEWPORT_HEIGHT : window.innerHeight)
+
+const getMaxContentHeight = () => Math.max(viewportHeight.value - 135, 200)
 
 const initDialogHeight = computed(() => {
   const viewH = getMaxContentHeight()
@@ -379,6 +434,17 @@ const doClose = () => {
   dialogVisible.value = false
 }
 
+// D24：可见态是唯一的打开/关闭信号 —— false→true 取号、true→false 归还。
+// immediate 覆盖「程序化 useDialog 挂载时 visible 已为 true」这条路径。
+watch(
+  dialogVisible,
+  (val) => {
+    if (val) acquireDialogZIndex()
+    else releaseDialogZIndex()
+  },
+  { immediate: true }
+)
+
 // 关闭闸门：存在 beforeClose 则交给用户决定何时 done()，否则直接关闭
 const runBeforeClose = (proceed: () => void) => {
   if (typeof props.beforeClose === 'function') {
@@ -403,8 +469,31 @@ watch(
 
 // 程序化调用（useDialog）挂载时 visible 已为 true，watch 不会触发，
 // 需在此补发 open，保证 onOpen 生命周期回调可用。
+/** resize 监听（SSR 不注册；卸载时移除）。 */
+const syncViewportHeight = () => {
+  if (typeof window === 'undefined') return
+  viewportHeight.value = window.innerHeight
+}
+
 onMounted(() => {
-  if (props.visible) emit('open')
+  syncViewportHeight()
+  if (typeof window !== 'undefined') window.addEventListener('resize', syncViewportHeight)
+  if (props.visible) {
+    // D24：SSR 首屏可见的弹窗在客户端 hydrate 后补取号码（setup 时无 window 未取）
+    acquireDialogZIndex()
+    emit('open')
+  }
+})
+
+onBeforeUnmount(() => {
+  // D31：清掉可能仍在等待的全屏复位定时器
+  if (fullscreenResetTimer) {
+    clearTimeout(fullscreenResetTimer)
+    fullscreenResetTimer = null
+  }
+  // D24：卸载时归还号码（打开状态下被路由切换 / 缓存实例销毁时不能泄漏）
+  releaseDialogZIndex()
+  if (typeof window !== 'undefined') window.removeEventListener('resize', syncViewportHeight)
 })
 
 const getCurrentInstanceModel = computed(() => ({

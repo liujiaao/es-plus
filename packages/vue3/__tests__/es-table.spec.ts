@@ -74,6 +74,44 @@ describe('EsTable - 基础渲染', () => {
   })
 
   /**
+   * D1：AI 契约（CrudPage schema 模式）用 `prop: 'action'`，而渲染器此前只认字面量
+   * `'operate'` —— 生成的页面行内按钮一个都不渲染、也无告警。这里钉住两种写法等价。
+   */
+  describe('D1 操作列两种写法等价', () => {
+    const shape = (prop: string): TableColumn[] => [
+      { prop: 'name', label: '姓名' },
+      { prop, label: '操作', btns: [{ name: '处理', type: 'primary', clickEvent: vi.fn() }] } as TableColumn,
+    ]
+
+    for (const prop of ['operate', 'action']) {
+      it(`prop: '${prop}' + btns ⇒ 渲染出行内按钮`, async () => {
+        const wrapper = mountTable({ dataSource: sampleData, columns: shape(prop) })
+        await flushPromises()
+        await nextTick()
+        const btn = wrapper.findAll('button').find((b) => b.text().includes('处理'))
+        expect(btn, `prop='${prop}' 未渲染操作按钮`).toBeTruthy()
+      })
+    }
+
+    it("prop: 'action' 但没有 btns ⇒ 仍是普通数据列（照常显示值）", async () => {
+      const columns: TableColumn[] = [
+        { prop: 'name', label: '姓名' },
+        { prop: 'action', label: '操作类型' },
+      ]
+      const wrapper = mountTable({
+        dataSource: [{ name: '张三', action: '登录' }],
+        columns,
+      })
+      await flushPromises()
+      await nextTick()
+      expect(wrapper.text()).toContain('登录')
+      // 普通列走 formatter 渲染，不应出现按钮
+      expect(wrapper.findAll('button').length).toBe(0)
+    })
+  })
+
+
+  /**
    * 2026-12-09 旗舰案例：点「驳回」却弹出「查看」。
    * 根因是操作按钮点击继续冒泡 → el-table 派发 row-click → 宿主又打开详情弹窗。
    * 组件层必须保证：行内按钮的点击不触发行点击；row-click 收到交互控件目标时也不转发。

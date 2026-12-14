@@ -13,6 +13,36 @@
 
 > **v1.4.0 起重命名**：原包 [`es-plus-ui`](https://www.npmjs.com/package/es-plus-ui) 已重命名为 `@es-plus/vue3`，与 Vue 2 版本 [`@es-plus/vue2`](https://www.npmjs.com/package/@es-plus/vue2) 在同一 scope 下统一管理。`es-plus-ui@1.4.0+` 现在是仅做 re-export 的 stub 包并已 `npm deprecate` —— 现有项目仍能继续使用，但建议升级到 `@es-plus/vue3`。详见 [迁移指南](https://github.com/liujiaao/es-plus/blob/master/docs/migrate-v1.4.md)。
 
+## SSR（服务端渲染）支持范围
+
+| 能力 | SSR 可用 | 说明 |
+| --- | --- | --- |
+| `EsForm` / `EsTable` 等**声明式**组件 | ✅ | 纯渲染，不依赖 `window`/`document`；水合后交互正常 |
+| `useDialog()` / `useMessage()` 等**命令式** API | ❌ | 需要 `document` 创建容器并挂到 `body`，只能在客户端调用 |
+
+命令式 API 若在 SSR 期被调用，会抛出**可操作的错误**（而不是裸 `ReferenceError`）：
+
+```
+[@es-plus] `useDialog()` 只能在浏览器端调用：服务端渲染（SSR）时没有 document。
+  · 把它放进 `onMounted()`、生命周期钩子之外的用户事件（click 等），或者只在客户端组件里调用；
+  · SSR 页面可以正常渲染 EsForm / EsTable（纯声明式），但**弹窗是客户端能力**；
+```
+
+正确写法：
+
+```ts
+import { onMounted } from 'vue'
+import { useDialog } from '@es-plus/vue3'
+
+onMounted(() => {
+  // 只在客户端执行 —— SSR 渲染阶段不会跑
+  dialog.open({/* ... */})
+})
+```
+
+> 这条边界是**刻意的**：SSR 的价值是首屏 HTML 与 SEO，弹窗本就不可见；
+> 与其在服务端硬造一个假容器，不如把限制说清楚、把错误写明白。
+
 ## 核心特性
 
 - **配置化开发** — JSON 配置生成复杂表单与表格，替代大量模板代码
@@ -363,10 +393,10 @@ function openAddDialog() {
 
 ### Events
 
-| 事件 | 参数 | 说明 |
-|------|------|------|
-| confirm | `(formRef, model)` | 点击确认按钮时触发 |
-| reset | `(formRef, model)` | 点击重置按钮时触发 |
+EsForm **不对外派发事件**（没有 `confirm` / `reset`；`@confirm` 这类监听永远不会触发）。按钮点击一律通过 `configBtn` 的回调处理：
+
+- 需要联动外层 `<es-table>`：用 `key: 'query' | 'rest'` + `triggerEvent: true`（见上文）；
+- 自己处理：给按钮写 `click(model, formRef, httpRequestInstance?)`。
 
 ### Methods（通过 ref 调用）
 
@@ -430,7 +460,7 @@ const items = [
 | columns | `TableColumn[]` | `[]` | 列配置数组（必填） |
 | options | `TableOptions` | `{}` | 表格选项配置 |
 | pagination | `PaginationConfig` | — | 分页配置（支持 v-model） |
-| initTabHeight | `number` | `400` | 初始表格高度 |
+| initTabHeight | `number` | `400` | **已废弃**，不再被读取；初始高度用 `options.tabHeight` / `options.height` + `heightType` |
 | showHeaderBar | `boolean` | `true` | 是否显示头部栏区域 |
 | headBarClass | `string \| Object` | — | 头部栏样式类 |
 
@@ -586,6 +616,7 @@ listenToCallBack: {
 | `getSelectionRows()` | 获取当前选中行（含跨页缓存） |
 | `clearSelection()` | 清空全部选中（含跨页缓存与 vxe reserve） |
 | `clearAllSelection()` | 同 `clearSelection()`（旧名，保留兼容） |
+| `removeSelection(keys)` | 按行键精确移除选择（删一行后用它，而不是清空全部）；同时取消 DOM 勾选，返回移除行数 |
 | `refresh()` | 强制重新计算表格布局（`doLayout`） |
 
 ### 高级用法

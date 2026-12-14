@@ -235,7 +235,7 @@ import { Table as ATable, Pagination as APagination, Spin as ASpin, ConfigProvid
 // 命名空间导入只为拿 theme.useToken：大量单测按需 mock 了 ant-design-vue，
 // 不保证导出 theme（命名导入缺失会直接抛错），这里用命名空间 + 能力检测。
 import * as AntdLib from 'ant-design-vue'
-import zhCN from 'ant-design-vue/es/locale/zh_CN'
+import { useAntLocale } from '../../../use-ant-locale'
 import TableBtns from './table-btns.vue'
 import { getGlobalConfig } from '../../../config'
 import { useTableResize } from '../../../composables/use-table-resize'
@@ -243,7 +243,7 @@ import { useTableSelection } from '../../../composables/use-table-selection'
 import { isObject, findValueByKey, mapSize } from '../../../utils/shared'
 import { getAdvIconComponent } from '../../../utils/icon'
 import {
-  getCallback,
+  invokeListenToCallBack,
   TABLE_CONTEXT_INJECT_KEY,
   resolveKeepPage,
   resolveHttpRequest,
@@ -252,6 +252,7 @@ import {
   computeBoundaryRollback,
   buildColumnSpans,
   resolveMergeConfig,
+  normalizeSpanResult,
   resolveTableCellDisplay,
   resolveSortParam,
   seedSortState,
@@ -266,6 +267,10 @@ import {
   BASE_TABLE_INTERNAL_KEYS,
   withAutoFilters,
   isInteractiveEventTarget,
+  isOperationColumn,
+  checkConfigTableOut,
+  mapConfigTableOut,
+  runQueryTableList,
 } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../../locale'
@@ -278,6 +283,10 @@ import VxeEngine from './engines/vxe-engine.vue'
 // ─── Props ───────────────────────────────────────────
 const props = withDefaults(
   defineProps<{
+    /**
+     * @deprecated 三端都**不再读取**该 prop（初始高度由 `options.tabHeight` / `options.height`
+     * 与 `heightType` 决定）。保留声明只为不破坏既有调用，下一个 major 移除。
+     */
     initTabHeight?: number
     headBarClass?: string | Record<string, unknown>
     showHeaderBar?: boolean
@@ -325,7 +334,9 @@ const emit = defineEmits<{
 const slots = useSlots() as any
 
 // ─── 国际化 ─────────────────────────────────────────
-const antLocale = ref(zhCN)
+// D9：locale 不再写死 `zhCN`。宿主 `app.use(ConfigProvider)` / provide 时尊重宿主，
+// 否则按 `configureEsPlus({ locale })` 派生（en-US → ADV 的 en_US）。
+const antLocale = useAntLocale()
 
 // ─── 注入 ───────────────────────────────────────────
 const instance = getCurrentInstance() as any
@@ -370,7 +381,7 @@ const tableData = ref<Record<string, unknown>[]>([])
 const hasRequested = ref(false)
 const columnRowList = ref<TableColumn[]>([...props.columns])
 const loadingStatus = ref(false)
-// 请求序号（递增 ticket）：每次 queryTableListMethod 调用自增，只有最新序号的结果被采纳。
+// 请求序号（递增 ticket）：每次 requestTableList 调用自增，只有最新序号的结果被采纳。
 // 快速翻页时旧请求的响应/失败会被静默丢弃，不再覆盖新页数据、不再弹 request-error。
 // 注意 computeBoundaryRollback 的递归调用会自增 ticket，从而正确“接管”外层请求，
 // 不会因序号机制被误杀。（对齐 vue3）
@@ -1010,6 +1021,8 @@ const {
   clearSelection,
   toggleRowSelection,
   setCurrentPage,
+  removeSelection,
+  pruneSelection,
 } = useTableSelection(() => tableOptions.value.rowkey, tableOptions.value.cachePageSelection)
 
 // ─── 过滤列 ─────────────────────────────────────────
@@ -1065,7 +1078,7 @@ const filteredColumns = computed(() => {
 const vxeFilteredColumns = computed(() => {
   return filteredColumns.value.map((item) => {
     const col = { ...item }
-    if ((col.prop === 'operate' || col.key === 'operate') && col.btns && !col.render) {
+    if (isOperationColumn(col) && col.btns && !col.render) {
       col.render = (_h: any, { row }: { row: Record<string, unknown> }) =>
         h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center' }, [
           (col.btns?.filter((btn: any) => {
@@ -1169,7 +1182,7 @@ const adaptedColumns = computed(() => {
     if (col.type === 'expand') continue
 
     // 操作列：添加 buttons
-    if ((col.prop === 'operate' || col.key === 'operate') && col.btns) {
+    if (isOperationColumn(col) && col.btns) {
       const filteredBtns = col.btns.filter((btn) => checkPermission(btn.permissionValue))
       const operateTitle = (col.labelKey && t ? t(col.labelKey) : undefined) || col.label || resolveBuiltinText('operation')
       cols.push({
@@ -1245,14 +1258,53 @@ const adaptedColumns = computed(() => {
     applyFixedColumnWidths(cols, isColumnOverflow.value)
   }
 
-  // 合并单元格（AI-23）：a-table **没有** span-method prop，跨端通道是**列级 customCell**
-  // （`(record, rowIndex) => ({ rowSpan, colSpan })`，0 = 该格被合并掉，与 el-table/antdv 一致）。
-  // 用 core 的 buildColumnSpans 预计算每列 span，避免逐格重算。
+  // 合并单元格：a-table **没有** span-method prop，跨端通道是**列级 customCell**
+  // （`(record, rowIndex) => ({ rowSpan, colSpan })`，0 = 该格被合并掉）。
+  //
+  // D4：**函数式 `spanMethod` 优先**（它是 Tier-3 逃生舱，el-table/vue2 都直接支持）。
+  // 此前 antdv 只实现了声明式 mergeConfig，函数式被**静默忽略** —— 同一份配置在
+  // vue3/vue2 上合并、在 antdv 上不合并，且没有任何告警。
+  const explicitSpanMethod = (tableOptions.value as Record<string, unknown>).spanMethod as
+    | ((params: { row: unknown; column: unknown; rowIndex: number; columnIndex: number }) => unknown)
+    | undefined
+  if (typeof explicitSpanMethod === 'function') {
+    const rowsForSpan = displayDataSource.value as Record<string, unknown>[]
+    cols.forEach((c, columnIndex) => {
+      const anyCol = c as Record<string, unknown>
+      const prev = anyCol.customCell as
+        | ((record: Record<string, unknown>, rowIndex: number) => Record<string, unknown>)
+        | undefined
+      anyCol.customCell = (record: Record<string, unknown>, rowIndex: number) => {
+        // 宿主写的是 el-table 的签名（column 是列对象，含 prop/label），这里把 a-table
+        // 的列形状补成同一副样子，使同一份 spanMethod 在三端都能读懂 column.prop。
+        const span = normalizeSpanResult(
+          explicitSpanMethod({
+            row: record ?? rowsForSpan[rowIndex],
+            column: { ...anyCol, prop: anyCol.prop ?? anyCol.dataIndex, label: anyCol.label ?? anyCol.title },
+            rowIndex,
+            columnIndex,
+          }),
+        )
+        return {
+          ...(typeof prev === 'function' ? prev(record, rowIndex) : {}),
+          rowSpan: span.rowSpan,
+          colSpan: span.colSpan,
+        }
+      }
+    })
+  }
+
+  // 声明式合并（AI-23）：用 core 的 buildColumnSpans 预计算每列 span，避免逐格重算。
+  // 与显式 spanMethod 并存时**显式优先**（与 vue3 同规），并告警说明 mergeConfig 被忽略。
   // 注意：es-plus 的 `TableColumn` **不声明** customCell（adaptColumn 也不转发它），故此刻
   // 该列不可能已带 customCell —— `typeof` 守卫是**防御性**的（防未来 adaptColumn 转发后
   // 被静默覆盖），不是今天可达的逃生舱。
   const mergeCfg = resolveMergeConfig(tableOptions.value)
-  if (mergeCfg) {
+  if (mergeCfg && typeof explicitSpanMethod === 'function') {
+    console.warn(
+      '[es-plus] 同时设置了 tableOptions.spanMethod 与 mergeConfig —— 显式 spanMethod 生效，mergeConfig 被忽略。',
+    )
+  } else if (mergeCfg) {
     const rows = displayDataSource.value as Record<string, unknown>[]
     for (const c of cols) {
       const prop = columnBoundPath(c)
@@ -1580,7 +1632,7 @@ function getOperateBtns(column: any, row: Record<string, unknown>): any[] {
   const esCol = (column as any)?._esCol || {}
   const sourceBtns = esCol.btns
     ? esCol.btns
-    : filteredColumns.value.find((c) => c.prop === 'operate' || c.key === 'operate')?.btns || []
+    : filteredColumns.value.find((c) => isOperationColumn(c))?.btns || []
 
   return sourceBtns.filter((b: any) => {
     if (!checkPermission(b.permissionValue)) return false
@@ -1595,7 +1647,7 @@ const configTableField = computed(() => {
     tableOptions.value.configTableOut &&
     isObject(tableOptions.value.configTableOut) &&
     Object.keys(tableOptions.value.configTableOut).length &&
-    checkQueryFields(tableOptions.value.configTableOut)
+    checkConfigTableOut(tableOptions.value.configTableOut)
   ) {
     return tableOptions.value.configTableOut
   }
@@ -1608,51 +1660,31 @@ const configTableField = computed(() => {
     const configFields = fieldOutput({
       total: 'records', pageSize: 'pageSize', current: 'pageNo', tableData: 'rows',
     })
-    if (checkQueryFields(configFields)) return configFields
+    if (checkConfigTableOut(configFields)) return configFields
   }
   return { total: 'records', pageSize: 'pageSize', current: 'pageNo', tableData: 'rows' }
 })
 
-function checkQueryFields(obj: Record<string, unknown>): boolean {
-  const checkListKey = ['total', 'pageSize', 'current', 'tableData']
-  if (isObject(obj)) {
-    return Object.keys(obj).every((it) => checkListKey.find((its) => its === it) && obj[it] && typeof obj[it] === 'string')
-  }
-  return false
-}
+// D8：判据收敛到 core（`checkConfigTableOut`）。本地那份不要求键齐全，
+// 漏 `tableData` 的部分映射会被当成完整映射原样采用 → 表格静默空表。
 
-function getListenToCallBack(eventName: string, params: unknown) {
-  const cb = tableOptions.value.listenToCallBack
-  if (!cb) return undefined
-  const fn = getCallback(cb as any, eventName)
-  if (typeof fn === 'function') return fn(params)
-  return undefined
-}
 
-function formatConfigOut(row: Record<string, unknown> | unknown[], keyList: string[]) {
-  // 裸数组响应：直接作为表格数据（total = 长度）。此前数组响应会得到空表。
-  // 注意 antdv 的 showPagination 是只读 computed（由 pagination.total / isRequestConf 推导），不可赋值。
-  if (Array.isArray(row)) {
-    if (keyList.includes('tableData')) {
-      tableData.value = row as Record<string, unknown>[]
-      hasRequested.value = true
-      if (keyList.includes('total')) {
-        paginationConfig.value.total = row.length
-      }
-    }
-    return
+/**
+ * 把响应按 `configTableOut` 映射落进本组件的 ref（D8 第二批）。
+ *
+ * 取值逻辑在 core 的 `mapConfigTableOut`（纯函数、三端共用）。
+ * antdv 这里**不点亮分页器**：它的 `showPagination` 是只读 computed
+ * （由 `pagination.total` / `isRequestConf` 推导），不可赋值 —— 这正是「落地层」
+ * 无法共用、必须留在各端的原因。
+ */
+function applyConfigOut(row: Record<string, unknown> | unknown[], keyList: string[]) {
+  const mapped = mapConfigTableOut(row, configTableField.value, keyList)
+  if (mapped.hasTableData) {
+    tableData.value = mapped.tableData as Record<string, unknown>[]
+    hasRequested.value = true
   }
-  if (isObject(configTableField.value) && Object.keys(configTableField.value).length) {
-    Object.entries(configTableField.value).forEach(([key, value]) => {
-      if (!keyList.includes(key)) return
-      const rowData = row[value as string] ?? findValueByKey(row, value as string)
-      if (key === 'tableData') {
-        tableData.value = Array.isArray(rowData) ? rowData : []
-        hasRequested.value = true
-      } else {
-        ;(paginationConfig.value as any)[key] = typeof rowData === 'number' ? rowData : parseInt(rowData as string, 10) || 0
-      }
-    })
+  if (Object.keys(mapped.pagination).length) {
+    Object.assign(paginationConfig.value as Record<string, unknown>, mapped.pagination)
   }
 }
 
@@ -1663,91 +1695,30 @@ type QueryTableListCallbacks = {
   fail?: (err: unknown, isCurrent: boolean) => void
 }
 
-function queryTableListMethod(
-  params: Record<string, unknown>,
-  options: QueryTableListCallbacks = {}
-) {
-  const { success, fail } = options
-  // 服务端排序：漏斗这一处合并排序参数，首屏 / 翻页 / 边界回退 / 表头重取行为必然一致。
-  // 未声明时 buildSortParams 返回 {}，与历史行为逐字节相同。
-  const sortParams = buildSortParams(tableOptions.value, sortState.value)
-  // 抢占序号：同步自增，保证并发调用按发起顺序确定“最新”。
-  const ticket = ++requestTicket.value
-  const apiParams = (tableOptions.value?.apiParams || {}) as Record<string, any>
-  const url = tableOptions.value?.actionUrl || apiParams.url || ''
-  // 无 url/apiParams 但配置了直接 httpRequest 时仍可发请求；否则 fail 让 Promise settle
-  if ((!url || !Object.keys(apiParams).length) && !tableOptions.value.httpRequest) {
-    // 同步配置错误不是“被淘汰请求”，必须按当前请求暴露（isCurrent=true）。
-    // 本调用已抢占最新序号：此前若有在途请求，其 finally 会因序号过期而跳过收起 loading，这里补收。
-    if (ticket === requestTicket.value) loadingStatus.value = false
-    if (typeof fail === 'function') fail(new Error('no url/apiParams configured'), true)
-    return
-  }
-
+const requestTableList = (params: Record<string, unknown>, options: QueryTableListCallbacks = {}) => {
+  // D8 第三批：请求漏斗（排序合并 / 序号淘汰 / settle 归一 / 请求函数回落）在 core 的
+  // `runQueryTableList`。这里只解包响应式值 —— core 不感知 Vue。
   const formData = Object.keys(isFormInstance.value).length
-    ? toRaw(unref((isFormInstance.value as any).props?.model))
-    : getListEntry.value || {}
-  const mergedParams = { ...params, ...sortParams }
-  const fnParams = getListenToCallBack('beforeRequest', { ...formData, ...mergedParams, ...toRaw(unref(apiParams.model || {})) })
-  const finalParams = isObject(fnParams) ? fnParams : { ...formData, ...toRaw(unref(apiParams.model || {})), ...mergedParams }
-  const requestOption = { ...toRaw(unref(apiParams.options || {})) }
-  if (apiParams?.method) requestOption.method = apiParams?.method
-
-  const requestHandler = async (requestFn: Function) => {
-    // 不再用 loadingStatus 当互斥锁：并发请求各自持有序号，由序号决定谁的结果生效。
-    loadingStatus.value = true
-    let isCurrent = false
-    try {
-      const res = await requestFn({
-        url, formParams: finalParams, headers: apiParams.headers || {},
-        ...requestOption, ...mergedParams,
-      })
-      isCurrent = ticket === requestTicket.value
-      const responseData = getListenToCallBack('afterResponse', res) || res
-      // 空 / 非对象响应（204、拦截器 return undefined、原始值）以及数组响应也要调用 success ——
-      // httpRequestInstance 的 Promise 只在 success/fail 中 settle，否则表格加载永久挂起。
-      // 非对象 / 空响应归一为 {}：本地 formatConfigOut 得到空结果（清空行、total 归 0），
-      // 这是有意的取舍（不再挂起，代价是 204 会被当作空列表）。数组响应同样会 settle，
-      // 但表格本地映射没有数组直传分支，会渲染为空表。
-      if (typeof success === 'function') {
-        const normalized = responseData && (isObject(responseData) || Array.isArray(responseData))
-          ? responseData
-          : {}
-        success(normalized as Record<string, unknown>, isCurrent)
-      }
-    } catch (e) {
-      isCurrent = ticket === requestTicket.value
-      if (typeof fail === 'function') {
-        fail(e, isCurrent)
-      }
-    } finally {
-      // 只有最新请求才负责收起 loading；被淘汰请求不得清掉仍在途的最新请求的加载态。
-      if (ticket === requestTicket.value) loadingStatus.value = false
-    }
-  }
-
-  if (tableOptions.value.httpRequest) {
-    requestHandler(tableOptions.value.httpRequest)
-  } else {
-    // 回落顺序：注入的 $esPlusTable.$httpRequest（更具体）→ core 的全局解析。
-    // 后者必须走 resolveHttpRequest：它同时认顶层 `httpRequest`（core 权威字段，
-    // 也是文档推荐写法）与 `EsTable.methods.$httpRequest`。此前这里只看注入值，
-    // 于是「只配 app.use(EsPlus, { httpRequest })」的应用里，独立 es-table 直接报
-    // "no httpRequest configured" —— 与同配置下 EsForm 的远端下拉、自由的
-    // httpRequest() 三端不一致。
-    const resolved =
-      ($esPlusTable.httpRequest as Function | undefined) ||
-      ($esPlusTable.$httpRequest as Function | undefined) ||
-      (resolveHttpRequest(getGlobalConfig()) as Function | null) ||
-      undefined
-    if (resolved) {
-      requestHandler(resolved)
-    } else {
-      // 无任何请求函数 → fail 让 Promise settle，避免挂起（isCurrent=true，非淘汰请求）
-      if (ticket === requestTicket.value) loadingStatus.value = false
-      if (typeof fail === 'function') fail(new Error('no httpRequest configured'), true)
-    }
-  }
+    ? (toRaw(unref((isFormInstance.value as any).props?.model)) as Record<string, unknown>)
+    : null
+  const apiParams = toRaw(unref((tableOptions.value?.apiParams || {}) as Record<string, any>))
+  runQueryTableList({
+    params,
+    tableOptions: tableOptions.value as Record<string, unknown>,
+    sortState: sortState.value,
+    apiParams,
+    formData,
+    listEntry: (getListEntry.value as Record<string, unknown>) || null,
+    injected: $esPlusTable as Record<string, any>,
+    globalConfig: getGlobalConfig() as Record<string, unknown>,
+    onBeforeRequest: (payload) => invokeListenToCallBack(tableOptions.value.listenToCallBack, 'beforeRequest', payload),
+    onAfterResponse: (res) => invokeListenToCallBack(tableOptions.value.listenToCallBack, 'afterResponse', res),
+    nextTicket: () => ++requestTicket.value,
+    isCurrentTicket: (ticket) => ticket === requestTicket.value,
+    setLoading: (v) => { loadingStatus.value = v },
+    success: options.success,
+    fail: options.fail,
+  })
 }
 
 const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { keepPage?: boolean }) => {
@@ -1765,7 +1736,7 @@ const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { kee
     if (!keepPage) {
       paginationConfig.value.current = 1
     }
-    queryTableListMethod(
+    requestTableList(
       { ...(model || {}), pageIndex: paginationConfig.value.current, pageSize: paginationConfig.value.pageSize },
       {
         success: (res, isCurrent) => {
@@ -1776,7 +1747,7 @@ const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { kee
           }
           // 加载成功：清除上一轮自动加载的错误态（若有）（对齐 vue3）
           requestError.value = null
-          formatConfigOut(res, ['total', 'tableData'])
+          applyConfigOut(res, ['total', 'tableData'])
           emitPaginationUpdate()
           // 分页边界回退：保留页模式下，若拉取后当前页已无数据且非首页
           //（如删除了本页最后一条），回退到最后一个有效页并再次拉取。（对齐 vue3）
@@ -1791,7 +1762,7 @@ const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { kee
             paginationConfig.value.current = maxPage
             // 递归调用会自增 requestTicket，自动接管“最新请求”身份：
             // 外层请求的 finally 因序号过期不会复位 loadingStatus，由递归请求负责收起。
-            queryTableListMethod(
+            requestTableList(
               { ...(model || {}), pageIndex: maxPage, pageSize: paginationConfig.value.pageSize },
               {
                 success: (res2, isCurrent2) => {
@@ -1799,7 +1770,7 @@ const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { kee
                     resolve(undefined)
                     return
                   }
-                  formatConfigOut(res2, ['total', 'tableData'])
+                  applyConfigOut(res2, ['total', 'tableData'])
                   emitPaginationUpdate()
                   emit('pagination-current-change', { ...paginationConfig.value })
                   resolve(res2)
@@ -1833,13 +1804,13 @@ const httpRequestInstance = (model?: Record<string, unknown>, reqOptions?: { kee
 }
 
 function changePageIndexRequest() {
-  queryTableListMethod(
+  requestTableList(
     { pageIndex: paginationConfig.value.current, pageSize: paginationConfig.value.pageSize },
     {
       success: (res, isCurrent) => {
         // 页码已被后续翻页更新时丢弃本次旧页响应，否则数据会回跳到旧页。
         if (!isCurrent) return
-        formatConfigOut(res, ['total', 'tableData'])
+        applyConfigOut(res, ['total', 'tableData'])
         emitPaginationUpdate()
         emit('pagination-current-change', { ...paginationConfig.value })
       },
@@ -1852,12 +1823,12 @@ function changePageIndexRequest() {
 }
 
 function changePageSizeRequest() {
-  queryTableListMethod(
+  requestTableList(
     { pageIndex: paginationConfig.value.current, pageSize: paginationConfig.value.pageSize },
     {
       success: (res, isCurrent) => {
         if (!isCurrent) return
-        formatConfigOut(res, ['total', 'tableData'])
+        applyConfigOut(res, ['total', 'tableData'])
         emitPaginationUpdate()
       },
       fail: (err, isCurrent) => {
@@ -1869,7 +1840,7 @@ function changePageSizeRequest() {
 
 // ─── 生命周期 ───────────────────────────────────────
 // 请求失败统一暴露（对齐 vue3）：所有失败路径——onMounted / visibleShow 两处「触发即忘」的
-// 自动请求，以及 httpRequestInstance 内部 queryTableListMethod 的 fail 回调——都经此暴露：
+// 自动请求，以及 httpRequestInstance 内部 requestTableList 的 fail 回调——都经此暴露：
 //   - requestError：暴露给命令式消费方与测试读取
 //   - emit('request-error')：供上层 UI 呈现失败态
 // 命令式调用者（EsForm 查询/重置、EsCrudPage.refresh、翻页）拿到 rejected Promise
@@ -1922,6 +1893,9 @@ watch(
 )
 
 watch(() => props.dataSource, (val) => {
+  const rows = Array.isArray(val) ? (val as Record<string, unknown>[]) : []
+  // D7：先剔除本页已不存在的行再回显（与 vue3/vue2 同规）。
+  pruneSelection(rows, paginationConfig.value.current || 1)
   initSelection(val)
 }, { deep: true })
 
@@ -1989,6 +1963,28 @@ defineExpose({
   },
   clearSelection: clearSelectionAll,
   clearAllSelection: clearSelectionAll,
+  /**
+   * D7：按行键移除选择（与 vue3/vue2 同名同义）。
+   *
+   * 只改内部状态不够：被移除的行在 DOM 里仍是勾选态，下一次 selection-change
+   * 会带着它们回来（「删了又复活」，实测确认）。所以同时取消勾选。
+   * @returns 实际移除的行数
+   */
+  removeSelection: (keys: readonly unknown[] | unknown) => {
+    const list = (Array.isArray(keys) ? keys : [keys]).filter(
+      (k) => k !== undefined && k !== null,
+    )
+    const removed = removeSelection(list)
+    const rk = tableOptions.value.rowkey
+    if (rk && list.length) {
+      const drop = new Set(list.map((k) => String(k)))
+      const current = (props.dataSource ?? []) as Record<string, unknown>[]
+      for (const row of current) {
+        if (row && drop.has(String(row[rk]))) toggleRowSelection(row, false)
+      }
+    }
+    return removed
+  },
   // 刷新当前页：保留页码重新取数 + 重排。统一命令式刷新入口。（对齐 vue3）
   refresh: (model?: Record<string, unknown>) => {
     if (isVxeProxyMode.value) {

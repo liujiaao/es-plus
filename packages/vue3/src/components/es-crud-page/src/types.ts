@@ -1,3 +1,5 @@
+import { h } from 'vue'
+import type { EsFormInstance, EsTableInstance } from '@es-plus/core'
 import type { VNode, RenderFunction } from 'vue'
 import type { FormItemOption, BtnConfig, TableColumn, TableOptions, PaginationConfig, DialogOptions, FormGroupLayout } from '../../../types'
 
@@ -132,7 +134,13 @@ export interface CrudDialogConfig {
   /** 表单布局 */
   formLayout?: { labelWidth?: string | number; layout?: FormGroupLayout }
   /** 内容模式 2：自定义渲染（复杂场景） */
-  render?: (h: any, context: DialogRenderContext) => VNode | any
+  /**
+   * 自定义渲染。
+   *
+   * `h` 用 Vue 自己的 `CreateElement` 形状而不是 `any`：这一层是**公开产物**，
+   * 宿主拿到的类型里出现 any 等于放弃检查（A17）。
+   */
+  render?: (createElement: typeof h, context: DialogRenderContext) => VNode
   /** 弹窗底部按钮（不传则根据 onConfirm 自动生成取消+确定） */
   configBtn?: DialogBtnConfig[]
   /** 可拖拽 */
@@ -182,7 +190,13 @@ export interface DialogRenderContext {
   /** 响应式表单模型 */
   model: Record<string, unknown>
   /** 注册组件引用（供 footer 按钮通过 getRefs 访问） */
-  registerRef: (name: string, el: any) => void
+  /**
+   * 注册组件/元素引用（供 footer 按钮通过 getRefs 访问）。
+   *
+   * `el` 用 `unknown`：这里确实可以是任意实例（ElInput / 自定义组件 / DOM），
+   * 标成 any 会让「用错 ref」永远不报错；unknown 强制调用方自己断言。
+   */
+  registerRef: (name: string, el: unknown) => void
   /** 关闭弹窗 */
   close: () => void
   /** 刷新表格 */
@@ -239,10 +253,10 @@ export interface CrudPageExpose {
   refresh: () => void
   /** 获取选中行 */
   getSelectedRows: () => Record<string, unknown>[]
-  /** 表格组件实例 */
-  tableRef: any
-  /** 表单组件实例 */
-  formRef: any
+  /** 表格组件实例（复用 core 的 EsTableInstance，不再是 any） */
+  tableRef: EsTableInstance
+  /** 表单组件实例（复用 core 的 EsFormInstance，不再是 any） */
+  formRef: EsFormInstance
   /** 当前查询表单模型 */
   queryModel: Record<string, unknown>
   /** 主动打开弹窗 */

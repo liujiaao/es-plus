@@ -173,7 +173,7 @@ import {
   onMounted,
 } from '../../vue-compat'
 import type { PropType } from '../../vue-compat'
-import { getGlobalConfig, checkPermissionValue, type BtnConfig } from '@es-plus/core'
+import { getGlobalConfig, checkPermissionValue, nextZIndex, releaseZIndex, type BtnConfig } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）
 import { resolveBuiltinText } from '../../locale'
 import RenderJsx from './render-jsx.vue'
@@ -248,6 +248,25 @@ export default defineComponent({
     // drawer 只换底座：render/configBtn/关闭链/权限过滤全部复用，故下面所有
     // 「弹窗专有」的逻辑（拖拽、全屏、margin 类）都以 isDrawer 为闸门。
     const isDrawer = computed(() => props.type === 'drawer')
+
+    // ─── 叠放顺序（D24 · 方案 B：我们自己的 dialog 之间「后开的在上」）────────
+    // 打开时从 core 的号码池取号，关闭时归还；号码经 hostBindings 传给底层
+    // el-dialog / el-drawer 的 zIndex prop（Element UI 由 Popup mixin 声明该 prop）。
+    // 只覆盖本库创建的弹窗 —— 不接管 Element UI 的全局 PopupManager 层级。
+    // SSR 不取号：服务端没有真实叠放，且卸载钩子不在服务端执行（会污染号码池）；
+    // 客户端 hydrate 后由 onMounted 补取。
+    const dialogZIndex = ref<number | null>(null)
+
+    const acquireDialogZIndex = () => {
+      if (dialogZIndex.value !== null || typeof window === 'undefined') return
+      dialogZIndex.value = nextZIndex()
+    }
+
+    const releaseDialogZIndex = () => {
+      if (dialogZIndex.value === null) return
+      releaseZIndex(dialogZIndex.value)
+      dialogZIndex.value = null
+    }
 
     /**
      * appendTo：Element UI 2.x 的 el-dialog **只有布尔 `append-to-body`**，没有
@@ -391,11 +410,22 @@ export default defineComponent({
     onMounted(() => {
       // 程序化调用（useDialog）挂载时 visible 已为 true，watch 不会触发，
       // 需在此补发 open，保证 onOpen 生命周期回调可用。
-      if (props.visible) emit('open')
+      if (props.visible) {
+        // D24：SSR 首屏可见的弹窗在客户端 hydrate 后补取号码（setup 时无 window 未取）
+        acquireDialogZIndex()
+        emit('open')
+      }
       nextTick(bindDragHandle)
     })
 
     onBeforeUnmount(() => {
+      // D31：清掉可能仍在等待的全屏复位定时器
+      if (fullscreenResetTimer) {
+        clearTimeout(fullscreenResetTimer)
+        fullscreenResetTimer = null
+      }
+      // D24：卸载时归还号码（打开状态下被销毁时不能泄漏）
+      releaseDialogZIndex()
       isDragging = false
       if (activeDragCleanup) activeDragCleanup()
       if (dragHandleEl) dragHandleEl.removeEventListener('mousedown', onDragStart)
@@ -430,8 +460,15 @@ export default defineComponent({
       return !!d
     }
 
+    /**
+     * 关闭全屏。500ms 延迟等关闭动画结束；定时器必须存句柄并清理（D31）——
+     * 否则同一实例复用时，上一次的悬空定时器会改掉下一次打开的全屏态。
+     */
+    let fullscreenResetTimer: ReturnType<typeof setTimeout> | null = null
     const closeFullscreen = () => {
-      setTimeout(() => {
+      if (fullscreenResetTimer) clearTimeout(fullscreenResetTimer)
+      fullscreenResetTimer = setTimeout(() => {
+        fullscreenResetTimer = null
         if (isFullscreen.value) {
           isFullscreen.value = false
         }
@@ -466,6 +503,17 @@ export default defineComponent({
       ;(dialogVisible as unknown as { value: boolean }).value = false
       closeFullscreen()
     }
+
+    // D24：可见态是唯一的打开/关闭信号 —— false→true 取号、true→false 归还。
+    // immediate 覆盖「程序化 useDialog 挂载时 visible 已为 true」这条路径。
+    watch(
+      dialogVisible,
+      (val: boolean) => {
+        if (val) acquireDialogZIndex()
+        else releaseDialogZIndex()
+      },
+      { immediate: true }
+    )
 
     // 关闭闸门：存在 beforeClose 则交给用户 done() 决定何时关闭，否则直接 doClose。
     const runBeforeClose = (proceed: () => void) => {
@@ -517,6 +565,8 @@ export default defineComponent({
       if (isDrawer.value) {
         return {
           ...merged,
+          // D24：叠放顺序由本组件统一分配（Element UI 的 drawer 同样走 Popup mixin）
+          zIndex: dialogZIndex.value ?? undefined,
           size: typeof props.width === 'number' ? `${props.width}px` : props.width,
           direction: props.direction,
           // Element UI 的抽屉把「点遮罩关闭」叫 wrapperClosable；dialog 叫 closeOnClickModal
@@ -525,6 +575,8 @@ export default defineComponent({
       }
       return {
         ...merged,
+        // D24：叠放顺序由本组件统一分配（Element UI 的 el-dialog 经 Popup mixin 声明该 prop）
+        zIndex: dialogZIndex.value ?? undefined,
         width: typeof props.width === 'number' ? `${props.width}px` : props.width,
         fullscreen: isFullscreen.value,
         closeOnClickModal: props.closeOnClickModal,

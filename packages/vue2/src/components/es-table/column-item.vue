@@ -1,33 +1,21 @@
 <template>
-  <!-- 分组列处理 -->
+  <!--
+    分组列处理。
+
+    D3：**自递归**渲染 groups，支持任意层级。此前这里手写两层，内层不再看
+    `item.groups` —— 三层示例的第三层被静默丢弃（不报错、不告警，只是列不见了），
+    而 vxe 引擎与 antdv 端都递归到 N 层。改用组件自引用（`es-table-column-item`），
+    层数不再是代码里的常量。
+  -->
   <el-table-column
     v-if="cols.groups && Array.isArray(cols.groups)"
     v-bind="columnBindAttr(cols)"
   >
-    <el-table-column
+    <es-table-column-item
       v-for="(item, index) in cols.groups"
       :key="item.prop || item.key || index"
-      v-bind="columnBindAttr(Object.assign({}, item, { columnIndex: index }))"
-    >
-      <template v-if="item.render && typeof item.render === 'function'" #default="scope">
-        <render-dom-tb
-          v-if="scope && scope.row"
-          :row="scope.row"
-          :index="scope.$index"
-          :data-key="item.prop || item.key"
-          :render="item.render"
-        />
-        <span v-else>-</span>
-      </template>
-      <template v-else-if="item.scopedSlots && item.scopedSlots.customRender" #default="scope">
-        <slot
-          v-if="scope && scope.row"
-          v-bind="Object.assign({}, item, { row: scope.row, column: scope.column, scope: scope })"
-          :name="item.scopedSlots?.customRender"
-        />
-        <span v-else>-</span>
-      </template>
-    </el-table-column>
+      :cols="Object.assign({}, item, { columnIndex: index })"
+    />
   </el-table-column>
 
   <!-- 自定义渲染函数列 -->
@@ -144,6 +132,14 @@ const firstWordUpperCase = (str: string): string => {
 export default defineComponent({
   name: 'EsTableColumnItem',
   components: { RenderDomTb },
+  // D3：Vue 2 的模板解析**不会**按文件名自引用，所以要在实例创建前把自己注册进
+  // 本地组件表，模板里的 `<es-table-column-item>` 才指向本组件（自递归）。
+  // 用 `$options` 当组件定义是 Vue 2 的标准自递归写法：它就是本组件的选项对象。
+  beforeCreate() {
+    const self = this as unknown as { $options: Record<string, unknown> }
+    const comps = self.$options.components as Record<string, unknown>
+    comps.EsTableColumnItem = self.$options
+  },
   props: {
     cols: {
       type: Object as () => TableColumn,

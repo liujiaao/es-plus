@@ -92,7 +92,8 @@ const withOverflow = params.get('overflow') === '1'
 const withDialog = params.get('dialog') === '1'
 const withSlot = params.get('slot') === '1'
 
-const rows = makeRows(rowCount)
+// D7：用 ref 而不是常量，才能模拟「宿主删掉一条后刷新」。
+const rows = ref(makeRows(rowCount))
 const columns = makeColumns()
 const options = {
   multiSelect: true,
@@ -129,7 +130,7 @@ const pagination = { current: 1, pageSize: 20 }
 
 // 查询插槽 + 固定高度：复现 AdminPage 的「表单槽 + heightType:'height'」布局
 const slotOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 520 }
-const slotPagination = ref({ current: 1, pageSize: 10, total: rows.length })
+const slotPagination = ref({ current: 1, pageSize: 10, total: rows.value.length })
 
 // 全屏弹窗回归夹具：与站点 demo 同一调用方式（useDialog + fullscreen:true）
 const dialog = useDialog()
@@ -172,6 +173,12 @@ onMounted(async () => {
     sortEvents,
     selection: () => tableRef.value?.getSelectionRows?.() ?? [],
     updateRecords: () => vxeRef.value?.getUpdateRecords?.() ?? [],
+    // D7：删掉若干行（模拟删除接口成功后重取数据），并返回 removeSelection 的移除数
+    removeRows: (ids: number[]) => {
+      rows.value = rows.value.filter((r) => !ids.includes(r.id))
+      return tableRef.value?.removeSelection?.(ids) ?? -1
+    },
+    removeSelection: (ids: number[]) => tableRef.value?.removeSelection?.(ids) ?? -1,
   }
   ;(window as unknown as Record<string, unknown>).__fixtureReady = true
 })
