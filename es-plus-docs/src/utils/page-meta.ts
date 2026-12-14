@@ -33,6 +33,17 @@ export interface PageMeta {
 
 /** 路由 name → 元信息。动态页（指南 / 组件 / 高级 / 画廊详情）在各自的视图里现算。 */
 export const PAGE_META: Record<string, PageMeta> = {
+  'version-matrix': {
+    title: '版本支持策略',
+    description: '各包的 peerDependencies 与 Node 要求矩阵（由脚本从 package.json 读取生成）、弃用周期与兼容别名策略。',
+  },
+    // 组件总览（S9）：组件组的第一页。
+  // 注意形状：parsePageMeta 只认「两空格缩进 + title 紧跟 description」，
+  // 中间插一个 titleEn 会让解析器跳过这一条，连带后面紧跟的条目一起失配。
+  'components-index': {
+    title: '组件总览',
+    description: 'ES-Plus 六个核心组件一览：每个组件解决什么问题、对应文档与三端支持情况。',
+  },
   quickstart: {
     title: '30 秒上手',
     description: '从安装依赖到第一个可跑页面的最短路径：三段代码、一份 JSON 配置，查询表单与表格自动联动。',

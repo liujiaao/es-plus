@@ -31,6 +31,7 @@
 - [路线图与版本策略](https://main.esplus-ai.com/md/guide/roadmap.md): 这一页回答两个问题：「接下来做什么」和「版本号怎么走」。原则只有一条 —— 写在这里的事要么有守卫脚本，要么有明确的验收口径；没有验收口径的想法不进路线图，因为它无法被完成，只能被遗忘。
 - [Vue 2 支持周期](https://main.esplus-ai.com/md/guide/vue2-eol.md): Vue 2 已于 2023-12-31 停止官方维护。这是一个既定事实，它决定的是「新项目该不该从 Vue 2 起步」，不决定「存量项目能不能继续用 ES-Plus 的 Vue 2 渲染端」。这一页把两件事分开说清：仓库现在实际支持什么（可验证），以及为什么仍然这么做（代价也写出来）。
 - [贡献指南](https://main.esplus-ai.com/md/guide/contributing.md): 这份页面是 CONTRIBUTING.md 的站点版：本地开发、提交前必须跑什么、加一篇文档要改哪几处。仓库根目录那份是权威版本，两者冲突时以它为准。
+- [上线检查清单](https://main.esplus-ai.com/md/guide/go-live-checklist.md): 这份清单回答一个问题：我们的项目用 ES-Plus 写完、准备上线了，有没有漏配的东西？ 每一项都写明「不配会怎样」，以及「怎么自查」。全部配完，再上线。
 
 ## 组件
 
@@ -48,17 +49,19 @@
 
 ## 站点页面（需要浏览器）
 
-- [30 秒上手](https://main.esplus-ai.com/#/quickstart): 从安装依赖到第一个可跑页面的最短路径：三段代码、一份 JSON 配置，查询表单与表格自动联动。
-- [核心案例总览](https://main.esplus-ai.com/#/cases): 真实业务场景的完整配置：查询、表格、弹窗、联动与权限，每张卡都能落到可直接复制的页面。
-- [旗舰案例 · 合同审批工作台](https://main.esplus-ai.com/#/flagship-approval): 一次审批工作台的完整拆解：整页由一份 JSON 驱动，查询表单、明细表格与审批弹窗如何拼在一起。
-- [AI 生成 · 一句话成页](https://main.esplus-ai.com/#/ai-generated): 一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。
-- [AI 案例画廊](https://main.esplus-ai.com/#/ai-gallery): 自然语言生成的中后台案例集：每个案例都附配置、产物与复现步骤，而不是只有一张截图。
-- [组合画廊 · 三端对照](https://main.esplus-ai.com/#/ai-gallery/composition): 组合能力的三端对照：同一份配置在 Vue 3、Vue 2 与 Ant Design Vue 上的一致性证据。
-- [MCP 工具工作流](https://main.esplus-ai.com/#/ai-gallery/workflows): MCP 工具的真实调用链：输入、输出、校验结果与耗时逐条留档，与 IDE 里看到的一致。
-- [片段拼装 · 分析看板](https://main.esplus-ai.com/#/fragment-dashboard): 用片段工具拼出一个非 CRUD 的分析页（片段拼装仪表盘）：宿主取数、原生图表与弹窗如何各归其位。
-- [原生 · 手写 · AI 三栏对照](https://main.esplus-ai.com/#/native-vs-ai): 同一功能的三种写法并列：原生模板、手写 ES-Plus 配置、AI 产物，用同一把尺子量成本。
-- [Playground 在线试](https://main.esplus-ai.com/#/playground): 在线改 JSON 配置，实时看表单、表格与弹窗的渲染结果，不用装任何依赖。
-- [AI CRUD 生成器](https://main.esplus-ai.com/#/ai-crud): 自然语言转完整 CRUD 页面配置：支持 OpenAI 兼容接口，也可以不填 Key 用本地规则引擎。
+- [30 秒上手](https://main.esplus-ai.com/quickstart/): 从安装依赖到第一个可跑页面的最短路径：三段代码、一份 JSON 配置，查询表单与表格自动联动。
+- [核心案例总览](https://main.esplus-ai.com/cases/): 真实业务场景的完整配置：查询、表格、弹窗、联动与权限，每张卡都能落到可直接复制的页面。
+- [旗舰案例 · 合同审批工作台](https://main.esplus-ai.com/flagship-approval/): 一次审批工作台的完整拆解：整页由一份 JSON 驱动，查询表单、明细表格与审批弹窗如何拼在一起。
+- [AI 生成 · 一句话成页](https://main.esplus-ai.com/ai-generated/): 一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。
+- [AI 案例画廊](https://main.esplus-ai.com/ai-gallery/): 自然语言生成的中后台案例集：每个案例都附配置、产物与复现步骤，而不是只有一张截图。
+- [组合画廊 · 三端对照](https://main.esplus-ai.com/ai-gallery/composition/): 组合能力的三端对照：同一份配置在 Vue 3、Vue 2 与 Ant Design Vue 上的一致性证据。
+- [MCP 工具工作流](https://main.esplus-ai.com/ai-gallery/workflows/): MCP 工具的真实调用链：输入、输出、校验结果与耗时逐条留档，与 IDE 里看到的一致。
+- [片段拼装 · 分析看板](https://main.esplus-ai.com/fragment-dashboard/): 用片段工具拼出一个非 CRUD 的分析页（片段拼装仪表盘）：宿主取数、原生图表与弹窗如何各归其位。
+- [原生 · 手写 · AI 三栏对照](https://main.esplus-ai.com/native-vs-ai/): 同一功能的三种写法并列：原生模板、手写 ES-Plus 配置、AI 产物，用同一把尺子量成本。
+- [组件总览](https://main.esplus-ai.com/components/): ES-Plus 六个核心组件一览：每个组件解决什么问题、对应文档与三端支持情况。
+- [版本支持策略](https://main.esplus-ai.com/version-matrix/): 各包的 peerDependencies 与 Node 要求矩阵（由脚本从 package.json 读取生成）、弃用周期与兼容别名策略。
+- [Playground 在线试](https://main.esplus-ai.com/playground/): 在线改 JSON 配置，实时看表单、表格与弹窗的渲染结果，不用装任何依赖。
+- [AI CRUD 生成器](https://main.esplus-ai.com/ai-crud/): 自然语言转完整 CRUD 页面配置：支持 OpenAI 兼容接口，也可以不填 Key 用本地规则引擎。
 
 ## 机器可读资源
 

@@ -15,18 +15,23 @@
               {{ brand.positioning }}
             </h1>
 
+        <!-- 首屏身份行（S23）：本站渲染端 + 包名 + 一行安装命令 -->
+        <div class="hero-identity">
+          <span class="hero-identity-label">本站渲染端</span>
+          <code class="hero-identity-pkg">@es-plus/vue2</code>
+          <code class="hero-identity-install">npm i @es-plus/vue2 element-ui</code>
+        </div>
+
             <p class="hero-lead">
               {{ brand.slogan.subtitle }}
             </p>
 
-            <!-- 本站身份写在这句里：H1 三站一致，差异在渲染端 -->
+            <!-- 渲染端身份由上面的 hero-identity 承载，这里只讲「三端一致」这件事，
+                 不再重复「本站是 Vue 2 + Element UI」（同一屏说三遍渲染端 = 视觉噪音）。 -->
             <p class="hero-desc">
-              本站是 <strong>Vue 2 + Element UI</strong> 渲染端：同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，换一行 import 即切换。
+              同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，
+              换一行 import 即切换。
             </p>
-
-            <div class="hero-renderer">
-              <span class="renderer-badge">本站渲染器：Vue 2 + Element UI</span>
-            </div>
 
             <!-- 操作按钮 -->
             <div class="hero-actions">
@@ -341,6 +346,32 @@
           </div>
         </div>
         
+        <!-- 适用 / 不适用（S24）：与另两站同一份单源 docs/product/fit-guide.json -->
+        <div class="fit-guide">
+          <h2 class="section-title">{{ fitGuide.title }}</h2>
+          <p class="fit-guide-lead">{{ fitGuide.lead }}</p>
+          <div class="fit-grid">
+            <div class="fit-col fit-col--yes">
+              <h3 class="fit-col-title">适合</h3>
+              <ul>
+                <li v-for="item in fitGuide.fit" :key="item.title">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.detail }}</span>
+                </li>
+              </ul>
+            </div>
+            <div class="fit-col fit-col--no">
+              <h3 class="fit-col-title">不适合</h3>
+              <ul>
+                <li v-for="item in fitGuide.notFit" :key="item.title">
+                  <strong>{{ item.title }}</strong>
+                  <span>{{ item.detail }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
         <div class="quick-actions">
           <router-link
             to="/guide/quickstart"
@@ -360,6 +391,8 @@
 import brand from '@/brand/slogan.json'
 // 「一份配置」对比的实测数据（单源 docs/brand/one-config-diff.json）
 import oneConfig from '@/brand/one-config-diff.json'
+// 适用/不适用卡片：单源 docs/product/fit-guide.json（三站同一份）
+import fitGuide from '@/data/generated/fit-guide.js'
 import CodeDiff from '@/components/CodeDiff.vue'
 import TriRenderTabs from '@/components/TriRenderTabs.vue'
 
@@ -368,6 +401,7 @@ export default {
   components: { CodeDiff, TriRenderTabs },
   data() {
     return {
+      fitGuide,
       brand,
       activeStep: 0,
       // L2 头号案例的并排 diff 不再内联节选伪代码（旧的节选带「...」省略，
@@ -554,9 +588,10 @@ export default {
 
   .hero-content {
     display: grid;
-    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    /* 1:1 + 中等间距：0.95:1.05 时文案列只有 ~490px，中文句子会断在「渲染出 | 一致界面」 */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    gap: var(--es-space-7);
+    gap: var(--es-space-6);
     padding: var(--es-space-8) 0 var(--es-space-7);
 
     /* 窄屏：一列，文案居中，图仍然紧跟在首屏（路线图 2.1 要求 1 屏内出现证据） */
@@ -1409,5 +1444,76 @@ export default {
 .slide-leave-to {
   opacity: 0;
   transform: translateY(-10px);
+}
+
+.hero-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-2);
+  /* 与 H1 之间留一口气：此前 margin-top 只有 8px，身份行像粘在标题上 */
+  margin: var(--es-space-3) 0 var(--es-space-4);
+  font-size: var(--es-text-sm);
+
+  /* 窄屏单列时，身份行跟随文案居中，否则左对齐 + 居中标题会显得错位 */
+  @media (max-width: 1023px) {
+    justify-content: center;
+  }
+}
+.hero-identity-label {
+  color: var(--es-text-tertiary);
+}
+.hero-identity-pkg,
+.hero-identity-install {
+  font-family: var(--es-font-mono);
+  padding: var(--es-space-1) var(--es-space-2);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-fill-light);
+}
+
+.hero-identity-install {
+  color: var(--es-brand-strong);
+}
+.fit-guide {
+  margin-top: var(--es-space-3);
+}
+.fit-guide-lead {
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-normal);
+  margin-bottom: var(--es-space-2);
+}
+.fit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--es-space-2);
+}
+.fit-col {
+  border: 1px solid var(--es-border-light);
+  border-radius: var(--es-radius-sm);
+  padding: var(--es-space-2);
+}
+.fit-col-title {
+  margin-bottom: var(--es-space-1);
+}
+/* 文字用 *-text 变体（AA 5.02:1），状态色留给图标/边框 */
+.fit-col--yes .fit-col-title {
+  color: var(--es-success-text);
+}
+.fit-col--no .fit-col-title {
+  color: var(--es-warning-text);
+}
+.fit-col ul {
+  margin: 0;
+  padding-left: var(--es-space-3);
+}
+.fit-col li {
+  margin-bottom: var(--es-space-1);
+  line-height: var(--es-leading-normal);
+}
+.fit-col li span {
+  display: block;
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-xs);
 }
 </style>

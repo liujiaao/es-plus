@@ -2,10 +2,25 @@
   <div class="quickstart-page">
     <div class="container">
       <div class="qs-hero">
-        <h1 class="content-title">30 秒上手</h1>
-        <p class="qs-subtitle">
-          三个案例看懂 es-plus 的「配置驱动」——<strong>一行配置一个字段、列配置 + 操作列、函数式弹窗</strong>。
-          每个案例读完约 30 秒，完整实现见下方链接。
+        <!-- 中英切换（S20）：本站没有 i18n 基建，只有这一页需要英文，
+             所以用页面级语言选择 + localStorage。文案在单源 JSON 里带 *En 字段。 -->
+        <div class="qs-lang">
+          <button
+            v-for="opt in LANGS"
+            :key="opt.value"
+            class="qs-lang-btn"
+            :class="{ 'is-active': lang === opt.value }"
+            :aria-pressed="String(lang === opt.value)"
+            @click="setLang(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+        <h1 class="content-title">{{ pickZhEn(hero.title, hero.titleEn) }}</h1>
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <p class="qs-subtitle" v-html="pickZhEn(hero.lead, hero.leadEn)" />
+        <p class="qs-subtitle qs-sub">
+          {{ pickZhEn(hero.sub, hero.subEn) }}
         </p>
       </div>
 
@@ -16,10 +31,14 @@
       >
         <div class="case-header">
           <span class="case-time">⏱ 30 秒</span>
-          <h2 class="content-subtitle">{{ c.title }}</h2>
+          <h2 class="content-subtitle">{{ pickZhEn(c.title, c.titleEn) }}</h2>
         </div>
-        <p class="case-pain"><strong>痛点：</strong>{{ c.pain }}</p>
-        <p class="case-win"><strong>优势：</strong>{{ c.win }}</p>
+        <p class="case-pain">
+          <strong>{{ pickZhEn('痛点：', 'Pain:') }}</strong>{{ pickZhEn(c.pain, c.painEn) }}
+        </p>
+        <p class="case-win">
+          <strong>{{ pickZhEn('优势：', 'Win:') }}</strong>{{ pickZhEn(c.win, c.winEn) }}
+        </p>
         <div class="code-block">
           <pre><code>{{ c.code }}</code></pre>
         </div>
@@ -27,7 +46,7 @@
           :to="c.route"
           class="case-link"
         >
-          查看完整案例 →
+          {{ pickZhEn('查看完整案例 →', 'Open the full example →') }}
         </router-link>
       </div>
     </div>
@@ -35,67 +54,70 @@
 </template>
 
 <script>
+// 案例数据来自单源 JSON（docs/product/quickstart-cases.json）→ gen-site-data.mjs
+import QUICKSTART from '@/data/generated/quickstart-cases.js'
+const STORAGE_KEY = 'es-plus-lang'
+
 export default {
   name: 'QuickStart',
   data() {
     return {
-      cases: [
-        {
-          id: 'form',
-          title: '① 配置化表单',
-          pain: '8 字段查询表单要写 70 行模板。',
-          win: '一行配置一个字段，8 字段 = 8 行配置。',
-          route: '/component/esform',
-          code: `// 一行配置一个字段
-const items = [
-  { prop: 'name', label: '用户名', formtype: 'Input', span: 6 },
-  { prop: 'status', label: '状态', formtype: 'Select', span: 6, dataOptions: statusOptions },
-  { prop: 'phone', label: '手机号', formtype: 'Input', span: 6 },
-  { prop: 'dept', label: '部门', formtype: 'Select', span: 6, dataOptions: deptOptions },
-  // ... 共 8 行，替代 70 行模板
-]`
-        },
-        {
-          id: 'table',
-          title: '② 配置化表格',
-          pain: '列 + 操作列 + 分页要写 60 行。',
-          win: '列配置 + btns 操作列，分页内置自动处理。',
-          route: '/component/estable',
-          code: `// 列配置 + btns 操作列，分页内置
-const columns = [
-  { prop: 'name', label: '用户名' },
-  { prop: 'email', label: '邮箱' },
-  { prop: 'status', label: '状态' }
-]
-const btns = [
-  { name: '新增', key: 'add' },
-  { name: '编辑', key: 'edit' },
-  { name: '删除', key: 'del' }
-]
-const options = { apiParams: { url: '/api/users' } }`
-        },
-        {
-          id: 'dialog',
-          title: '③ 编程式弹窗',
-          pain: '模板声明弹窗要 45 行（visible 变量 + 模板 + 事件）。',
-          win: 'useDialog() 函数调用，一行打开弹窗。',
-          route: '/component/esdialog',
-          code: `// 函数式调用，告别 visible 变量
-import { useDialog } from '@es-plus/vue2'
-
-const dialog = useDialog()
-dialog({
-  title: '提示',
-  render: (h) => h('div', '弹窗内容')
-})`
+      cases: QUICKSTART.cases,
+      hero: QUICKSTART.hero,
+      LANGS: [
+        { value: 'zh', label: '中文' },
+        { value: 'en', label: 'English' }
+      ],
+      // 中英切换（S20）：本站无 i18n 基建，只有这一页需要英文 → 页面级选择 + localStorage
+      lang: (() => {
+        try {
+          return localStorage.getItem(STORAGE_KEY) === 'en' ? 'en' : 'zh'
+        } catch (e) {
+          return 'zh'
         }
-      ]
+      })()
+    }
+  },
+  methods: {
+    setLang(v) {
+      this.lang = v
+      try {
+        localStorage.setItem(STORAGE_KEY, v)
+      } catch (e) {
+        /* 隐私模式下写不进去，不影响显示 */
+      }
+    },
+    /** 按当前语言取文案；英文缺失时回落中文（不能显示空白） */
+    pickZhEn(zh, en) {
+      return this.lang === 'en' ? en || zh : zh
     }
   }
 }
 </script>
 
 <style scoped>
+.qs-lang {
+  display: flex;
+  gap: var(--es-space-1);
+  justify-content: flex-end;
+}
+.qs-lang-btn {
+  cursor: pointer;
+  border: 1px solid var(--es-border-light);
+  background: transparent;
+  color: var(--es-text-secondary);
+  border-radius: var(--es-radius-sm);
+  padding: 2px var(--es-space-2);
+  font-size: var(--es-text-xs);
+}
+.qs-lang-btn.is-active {
+  border-color: var(--es-brand-primary);
+  color: var(--es-brand-primary);
+  font-weight: 600;
+}
+.qs-sub {
+  font-size: var(--es-text-sm);
+}
 .quickstart-page {
   padding: 40px 20px;
 }
@@ -136,7 +158,7 @@ dialog({
   background: #dbeafe;
   color: #3b82f6;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: var(--es-text-xs);
   font-weight: 600;
 }
 
@@ -171,7 +193,7 @@ dialog({
 .code-block code {
   color: #d4d4d4;
   font-family: 'Fira Code', Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--es-text-sm);
   line-height: 1.8;
   white-space: pre;
 }

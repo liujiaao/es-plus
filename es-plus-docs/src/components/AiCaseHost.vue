@@ -192,7 +192,7 @@ const claimLabel = computed(() => CLAIM_LABEL[entry.value.claim] ?? entry.value.
 
 .ai-case-provenance {
   font-size: 12px;
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
   color: var(--text-color-secondary);
 }
 

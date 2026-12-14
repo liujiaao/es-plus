@@ -267,7 +267,7 @@ AI 默认会用它见过最多的模式（事件总线、Pinia store、prop dril
 
 ```vue
 <script setup>
-import { useDialog } from 'es-plus-ui'
+import { useDialog } from '@es-plus/vue3'
 // ...
 dialog({ render: (h) => <EsForm .../> })  // ❌ JSX 没启用
 </script>

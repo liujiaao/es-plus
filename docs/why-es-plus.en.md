@@ -261,7 +261,7 @@ The most insidious one. AI emits an SFC like this:
 
 ```vue
 <script setup>
-import { useDialog } from 'es-plus-ui'
+import { useDialog } from '@es-plus/vue3'
 // ...
 dialog({ render: (h) => <EsForm .../> })  // ❌ JSX not enabled
 </script>

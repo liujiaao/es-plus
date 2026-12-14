@@ -41,6 +41,9 @@ export interface SearchEntry {
 
 /** 固定页：路径与分类只在这里写一次。`not-found` 不进搜索（它是兜底页）。 */
 const FIXED_PAGES: { key: keyof typeof PAGE_META; path: string; category: SearchCategory }[] = [
+  // 组件总览（S9）：读者最常搜「有哪些组件」，必须可搜到
+  { key: 'components-index', path: '/components', category: 'guide' },
+  { key: 'version-matrix', path: '/version-matrix', category: 'guide' },
   { key: 'quickstart', path: '/quickstart', category: 'guide' },
   { key: 'cases', path: '/cases', category: 'case' },
   { key: 'flagship-approval', path: '/flagship-approval', category: 'case' },

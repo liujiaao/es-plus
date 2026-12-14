@@ -13,6 +13,9 @@
       </p>
     </section>
 
+    <!-- 能力边界（S27）：与主站、es-pc 同一份契约派生数据 -->
+    <CapabilityBoundaries component="es-table" />
+
     <!-- 使用示例 -->
     <section class="modern-section">
       <div class="section-header">
@@ -635,6 +638,7 @@
         <tr><td>getSelectionRows</td><td>取当前勾选行（含跨页缓存）</td><td>-</td></tr>
         <tr><td>clearSelection</td><td>清空全部选中（含跨页缓存与 vxe reserve）</td><td>-</td></tr>
         <tr><td>clearAllSelection</td><td>同 clearSelection（旧名，保留兼容）</td><td>-</td></tr>
+        <tr><td>removeSelection</td><td>按行键精确移除选择（删一行后用它，不要清空全部）；同时取消 DOM 勾选，返回移除行数</td><td>keys: Array&lt;string | number&gt;</td></tr>
         <tr><td>toggleRowSelection</td><td>切换某一行的选中状态</td><td>(row, selected?)</td></tr>
         <tr><td>refresh</td><td>刷新当前页（保留页码重新取数）</td><td>(model?)</td></tr>
         <tr><td>reload</td><td>重新加载并回到第 1 页</td><td>(model?)</td></tr>
@@ -747,6 +751,7 @@
 </template>
 
 <script>
+import CapabilityBoundaries from '@/components/doc/CapabilityBoundaries.vue'
 import CodePlayground from '@/components/CodePlayground.vue'
 import { tableExamples, getComponent, getRawCode } from '@/examples'
 
@@ -758,7 +763,7 @@ const PAGE_KEYS = ['Basic', 'AutoRequest', 'CustomHttp', 'Linkage', 'RenderColum
 
 export default {
   name: 'EsTableDocs',
-  components: { CodePlayground },
+  components: { CodePlayground, CapabilityBoundaries },
   data() {
     return {
       tableExamples: tableExamples.filter((ex) => PAGE_KEYS.includes(ex.key))

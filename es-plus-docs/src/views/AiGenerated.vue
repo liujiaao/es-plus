@@ -272,7 +272,7 @@ usePageMeta('ai-generated')
 
 .ai-provenance {
   font-size: 12px;
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
   color: var(--text-color-secondary);
 }
 
@@ -417,7 +417,7 @@ usePageMeta('ai-generated')
   overflow-x: auto;
 
   code {
-    font-family: var(--code-font-family, monospace);
+    font-family: var(--es-font-mono);
     white-space: pre;
   }
 }
@@ -495,7 +495,7 @@ usePageMeta('ai-generated')
     font-size: 13px;
     font-weight: 600;
     color: var(--text-color-primary);
-    font-family: var(--code-font-family, monospace);
+    font-family: var(--es-font-mono);
   }
 
   dd {

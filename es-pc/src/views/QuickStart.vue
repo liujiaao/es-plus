@@ -1,11 +1,23 @@
 <template>
   <div class="quickstart-page">
     <div class="qs-hero">
-      <h1>30 秒上手</h1>
-      <p>
-        三个案例看懂 es-plus 的「配置驱动」——<strong>一行配置一个字段、列配置 + 操作列、函数式弹窗</strong>。
-        每个案例读完约 30 秒，完整实现见下方链接。
-      </p>
+      <!-- 中英切换：本站没有 i18n 基建（只有两页需要英文），所以用**页面级**语言选择，
+           存 localStorage 跟着读者走。文案本身在单源 quickstart-cases.json 里带 *En 字段。 -->
+      <div class="qs-lang">
+        <button
+          v-for="opt in LANGS"
+          :key="opt.value"
+          class="qs-lang-btn"
+          :class="{ 'is-active': lang === opt.value }"
+          :aria-pressed="lang === opt.value"
+          @click="setLang(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+      <h1>{{ pick(QUICKSTART.hero.title, QUICKSTART.hero.titleEn) }}</h1>
+      <p v-html="pick(QUICKSTART.hero.lead, QUICKSTART.hero.leadEn)" />
+      <p class="qs-sub">{{ pick(QUICKSTART.hero.sub, QUICKSTART.hero.subEn) }}</p>
     </div>
 
     <a-divider />
@@ -13,13 +25,13 @@
     <div class="case" v-for="c in cases" :key="c.id">
       <div class="case-header">
         <span class="case-time">⏱ 30 秒</span>
-        <h2>{{ c.title }}</h2>
+        <h2>{{ pick(c.title, c.titleEn) }}</h2>
       </div>
       <div class="case-pain">
-        <strong>痛点：</strong>{{ c.pain }}
+        <strong>{{ pick('痛点：', 'Pain:') }}</strong>{{ pick(c.pain, c.painEn) }}
       </div>
       <div class="case-win">
-        <strong>优势：</strong>{{ c.win }}
+        <strong>{{ pick('优势：', 'Win:') }}</strong>{{ pick(c.win, c.winEn) }}
       </div>
       <a-card class="code-block">
         <pre><code>{{ c.code }}</code></pre>
@@ -30,62 +42,67 @@
 </template>
 
 <script setup>
-const cases = [
-  {
-    id: 'form',
-    title: '① 配置化表单',
-    pain: '8 字段查询表单要写 70 行模板。',
-    win: '一行配置一个字段，8 字段 = 8 行配置。',
-    route: '/es-form',
-    code: `// 一行配置一个字段
-const items = [
-  { prop: 'name', label: '用户名', formtype: 'Input', span: 6 },
-  { prop: 'status', label: '状态', formtype: 'Select', span: 6, dataOptions: statusOptions },
-  { prop: 'phone', label: '手机号', formtype: 'Input', span: 6 },
-  { prop: 'dept', label: '部门', formtype: 'Select', span: 6, dataOptions: deptOptions },
-  // ... 共 8 行，替代 70 行模板
-]`,
-  },
-  {
-    id: 'table',
-    title: '② 配置化表格',
-    pain: '列 + 操作列 + 分页要写 60 行。',
-    win: '列配置 + btns 操作列，分页内置自动处理。',
-    route: '/es-table',
-    code: `// 列配置（操作列的 btns 就是行内按钮）+ 分页内置
-const columns = [
-  { prop: 'name', label: '用户名' },
-  { prop: 'email', label: '邮箱' },
-  { prop: 'status', label: '状态' },
-  {
-    prop: 'operate', label: '操作', width: 180,
-    btns: [
-      { name: '编辑', clickEvent: (row) => handleEdit(row) },
-      { name: '删除', type: 'danger', clickEvent: (row) => handleDelete(row) },
-    ],
-  },
-]
-const options = { apiParams: { url: '/api/users' } }`,
-  },
-  {
-    id: 'dialog',
-    title: '③ 编程式弹窗',
-    pain: '模板声明弹窗要 45 行（visible 变量 + 模板 + 事件）。',
-    win: 'useDialog() 函数调用，一行打开弹窗。',
-    route: '/es-dialog',
-    code: `// 函数式调用，告别 visible 变量
-import { useDialog } from '@es-plus/adapter-antdv'
+import { ref } from 'vue'
+import QUICKSTART from '@/data/generated/quickstart-cases.js'
+// 案例数据来自单源 JSON（docs/product/quickstart-cases.json）→ gen-site-data.mjs
+const { cases } = QUICKSTART
 
-const dialog = useDialog()
-dialog({
-  title: '提示',
-  render: () => h('div', '弹窗内容'),
-})`,
-  },
+/**
+ * 页面级语言选择（S20）。
+ * 本站没有 i18n 基建；需要英文的只有快速开始与安装两页。为了不引入整套 i18n，
+ * 这里做最小实现：lang 存 localStorage，pick() 按 lang 取单源里的 *En 字段。
+ */
+const LANGS = [
+  { value: 'zh', label: '中文' },
+  { value: 'en', label: 'English' },
 ]
+const STORAGE_KEY = 'es-plus-lang'
+const readLang = () => {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY)
+    return v === 'en' ? 'en' : 'zh'
+  } catch {
+    return 'zh'
+  }
+}
+const lang = ref(readLang())
+const setLang = (v) => {
+  lang.value = v
+  try {
+    localStorage.setItem(STORAGE_KEY, v)
+  } catch {
+    /* 隐私模式下写不进去，不影响显示 */
+  }
+}
+/** 按当前语言取文案；英文缺失时回落中文（不能显示空白） */
+const pick = (zh, en) => (lang.value === 'en' ? (en ?? zh) : zh)
+
 </script>
 
 <style scoped>
+.qs-lang {
+  display: flex;
+  gap: var(--es-space-1);
+  justify-content: flex-end;
+}
+.qs-lang-btn {
+  cursor: pointer;
+  border: 1px solid var(--es-border-light);
+  background: transparent;
+  color: var(--es-text-secondary);
+  border-radius: var(--es-radius-sm);
+  padding: var(--es-space-1) var(--es-space-2);
+  font-size: var(--es-text-xs);
+}
+.qs-lang-btn.is-active {
+  border-color: var(--es-brand-primary);
+  color: var(--es-brand-primary);
+  font-weight: 600;
+}
+.qs-sub {
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+}
 .quickstart-page {
   max-width: 860px;
 }

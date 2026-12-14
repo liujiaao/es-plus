@@ -42,37 +42,25 @@
             to="/quickstart"
             :class="{ 'active': isQuickStart }"
           >
-            30 秒上手
+            快速开始
           </router-link>
           <router-link
-            to="/cases"
-            :class="{ 'active': isCases }"
-          >
-            核心案例
-          </router-link>
-          <router-link
-            to="/guide"
-            :class="{ 'active': isGuide }"
-          >
-            开发指南
-          </router-link>
-          <router-link
-            to="/component/installation"
-            :class="{ 'active': isComponent }"
+            to="/components"
+            :class="{ 'active': isComponents }"
           >
             组件
-          </router-link>
-          <router-link
-            to="/guide/theme"
-            :class="{ 'active': isTheme }"
-          >
-            主题
           </router-link>
           <router-link
             to="/ai-tools"
             :class="{ 'active': isAiTools }"
           >
             AI 工具链
+          </router-link>
+          <router-link
+            to="/playground"
+            class="nav-link"
+          >
+            Playground
           </router-link>
           <a
             href="https://github.com/liujiaao/es-plus"
@@ -137,14 +125,65 @@
       </div>
     </div>
 
-    <!-- 主体内容：<main> 是三站统一的地标，也是 skip link 的落点（路线图 1.7） -->
-    <main
-      id="es-main"
-      tabindex="-1"
-      class="main"
+    <!-- 窄屏「文档目录」开关（桌面隐藏）。顶栏只留一级入口，二级导航在左栏。 -->
+    <button
+      v-if="showSidebar"
+      class="side-nav-toggle"
+      aria-controls="es-side-nav"
+      :aria-expanded="String(sideNavOpen)"
+      @click="sideNavOpen = !sideNavOpen"
     >
-      <router-view />
-    </main>
+      <i class="el-icon-menu"></i>
+      {{ sideNavOpen ? '收起目录' : '文档目录' }}
+    </button>
+
+    <!-- 主体：左栏导航 + 内容。
+         为什么把「案例与证据 / 指南 / 组件」放进左栏：这些是二级导航，全部平铺在顶栏时
+         1350px 容器装不下，flex 会把中文标题压成两行（line-height 60px × 2 = 120px），
+         溢出 60px 高的顶栏 → 文字叠在说明条上（2026-12-12 用户截图）。
+         顶栏从此只保留 5 个一级入口。 -->
+    <div class="app-body">
+      <aside
+        v-if="showSidebar"
+        id="es-side-nav"
+        class="side-nav"
+        :class="{ 'is-open': sideNavOpen }"
+      >
+        <div
+          v-for="section in navGroups"
+          :key="section.title"
+          class="nav-group"
+        >
+          <div class="nav-title">
+            {{ section.title }}
+          </div>
+          <router-link
+            v-for="item in section.items"
+            :key="item.key"
+            :to="item.key"
+            class="nav-item"
+          >
+            {{ item.title }}
+          </router-link>
+        </div>
+      </aside>
+
+      <!-- 抽屉打开时的遮罩：点一下就关，避免用户被抽屉困住 -->
+      <div
+        v-if="sideNavOpen"
+        class="side-nav-mask"
+        @click="sideNavOpen = false"
+      ></div>
+
+      <!-- <main> 是三站统一的地标，也是 skip link 的落点（路线图 1.7） -->
+      <main
+        id="es-main"
+        tabindex="-1"
+        class="main"
+      >
+        <router-view />
+      </main>
+    </div>
 
     <!-- 三站统一页脚（路线图 1.8）：此前只有首页有两行居中文本，
          其它页面走到末尾什么都没有。现在每一页都是同一个四列页脚。 -->
@@ -156,6 +195,7 @@
 // 三端站点清单：与案例卡跨端互链共用一份（见 utils/sites.js 的说明）
 import { SITES, SITE_KEY } from '@/utils/sites'
 import { bindSkipLink } from '@/utils/doc-chrome'
+import { NAV_GROUPS } from '@/utils/nav-groups'
 import DocFooter from '@/components/doc/DocFooter.vue'
 import DocSearch from '@/components/doc/DocSearch.vue'
 
@@ -166,6 +206,10 @@ export default {
     return {
       bannerClosed: false,
       mobileNavOpen: false,
+      // 窄屏左栏抽屉（桌面端不起作用）
+      sideNavOpen: false,
+      // 左栏导航（单源：utils/doc-nav.js 的 NAV_GROUPS）
+      navGroups: NAV_GROUPS,
       SITES
     }
   },
@@ -177,9 +221,14 @@ export default {
     // 点任意导航项后收起下拉：否则它会盖住刚打开的页面
     $route() {
       this.mobileNavOpen = false
+      this.sideNavOpen = false
     }
   },
   computed: {
+    /** 组件总览页（S9）：与「组件文档」是两条路径 */
+    isComponentsIndex() {
+      return this.$route.path === '/components'
+    },
     isHome() {
       return this.$route.path === '/'
     },
@@ -189,15 +238,17 @@ export default {
     isQuickStart() {
       return this.$route.path.startsWith('/quickstart')
     },
-    isCases() {
-      return this.$route.path.startsWith('/cases')
+    /** 「组件」一级入口：总览与任一组件文档页都算选中 */
+    isComponents() {
+      return this.$route.path === '/components' || this.$route.path.startsWith('/component')
     },
-    isComponent() {
-      return this.$route.path.startsWith('/component')
-    },
-    isTheme() {
-      // 顶栏「主题」指向 /guide/theme；/theme 是旧地址（重定向），两者都算选中
-      return this.$route.path.startsWith('/guide/theme') || this.$route.path.startsWith('/theme')
+    /**
+     * 左栏是否渲染：首页是落地页（全宽英雄区），其余页面都需要二级导航。
+     * 这同时修掉了一个旧问题：此前只有 guide / component 两个文档壳有侧栏，
+     * 案例与证据类页面没有任何次级导航，只能靠顶栏下拉绕进去。
+     */
+    showSidebar() {
+      return this.$route.path !== '/'
     },
     isAiTools() {
       return this.$route.path.startsWith('/ai-tools')
@@ -323,10 +374,17 @@ body {
     margin-left: auto;
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
+    gap: 2px;
 
     a {
       display: inline-block;
-      padding: 0 16px;
+      /* flex 项默认 flex-shrink:1：入口一多就被压到比文字窄，中文标题换行成两行
+         （line-height 60px × 2 = 120px），溢出 60px 高的顶栏 —— 2026-12-12 的导航崩坏。
+         一级入口已减到 5 个，这里再钉死「不压缩、不换行」，避免内容再变多时重演。 */
+      flex: 0 0 auto;
+      white-space: nowrap;
+      padding: 0 var(--es-space-3);
       color: var(--es-text-regular);
       text-decoration: none;
       font-size: 15px;
@@ -382,6 +440,9 @@ body {
 /* 主体内容 */
 .main {
   flex: 1 1 auto;
+  /* flex 项默认 min-width:auto：内部 1400 容器 + 220 右栏会把 .main 撑到比视口宽，
+     结果右栏「本页目录」被推到屏幕外（实测 docScrollWidth 1900 vs 1680）。 */
+  min-width: 0;
   min-height: 0;
   /* 顶栏的 60px 由 #app 的 padding-top 让出来，这里不再重复避让；
      说明条回到文档流后，「横幅出现/关闭」不再引起整页位移。 */
@@ -547,6 +608,112 @@ body {
       }
     }
   }
+}
+
+/* 主体：左栏 + 内容（2026-12-12 导航重构）。
+   左栏在除首页外的所有路由渲染，二级导航不再挤在顶栏里。 */
+.app-body {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ── 内页通用区块（2026-12-12）────────────────────────────────────────
+   这些类此前**没有任何全局样式**：.modern-hero 只是个普通 div，.section-header 里的
+   图标与标题各自独占一行、标题没有层级 —— 这是内页「看起来没排版」的直接原因。
+   值全部走设计令牌（check:design-tokens 按文件计数，这里不新增字面量）。 */
+.main .docs-container {
+  /* 页面里的 .docs-container 写死 max-width:1400 + padding:20，在 1680 视口下
+     与左栏 260 相加会溢出，右栏「本页目录」被裁掉。改成不设上限、由外壳控制留白。 */
+  max-width: 100%;
+  padding: 0;
+}
+
+.modern-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--es-space-3);
+  margin: 0 0 var(--es-space-6);
+  padding: var(--es-space-7) var(--es-space-6);
+  border: 1px solid var(--es-border-lighter);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-bg-subtle);
+  text-align: center;
+
+  > * {
+    margin: 0;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--es-space-2);
+    padding: var(--es-space-1) var(--es-space-3);
+    border-radius: var(--es-radius-full);
+    background: var(--es-brand-tint);
+    color: var(--es-brand-strong);
+    font-size: var(--es-text-sm);
+    font-weight: 500;
+  }
+
+  .hero-title {
+    font-size: var(--es-text-3xl);
+    font-weight: 700;
+    line-height: var(--es-leading-tight);
+    color: var(--es-text-primary);
+  }
+
+  .hero-desc {
+    max-width: var(--es-content-width);
+    color: var(--es-text-secondary);
+    font-size: var(--es-text-md);
+    line-height: var(--es-leading-relaxed);
+  }
+}
+
+.modern-section {
+  margin-bottom: var(--es-space-7);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--es-space-3);
+  margin-bottom: var(--es-space-4);
+
+  .section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--es-radius-sm);
+    /* 品牌色底 + 页面底色前景：es-eui 仅支持浅色主题，等价于白字 */
+    color: var(--es-bg);
+    font-size: var(--es-text-md);
+  }
+
+  .section-title {
+    margin: 0;
+    color: var(--es-text-primary);
+    font-size: var(--es-text-2xl);
+    font-weight: 600;
+  }
+}
+
+/* 区块标题不继承文档正文 h2 的下划线（见 docs-content.css 的 .es-doc-content h2） */
+.main .es-doc-content .modern-section .section-title,
+.main .es-doc-content .capability-boundaries h2 {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.main .es-doc-content .capability-boundaries h2::after,
+.main .es-doc-content .modern-section .section-title::after {
+  display: none;
 }
 
 /* 内容区 */
@@ -1262,27 +1429,14 @@ $bg-light: #f7fafc;
 }
 
 // Responsive
-@media (max-width: 768px) {
-  /* 说明条本来就在文档流里，窄屏只需要允许换行 */
-  .banner-inner {
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: center;
-    padding: 8px 40px 8px 12px;
+/* 平板/小笔记本：左栏收成抽屉（768 那条断点里已有抽屉外观，这里只负责「默认不占位」） */
+@media (max-width: 1024px) {
+  .app-body {
+    flex-direction: column;
   }
 
-  .banner-text {
-    font-size: var(--es-text-xs);
-    white-space: normal;
-    text-align: center;
-    line-height: 1.5;
-  }
-
-  .banner-close {
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
+  /* 1024 以下顶栏直接收成下拉：6 个入口 + 搜索 + 站点切换在 900px 装不下
+     （实测 logo 换行、站点名断成两行）。768 那条断点只管手机端的其它细节。 */
   /* 顶栏导航在窄屏收成下拉面板：10 个入口横排会把页面撑出横向滚动条（390px 时 892px 宽） */
   .header {
     .nav-toggle {
@@ -1325,6 +1479,62 @@ $bg-light: #f7fafc;
         }
       }
     }
+  }
+
+  /* 左栏是「文档目录」的载体：窄屏一律收抽屉 */
+  .docs-page,
+  .app-body {
+    flex-direction: column;
+  }
+
+
+  .side-nav-toggle {
+    display: inline-flex;
+  }
+
+  .side-nav {
+    position: fixed;
+    top: var(--es-header-height);
+    left: 0;
+    bottom: 0;
+    z-index: 95;
+    flex: none;
+    width: 280px;
+    max-width: 82vw;
+    height: auto;
+    box-shadow: var(--es-shadow-lg);
+    transform: translateX(-100%);
+    transition: transform var(--es-duration-base) var(--es-ease);
+
+    &.is-open {
+      transform: none;
+    }
+  }
+
+  .side-nav-mask {
+    display: block;
+  }
+}
+
+@media (max-width: 768px) {
+  /* 说明条本来就在文档流里，窄屏只需要允许换行 */
+  .banner-inner {
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    padding: 8px 40px 8px 12px;
+  }
+
+  .banner-text {
+    font-size: var(--es-text-xs);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .banner-close {
+    top: 50%;
+    transform: translateY(-50%);
   }
 
   /* ── 文档侧栏：从「静态 375×380 把正文推到首屏外」改成抽屉 ──

@@ -24,7 +24,7 @@
 import MarkdownIt from 'markdown-it'
 // 高亮器只注册文档用到的语言（含 ```vue → xml）—— 见 utils/highlight.mjs 的说明：
 // 直接 import 全集入口会让这一块从 ~55KB gz 涨到 311KB gz，而文档只用得上 11 种语言。
-import hljs from './highlight.mjs'
+import hljs, { highlightCode } from './highlight.mjs'
 import { parseFenceInfo, renderCodeBlockHtml } from './code-block.js'
 import { rewriteInternalDocLinks } from './doc-links.js'
 
@@ -39,18 +39,6 @@ const CONTAINER_TYPES = new Set(Object.keys(CONTAINER_LABELS))
 const CONTAINER_OPEN = /^:::[ \t]*(tip|warning|info|danger)[ \t]*(.*)$/
 const CONTAINER_CLOSE = /^:::[ \t]*$/
 const FENCE_OPEN = /^[ \t]{0,3}(`{3,}|~{3,})/
-
-/** 高亮一段代码，只返回 `<code>` 内部应有的 HTML */
-export function highlightCode(raw, lang) {
-  if (lang && hljs.getLanguage(lang)) {
-    try {
-      return hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value
-    } catch {
-      /* 高亮失败就退回转义，不能把原文渲染成 HTML */
-    }
-  }
-  return ''
-}
 
 /**
  * 生成一个代码块（wrapper + header + pre/code）。
@@ -182,3 +170,6 @@ export function renderDocMarkdown(markdown) {
   // hash 路由：把 .md 里的站内绝对链接 /guide/xxx 改写为 #/guide/xxx
   return rewriteInternalDocLinks(withIds)
 }
+
+// 兼容既有调用方：highlightCode 现在住在 highlight.mjs（三站单源）
+export { highlightCode }

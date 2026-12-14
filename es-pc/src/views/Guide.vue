@@ -130,13 +130,21 @@ const columns = [
     <section id="next">
       <h2>下一步</h2>
       <a-row :gutter="[16, 16]">
-        <a-col :span="12">
+        <!-- 第一张卡是「整页 CRUD」：快速上手之前缺这一环，用户读完安装步骤却不知道
+             下一步该点哪个页面才能看到一整个业务页。 -->
+        <a-col :span="8">
+          <a-card hoverable class="next-card" @click="$router.push('/es-crud-page')">
+            <h4><AppstoreOutlined /> 跑通第一个 CRUD 页面</h4>
+            <p>一份 schema 出整页：查询 + 表格 + 弹窗（示例自带内存 mock，无后端也能跑）</p>
+          </a-card>
+        </a-col>
+        <a-col :span="8">
           <a-card hoverable class="next-card" @click="$router.push('/es-form')">
             <h4><ThunderboltOutlined /> 浏览组件文档</h4>
             <p>查看 EsForm、EsTable、EsDialog、EsCrudPage 的完整示例与 API</p>
           </a-card>
         </a-col>
-        <a-col :span="12">
+        <a-col :span="8">
           <a-card hoverable class="next-card" @click="$router.push('/advanced')">
             <h4><InteractionOutlined /> 高级联动</h4>
             <p>学习表单表格联动、跨页选择、虚拟滚动等复杂场景</p>
@@ -151,6 +159,7 @@ const columns = [
 import {
   ThunderboltOutlined,
   InteractionOutlined,
+  AppstoreOutlined,
 } from '@ant-design/icons-vue'
 
 const envColumns = [

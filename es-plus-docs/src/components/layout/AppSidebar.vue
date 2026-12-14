@@ -23,7 +23,7 @@
 import { watch, markRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Edit, Grid, ChatDotRound, Connection, Monitor, Switch, MagicStick, Lock, Document, SetUp, Promotion, Box, Reading, Tools, StarFilled, Cpu, Odometer, Collection, Warning, Picture } from '@element-plus/icons-vue'
+import { Edit, Grid, ChatDotRound, Connection, Monitor, Switch, MagicStick, Lock, Document, SetUp, Promotion, Box, Reading, Tools, StarFilled, Cpu, Odometer, Collection, Warning, Picture, Finished, Menu } from '@element-plus/icons-vue'
 
 const props = defineProps<{
   mobileOpen?: boolean
@@ -69,6 +69,8 @@ const sections = [
   {
     titleKey: 'sidebar.section.components',
     items: [
+      // 总览放在组首：读者先看「有哪些组件」，再点进某一篇（S9）
+      { path: '/components', labelKey: 'sidebar.componentsOverview', icon: markRaw(Menu) },
       { path: '/components/es-form', labelKey: 'sidebar.esForm', icon: markRaw(Edit) },
       { path: '/components/es-table', labelKey: 'sidebar.esTable', icon: markRaw(Grid) },
       { path: '/components/es-crud-page', labelKey: 'sidebar.esCrudPage', icon: markRaw(Document) },
@@ -128,8 +130,11 @@ const sections = [
       { path: '/guide/comparison', labelKey: 'sidebar.comparison', icon: markRaw(Switch) },
       { path: '/guide/benchmark', labelKey: 'sidebar.benchmark', icon: markRaw(Odometer) },
       { path: '/guide/roadmap', labelKey: 'sidebar.roadmap', icon: markRaw(Promotion) },
+      { path: '/version-matrix', labelKey: 'sidebar.versionMatrix', icon: markRaw(Collection) },
       { path: '/guide/vue2-eol', labelKey: 'sidebar.vue2Eol', icon: markRaw(SetUp) },
       { path: '/guide/contributing', labelKey: 'sidebar.contributing', icon: markRaw(Reading) },
+      // 上线前自检：读者读完文档、写完配置后最需要的那一页（WP-S4 / S26）
+      { path: '/guide/go-live-checklist', labelKey: 'sidebar.goLiveChecklist', icon: markRaw(Finished) },
     ],
   },
 ]

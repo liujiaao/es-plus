@@ -103,6 +103,39 @@
           </div>
         </section>
 
+        <!--
+          能力边界（WP-S5 · S27）：三端差异 / 降级实现 / 已知限制。
+
+          数据来自 `scripts/renderer-contract.mjs` 的 deviation / knownGaps（三端契约单源）
+          → `npm run boundaries:gen` → `@/data/generated/component-boundaries`。
+          **不是手写的第二份清单** —— 手抄必然与契约分叉，而分叉的那天没有守卫会红。
+          验收口径就是「三端差异页与 parity 登记表一致」，派生从构造上满足它。
+        -->
+        <section class="doc-section is-wide" v-if="boundaries.length">
+          <h2 class="section-title" id="boundaries">{{ t('componentDoc.boundaries') }}</h2>
+          <p class="api-note">
+            {{ t('componentDoc.boundariesNote', { count: boundaries.length }) }}
+          </p>
+
+          <!--
+            默认折叠：能力边界是「需要时查」的内容，不是首屏要读的内容。
+            10 条差异的说明很长，全展开会给页面多 456px（实测），
+            而组件文档页已经有 7,000+px 的 API 表 —— 两个都展开会把页面推到布局预算之外。
+          -->
+          <el-collapse class="boundaries-collapse">
+            <el-collapse-item :title="t('componentDoc.boundariesExpand')" name="boundaries">
+              <div class="boundaries-table">
+                <el-table :data="boundaries" border>
+                  <el-table-column prop="kindLabel" :label="t('componentDoc.boundaryKind')" width="120" />
+                  <el-table-column prop="renderer" :label="t('componentDoc.boundaryRenderer')" width="110" />
+                  <el-table-column prop="key" :label="t('componentDoc.boundaryItem')" width="200" />
+                  <el-table-column prop="reason" :label="t('componentDoc.boundaryReason')" />
+                </el-table>
+              </div>
+            </el-collapse-item>
+          </el-collapse>
+        </section>
+
         <!-- API 文档 -->
         <section class="doc-section is-wide" v-if="currentDoc.api">
           <h2 class="section-title" id="api">{{ t('componentDoc.api') }}</h2>
@@ -125,7 +158,18 @@
               <h3 class="api-subtitle">{{ apiTitleMap[key as string] || key }}</h3>
               <!-- 列宽契约（审计 P0-4）：固定列合计必须给「说明」留下 ≥ 280px。
                    此前 220+220+120+200+96 = 856 > 760，说明列被挤到 104px。 -->
-              <el-table :data="items" border>
+              <!--
+                API 参考表限高 + 内部滚动（不再靠抬高页面预算）：es-table 的 TableOptions 单表
+                就有 2,198px、TableColumn 1,431px、Expose 1,308px，三张加起来把组件文档页顶到
+                1 万像素以上。参考表本来就是「查」而不是「通读」，限高不损可扫性；
+                之前把该页预算从 10,000 抬到 11,000 是绕开问题，这里改回真正的修法。
+              -->
+              <el-table
+                class="api-table-scroll"
+                :data="items"
+                border
+                :max-height="480"
+              >
                 <el-table-column prop="name" label="名称" width="190" />
                 <el-table-column prop="type" label="类型" width="160" />
                 <el-table-column v-if="(items as any[]).some((it: any) => it.default !== undefined)" prop="default" label="默认值" width="100" />
@@ -236,6 +280,8 @@ import type { DocHeading } from '@/utils/doc-chrome.js'
 import { lastUpdatedFor } from '@/utils/doc-source'
 import { realignToHash } from '@/utils/hash-anchor'
 import { docsData as rawDocsData } from './component-doc.data'
+// 能力边界：从三端契约派生（见 scripts/gen-component-boundaries.mjs）
+import boundaryData from '@/data/generated/component-boundaries.js'
 
 const { t } = useI18n()
 
@@ -247,6 +293,20 @@ const docsData = rawDocsData
 const currentDoc = computed(() => {
   const name = route.params.name as string
   return docsData[name] || { title: '未找到', description: '', examples: [], api: {} }
+})
+
+/**
+ * 本组件的「能力边界」条目（三端差异 / 降级 / 已知限制）。
+ *
+ * 数据由 `scripts/gen-component-boundaries.mjs` 从 `renderer-contract.mjs` 派生 ——
+ * 契约里登记了什么，这里就显示什么，没有第二份手写清单可以分叉。
+ * 组件 slug 与数据里的 key 同名（es-form / es-table …），映射不上就没有小节（合理：
+ * 有些组件确实零差异）。
+ */
+const boundaries = computed(() => {
+  const name = route.params.name as string
+  const bag = boundaryData.byComponent as Record<string, Array<Record<string, string>>>
+  return bag[name] ?? []
 })
 
 /**

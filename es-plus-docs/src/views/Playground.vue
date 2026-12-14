@@ -3,6 +3,13 @@
     <div class="playground-header">
       <h1 class="playground-title">{{ t('playground.title') }}</h1>
       <p class="playground-desc">{{ t('playground.description') }}</p>
+      <!--
+        来自子站的 iframe 会带 ?renderer=antdv|vue2（S15）：明确告诉读者
+        「你在看的是 Element Plus 运行时，但配置三端通用」，避免误以为本站教程只适用一端。
+      -->
+      <p v-if="rendererFrom" class="playground-from">
+        {{ rendererFrom }}
+      </p>
     </div>
     
     <div class="playground-container">
@@ -12,6 +19,9 @@
           <el-radio-button value="es-form">EsForm</el-radio-button>
           <el-radio-button value="es-table">EsTable</el-radio-button>
           <el-radio-button value="use-dialog">useDialog</el-radio-button>
+          <!-- S15：整页 CRUD 演练 —— 表单 + 表格 + 弹窗三件套在同一份配置里联动，
+               单独看三个组件永远看不出「联动」这件事。 -->
+          <el-radio-button value="es-crud-page">EsCrudPage</el-radio-button>
         </el-radio-group>
       </div>
       
@@ -50,8 +60,7 @@
                 :model="formModel"
                 :form-item-list="formItems"
                 :layout-form-props="formLayout"
-                @confirm="handleFormSubmit"
-                @reset="handleFormReset"
+                :config-btn="formBtns"
               />
               <div v-if="formResult" class="result-box">
                 <h4>{{ t('playground.submitResult') }}</h4>
@@ -112,6 +121,48 @@
         </div>
         
         <!-- useDialog Playground -->
+        <!--
+          EsCrudPage 演练（S15）：查询表单 + 表格 + 弹窗共用一份配置。
+          这是本库最核心的「联动」卖点 —— 三个组件单独看都简单，难点在它们之间
+          的 query/table/form 契约，所以这一档给的是**整页配置**而不是单组件配置。
+        -->
+        <div v-if="activeComponent === 'es-crud-page'" class="playground-panel">
+          <div class="panel-section">
+            <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
+            <div class="config-area">
+              <el-form label-position="top">
+                <el-form-item :label="t('playground.crudConfig')">
+                  <div class="monaco-wrapper">
+                    <VueMonacoEditor
+                      v-model:value="crudConfigCode"
+                      language="json"
+                      :options="monacoOptions"
+                      :theme="monacoTheme"
+                      path="crud-config.json"
+                      height="420px"
+                    />
+                  </div>
+                </el-form-item>
+                <el-form-item>
+                  <el-button type="primary" @click="applyCrudConfig">{{ t('playground.applyConfig') }}</el-button>
+                  <el-button @click="resetCrudConfig">{{ t('playground.reset') }}</el-button>
+                </el-form-item>
+                <div v-if="crudConfigError" class="invalid-hint">{{ crudConfigError }}</div>
+              </el-form>
+            </div>
+          </div>
+          <div class="panel-section">
+            <h3 class="panel-title">{{ t('playground.previewPanel') }}</h3>
+            <div class="preview-area">
+              <es-crud-page
+                :schema="crudSchema"
+                :http-request="crudHttpRequest"
+                @query="onCrudQuery"
+              />
+            </div>
+          </div>
+        </div>
+
         <div v-if="activeComponent === 'use-dialog'" class="playground-panel">
           <div class="panel-section">
             <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
@@ -156,11 +207,146 @@
 <script setup>
 import { ref, h, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { InfoFilled } from '@element-plus/icons-vue'
-import { EsForm, EsTable, useDialog } from 'es-plus'
+import { EsForm, EsTable, EsCrudPage, useDialog } from 'es-plus'
 
 const { t } = useI18n()
+
+// S15：来自子站 iframe 的 ?renderer=（主站是 hash 路由，query 在 hash 里 → 用 route.query）
+const PLAYGROUND_RENDERER_LABEL = {
+  antdv: 'Ant Design Vue',
+  vue2: 'Vue 2 + Element UI',
+  vue3: 'Vue 3 + Element Plus',
+}
+const playgroundRoute = useRoute()
+const rendererFrom = computed(() => {
+  const r = String(playgroundRoute.query.renderer ?? '')
+  const label = PLAYGROUND_RENDERER_LABEL[r]
+  return label
+    ? `你从 ${label} 端过来 —— 本演练场运行在 Vue 3 + Element Plus 上，` +
+        `但配置与你在 ${label} 端写的完全一致（三端通用）。`
+    : ''
+})
+
+// ─── EsCrudPage 演练（S15）───────────────────────────────────────────────
+// 这是整页配置：查询表单 + 表格列 + 弹窗，共用一份 schema。
+// 三个组件单独演示永远看不出「联动」，所以这一档给的是**整页**。
+const CRUD_DEFAULT_SCHEMA = {
+  // 查询表单
+  formItems: [
+    { prop: 'keyword', label: '关键字', formtype: 'Input', span: 8, placeholder: '订单号 / 客户名' },
+    {
+      prop: 'status',
+      label: '状态',
+      formtype: 'Select',
+      span: 8,
+      dataOptions: [
+        { label: '待处理', value: 0 },
+        { label: '进行中', value: 1 },
+        { label: '已完成', value: 2 },
+      ],
+    },
+    { prop: 'owner', label: '负责人', formtype: 'Input', span: 8 },
+  ],
+  // 表格列（含操作列由 schema.tableBtns 驱动）
+  columns: [
+    { prop: 'orderNo', label: '订单号', width: 160 },
+    { prop: 'customer', label: '客户', width: 120 },
+    { prop: 'amount', label: '金额', width: 110, formatter: (row) => '¥' + Number(row.amount).toFixed(2) },
+    {
+      prop: 'status',
+      label: '状态',
+      width: 110,
+      dataOptions: [
+        { label: '待处理', value: 0, tagType: 'info' },
+        { label: '进行中', value: 1, tagType: 'warning' },
+        { label: '已完成', value: 2, tagType: 'success' },
+      ],
+    },
+    { prop: 'owner', label: '负责人', width: 120 },
+  ],
+  // 行操作 + 工具栏按钮（点新增/编辑会走弹窗，弹窗表单项来自 formItems 的约定）
+  tableOptions: {
+    border: true,
+    stripe: true,
+    /**
+     * 响应字段映射（D8 的 configTableOut）：不配它，EsTable **不会猜**响应里哪个是数组 ——
+     * 直接返回空。所以 Playground 里显式映射 { data → 表格, total → 总数 }，
+     * 读者换自己接口时改这两行即可。这也是上线检查清单里「必须配」的一项。
+     */
+    configTableOut: { tableData: 'data', total: 'total' },
+  },
+}
+
+const crudConfigCode = ref(JSON.stringify(CRUD_DEFAULT_SCHEMA, null, 2))
+const crudConfig = ref(JSON.parse(crudConfigCode.value))
+const crudConfigError = ref('')
+
+/** 应用配置：解析失败时给出**具体**错误位置，而不是只提示"格式错误" */
+const applyCrudConfig = () => {
+  try {
+    crudConfig.value = JSON.parse(crudConfigCode.value)
+    crudConfigError.value = ''
+  } catch (e) {
+    crudConfigError.value = '配置不是合法 JSON：' + e.message
+  }
+}
+const resetCrudConfig = () => {
+  crudConfigCode.value = JSON.stringify(CRUD_DEFAULT_SCHEMA, null, 2)
+  crudConfig.value = JSON.parse(crudConfigCode.value)
+  crudConfigError.value = ''
+}
+
+/**
+ * Playground 用内存数据充当接口（不接后端）：
+ * 这样「查询表单 → 表格」的联动能完整跑通，且演示的是**同一个 httpRequest 契约**，
+ * 读者把自己的接口换成这个函数即可。
+ */
+const CRUD_ROWS = [
+  { id: 1, orderNo: 'ORD-1001', customer: '张三', amount: 6999, status: 2, owner: '李雷' },
+  { id: 2, orderNo: 'ORD-1002', customer: '李四', amount: 1299, status: 1, owner: '韩梅梅' },
+  { id: 3, orderNo: 'ORD-1003', customer: '王五', amount: 458, status: 0, owner: '李雷' },
+  { id: 4, orderNo: 'ORD-1004', customer: '赵六', amount: 8899, status: 2, owner: '张伟' },
+]
+
+/**
+ * EsCrudPage 的 schema 真实键名（见 packages/vue3/.../es-crud-page/src/types.ts）：
+ * `formItems` / `columns`（**必填**）/ `tableOptions` / `operationColumn`。
+ * 第一版写成 `tableOpts` 且 columns 兜底为空 —— 结果表格渲染 0 行，
+ * 而 vite 构建不报错（模板只引用变量名），只有浏览器里才看得出来。
+ */
+const crudSchema = computed(() => ({
+  ...crudConfig.value,
+  formItems: crudConfig.value.formItems ?? [],
+  columns: crudConfig.value.columns ?? [],
+  tableOptions: {
+    border: true,
+    stripe: true,
+    configTableOut: { tableData: 'data', total: 'total' },
+    ...(crudConfig.value.tableOptions ?? {}),
+  },
+}))
+
+const crudHttpRequest = async (params) => {
+  const kw = String(params?.keyword ?? '').trim()
+  const status = params?.status
+  const owner = String(params?.owner ?? '').trim()
+  let rows = CRUD_ROWS
+  if (kw) rows = rows.filter((r) => r.orderNo.includes(kw) || r.customer.includes(kw))
+  if (status !== undefined && status !== '' && status !== null) {
+    rows = rows.filter((r) => r.status === Number(status))
+  }
+  if (owner) rows = rows.filter((r) => r.owner.includes(owner))
+  return { data: rows, total: rows.length }
+}
+
+const onCrudQuery = (model) => {
+  // 只做提示，实际查询由 httpRequest 完成 —— 演示「事件可用」而不改变数据流
+  void model
+}
+
 import { VueMonacoEditor, loader } from '@guolao/vue-monaco-editor'
 import * as monaco from 'monaco-editor'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
@@ -320,13 +506,31 @@ const resetFormConfig = () => {
   formResult.value = null
 }
 
-const handleFormSubmit = (ref, model) => {
-  formResult.value = model
-}
-
-const handleFormReset = () => {
-  formResult.value = null
-}
+// EsForm 不对外派发 confirm / reset 事件 —— 按钮动作写在 configBtn 的 click 里。
+// 此前这里绑的是 @confirm / @reset，永远不会触发，「提交结果」面板从未出现过。
+const formBtns = computed(() => [
+  {
+    name: t('playground.submit'),
+    type: 'primary',
+    key: 'submit',
+    click: async (model, formRef) => {
+      try {
+        await formRef?.validate?.()
+      } catch {
+        return
+      }
+      formResult.value = { ...model }
+    },
+  },
+  {
+    name: t('playground.reset'),
+    key: 'reset-form',
+    click: (_model, formRef) => {
+      formRef?.resetFields?.()
+      formResult.value = null
+    },
+  },
+])
 
 // EsTable Playground
 const defaultTableColumns = [

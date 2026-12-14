@@ -39,5 +39,26 @@ hljs.registerLanguage('vue', xml)
 // ```jsonc 是带注释的 JSON：json 定义已覆盖（非法字符由调用侧的 ignoreIllegals 容忍）
 hljs.registerLanguage('jsonc', json)
 
+/**
+ * 高亮一段代码，只返回 `<code>` 内部应有的 HTML。
+ *
+ * 放在这里而不是 `doc-markdown.mjs`：三站都要用（子站的 CodeDemo / CodePlayground
+ * 通过 `sync-highlight.mjs` 拿到同一份配置），而「怎么高亮」不该由各站的
+ * markdown 渲染器各写一遍。
+ *
+ * 高亮失败（意外语言 / 解析异常）返回空串 —— 调用方据此回退到转义后的纯文本，
+ * **不能把原文当 HTML 渲染**。
+ */
+export function highlightCode(raw, lang) {
+  if (lang && hljs.getLanguage(lang)) {
+    try {
+      return hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value
+    } catch {
+      /* 高亮失败就退回转义，不能把原文渲染成 HTML */
+    }
+  }
+  return ''
+}
+
 export default hljs
 export { hljs }

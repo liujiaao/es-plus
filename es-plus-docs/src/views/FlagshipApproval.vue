@@ -301,7 +301,7 @@ usePageMeta('flagship-approval')
 .flagship-codes {
   font-size: 12px;
   color: var(--text-color-secondary);
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
 }
 
 .flagship-tip {
@@ -385,7 +385,7 @@ usePageMeta('flagship-approval')
   border-radius: 4px;
   background: var(--fill-color);
   color: var(--text-color-regular);
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
   font-size: 12px;
   word-break: break-all;
 }
@@ -437,7 +437,7 @@ usePageMeta('flagship-approval')
   }
 
   code {
-    font-family: var(--code-font-family, monospace);
+    font-family: var(--es-font-mono);
     font-size: 12px;
   }
 

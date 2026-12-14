@@ -1,0 +1,65 @@
+# ES-Plus 开发文档 · Ant Design Vue 端
+
+> ES-Plus 的 Ant Design Vue 渲染端文档：同一份 JSON 配置驱动 EsForm / EsTable / EsDialog / EsCrudPage，与 Vue 2 / Vue 3 端共用同一套字段与列定义。
+
+本站是 ES-Plus 的 **Ant Design Vue** 渲染端文档。
+
+## 安装
+
+```bash
+npm i @es-plus/adapter-antdv ant-design-vue
+```
+
+> 本站 UI 库：Ant Design Vue 4.x（大版本需匹配 peerDependencies）。同一份 JSON 配置在三个渲染端通用；换端只需换包名，业务配置不变。
+
+## 内容级文档（唯一真源）
+
+本站页面是**手写 Vue 组件**，没有对应的 markdown 原文；内容级文档请读主站的机器可读入口（不复制，避免第二真源漂移）：
+
+- [主站 llms.txt](https://main.esplus-ai.com/llms.txt)
+- [指南 markdown 镜像](https://main.esplus-ai.com/md/guide/getting-started.md)
+
+## 开发指南
+
+- [快速上手](https://antdv.esplus-ai.com/guide/)
+
+## 组件文档
+
+- [组件总览](https://antdv.esplus-ai.com/components/)
+
+## AI 工具链
+
+- [一句话生成：采购申请审批页](https://antdv.esplus-ai.com/ai-generated/)
+- [AI 案例画廊](https://antdv.esplus-ai.com/ai-gallery/)
+- [组合画廊 · 三端对照](https://antdv.esplus-ai.com/ai-gallery/composition/)
+- [MCP 工具工作流](https://antdv.esplus-ai.com/ai-gallery/workflows/)
+- [AI 工具链](https://antdv.esplus-ai.com/ai-tools/)
+
+## 页面
+
+- [30 秒上手](https://antdv.esplus-ai.com/quickstart/)
+- [核心案例](https://antdv.esplus-ai.com/cases/)
+- [旗舰案例：合同审批工作台](https://antdv.esplus-ai.com/flagship-approval/)
+- [片段拼装仪表盘](https://antdv.esplus-ai.com/fragment-dashboard/)
+- [原生 vs 手写 vs AI 三栏对照](https://antdv.esplus-ai.com/native-vs-ai/)
+- [上线检查清单](https://antdv.esplus-ai.com/go-live-checklist/)
+- [常见问题](https://antdv.esplus-ai.com/faq/)
+- [与其它方案对比](https://antdv.esplus-ai.com/comparison/)
+- [性能与准确率基准](https://antdv.esplus-ai.com/benchmark/)
+- [路线图与版本策略](https://antdv.esplus-ai.com/roadmap/)
+- [Vue 2 支持周期](https://antdv.esplus-ai.com/vue2-eol/)
+- [EsForm 动态表单](https://antdv.esplus-ai.com/es-form/)
+- [EsTable 动态表格](https://antdv.esplus-ai.com/es-table/)
+- [EsDialog 动态弹窗](https://antdv.esplus-ai.com/es-dialog/)
+- [EsCrudPage CRUD页面](https://antdv.esplus-ai.com/es-crud-page/)
+- [EsErrorBoundary 错误边界](https://antdv.esplus-ai.com/es-error-boundary/)
+- [SvgIcon 图标](https://antdv.esplus-ai.com/svg-icon/)
+- [高级联动](https://antdv.esplus-ai.com/advanced/)
+- [vxe 高性能引擎](https://antdv.esplus-ai.com/es-vxe-table/)
+- [Playground](https://antdv.esplus-ai.com/playground/)
+
+## 三站
+
+- [主站（Vue 3 + Element Plus）](https://main.esplus-ai.com/llms.txt)
+- [Ant Design Vue 站](https://antdv.esplus-ai.com/llms.txt)
+- [Vue 2 + Element UI 站](https://esui.esplus-ai.com/llms.txt)

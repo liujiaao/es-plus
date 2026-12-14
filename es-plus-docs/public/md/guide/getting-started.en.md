@@ -53,7 +53,6 @@ Replace dozens of `<el-form-item>` lines with one JSON block:
     :model="form"
     :form-item-list="formItems"
     :config-btn="btns"
-    @confirm="handleConfirm"
   />
 </template>
 
@@ -75,10 +74,6 @@ const btns = [
   { name: 'Search', type: 'primary', key: 'query', triggerEvent: true },
   { name: 'Reset', key: 'rest', triggerEvent: true }
 ]
-
-const handleConfirm = ({ key, model }) => {
-  console.log(key, model) // 'query' { name: '...', status: 1 }
-}
 </script>
 ```
 

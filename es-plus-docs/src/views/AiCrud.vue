@@ -306,6 +306,8 @@
 <script setup lang="tsx">
 import { ref, reactive, computed, watch, getCurrentInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
+// S16：读 ?target= 预设（hash 路由下 query 在 hash 里，只能用 route.query）
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Setting, VideoPlay } from '@element-plus/icons-vue'
 import { EsCrudPage } from 'es-plus'
@@ -487,7 +489,21 @@ const visiblePresets = computed(() =>
  * 顶栏切换器、案例卡互链、本页选择器用的应当是同一组称呼。
  */
 const TARGETS = SITES.map((s) => ({ value: s.key, label: s.short }))
-const target = ref<'vue3' | 'vue2' | 'antdv'>('vue3')
+/**
+ * 初始 target 可由 URL 预设（S16）：子站的「AI 生成器」链接带 ?target=antdv/vue2，
+ * 点过来就落在本站渲染端上，不用读者自己再选一次 —— 选错端是新手最常见的首次失败。
+ * 非法值回落到默认，不报错（外部链接可能被改坏）。
+ */
+const route = useRoute()
+/**
+ * 主站是 **hash 路由**：`#/ai-crud?target=antdv` 的查询串在 hash 里，
+ * `window.location.search` 永远是空串 —— 第一版读的就是它，功能等于没接线。
+ */
+const QUERY_TARGET = (() => {
+  const q = String(route.query.target ?? '')
+  return q === 'vue3' || q === 'vue2' || q === 'antdv' ? q : null
+})()
+const target = ref<'vue3' | 'vue2' | 'antdv'>(QUERY_TARGET ?? 'vue3')
 
 /** 本次生成实际使用的渲染端（来自 FlowResult.target，不由界面假设 —— 便于发现不一致） */
 const generatedTarget = ref<TargetFramework>('vue3')

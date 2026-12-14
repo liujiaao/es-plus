@@ -477,7 +477,7 @@ usePageMeta('cases')
 
 .recording-meta {
   font-size: 12px;
-  color: var(--text-color-placeholder, var(--text-color-secondary));
+  color: var(--es-text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 

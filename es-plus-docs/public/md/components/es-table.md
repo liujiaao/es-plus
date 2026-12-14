@@ -50,7 +50,7 @@ type: 'component'
 | columns | TableColumn[] | [] | 列配置数组（必填，见 TableColumn 表） |
 | options | TableOptions | {} | 表格选项配置（见 TableOptions 表） |
 | pagination | PaginationConfig | {} | 分页配置（支持 v-model） |
-| initTabHeight | number | 400 | 初始表格高度 |
+| initTabHeight | number | 400 | **已废弃**：三端都不再读取该 prop。初始高度用 `options.tabHeight` / `options.height` + `heightType`；此项保留仅为不破坏既有调用，下一个 major 移除 |
 | showHeaderBar | boolean | true | 是否显示头部栏区域 |
 | headBarClass | string \| Object | - | 头部栏样式类 |
 
@@ -71,7 +71,7 @@ type: 'component'
 | formatter | Function | - | (row) => string，格式化函数 |
 | render | Function | - | (h, { row, value, index }) => VNode |
 | scopedSlots | Object | - | { customRender: string } 插槽配置（虚拟模式兼容） |
-| groups | TableColumn[] | - | 多级表头子列（虚拟模式扁平化渲染） |
+| groups | TableColumn[] | - | 多级表头子列。默认引擎（el-table / a-table）只渲染 2 层，第三层静默丢弃；3 层及以上需 vxe 引擎；虚拟模式会扁平化渲染 |
 | expandConfig | Object | - | 展开行内容 { title?, fields }，仅 type: "expand" 列消费 |
 | hidCol | boolean | - | 是否隐藏该列 |
 | permissionValue | string | - | 列级权限编码：无权限时该列不渲染（声明了门但宿主没配全局 permission 时按 fail-closed 拒绝） |
@@ -175,6 +175,7 @@ type: 'component'
 | getSelectionRows | - | 获取选中行（含跨页缓存）。注：跨页选择不通过事件暴露，需通过此方法或 ref 主动读取 |
 | clearSelection | - | 清空全部选中（含跨页缓存与 vxe reserve；clearAllSelection 为同义别名） |
 | clearAllSelection | - | 同 clearSelection（旧名，保留兼容） |
+| removeSelection | keys: Array<string \| number> \| string \| number | 按行键精确移除选择（删掉一行之后用它，而不是 clearSelection 把用户的其它勾选一起清掉）。会同时取消该行的 DOM 勾选，因此不会在下一次 selection-change 里「复活」。返回实际移除的行数。 |
 | toggleRowSelection | (row, selected?) | 命令式勾选单行；省略 selected 时切换。el-table / virtual / vxe 三引擎同签名 |
 | scrollToRow | (rowIndex) | 滚动到指定行（virtual 模式 / vxe 引擎均支持；el-table 引擎无此接口） |
 | getUpdateRecords | - | vxe 行内编辑：已修改的行（engine: "vxe" 时有效） |

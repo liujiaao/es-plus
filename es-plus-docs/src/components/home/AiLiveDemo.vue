@@ -426,7 +426,7 @@ generate()
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: var(--text-color-placeholder);
+  color: var(--es-text-tertiary);
   text-align: center;
 }
 

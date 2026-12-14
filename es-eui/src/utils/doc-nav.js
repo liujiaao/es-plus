@@ -24,6 +24,15 @@ export const DOC_NAV = [
   { key: '/guide', route: 'GuideIntroduction', title: '介绍', group: '开发指南', source: 'es-eui/src/views/guide/introduction.vue' },
   { key: '/guide/quickstart', route: 'GuideQuickstart', title: '快速开始', group: '开发指南', source: 'es-eui/src/views/guide/quickstart.vue' },
   { key: '/guide/installation', route: 'GuideInstallation', title: '安装', group: '开发指南', source: 'es-eui/src/views/guide/installation.vue' },
+  // 上线前自检：读完安装/快速开始后最需要的一页（内容与主站同一份 markdown 单源）
+  { key: '/guide/go-live-checklist', route: 'GuideChecklist', title: '上线检查清单', group: '开发指南', source: 'es-eui/src/views/guide/go-live-checklist.vue' },
+  // S23 生态与对比：正文来自主站 markdown 单源（与上线检查清单同一条生成链）
+  { key: '/guide/faq', route: 'GuideFaq', title: '常见问题', group: '开发指南', source: 'es-eui/src/views/guide/faq.vue' },
+  { key: '/guide/comparison', route: 'GuideComparison', title: '与其它方案对比', group: '开发指南', source: 'es-eui/src/views/guide/comparison.vue' },
+  // S23 第二步：基准 / 路线图 / Vue 2 周期（同一份 markdown 单源）
+  { key: '/guide/benchmark', route: 'GuideBenchmark', title: '性能与准确率基准', group: '开发指南', source: 'es-eui/src/views/guide/benchmark.vue' },
+  { key: '/guide/roadmap', route: 'GuideRoadmap', title: '路线图与版本策略', group: '开发指南', source: 'es-eui/src/views/guide/roadmap.vue' },
+  { key: '/guide/vue2-eol', route: 'GuideVue2Eol', title: 'Vue 2 支持周期', group: '开发指南', source: 'es-eui/src/views/guide/vue2-eol.vue' },
   { key: '/guide/configuration', route: 'GuideConfiguration', title: '全局配置', group: '开发指南', source: 'es-eui/src/views/guide/configuration.vue' },
 
   // ── 进阶 ──
@@ -38,7 +47,9 @@ export const DOC_NAV = [
   { key: '/component/quickstart', route: 'ComponentQuickstart', title: '组件快速开始', group: '起步', source: 'es-eui/src/views/guide/quickstart.vue' },
 
   // ── 组件 ──
-  { key: '/component/estable', route: 'EsTableDocs', title: 'EsTable 表格', group: '组件', source: 'es-eui/src/views/docs/EsTableDocs.vue' },
+  // 组件总览：组件组第一篇（S9）
+  { key: '/components', route: 'ComponentsIndex', title: '组件总览', group: '组件', source: 'es-eui/src/views/components-index.vue' },
+{ key: '/component/estable', route: 'EsTableDocs', title: 'EsTable 表格', group: '组件', source: 'es-eui/src/views/docs/EsTableDocs.vue' },
   // 示例子页：拆页后仍需登记，否则没有面包屑 / 上下篇 / 最后更新（审计 P0-4）
   { key: '/component/estable-columns', route: 'EsTableColumnsDocs', title: 'EsTable 列配置', group: '组件', source: 'es-eui/src/views/docs/EsTableSubDocs.vue' },
   { key: '/component/estable-editing', route: 'EsTableEditingDocs', title: 'EsTable 编辑与交互', group: '组件', source: 'es-eui/src/views/docs/EsTableSubDocs.vue' },
@@ -51,6 +62,7 @@ export const DOC_NAV = [
   { key: '/component/svgicon', route: 'SvgIconDocs', title: 'SvgIcon 图标', group: '组件', source: 'es-eui/src/views/docs/SvgIconDocs.vue' },
   { key: '/component/combination', route: 'CombinationDocs', title: '高级联动组合', group: '组件', source: 'es-eui/src/views/docs/CombinationDocs.vue' },
 ]
+
 
 /** 路由名 → 文档页条目（不是文档页返回 undefined，chrome 据此整体不渲染） */
 export function docEntryForRouteName(name) {

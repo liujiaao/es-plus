@@ -47,6 +47,46 @@ const routes = [
         component: () => import('../views/guide/quickstart.vue')
       },
       {
+        // 上线检查清单：正文由主站 markdown 单源生成（gen-subsite-docs.mjs）
+        path: 'go-live-checklist',
+        name: 'GuideChecklist',
+        meta: { title: '上线检查清单' },
+        component: () => import('../views/guide/go-live-checklist.vue')
+      },
+      {
+        // 生态与对比（S23）：正文同为主站 markdown 单源，薄模板 v-html 渲染。
+        // 内容与渲染端无关（同一份配置三端通用），所以不做 duplicate 声明。
+        path: 'faq',
+        name: 'GuideFaq',
+        meta: { title: '常见问题' },
+        component: () => import('../views/guide/faq.vue')
+      },
+      {
+        path: 'comparison',
+        name: 'GuideComparison',
+        meta: { title: '与其它方案对比' },
+        component: () => import('../views/guide/comparison.vue')
+      },
+      {
+        // S23 第二步：基准 / 路线图 / Vue 2 周期 —— 同为 markdown 单源
+        path: 'benchmark',
+        name: 'GuideBenchmark',
+        meta: { title: '性能与准确率基准' },
+        component: () => import('../views/guide/benchmark.vue')
+      },
+      {
+        path: 'roadmap',
+        name: 'GuideRoadmap',
+        meta: { title: '路线图与版本策略' },
+        component: () => import('../views/guide/roadmap.vue')
+      },
+      {
+        path: 'vue2-eol',
+        name: 'GuideVue2Eol',
+        meta: { title: 'Vue 2 支持周期' },
+        component: () => import('../views/guide/vue2-eol.vue')
+      },
+      {
         path: 'configuration',
         name: 'GuideConfiguration',
         meta: { title: '全局配置' },
@@ -74,6 +114,13 @@ const routes = [
   },
   
   // 组件文档
+  {
+    // 组件总览（S9）：三站同路径 /components；ef 本站组件文档在 /component/*
+    path: '/components',
+    name: 'ComponentsIndex',
+    meta: { title: '组件总览', duplicate: true },
+    component: () => import('../views/components-index.vue')
+  },
   {
     path: '/component',
     component: () => import('../views/component/index.vue'),
@@ -261,6 +308,14 @@ const routes = [
     name: 'AiTools',
     meta: { title: 'AI 工具链' },
     component: () => import('../views/ai-tools.vue')
+  },
+
+  // S15：Playground 用 iframe 嵌主站，带 ?renderer=vue2（运行时仍在 Element Plus 侧）
+  {
+    path: '/playground',
+    name: 'Playground',
+    meta: { title: 'Playground', duplicate: true },
+    component: () => import('../views/playground.vue')
   },
 
   // 404 兜底：此前没有这一条，匹配不到的地址（含写错的跨站链接）会渲染成整页空白。

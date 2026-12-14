@@ -34,6 +34,7 @@ import benchmarkMd from '@/docs/benchmark.md?raw'
 import roadmapMd from '@/docs/roadmap.md?raw'
 import vue2EolMd from '@/docs/vue2-eol.md?raw'
 import contributingMd from '@/docs/contributing.md?raw'
+import goLiveChecklistMd from '@/docs/go-live-checklist.md?raw'
 
 // 英文正文：哪些 slug 有译文由 doc-meta 的 enFile 决定，这里只是「文件 → 字符串」的搬运。
 import gettingStartedEnMd from '@/docs/getting-started.en.md?raw'
@@ -65,6 +66,7 @@ const CONTENT: Record<string, string> = {
   'roadmap': roadmapMd,
   'vue2-eol': vue2EolMd,
   'contributing': contributingMd,
+  'go-live-checklist': goLiveChecklistMd,
 }
 
 /** 英文正文：键仍是 slug（文件名由 doc-meta 的 enFile 决定） */

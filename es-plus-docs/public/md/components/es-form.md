@@ -138,6 +138,7 @@ type: 'component'
 | clearValidate | (props?) | 清除校验状态 |
 | validateField | (props) | 校验指定字段 |
 | scrollToField | (prop) | 滚动到指定字段位置 |
+| syncA11y | - | 把错误文案与控件的 aria 关联同步一次（aria-describedby / aria-invalid）。校验后自动执行；宿主自行渲染错误节点时可手动调用 |
 | formItmeRequestInstance | (propsList) | 手动触发指定字段的 API 数据加载 |
 | getFormRef | - | 获取底层 ElForm 实例 |
 

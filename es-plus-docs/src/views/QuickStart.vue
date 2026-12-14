@@ -24,59 +24,12 @@
 </template>
 
 <script setup lang="ts">
-const cases = [
-  {
-    id: 'form',
-    title: '① 配置化表单',
-    pain: '8 字段查询表单要写 70 行模板。',
-    win: '一行配置一个字段，8 字段 = 8 行配置。',
-    route: '/components/es-form',
-    code: `// 一行配置一个字段
-const items = [
-  { prop: 'name', label: '用户名', formtype: 'Input', span: 6 },
-  { prop: 'status', label: '状态', formtype: 'Select', span: 6, dataOptions: statusOptions },
-  { prop: 'phone', label: '手机号', formtype: 'Input', span: 6 },
-  { prop: 'dept', label: '部门', formtype: 'Select', span: 6, dataOptions: deptOptions },
-  // ... 共 8 行，替代 70 行模板
-]`,
-  },
-  {
-    id: 'table',
-    title: '② 配置化表格',
-    pain: '列 + 操作列 + 分页要写 60 行。',
-    win: '列配置 + btns 操作列，分页内置自动处理。',
-    route: '/components/es-table',
-    code: `// 列配置 + btns 操作列，分页内置
-const columns = [
-  { prop: 'name', label: '用户名' },
-  { prop: 'email', label: '邮箱' },
-  { prop: 'status', label: '状态' },
-]
-const btns = [
-  { name: '新增', key: 'add' },
-  { name: '编辑', key: 'edit' },
-  { name: '删除', key: 'del' },
-]
-const options = { apiParams: { url: '/api/users' } }`,
-  },
-  {
-    id: 'dialog',
-    title: '③ 编程式弹窗',
-    pain: '模板声明弹窗要 45 行（visible 变量 + 模板 + 事件）。',
-    win: 'useDialog() 函数调用，一行打开弹窗。',
-    route: '/advanced/use-dialog',
-    code: `// 函数式调用，告别 visible 变量
-import { useDialog } from '@es-plus/vue3'
+// 案例数据来自单源 JSON（docs/product/quickstart-cases.json）→ gen-site-data.mjs
+const { cases } = QUICKSTART
 
-const dialog = useDialog()
-dialog({
-  title: '提示',
-  render: () => h('div', '弹窗内容'),
-})`,
-  },
-]
 // 逐页 title / description：单一来源在 utils/page-meta.ts（check:page-meta 静态核对）。
 // 放在脚本末尾不影响求值 —— ESM 的 import 声明会被提升，这样文件级注释与 import 分组都不被打断。
+import QUICKSTART from '@/data/generated/quickstart-cases.js'
 import { usePageMeta } from '@/utils/page-meta'
 
 usePageMeta('quickstart')

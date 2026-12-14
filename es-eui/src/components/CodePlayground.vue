@@ -34,6 +34,8 @@
  *
  * 这一端没有 highlight.js，代码按纯文本渲染 —— chrome 一致，只是没有 token 着色。
  */
+// 高亮配置与主站同一份（sync-highlight.mjs 分发）；只注册文档用到的语言
+import { highlightCode } from '@/utils/highlight.mjs'
 import { enhanceCodeBlocks, inferLang, renderCodeBlockHtml } from '@/utils/code-block.js'
 
 export default {
@@ -55,6 +57,8 @@ export default {
     codeHtml() {
       return renderCodeBlockHtml({
         raw: this.code,
+        // 高亮后的内层 HTML；高亮失败返回空串，renderCodeBlockHtml 会退回转义纯文本
+        highlighted: highlightCode(this.code, inferLang(this.code)),
         lang: inferLang(this.code),
         // 外层的「展开代码」就是折叠入口，代码块自身不再叠一层
         collapsible: false

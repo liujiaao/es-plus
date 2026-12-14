@@ -21,6 +21,19 @@
         </h1>
         <p class="hero-lead">{{ t('home.tagline2') }}</p>
 
+        <!--
+          首屏身份行（WP-S4 · S23）：写明「本站渲染端 + 包名 + 一行安装命令」。
+
+          为什么放在首屏：三端是三套包名，装错渲染端是新人最常见的第一次失败 ——
+          而错装不会报错（包名都叫 es-plus 前缀），只会「样式全乱/组件不出来」。
+          把包名和安装命令摆在 H1 下面，比让人去 installation 页翻更有效。
+        -->
+        <div class="hero-identity">
+          <span class="hero-identity-label">{{ t('home.identityLabel') }}</span>
+          <code class="hero-identity-pkg">@es-plus/vue3</code>
+          <code class="hero-identity-install">npm i @es-plus/vue3 element-plus</code>
+        </div>
+
         <!-- Landing 最多两个主 CTA（主色 + 次色），其余降级为文字链接 -->
         <div class="hero-actions">
           <el-button type="primary" size="large" class="cta-primary" data-track="cta-start" @click="goToGuide">
@@ -245,6 +258,39 @@
         </router-link>
       </div>
 
+      <!--
+        适用 / 不适用（WP-S4 · S24）：内容来自 docs/product/fit-guide.json 单源，
+        三站首页共用同一份 —— 各写一遍必然出现「这站说适合、那站说不适合」。
+
+        放在首页底部而不是上面：读者已经看完「它做什么、怎么用」，
+        这时最需要的是「我这种情况到底该不该用」。
+      -->
+      <div class="fit-guide" data-reveal>
+        <div class="get-started-head">
+          <h3 class="subsection-title">{{ fitGuide.title }}</h3>
+        </div>
+        <div class="fit-grid">
+          <div class="fit-col fit-col--yes">
+            <h4 class="fit-col-title">{{ t('home.fitYes') }}</h4>
+            <ul>
+              <li v-for="item in fitGuide.fit" :key="item.title">
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.detail }}</span>
+              </li>
+            </ul>
+          </div>
+          <div class="fit-col fit-col--no">
+            <h4 class="fit-col-title">{{ t('home.fitNo') }}</h4>
+            <ul>
+              <li v-for="item in fitGuide.notFit" :key="item.title">
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.detail }}</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
       <div class="get-started" data-reveal>
         <div class="get-started-head">
           <h3 class="subsection-title">{{ t('home.getStartedTitle') }}</h3>
@@ -265,6 +311,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+// 适用/不适用卡片：单源 docs/product/fit-guide.json（三站同一份）
+import fitGuide from '@/data/generated/fit-guide.js'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
@@ -1327,5 +1375,89 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   .comp-stat-value {
     font-size: var(--es-text-3xl);
   }
+}
+
+.hero-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-2);
+  margin-top: var(--es-space-2);
+  font-size: var(--es-text-sm);
+}
+.hero-identity-label {
+  color: var(--es-text-tertiary);
+}
+.hero-identity-pkg,
+.hero-identity-install {
+  font-family: var(--es-font-mono);
+  padding: var(--es-space-1) var(--es-space-2);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-fill-light);
+}
+.fit-guide {
+  /* 与上一段之间只留一档间距：首页总高预算是 5,000px（layout.spec），
+     实测 5,006 —— 这 6px 就是从这里省出来的。 */
+  margin-top: var(--es-space-1);
+}
+/* 标题与引导语并排一行：首页底部只留一个「判断入口」，不再各占一行 */
+.fit-guide .subsection-title {
+  display: inline;
+  margin-right: var(--es-space-2);
+}
+.fit-guide-lead {
+  display: inline;
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-normal);
+}
+.fit-guide .get-started-head {
+  margin-bottom: var(--es-space-2);
+}
+.fit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--es-space-2);
+  margin-top: var(--es-space-2);
+}
+.fit-col {
+  border: 1px solid var(--es-border-light);
+  border-radius: var(--es-radius-sm);
+  padding: var(--es-space-1) var(--es-space-2);
+}
+.fit-col-title {
+  margin-bottom: var(--es-space-2);
+}
+.fit-col--yes .fit-col-title {
+  /* 用 --es-success-text（5.02:1）而不是 --es-success（3.0:1）：
+     这是标题文字，必须过 AA 正文对比度（contrast.spec 会查） */
+  color: var(--es-success-text);
+}
+.fit-col--no .fit-col-title {
+  color: var(--es-warning-text);
+}
+.fit-col ul {
+  margin: 0;
+  padding-left: var(--es-space-3);
+  // 双列排布：四条要点竖排会把首页顶出 5,000px 布局预算（实测多 250px）。
+  // 双列后每条仍在同一张卡里，读者扫视顺序不变。
+  columns: 2;
+  column-gap: var(--es-space-4);
+}
+.fit-col li {
+  margin-bottom: 0;
+  line-height: var(--es-leading-tight);
+}
+.fit-col li span {
+  // 首页只给「一句话边界」：说明限一行（clamp）。
+  // 完整说明在「与其它方案对比」页 —— 首页的作用是让人快速判断
+  // 「要不要继续了解」，而不是在这里读完所有细节。
+  // 这也是布局预算的要求：四条 × 多行说明会把首页顶出 5,000px。
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-xs);
 }
 </style>

@@ -61,6 +61,83 @@ function handleConfirm(dialogKey: string, data: Record<string, unknown>) {
 </script>
 ```
 
+### 零后端也能跑（复制即用）
+
+上面的 `apiParams` 指向真实接口，**没有后端时表格是空的** —— 这是新用户最容易卡住的地方。
+下面这份是同一页的**自包含版本**：用一个内存数组当数据源，复制进任意 Vue 3 + Element Plus
+工程即可看到完整的查询 / 翻页 / 新增 / 编辑 / 删除。
+
+```vue
+<template>
+  <es-crud-page :schema="schema" :http-request="fetchList" @dialog-confirm="handleConfirm" />
+</template>
+
+<script setup lang="ts">
+import { reactive } from 'vue'
+import type { CrudPageSchema } from '@es-plus/vue3'
+import { ElMessage } from 'element-plus'
+
+// 内存数据源：真实项目里把 fetchList 换成你的接口即可
+type Row = { id: number; name: string; status: number; createTime: string }
+const db = reactive<Row[]>([
+  { id: 1, name: '张三', status: 1, createTime: '2024-01-01' },
+  { id: 2, name: '李四', status: 0, createTime: '2024-02-01' },
+])
+
+const schema: CrudPageSchema = {
+  formItems: [
+    { prop: 'name', label: '姓名', formtype: 'Input' },
+    { prop: 'status', label: '状态', formtype: 'Select',
+      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+  ],
+  columns: [
+    { prop: 'name', label: '姓名' },
+    { prop: 'status', label: '状态' },
+    { prop: 'createTime', label: '创建时间' },
+  ],
+  tableOptions: { border: true, rowkey: 'id' },
+  actions: ['add', 'edit', 'delete'],
+  dialogFormItems: [
+    { prop: 'name', label: '姓名', formtype: 'Input', required: true },
+    { prop: 'status', label: '状态', formtype: 'Select',
+      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+  ],
+}
+
+// 约定：返回 { data: 行数组, total: 总数 }（纯数组也认）
+async function fetchList(params: Record<string, unknown> = {}) {
+  const kw = String(params.name ?? '')
+  const status = params.status
+  const pageIndex = Number(params.pageIndex ?? 1)
+  const pageSize = Number(params.pageSize ?? 10)
+  const list = db.filter((r) =>
+    (!kw || r.name.includes(kw)) && (status === undefined || status === '' || r.status === status),
+  )
+  const start = (pageIndex - 1) * pageSize
+  return { data: list.slice(start, start + pageSize), total: list.length }
+}
+
+function handleConfirm(dialogKey: string, data: Record<string, unknown>) {
+  if (dialogKey === 'add' || dialogKey === 'edit') {
+    const row = data as unknown as Row
+    if (row.id) Object.assign(db.find((r) => r.id === row.id) ?? {}, row)
+    else db.push({ ...row, id: Math.max(0, ...db.map((r) => r.id)) + 1 })
+    ElMessage.success('已保存（内存数据源，刷新即还原）')
+    return
+  }
+  if (dialogKey === 'delete') {
+    const idx = db.findIndex((r) => r.id === (data as unknown as Row).id)
+    if (idx >= 0) db.splice(idx, 1)
+  }
+}
+</script>
+```
+
+:::tip 想看它跑起来
+本站组件页的 [EsCrudPage 示例](/components/es-crud-page) 就是这份自包含写法（46 行内存数据），
+可以边改配置边看效果；[Playground](/playground) 里也能直接编辑 `formItems` / `columns`。
+:::
+
 ---
 
 ## 多弹窗模式（推荐）

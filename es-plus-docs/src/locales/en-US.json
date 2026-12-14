@@ -60,7 +60,10 @@
     "benchmark": "Performance & Accuracy",
     "roadmap": "Roadmap & Versioning",
     "vue2Eol": "Vue 2 Support Window",
-    "contributing": "Contributing"
+    "contributing": "Contributing",
+    "goLiveChecklist": "Go-Live Checklist",
+    "componentsOverview": "Components Overview",
+    "versionMatrix": "Version Support"
   },
   "search": {
     "placeholder": "Search docs...",
@@ -122,7 +125,14 @@
     "a11y": "Accessibility",
     "a11yEvidence": "Evidence",
     "related": "Related components",
-    "noApiEntry": "This component has no API of this kind."
+    "noApiEntry": "This component has no API of this kind.",
+    "boundaries": "Capability Boundaries",
+    "boundariesNote": "These {count} differences/limits come from the three-renderer contract registry (scripts/renderer-contract.mjs) and are generated, not hand-written.",
+    "boundaryKind": "Kind",
+    "boundaryRenderer": "Renderer",
+    "boundaryItem": "Difference",
+    "boundaryReason": "Details",
+    "boundariesExpand": "Show renderer differences and known limits"
   },
   "advancedDoc": {
     "features": "Core Features",
@@ -145,6 +155,7 @@
     "reset": "Reset",
     "openDialog": "Open dialog",
     "submitResult": "Submitted:",
+    "submit": "Submit",
     "configApplied": "Config applied",
     "jsonError": "Invalid JSON",
     "syntaxError": "Syntax error",
@@ -247,7 +258,10 @@
       "onlyHere": "Unique here:",
       "foot": "All four lines are computed live in the browser by the real generator (same implementation as the CLI / MCP server): the top three are byte-identical across renderers, only the → import line differs.",
       "error": "Generation failed"
-    }
+    },
+    "identityLabel": "This renderer",
+    "fitYes": "Good fit",
+    "fitNo": "Not a fit"
   },
   "aiLive": {
     "tag": "Generate a CRUD page from one sentence",

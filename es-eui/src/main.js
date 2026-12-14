@@ -7,6 +7,8 @@ import http from '@/utils/server/request.js'
 // 取代原先直接引 element-ui 预编译 CSS 的做法 —— 预编译产物里主色是写死的 #409EFF，
 // 无法在运行期覆盖，导致本站组件库默认蓝与自研组件的品牌蓝 #3b82f6 不一致。
 // 生成物由 scripts/gen-element-theme.mjs 产出，勿手改。
+// 代码高亮 token 着色（与主站同一份，scripts/sync-highlight.mjs 分发）
+import './styles/hljs-theme.scss'
 import './styles/element-theme.generated.scss'
 import './assets/design-tokens.css'
 import './assets/docs-content.css'

@@ -1,0 +1,79 @@
+# ES-Plus 文档 · Vue 2 + Element UI 端
+
+> ES-Plus 的 Vue 2 + Element UI 渲染端文档：同一份 JSON 配置驱动 EsForm / EsTable / EsDialog / EsCrudPage，与 Vue 3 / Ant Design Vue 端共用同一套字段与列定义。
+
+本站是 ES-Plus 的 **Vue 2 + Element UI** 渲染端文档。
+
+## 安装
+
+```bash
+npm i @es-plus/vue2 element-ui
+```
+
+> 本站 UI 库：Element UI 2.x（大版本需匹配 peerDependencies）。同一份 JSON 配置在三个渲染端通用；换端只需换包名，业务配置不变。
+
+## 内容级文档（唯一真源）
+
+本站页面是**手写 Vue 组件**，没有对应的 markdown 原文；内容级文档请读主站的机器可读入口（不复制，避免第二真源漂移）：
+
+- [主站 llms.txt](https://main.esplus-ai.com/llms.txt)
+- [指南 markdown 镜像](https://main.esplus-ai.com/md/guide/getting-started.md)
+
+## 开发指南
+
+- [介绍](https://esui.esplus-ai.com/guide/)
+- [介绍](https://esui.esplus-ai.com/guide/)
+- [安装](https://esui.esplus-ai.com/guide/installation/)
+- [快速开始](https://esui.esplus-ai.com/guide/quickstart/)
+- [上线检查清单](https://esui.esplus-ai.com/guide/go-live-checklist/)
+- [常见问题](https://esui.esplus-ai.com/guide/faq/)
+- [与其它方案对比](https://esui.esplus-ai.com/guide/comparison/)
+- [性能与准确率基准](https://esui.esplus-ai.com/guide/benchmark/)
+- [路线图与版本策略](https://esui.esplus-ai.com/guide/roadmap/)
+- [Vue 2 支持周期](https://esui.esplus-ai.com/guide/vue2-eol/)
+- [全局配置](https://esui.esplus-ai.com/guide/configuration/)
+- [主题定制](https://esui.esplus-ai.com/guide/theme/)
+- [国际化](https://esui.esplus-ai.com/guide/i18n/)
+- [开发者指南](https://esui.esplus-ai.com/guide/developer-guide/)
+
+## 组件文档
+
+- [组件总览](https://esui.esplus-ai.com/components/)
+- [组件安装](https://esui.esplus-ai.com/component/)
+- [组件安装](https://esui.esplus-ai.com/component/installation/)
+- [组件快速开始](https://esui.esplus-ai.com/component/quickstart/)
+- [EsTable 表格](https://esui.esplus-ai.com/component/estable/)
+- [EsTable 列配置](https://esui.esplus-ai.com/component/estable-columns/)
+- [EsTable 编辑与交互](https://esui.esplus-ai.com/component/estable-editing/)
+- [EsTable 业务闭环](https://esui.esplus-ai.com/component/estable-business/)
+- [vxe-table 高性能表格](https://esui.esplus-ai.com/component/vxetable/)
+- [EsForm 表单](https://esui.esplus-ai.com/component/esform/)
+- [EsDialog 弹窗](https://esui.esplus-ai.com/component/esdialog/)
+- [EsCrudPage 增删改查页](https://esui.esplus-ai.com/component/escrudpage/)
+- [EsErrorBoundary 错误边界](https://esui.esplus-ai.com/component/eserrorboundary/)
+- [SvgIcon 图标](https://esui.esplus-ai.com/component/svgicon/)
+- [高级联动组合](https://esui.esplus-ai.com/component/combination/)
+
+## AI 工具链
+
+- [AI 生成 · 一句话成页](https://esui.esplus-ai.com/ai-generated/)
+- [AI 案例画廊](https://esui.esplus-ai.com/ai-gallery/)
+- [组合画廊 · 三端对照](https://esui.esplus-ai.com/ai-gallery/composition/)
+- [MCP 工具工作流](https://esui.esplus-ai.com/ai-gallery/workflows/)
+- [AI 工具链](https://esui.esplus-ai.com/ai-tools/)
+
+## 页面
+
+- [30 秒上手](https://esui.esplus-ai.com/quickstart/)
+- [核心案例](https://esui.esplus-ai.com/cases/)
+- [旗舰案例 · 合同审批工作台](https://esui.esplus-ai.com/flagship-approval/)
+- [片段拼装仪表盘](https://esui.esplus-ai.com/fragment-dashboard/)
+- [原生 · 手写 · AI 三栏对照](https://esui.esplus-ai.com/native-vs-ai/)
+- [AI 工具链](https://esui.esplus-ai.com/theme/)
+- [Playground](https://esui.esplus-ai.com/playground/)
+
+## 三站
+
+- [主站（Vue 3 + Element Plus）](https://main.esplus-ai.com/llms.txt)
+- [Ant Design Vue 站](https://antdv.esplus-ai.com/llms.txt)
+- [Vue 2 + Element UI 站](https://esui.esplus-ai.com/llms.txt)

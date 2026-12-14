@@ -8,6 +8,13 @@
         <span class="hero-eyebrow">{{ brand.name }} · 配置层</span>
         <h1 class="hero-title">{{ brand.positioning }}</h1>
         <p class="hero-lead">{{ brand.slogan.subtitle }}</p>
+
+      <!-- 首屏身份行（S23）：写明本站渲染端 + 包名 + 一行安装命令，减少装错渲染端 -->
+      <div class="hero-identity">
+        <span class="hero-identity-label">本站渲染端</span>
+        <code class="hero-identity-pkg">@es-plus/adapter-antdv</code>
+        <code class="hero-identity-install">npm i @es-plus/adapter-antdv ant-design-vue</code>
+      </div>
         <p class="hero-desc">
           同一份 Schema 在 Vue 2 + Element UI / Vue 3 + Element Plus / Vue 3 + Ant Design Vue 三端复用。
         </p>
@@ -155,6 +162,34 @@
 
     <a-divider />
 
+    <!-- 适用 / 不适用（S24）：与另两站同一份单源 docs/product/fit-guide.json -->
+    <div class="fit-guide">
+      <h2 class="section-title">{{ fitGuide.title }}</h2>
+      <p class="fit-guide-lead">{{ fitGuide.lead }}</p>
+      <a-row :gutter="16">
+        <a-col :xs="24" :md="12">
+          <a-card class="fit-card fit-card--yes" :title="'适合'">
+            <ul>
+              <li v-for="item in fitGuide.fit" :key="item.title">
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.detail }}</span>
+              </li>
+            </ul>
+          </a-card>
+        </a-col>
+        <a-col :xs="24" :md="12">
+          <a-card class="fit-card fit-card--no" :title="'不适合'">
+            <ul>
+              <li v-for="item in fitGuide.notFit" :key="item.title">
+                <strong>{{ item.title }}</strong>
+                <span>{{ item.detail }}</span>
+              </li>
+            </ul>
+          </a-card>
+        </a-col>
+      </a-row>
+    </div>
+
     <div class="quick-start">
       <h2 class="section-title">快速开始</h2>
       <a-card class="code-card">
@@ -182,6 +217,8 @@ npm run build</code></pre>
 
 <script setup>
 import { h } from 'vue'
+// 适用/不适用卡片：单源 docs/product/fit-guide.json（三站同一份）
+import fitGuide from '@/data/generated/fit-guide.js'
 import {
   RocketOutlined,
   ThunderboltOutlined,
@@ -555,5 +592,54 @@ const techs = [
   font-family: 'Fira Code', 'Cascadia Code', Consolas, monospace;
   font-size: 14px;
   line-height: 2;
+}
+
+.hero-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-2);
+  margin-top: var(--es-space-2);
+  font-size: var(--es-text-sm);
+}
+.hero-identity-label {
+  color: var(--es-text-tertiary);
+}
+.hero-identity-pkg,
+.hero-identity-install {
+  font-family: var(--es-font-mono);
+  padding: var(--es-space-1) var(--es-space-2);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-fill-light);
+}
+.fit-guide {
+  margin-top: var(--es-space-5);
+}
+.fit-guide-lead {
+  color: var(--es-text-secondary);
+  line-height: var(--es-leading-relaxed);
+}
+.fit-card {
+  margin-bottom: var(--es-space-3);
+}
+.fit-card ul {
+  margin: 0;
+  padding-left: var(--es-space-3);
+}
+.fit-card li {
+  margin-bottom: var(--es-space-2);
+  line-height: var(--es-leading-relaxed);
+}
+.fit-card li span {
+  display: block;
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+}
+.fit-card--yes :deep(.ant-card-head-title) {
+  /* 文字用 *-text 变体（AA 5.02:1），状态色留给图标/边框 */
+  color: var(--es-success-text);
+}
+.fit-card--no :deep(.ant-card-head-title) {
+  color: var(--es-warning-text);
 }
 </style>

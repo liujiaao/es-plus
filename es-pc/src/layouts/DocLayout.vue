@@ -100,6 +100,28 @@
             <router-link to="/cases" class="menu-link">核心案例</router-link>
           </a-menu-item>
 
+          <!-- 案例与证据：画廊 / 片段看板 / 三栏对照此前只有路由、没有入口，
+               只能从 /cases 卡片绕进去（check:nav-coverage 会盯着孤儿页）。 -->
+          <a-sub-menu key="evidence-group">
+            <template #icon><ExperimentOutlined /></template>
+            <template #title>案例与证据</template>
+            <a-menu-item key="ai-gallery">
+              <router-link to="/ai-gallery" class="menu-link">AI 案例画廊</router-link>
+            </a-menu-item>
+            <a-menu-item key="ai-gallery-composition">
+              <router-link to="/ai-gallery/composition" class="menu-link">片段组合画廊</router-link>
+            </a-menu-item>
+            <a-menu-item key="ai-gallery-workflows">
+              <router-link to="/ai-gallery/workflows" class="menu-link">工具调用工作流</router-link>
+            </a-menu-item>
+            <a-menu-item key="fragment-dashboard">
+              <router-link to="/fragment-dashboard" class="menu-link">片段拼装看板</router-link>
+            </a-menu-item>
+            <a-menu-item key="native-vs-ai">
+              <router-link to="/native-vs-ai" class="menu-link">原生 vs AI 三栏对照</router-link>
+            </a-menu-item>
+          </a-sub-menu>
+
           <!-- 旗舰案例：一份纯 JSON 的完整审批闭环（三站同源） -->
           <a-menu-item key="flagship-approval">
             <template #icon><TrophyOutlined /></template>
@@ -113,9 +135,48 @@
           </a-menu-item>
 
           <!-- 快速上手 -->
+          <!-- 组件总览（S9）：侧栏组件组入口 -->
+          <a-menu-item key="components-index">
+            <template #icon><AppstoreOutlined /></template>
+            <router-link to="/components" class="menu-link">组件总览</router-link>
+          </a-menu-item>
           <a-menu-item key="guide">
             <template #icon><RocketOutlined /></template>
             <router-link to="/guide" class="menu-link">快速上手</router-link>
+          </a-menu-item>
+          <!-- 上线检查清单：导航面在 DocLayout（守卫 check:nav-coverage 只认这里），
+               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加。 -->
+          <a-menu-item key="go-live-checklist">
+            <template #icon><CheckCircleOutlined /></template>
+            <router-link to="/go-live-checklist" class="menu-link">上线检查清单</router-link>
+          </a-menu-item>
+
+          <!-- 生态与对比（S23）：正文与主站同一份 markdown 单源（gen-subsite-docs.mjs），
+               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加（check:nav-coverage 只认这里）。 -->
+          <a-sub-menu key="ecosystem-group">
+            <template #icon><ReadOutlined /></template>
+            <template #title>生态与对比</template>
+            <a-menu-item key="faq">
+              <router-link to="/faq" class="menu-link">常见问题</router-link>
+            </a-menu-item>
+            <a-menu-item key="comparison">
+              <router-link to="/comparison" class="menu-link">与其它方案对比</router-link>
+            </a-menu-item>
+            <a-menu-item key="benchmark">
+              <router-link to="/benchmark" class="menu-link">性能与准确率基准</router-link>
+            </a-menu-item>
+            <a-menu-item key="roadmap">
+              <router-link to="/roadmap" class="menu-link">路线图与版本策略</router-link>
+            </a-menu-item>
+            <a-menu-item key="vue2-eol">
+              <router-link to="/vue2-eol" class="menu-link">Vue 2 支持周期</router-link>
+            </a-menu-item>
+          </a-sub-menu>
+
+          <!-- 30 秒上手：此前只有路由、没有入口（孤儿页），从侧栏找不到 -->
+          <a-menu-item key="quickstart">
+            <template #icon><ThunderboltOutlined /></template>
+            <router-link to="/quickstart" class="menu-link">30 秒上手</router-link>
           </a-menu-item>
 
           <!-- 组件 -->
@@ -160,6 +221,11 @@
           <a-menu-item key="ai-tools">
             <template #icon><RobotOutlined /></template>
             <router-link to="/ai-tools" class="menu-link">AI 工具链</router-link>
+          </a-menu-item>
+          <!-- S15：Playground（iframe 嵌主站，带 ?renderer=antdv） -->
+          <a-menu-item key="playground">
+            <template #icon><CodeOutlined /></template>
+            <router-link to="/playground" class="menu-link">Playground</router-link>
           </a-menu-item>
         </a-menu>
       </a-layout-sider>
@@ -231,16 +297,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   // 不再引入 BookOutlined：它此前被当作本站 logo，现已换成统一的「ES」品牌标记
-  GithubOutlined,
-  MenuOutlined,
-  HomeOutlined,
-  RocketOutlined,
-  ThunderboltOutlined,
-  ExperimentOutlined,
-  RobotOutlined,
-  SwapOutlined,
-  TrophyOutlined,
-} from '@ant-design/icons-vue'
+  GithubOutlined, MenuOutlined, HomeOutlined, RocketOutlined, ThunderboltOutlined, ExperimentOutlined, RobotOutlined, SwapOutlined, TrophyOutlined, CheckCircleOutlined, AppstoreOutlined, CodeOutlined, ReadOutlined } from '@ant-design/icons-vue'
 import { ADAPTER_ANTDV_VERSION } from '@/utils/versions'
 // 三端站点清单：与案例卡跨端互链共用一份（见 utils/sites.js 的说明）
 import { SITES, SITE_KEY } from '@/utils/sites'
@@ -284,6 +341,11 @@ const routeNameToMenuKey = (name) => {
     'FlagshipApproval': 'flagship-approval',
     'AiGenerated': 'ai-generated',
     'Guide': 'guide',
+    'GuideFaq': 'faq',
+    'GuideComparison': 'comparison',
+    'GuideBenchmark': 'benchmark',
+    'GuideRoadmap': 'roadmap',
+    'GuideVue2Eol': 'vue2-eol',
     'EsForm': 'es-form',
     'EsTable': 'es-table',
     'EsDialog': 'es-dialog',
@@ -298,7 +360,8 @@ const routeNameToMenuKey = (name) => {
 }
 
 const selectedKeys = ref([routeNameToMenuKey(route.name)])
-const openKeys = ref(['components-group', 'advanced-group'])
+// 默认展开的分组：组件 / 高级 / 生态与对比（新增文档页要能在侧栏直接看到）
+const openKeys = ref(['components-group', 'advanced-group', 'ecosystem-group'])
 
 // 窄屏抽屉：宽屏下侧栏常驻（a-layout-sider 的 breakpoint="lg" 在 >=992px 会自动展开），
 // 点菜单跳转后收起，否则抽屉会遮住刚打开的页面。

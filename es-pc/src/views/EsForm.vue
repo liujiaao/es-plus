@@ -7,6 +7,9 @@
 
     <a-divider />
 
+    <!-- 能力边界（S27）：与主站同一份契约派生数据 -->
+    <CapabilityBoundaries component="es-form" />
+
     <!-- 分组标签条：19 个示例原本一条长列表（12,961px）。分组后同一时刻只挂当前组，
          深链（#dialog 这种）会自动切到所在分组 —— 逻辑在 composables/useSectionGroups.js -->
     <SectionTabs :groups="groups" :active="activeGroup" @select="selectTab" />
@@ -319,6 +322,8 @@
 </template>
 
 <script setup>
+// 能力边界小节（S27）：数据来自三端契约派生（gen-component-boundaries.mjs）
+import CapabilityBoundaries from '@/components/doc/CapabilityBoundaries.vue'
 import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CodeDemo from '@/components/CodeDemo.vue'
@@ -443,6 +448,12 @@ const formMethods = [
   { key: '3', prop: 'resetFields', params: '()', desc: '重置表单（恢复初始值并清除校验）' },
   { key: '4', prop: 'clearValidate', params: '(props?)', desc: '只清除验证状态，不改数据' },
   { key: '5', prop: 'scrollToField', params: '(prop)', desc: '滚动到指定字段' },
+  {
+    key: '6',
+    prop: 'syncA11y',
+    params: '-',
+    desc: '同步一次「错误文案 ↔ 控件」的 aria 关联（aria-describedby / aria-invalid）；校验后自动执行，宿主自行渲染错误节点时可手动调用',
+  },
   { key: '6', prop: 'getFormRef', params: '()', desc: '取底层 a-form 实例' },
   { key: '7', prop: 'formItmeRequestInstance', params: '(propsList)', desc: '手动触发字段级数据请求（源码即此拼写，非笔误可改）' },
 ]

@@ -43,6 +43,8 @@ export const DOC_META: Record<string, DocMeta> = {
   'roadmap': { title: '路线图与版本策略' },
   'vue2-eol': { title: 'Vue 2 支持周期' },
   'contributing': { title: '贡献指南' },
+  // 上线前的自检清单：直接回答「用完了、要上线，还差点什么」（审计 WP-S4 / S26）
+  'go-live-checklist': { title: '上线检查清单' },
 }
 
 /** 可访问的 /guide/:name 集合（侧栏、搜索、Doc.vue 渲染与构建期脚本共用） */

@@ -28,6 +28,8 @@ import './styles/docs-chrome.css'
 import './styles/docs-footer.css'
 // 三站统一 404 外观（docs/theme/docs-notfound.css → scripts/sync-theme.mjs 分发）
 import './styles/docs-notfound.css'
+// 代码高亮 token 着色（与主站同一份，scripts/sync-highlight.mjs 分发）
+import './styles/hljs-theme.scss'
 import './styles/global.css'
 // 可访问性基线（docs/theme/docs-a11y.css → scripts/sync-theme.mjs 分发）。
 // 放在最后一个全局样式之后：`:focus-visible` 要盖住前面所有 outline 约定。

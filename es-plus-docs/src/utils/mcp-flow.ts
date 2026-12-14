@@ -293,12 +293,44 @@ function buildSystemPrompt(
   return [buildNlToConfigSystemPrompt(), '', tools, '', targetLine, '', ctx].join('\n')
 }
 
-async function callOpenAI(
+// ─── 中继访问 token（可选）───────────────────────────────────────────────
+//
+// 中继开启 `REQUIRE_TOKEN=true` 后，/v1 需要一枚 5 分钟有效、绑定 Origin 的短期 token。
+// 这里做**自动协商**：先照常调用；若中继回 `token_required`，就去 `/token` 领一枚再重试一次。
+// 这样「中继开了 token」与「中继没开」都不需要改站点代码，也不会在旧中继上多发请求。
+const TOKEN_CACHE = new Map<string, { token: string; expiresAt: number }>()
+
+async function fetchRelayToken(baseUrl: string, signal?: AbortSignal): Promise<string | null> {
+  const root = baseUrl.replace(/\/v1\/?$/i, '').replace(/\/$/, '')
+  const cached = TOKEN_CACHE.get(root)
+  // 提前 30 秒过期，避免「刚好在请求途中失效」
+  if (cached && cached.expiresAt - 30_000 > Date.now()) return cached.token
+  try {
+    const res = await fetch(`${root}/token`, { method: 'POST', signal })
+    if (!res.ok) return null
+    const data = await res.json().catch(() => null)
+    const token = typeof data?.token === 'string' ? data.token : ''
+    if (!token) return null
+    const ttl = typeof data?.expiresInMs === 'number' ? data.expiresInMs : 300_000
+    TOKEN_CACHE.set(root, { token, expiresAt: Date.now() + ttl })
+    return token
+  } catch {
+    return null
+  }
+}
+
+/** 测试用：清空 token 缓存。 */
+export function __resetRelayTokenCache() {
+  TOKEN_CACHE.clear()
+}
+
+async function postChat(
   ai: AiCredentials,
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[],
   signal: AbortSignal | undefined,
-): Promise<string> {
-  const res = await fetch(`${ai.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+  token?: string,
+): Promise<Response> {
+  return fetch(`${ai.baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     signal,
     headers: {
@@ -306,6 +338,7 @@ async function callOpenAI(
       // 中继模式没有访客 key：不发空 Bearer（有些网关会把它当成无效凭据直接 401）。
       // 上游 key 由中继自己注入，浏览器这一侧永远看不到。
       ...(ai.apiKey ? { Authorization: `Bearer ${ai.apiKey}` } : {}),
+      ...(token ? { 'x-es-plus-token': token } : {}),
     },
     body: JSON.stringify({
       model: ai.model,
@@ -314,6 +347,24 @@ async function callOpenAI(
       response_format: { type: 'json_object' },
     }),
   })
+}
+
+async function callOpenAI(
+  ai: AiCredentials,
+  messages: { role: 'system' | 'user' | 'assistant'; content: string }[],
+  signal: AbortSignal | undefined,
+): Promise<string> {
+  let res = await postChat(ai, messages, signal)
+
+  // 中继开了 token：领一枚再重试一次（只一次，避免与限流/配额纠缠成死循环）
+  if (res.status === 401) {
+    const peek = await res.clone().text().catch(() => '')
+    if (/token_required|token_invalid/.test(peek)) {
+      const token = await fetchRelayToken(ai.baseUrl, signal)
+      if (token) res = await postChat(ai, messages, signal, token)
+    }
+  }
+
   if (!res.ok) {
     const body = await res.text().catch(() => '')
     throw new Error(`OpenAI ${res.status}: ${body.slice(0, 200)}`)

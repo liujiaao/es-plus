@@ -13,6 +13,9 @@
       </p>
     </section>
 
+    <!-- 能力边界（S27）：与主站、es-pc 同一份契约派生数据 -->
+    <CapabilityBoundaries component="es-form" />
+
     <!-- 使用示例 -->
     <section class="modern-section">
       <div class="section-header">
@@ -381,6 +384,11 @@
             <td>滚动到指定字段</td>
             <td>(prop)</td>
           </tr>
+            <tr>
+              <td>syncA11y</td>
+              <td>同步一次「错误文案 ↔ 控件」的 aria 关联（aria-describedby / aria-invalid）；校验后自动执行，宿主自行渲染错误节点时可手动调用</td>
+              <td>-</td>
+            </tr>
           <tr>
             <td>getFormRef</td>
             <td>取底层 el-form 实例</td>
@@ -477,12 +485,13 @@
 </template>
 
 <script>
+import CapabilityBoundaries from '@/components/doc/CapabilityBoundaries.vue'
 import CodePlayground from '@/components/CodePlayground.vue'
 import { formExamples, getComponent, getRawCode } from '@/examples'
 
 export default {
   name: 'EsFormDocs',
-  components: { CodePlayground },
+  components: { CodePlayground, CapabilityBoundaries },
   data() {
     return {
       formExamples

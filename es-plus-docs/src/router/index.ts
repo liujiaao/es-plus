@@ -80,6 +80,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/Doc.vue')
   },
   {
+    // 组件总览（WP-S1 · S9）：必须排在 /components/:name **之前** ——
+    // 参数路由会吞掉 /components，顺序反了总览页就永远打不开（且不报错，只是 404 到组件页）。
+    path: '/components',
+    name: 'components-index',
+    component: () => import('@/views/ComponentsIndex.vue')
+  },
+  {
     path: '/components/:name',
     name: 'component',
     component: () => import('@/views/ComponentDoc.vue')
@@ -88,6 +95,12 @@ const routes: RouteRecordRaw[] = [
     path: '/advanced/:name',
     name: 'advanced',
     component: () => import('@/views/AdvancedDoc.vue')
+  },
+  {
+    // 版本支持策略（S29）：矩阵数据由 gen-version-matrix 从各包 package.json 机械读取
+    path: '/version-matrix',
+    name: 'version-matrix',
+    component: () => import('@/views/VersionMatrix.vue')
   },
   {
     path: '/playground',

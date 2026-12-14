@@ -183,6 +183,11 @@ export const docsData: Record<string, any> = {
         { name: 'clearValidate', params: '(props?)', desc: '清除校验状态' },
         { name: 'validateField', params: '(props)', desc: '校验指定字段' },
         { name: 'scrollToField', params: '(prop)', desc: '滚动到指定字段位置' },
+      {
+        name: 'syncA11y',
+        params: '-',
+        desc: '把错误文案与控件的 aria 关联同步一次（aria-describedby / aria-invalid）。校验后自动执行；宿主自行渲染错误节点时可手动调用',
+      },
         { name: 'formItmeRequestInstance', params: '(propsList)', desc: '手动触发指定字段的 API 数据加载' },
         { name: 'getFormRef', params: '-', desc: '获取底层 ElForm 实例' }
       ]
@@ -261,7 +266,7 @@ export const docsData: Record<string, any> = {
         { name: 'columns', type: 'TableColumn[]', default: '[]', desc: '列配置数组（必填，见 TableColumn 表）' },
         { name: 'options', type: 'TableOptions', default: '{}', desc: '表格选项配置（见 TableOptions 表）' },
         { name: 'pagination', type: 'PaginationConfig', default: '{}', desc: '分页配置（支持 v-model）' },
-        { name: 'initTabHeight', type: 'number', default: '400', desc: '初始表格高度' },
+        { name: 'initTabHeight', type: 'number', default: '400', desc: '**已废弃**：三端都不再读取该 prop。初始高度用 `options.tabHeight` / `options.height` + `heightType`；此项保留仅为不破坏既有调用，下一个 major 移除' },
         { name: 'showHeaderBar', type: 'boolean', default: 'true', desc: '是否显示头部栏区域' },
         { name: 'headBarClass', type: 'string | Object', default: '-', desc: '头部栏样式类' }
       ],
@@ -279,7 +284,7 @@ export const docsData: Record<string, any> = {
         { name: 'formatter', type: 'Function', default: '-', desc: '(row) => string，格式化函数' },
         { name: 'render', type: 'Function', default: '-', desc: '(h, { row, value, index }) => VNode' },
         { name: 'scopedSlots', type: 'Object', default: '-', desc: '{ customRender: string } 插槽配置（虚拟模式兼容）' },
-        { name: 'groups', type: 'TableColumn[]', default: '-', desc: '多级表头子列（虚拟模式扁平化渲染）' },
+        { name: 'groups', type: 'TableColumn[]', default: '-', desc: '多级表头子列。默认引擎（el-table / a-table）只渲染 2 层，第三层静默丢弃；3 层及以上需 vxe 引擎；虚拟模式会扁平化渲染' },
         { name: 'expandConfig', type: 'Object', default: '-', desc: '展开行内容 { title?, fields }，仅 type: "expand" 列消费' },
         { name: 'hidCol', type: 'boolean', default: '-', desc: '是否隐藏该列' },
         { name: 'permissionValue', type: 'string', default: '-', desc: '列级权限编码：无权限时该列不渲染（声明了门但宿主没配全局 permission 时按 fail-closed 拒绝）' },
@@ -374,6 +379,11 @@ export const docsData: Record<string, any> = {
         { name: 'getSelectionRows', params: '-', desc: '获取选中行（含跨页缓存）。注：跨页选择不通过事件暴露，需通过此方法或 ref 主动读取' },
         { name: 'clearSelection', params: '-', desc: '清空全部选中（含跨页缓存与 vxe reserve；clearAllSelection 为同义别名）' },
         { name: 'clearAllSelection', params: '-', desc: '同 clearSelection（旧名，保留兼容）' },
+      {
+        name: 'removeSelection',
+        params: 'keys: Array<string | number> | string | number',
+        desc: '按行键精确移除选择（删掉一行之后用它，而不是 clearSelection 把用户的其它勾选一起清掉）。会同时取消该行的 DOM 勾选，因此不会在下一次 selection-change 里「复活」。返回实际移除的行数。',
+      },
         { name: 'toggleRowSelection', params: '(row, selected?)', desc: '命令式勾选单行；省略 selected 时切换。el-table / virtual / vxe 三引擎同签名' },
         { name: 'scrollToRow', params: '(rowIndex)', desc: '滚动到指定行（virtual 模式 / vxe 引擎均支持；el-table 引擎无此接口）' },
         { name: 'getUpdateRecords', params: '-', desc: 'vxe 行内编辑：已修改的行（engine: "vxe" 时有效）' },

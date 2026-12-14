@@ -169,7 +169,6 @@ configureEsPlus({
     :model="form"
     :form-item-list="formItems"
     :config-btn="btns"
-    @confirm="handleConfirm"
   />
 </template>
 
@@ -190,11 +189,6 @@ export default {
       { name: '重置', key: 'rest', triggerEvent: true },
     ],
   }),
-  methods: {
-    handleConfirm({ key, model }) {
-      console.log(key, model)
-    },
-  },
 }
 </script>
 ```
@@ -330,9 +324,10 @@ export default {
 | Vue 3 能力 | Vue 2 替代方案 |
 |---|---|
 | 虚拟滚动 (`virtual: true` / `el-table-v2`) | **不支持** — Element UI 无对应组件，配置中 `virtual` 字段被忽略 |
-| `ElConfigProvider` 国际化 | 使用 Element UI 的 `Vue.use(ElementUI, { locale })` 全局配置 |
+| `ElConfigProvider` 国际化 | 使用 Element UI 的 `Vue.use(ElementUI, { locale })` 全局配置。**本库无法代劳**：Element UI 2.x 的 locale 是全局单例（没有 `ConfigProvider`、也没有可注入的 key），vue3 / antdv 那种按子树注入在这里做不到。<br>若你给 ESPlus 传了 `locale`（`Vue.use(EsPlus, { locale: 'en-US' })`），本库会把解析出的 locale 名交给可选的 `elementLocaleApply` 钩子，由你完成对齐；**没提供钩子时会打印一条含修法的告警**（而不是静默让分页器停在另一种语言）。详见下方「国际化（i18n）」。 |
 | `@element-plus/icons-vue`（组件式图标） | Element UI 使用 class 字符串：`<i class="el-icon-edit" />` |
 | `ElAutoResizer` | EsTable 内部已通过 `ResizeObserver` 自实现宽度监听 |
+| 深色模式（主题切换） | **不支持** — Element UI 2.x 无官方深色主题，且 Vue 2 已 EOL。es-eui 站因此是 **light-only**（页脚已写明）；需要深色模式请用 Vue 3 或 Ant Design Vue 站。 |
 | 按需导入 `unplugin-vue-components` resolver | Vue 2 项目通常使用全量 `Vue.use(ElementUI)`，或手动 import 单组件 |
 | Vue 3.3+ `defineSlots` 类型推导 | 无（Vue 2 无此特性） |
 

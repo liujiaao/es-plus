@@ -124,10 +124,34 @@ export function buildFooterColumns({ siteKey, locale = 'zh', rendererZh = '', re
  * 底部版权行：品牌 · 定位 ／ © 年份 · 本站渲染端 · 许可证。
  * 返回纯文本片段数组，由各站模板用分隔符拼起来（避免模板里再写一遍年份逻辑）。
  */
-export function buildFooterMeta({ locale = 'zh', rendererZh = '', rendererEn = '', year = new Date().getFullYear(), positioningZh = '', positioningEn = '' } = {}) {
+/**
+ * 底部版权行：品牌 · 定位 ／ © 年份 · 本站渲染端 · 许可证 ／（可选）能力声明。
+ *
+ * `capabilityNote` 是**站点专属的诚实声明**：目前只有 es-eui 用得上 ——
+ * 那一站是 light-only（Element UI 2.x 没有官方深色主题，且 Vue 2 已 EOL），
+ * 而另两站有深色切换。不写明的话，读者会在 es-eui 上找主题按钮而找不到。
+ *
+ * 用参数而不是在模板里硬写：页脚数据是三站单源（本文件），
+ * 硬写进某一站的模板就会被下一次 sync-theme 冲掉。
+ */
+export function buildFooterMeta({
+  locale = 'zh',
+  rendererZh = '',
+  rendererEn = '',
+  year = new Date().getFullYear(),
+  positioningZh = '',
+  positioningEn = '',
+  capabilityNote = '',
+} = {}) {
   const en = String(locale).toLowerCase().startsWith('en')
   const renderer = en ? rendererEn : rendererZh
   const positioning = en ? positioningEn : positioningZh
-  const parts = [positioning ? `ES-Plus · ${positioning}` : 'ES-Plus', `© ${year}`, renderer ? `${renderer}${en ? '' : ' 渲染端'}` : '', en ? 'MIT License' : 'MIT 许可证']
+  const parts = [
+    positioning ? `ES-Plus · ${positioning}` : 'ES-Plus',
+    `© ${year}`,
+    renderer ? `${renderer}${en ? '' : ' 渲染端'}` : '',
+    capabilityNote,
+    en ? 'MIT License' : 'MIT 许可证',
+  ]
   return parts.filter(Boolean)
 }

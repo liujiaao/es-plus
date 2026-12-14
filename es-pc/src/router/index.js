@@ -3,9 +3,6 @@ import { applyPageSeo } from '@/utils/site-seo.js'
 import { trackPageview } from '@/utils/analytics.js'
 import DocLayout from '@/layouts/DocLayout.vue'
 import Home from '@/views/Home.vue'
-import Guide from '@/views/Guide.vue'
-import QuickStart from '@/views/QuickStart.vue'
-import Cases from '@/views/Cases.vue'
 
 // `meta.duplicate: true` = 「这一页在主站有同一路径的同一内容」。
 //
@@ -22,8 +19,8 @@ const routes = [
     component: DocLayout,
     children: [
       { path: '', name: 'Home', meta: { title: '首页' }, component: Home },
-      { path: 'quickstart', name: 'QuickStart', meta: { title: '30 秒上手', duplicate: true }, component: QuickStart },
-      { path: 'cases', name: 'Cases', meta: { title: '核心案例', duplicate: true }, component: Cases },
+      { path: 'quickstart', name: 'QuickStart', meta: { title: '30 秒上手', duplicate: true }, component: () => import('@/views/QuickStart.vue') },
+      { path: 'cases', name: 'Cases', meta: { title: '核心案例', duplicate: true }, component: () => import('@/views/Cases.vue') },
       {
         // 旗舰案例「合同审批工作台」：整页由 docs/cases/flagship-approval.json 驱动，
         // 三站加载同一份字节（scripts/sync-cases.mjs 分发）
@@ -86,7 +83,54 @@ const routes = [
         meta: { title: 'AI 案例画廊 · 详情', duplicate: true },
         component: () => import('@/views/AiGallery.vue'),
       },
-      { path: 'guide', name: 'Guide', meta: { title: '快速上手' }, component: Guide },
+      { path: 'guide', name: 'Guide', meta: { title: '快速上手' }, component: () => import('@/views/Guide.vue') },
+      {
+        // 上线检查清单：正文由主站 markdown 单源生成（gen-subsite-docs.mjs）
+        path: 'go-live-checklist',
+        name: 'GuideChecklist',
+        meta: { title: '上线检查清单' },
+        component: () => import('@/views/GuideChecklist.vue'),
+      },
+      {
+        // 生态与对比（S23）：正文同为主站 markdown 单源，薄模板 v-html 渲染。
+        // 内容与渲染端无关（同一份配置三端通用），所以不做 duplicate 声明。
+        path: 'faq',
+        name: 'GuideFaq',
+        meta: { title: '常见问题' },
+        component: () => import('@/views/GuideFaq.vue'),
+      },
+      {
+        path: 'comparison',
+        name: 'GuideComparison',
+        meta: { title: '与其它方案对比' },
+        component: () => import('@/views/GuideComparison.vue'),
+      },
+      {
+        // S23 第二步：基准 / 路线图 / Vue 2 周期 —— 同为 markdown 单源
+        path: 'benchmark',
+        name: 'GuideBenchmark',
+        meta: { title: '性能与准确率基准' },
+        component: () => import('@/views/GuideBenchmark.vue'),
+      },
+      {
+        path: 'roadmap',
+        name: 'GuideRoadmap',
+        meta: { title: '路线图与版本策略' },
+        component: () => import('@/views/GuideRoadmap.vue'),
+      },
+      {
+        path: 'vue2-eol',
+        name: 'GuideVue2Eol',
+        meta: { title: 'Vue 2 支持周期' },
+        component: () => import('@/views/GuideVue2Eol.vue'),
+      },
+      {
+        // 组件总览（S9）：与主站 /components 同路径，导航树三站一致
+        path: 'components',
+        name: 'ComponentsIndex',
+        meta: { title: '组件总览', duplicate: true },
+        component: () => import('@/views/ComponentsIndex.vue'),
+      },
       {
         // anchorTop：见 scrollBehavior 的注释（sticky 标签条的高度）
         path: 'es-form',
@@ -141,6 +185,13 @@ const routes = [
         name: 'AiTools',
         meta: { title: 'AI 工具链' },
         component: () => import('@/views/AiTools.vue'),
+      },
+      // S15：Playground 用 iframe 嵌主站（运行时在 Element Plus 侧），带 ?renderer=antdv
+      {
+        path: 'playground',
+        name: 'Playground',
+        meta: { title: 'Playground', duplicate: true },
+        component: () => import('@/views/PlaygroundPage.vue'),
       },
       // 404 兜底：此前没有这一条，匹配不到的地址会渲染成整页空白。
       // 跨站链接（见 docs/cases/cases.json）写错时的表现就从「白屏」变成「404 页」。

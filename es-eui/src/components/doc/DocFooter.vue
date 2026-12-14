@@ -80,7 +80,11 @@ export default {
       metaParts: buildFooterMeta({
         locale: 'zh',
         positioningZh: brand.positioning,
-        rendererZh: 'Vue 2 + Element UI'
+        rendererZh: 'Vue 2 + Element UI',
+        // 诚实声明（WP-S2 · S19）：本站在深色模式上的边界。
+        // Element UI 2.x 没有官方深色主题、Vue 2 也已 EOL，所以本站是 light-only；
+        // 不写的话读者会在这站找主题切换按钮而找不到。
+        capabilityNote: '仅浅色主题'
       })
     }
   }

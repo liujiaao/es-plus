@@ -31,6 +31,8 @@
  * 不给两端各装一份 120 KB 的高亮库是刻意的取舍。
  */
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+// 高亮配置与主站同一份（sync-highlight.mjs 分发）；只注册文档用到的语言
+import { highlightCode } from '@/utils/highlight.mjs'
 import { enhanceCodeBlocks, inferLang, renderCodeBlockHtml } from '@/utils/code-block.js'
 
 const props = defineProps({
@@ -47,6 +49,8 @@ const codeHost = ref(null)
 const codeHtml = computed(() =>
   renderCodeBlockHtml({
     raw: props.source,
+    // 高亮后的内层 HTML；高亮失败返回空串，renderCodeBlockHtml 会退回转义纯文本
+    highlighted: highlightCode(props.source, props.lang || inferLang(props.source)),
     lang: props.lang || inferLang(props.source),
     title: props.title,
     // 外层「查看代码」已经是一次显式展开，不再叠第二层折叠

@@ -261,7 +261,7 @@ usePageMeta(() => {
   display: inline-block;
   min-width: 34px;
   margin-right: 6px;
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
   color: var(--primary-color);
 }
 
@@ -343,7 +343,7 @@ usePageMeta(() => {
   padding: 0 6px;
   border-radius: 4px;
   background: var(--bg-color-page, var(--es-fill));
-  font-family: var(--code-font-family, monospace);
+  font-family: var(--es-font-mono);
 }
 
 .ai-card-actions {

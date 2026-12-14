@@ -46,7 +46,7 @@ app.mount('#app')
 ```typescript title="vite.config.ts"
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-import { EsPlusResolver } from 'es-plus-ui/resolver'
+import { EsPlusResolver } from '@es-plus/vue3/resolver'
 
 export default defineConfig({
   plugins: [
@@ -65,13 +65,12 @@ export default defineConfig({
 
 用 JSON 配置替代逐行编写 `el-form-item`：
 
-```vue {15-22}
+```vue {14-21}
 <template>
   <es-form
     :model="form"
     :form-item-list="formItems"
     :config-btn="btns"
-    @confirm="handleConfirm"
   />
 </template>
 
@@ -93,10 +92,6 @@ const btns = [
   { name: '查询', type: 'primary', key: 'query', triggerEvent: true },
   { name: '重置', key: 'rest', triggerEvent: true }
 ]
-
-const handleConfirm = ({ key, model }) => {
-  console.log(key, model) // 'query' { name: '...', status: 1 }
-}
 </script>
 ```
 

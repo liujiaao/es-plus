@@ -8,6 +8,9 @@
 
     <a-divider />
 
+    <!-- 能力边界（S27）：与主站同一份契约派生数据 -->
+    <CapabilityBoundaries component="es-table" />
+
     <!-- 分组标签条：19 个示例原本一条长列表（17,910px）。分组后同一时刻只挂当前组，
          深链（如案例卡里的 /es-table#selection）会自动切到所在分组 ——
          逻辑在 composables/useSectionGroups.js -->
@@ -301,6 +304,8 @@
 </template>
 
 <script setup>
+// 能力边界小节（S27）：数据来自三端契约派生（gen-component-boundaries.mjs）
+import CapabilityBoundaries from '@/components/doc/CapabilityBoundaries.vue'
 import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CodeDemo from '@/components/CodeDemo.vue'
@@ -441,6 +446,12 @@ const tableMethods = [
   { key: '3', prop: 'getSelectionRows', params: '-', desc: '取当前勾选行（含跨页缓存）' },
   { key: '4', prop: 'clearSelection', params: '-', desc: '清空全部选中（含跨页缓存；clearAllSelection 为同义别名）' },
   { key: '5', prop: 'clearAllSelection', params: '-', desc: '同 clearSelection（旧名，保留兼容）' },
+  {
+    key: '6a',
+    prop: 'removeSelection',
+    params: 'keys: Array<string | number>',
+    desc: '按行键精确移除选择（删一行后用它，不要清空全部）；同时取消 DOM 勾选，返回移除行数',
+  },
   { key: '6', prop: 'toggleRowSelection', params: '(row, selected?)', desc: '切换某一行的选中状态' },
   { key: '7', prop: 'refresh', params: '(model?)', desc: '刷新当前页（保留页码重新取数）' },
   { key: '8', prop: 'reload', params: '(model?)', desc: '重新加载并回到第 1 页' },

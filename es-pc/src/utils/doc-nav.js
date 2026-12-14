@@ -13,7 +13,30 @@
  */
 export const DOC_NAV = [
   { key: 'guide', route: 'Guide', title: '快速上手', group: '指南', source: 'es-pc/src/views/Guide.vue' },
+  // 上线前自检：指南组的最后一篇（读者写完配置后最需要的那一页）
+  {
+    key: 'go-live-checklist',
+    route: 'GuideChecklist',
+    title: '上线检查清单',
+    group: '指南',
+    source: 'es-pc/src/views/GuideChecklist.vue',
+  },
+  // S23 生态与对比：正文来自主站 markdown 单源（与上线检查清单同一条生成链）
+  { key: 'faq', route: 'GuideFaq', title: '常见问题', group: '指南', source: 'es-pc/src/views/GuideFaq.vue' },
+  {
+    key: 'comparison',
+    route: 'GuideComparison',
+    title: '与其它方案对比',
+    group: '指南',
+    source: 'es-pc/src/views/GuideComparison.vue',
+  },
+  // S23 第二步：基准 / 路线图 / Vue 2 周期（同一份 markdown 单源）
+  { key: 'benchmark', route: 'GuideBenchmark', title: '性能与准确率基准', group: '指南', source: 'es-pc/src/views/GuideBenchmark.vue' },
+  { key: 'roadmap', route: 'GuideRoadmap', title: '路线图与版本策略', group: '指南', source: 'es-pc/src/views/GuideRoadmap.vue' },
+  { key: 'vue2-eol', route: 'GuideVue2Eol', title: 'Vue 2 支持周期', group: '指南', source: 'es-pc/src/views/GuideVue2Eol.vue' },
 
+  // 组件总览：组件组第一篇（S9）
+  { key: 'components', route: 'ComponentsIndex', title: '组件总览', group: '组件', source: 'es-pc/src/views/ComponentsIndex.vue' },
   { key: 'es-form', route: 'EsForm', title: 'EsForm 动态表单', group: '组件', source: 'es-pc/src/views/EsForm.vue' },
   { key: 'es-table', route: 'EsTable', title: 'EsTable 动态表格', group: '组件', source: 'es-pc/src/views/EsTable.vue' },
   { key: 'es-dialog', route: 'EsDialog', title: 'EsDialog 动态弹窗', group: '组件', source: 'es-pc/src/views/EsDialog.vue' },
