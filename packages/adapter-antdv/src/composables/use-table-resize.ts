@@ -112,20 +112,47 @@ export function useTableResize(
 
       resizeObservers()
 
+      const observed = new WeakSet<Element>()
+      const observeEl = (el?: Element | null) => {
+        if (!el || !observer.value || observed.has(el)) return
+        observer.value.observe(el)
+        observed.add(el)
+      }
       observer.value = new ResizeObserver(() => {
         requestAnimationFrame(() => {
-          if (tableContainerRef.value) resizeObservers()
+          if (tableContainerRef.value) {
+            // 表头/分页元素可能被 antd 重建：每轮重挂一次再重算
+            observeParts()
+            resizeObservers()
+          }
         })
       })
+      /** 所有参与高度算式的元素都要观察：容器/父容器、头部槽、分页器、表头。
+       *  2026-12-14 报障：AdminPage（查询表单槽 + heightType:'height'）表单与表格之间
+       *  出现 ~23px 空白 —— 首次测量发生在 antd small 尺寸样式落地前，表头被量成 61px
+       *  （实际 39px），高度算式多扣 22px，剩余空间被 `.table_containers` 的
+       *  `justify-content: space-between` 分到表单与表格之间。表头/分页此前未观察，
+       *  数值变了也不会重算。 */
+      const observeParts = () => {
+        const el = tableContainerRef.value
+        if (!el) return
+        observeEl(el)
+        observeEl(el.parentElement)
+        observeEl(headBarRef.value)
+        observeEl(paginationRef.value)
+        // 固定表头（scroll.y）→ .ant-table-header；非固定表头 → thead；两者都可能被 antd 重建
+        observeEl(el.querySelector('.ant-table-header') || el.querySelector('.ant-table-thead'))
+      }
+      observeParts()
 
       const target = getHeightType() === 'height'
         ? tableContainerRef.value.parentElement || tableContainerRef.value
         : tableContainerRef.value
-      observer.value.observe(target)
+      observeEl(target)
 
-      if (headBarRef.value) {
-        observer.value.observe(headBarRef.value)
-      }
+      // 首帧后再量一次：antd 的 size=small / 列渲染会把表头高度从 61 → 39，
+      // 首次同步测量拿到的中间态会让高度算式多扣 1 行表头。
+      requestAnimationFrame(() => resizeObservers())
     })
   }
 

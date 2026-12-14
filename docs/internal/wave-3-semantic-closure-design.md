@@ -1346,3 +1346,28 @@ footer 贴底 957；退出全屏回到窗口态居中、再进全屏仍铺满；
 e2e 新增「全屏弹窗：铺满 wrap 且 wrap 无内部滚动条」（fixture `?lib=antdv&dialog=1`，
 含动画结束等待），antdv-table **14/14**；静态守卫 `check:antd-dialog-fullscreen`
 钉死「100% 铺满 + 无 100vh/100vw + panel 高度链 + 全屏关闭 centered」，consistency 157/157。
+
+### 18.8 查询表单与表格之间的异常留白（2026-12-14 报障）
+
+**现象**：antd 站 `/advanced`「完整后台管理页」（查询表单槽 + `heightType:'height'` 表格）
+查询按钮行与表头之间出现 ~70px 空白；表格本身高度也偏矮（body 347 而非 369）。
+
+**根因**：`use-table-resize` 的高度算式要扣掉「头部槽 + 分页器 + 表头」的**实测高度**：
+`scroll.y = tabHeight − headBar − pagination − tableHeader`。首次测量发生在 antd
+`size=small` 等样式落地前的中间态：表头被量成 61px（实际 39px），算式多扣 22px；
+而表头/分页器当时**没有被 ResizeObserver 观察**（只观察了容器父级与头部槽），数值稳定后
+不会重算 → `.table_containers` 的 `justify-content: space-between` 把多出的空间平均
+塞到「头部槽 ↔ 表格」之间，表现为大块留白。
+
+**修复**（`packages/adapter-antdv/src/composables/use-table-resize.ts`）：
+- `observeParts()` 观察所有参与算式的元素：容器、容器父级、头部槽、**分页器**、
+  **表头**（`.ant-table-header` / `thead`）；表头/分页被 antd 重建时每轮 RO 回调重挂；
+- 首帧后再用 `requestAnimationFrame(() => resizeObservers())` 补量一次，避开样式落地
+  前的中间态；值未变时 `tableHeight` 不写 ref，不会自激。
+
+**验证**：AdminPage 实测 `scroll.y` 347→**369**（=520−67−45−39），插槽 bottom 与
+表格 wrapper top 间距 **0px**（修复前 23px，用户更宽视口下更大），插槽+表头+body+分页
+正好铺满 520 容器；普通/空态/滚动表格回归不受影响。e2e 新增「查询插槽 + 固定高度：
+表格紧贴插槽且高度按实测表头扣减」（fixture `?lib=antdv&slot=1`），断言 gap <3px 且
+body 高度 = 容器−插槽−分页−表头（±2px）；并扩展 `check:antd-table-frame` 静态守卫
+（必须观察表头/分页 + rAF 补测）。

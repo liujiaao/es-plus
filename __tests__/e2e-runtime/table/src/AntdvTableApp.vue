@@ -57,6 +57,21 @@
     <div v-if="withDialog" class="fixture__bar">
       <button id="open-fullscreen-dialog" class="fixture__btn" @click="openFullscreenDialog">打开全屏弹窗</button>
     </div>
+
+    <!-- 查询插槽 + 固定高度：高度算式依赖「表头/分页/头部槽」实测高度，首帧量到的
+         antd 中间态（表头 61→39）会把表格高度多扣一行，`.table_containers` 的
+         space-between 把多出来的空间塞到插槽与表头之间（2026-12-14 /advanced 完整后台
+         管理页报障）。表格必须紧贴插槽。 -->
+    <div v-if="withSlot" id="slot-table" class="fixture__table">
+      <es-table
+        :columns="columns"
+        :options="slotOptions"
+        :data-source="rows"
+        v-model:pagination="slotPagination"
+      >
+        <div class="fixture__query-slot">查询条件</div>
+      </es-table>
+    </div>
   </div>
 </template>
 
@@ -75,6 +90,7 @@ const withScroll = params.get('scroll') === '1'
 const withHScroll = params.get('hscroll') === '1'
 const withOverflow = params.get('overflow') === '1'
 const withDialog = params.get('dialog') === '1'
+const withSlot = params.get('slot') === '1'
 
 const rows = makeRows(rowCount)
 const columns = makeColumns()
@@ -110,6 +126,10 @@ const overflowColumns = [
 ]
 const overflowOptions = { border: true, rowkey: 'id' }
 const pagination = { current: 1, pageSize: 20 }
+
+// 查询插槽 + 固定高度：复现 AdminPage 的「表单槽 + heightType:'height'」布局
+const slotOptions = { border: true, rowkey: 'id', heightType: 'height', tabHeight: 520 }
+const slotPagination = ref({ current: 1, pageSize: 10, total: rows.length })
 
 // 全屏弹窗回归夹具：与站点 demo 同一调用方式（useDialog + fullscreen:true）
 const dialog = useDialog()

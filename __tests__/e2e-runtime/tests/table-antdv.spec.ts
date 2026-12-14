@@ -504,3 +504,43 @@ test('全屏弹窗：铺满 wrap 且 wrap 无内部滚动条（不贴底部）',
   await page.locator('.ant-modal .es-dialog-header-actions button[aria-label="关闭"]').click()
   await expect(page.locator('.ant-modal-wrap.es-dialog-fullscreen')).toHaveCount(0)
 })
+
+// 2026-12-14 报障回归：/advanced「完整后台管理页」查询表单与表格之间出现大块空白。
+// 根因：高度算式依赖表头实测高，首帧量到 antd 的中间态（表头 61→39）多扣一行，
+// 多出的空间被 `.table_containers` 的 space-between 塞到插槽与表头之间。
+// 断言：表格紧贴查询插槽，且 body 高度 = 容器 − 插槽 − 分页 − 表头（误差 ≤2px）。
+test('查询插槽 + 固定高度：表格紧贴插槽且高度按实测表头扣减（无异常留白）', async ({ page }) => {
+  await page.goto('/?lib=antdv&slot=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#slot-table .ant-table-tbody tr.ant-table-row').first()).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const root = document.querySelector('#slot-table .table_component') as HTMLElement
+    const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null)
+    const slot = rect(root.querySelector('.headerBar'))
+    const wrapper = rect(root.querySelector('.ant-table-wrapper'))
+    const header = rect(root.querySelector('.ant-table-header') || root.querySelector('.ant-table-thead'))
+    const body = root.querySelector('.ant-table-body') as HTMLElement | null
+    const pagination = rect(root.querySelector('.pagination_page'))
+    const component = rect(root)
+    if (!slot || !wrapper || !header || !pagination || !component || !body) return null
+    return {
+      gap: +(wrapper.top - slot.bottom).toFixed(1),
+      slotH: Math.round(slot.height),
+      paginationH: Math.round(pagination.height),
+      headerH: Math.round(header.height),
+      bodyH: body.clientHeight,
+      componentH: Math.round(component.height),
+    }
+  })
+  expect(layout).not.toBeNull()
+  // 紧贴查询插槽（旧实现这里是 20~80px 空白）
+  expect(layout!.gap).toBeLessThan(3)
+  // body 高度 = 容器 − 插槽 − 分页 − 表头（首帧中间态会多扣一行 ≈22px）
+  const expectedBody = layout!.componentH - layout!.slotH - layout!.paginationH - layout!.headerH
+  expect(Math.abs(layout!.bodyH - expectedBody)).toBeLessThanOrEqual(2)
+  // 表格铺满：插槽 + 表格 wrapper（表头 + body）+ 分页 ≈ 容器高
+  expect(layout!.slotH + layout!.gap + layout!.headerH + layout!.bodyH + layout!.paginationH).toBeGreaterThanOrEqual(
+    layout!.componentH - 2,
+  )
+})

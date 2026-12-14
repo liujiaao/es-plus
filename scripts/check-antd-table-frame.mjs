@@ -171,6 +171,26 @@ ok(
   'adapter：缺少组件子树 MutationObserver 补测（antd 异步数据/二次布局晚于 onUpdated 时横向滚动条不会出现）'
 )
 
+// 7.6) 2026-12-14：高度算式依赖表头/分页/头部槽的**实测高度**，首帧 antd 中间态
+//   （表头 61→39）会让算式多扣一行，多出的空间被 space-between 塞成「查询表单与表格
+//   之间的大块留白」。use-table-resize 必须观察这些参与算式的元素，并在首帧后补量。
+const resizeSrc = squash(
+  stripComments(read('packages/adapter-antdv/src/composables/use-table-resize.ts')),
+)
+ok(
+  /observeParts/.test(resizeSrc) &&
+    /const el = tableContainerRef\.value/.test(resizeSrc) &&
+    /observeEl\(el\)/.test(resizeSrc) &&
+    /observeEl\(paginationRef\.value\)/.test(resizeSrc) &&
+    /observeEl\(headBarRef\.value\)/.test(resizeSrc) &&
+    /ant-table-header/.test(resizeSrc),
+  'use-table-resize：必须观察容器/头部槽/分页器/表头（表头首帧从 61→39，未观察会多扣一行高度 → 查询表单与表格间大块留白）'
+)
+ok(
+  /requestAnimationFrame\(\(\) => resizeObservers\(\)\)/.test(resizeSrc),
+  'use-table-resize：首帧后必须再量一次（rAF），否则拿到 antd 样式落地前的中间态高度'
+)
+
 // 8) 站点不得再引入旧补丁
 const siteCss = stripComments(read('es-pc/src/styles/global.css'))
 ok(
