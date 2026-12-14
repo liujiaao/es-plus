@@ -205,6 +205,119 @@ export function mergeSelectedRows<T extends Record<string, unknown>>(
 }
 
 /**
+ * 按行键从选择集合里**移除**若干行（D7）。
+ *
+ * 为什么必须显式提供：`selectionsByPage` 是「按页缓存 + reduce 去重」的结构，
+ * 此前唯一的清理入口是 `clearAllSelection`（清空全部）。于是宿主删掉一行之后，
+ * 那一行**仍留在 `getSelectionRows()` 里**，宿主要么自己过滤、要么把整张表的选择清掉
+ * —— 前者容易忘，后者把用户的其它勾选也一起丢了。
+ *
+ * 两个集合都要改：`selectionsByPage`（跨页缓存的源）与 `multipleSelection`（对外读数）。
+ * 只改后者会在下一次 `applySelectionChange` 被 `selectionsByPage` 里的旧数据**复活**。
+ *
+ * @param state 选择状态
+ * @param keys 要移除的行键（数字/字符串都接受，内部统一归一化）
+ * @param rowkey 行唯一键；不传则无法定位，返回 0
+ * @returns 实际移除的行数（便于宿主/测试断言）
+ */
+export function removeSelectionByKeys(
+  state: SelectionState,
+  keys: readonly unknown[],
+  rowkey?: string
+): number {
+  if (!rowkey || !keys.length) return 0
+  const drop = new Set<string>()
+  for (const k of keys) {
+    const norm = normalizeRowKey(k)
+    if (norm !== null) drop.add(norm)
+  }
+  if (!drop.size) return 0
+
+  let removed = 0
+  const kept: Record<number, ModelData[]> = {}
+  for (const [page, rows] of Object.entries(state.selectionsByPage)) {
+    const survivors = (rows ?? []).filter((row) => {
+      const norm = normalizeRowKey((row as Record<string, unknown>)[rowkey])
+      // 键不可归一化的行（缺 rowkey）无法判断，保守保留
+      if (norm === null) return true
+      if (drop.has(norm)) {
+        removed += 1
+        return false
+      }
+      return true
+    })
+    // 空页直接删键：`selectionsByPage` 的键集本身也会被 `Object.values` 遍历，
+    // 留着空数组只让状态表面积变大，不影响正确性但会让「翻了多少页」这类排查失真。
+    if (survivors.length) kept[Number(page)] = survivors
+  }
+  state.selectionsByPage = kept
+
+  // `multipleSelection` 以 `selectionsByPage` 的重算结果为准，避免两个集合分叉：
+  // 直接 filter 旧数组会让「同 key 不同对象」的残留活下来（例如数据源刷新后行对象换了）。
+  state.multipleSelection = dedupeByKeys(Object.values(kept).flat(), rowkey)
+  return removed
+}
+
+/**
+ * 数据刷新后剔除**已经不存在的行**（D7）。
+ *
+ * 场景：宿主删除一页里的一条记录后调 `refresh()`。旧实现里该行的对象仍在
+ * `selectionsByPage[page]` 里，`getSelectionRows()` 会继续返回它 —— 宿主拿它去批量
+ * 删除就会打到一个 404。
+ *
+ * 判据刻意是「本页已知行键的集合」而不是「全量数据」：跨页缓存里**其它页**的行
+ * 不在本次 `dataList` 里，它们应当保留（那正是跨页选择的意义）。所以只清理
+ * `currentPage` 那一页。
+ *
+ * @returns 被剔除的行数
+ */
+export function pruneSelectionForPage(
+  state: SelectionState,
+  dataList: readonly ModelData[],
+  currentPage: number,
+  rowkey?: string
+): number {
+  if (!rowkey) return 0
+  const cached = state.selectionsByPage[currentPage]
+  if (!cached || !cached.length) return 0
+
+  const present = new Set<string>()
+  for (const row of dataList ?? []) {
+    const norm = normalizeRowKey((row as Record<string, unknown>)[rowkey])
+    if (norm !== null) present.add(norm)
+  }
+  // 本页拿到空数据时**不清**：空页可能是请求失败/筛选无结果，不代表「行被删了」。
+  // 把这个判断留在这里而不是让调用方决定，是因为「清空 vs 保留」选错的代价不对称：
+  // 误清 = 用户勾选丢失（且无提示），误留 = 下次刷新再清一次。
+  if (!present.size) return 0
+
+  const gone: unknown[] = []
+  for (const row of cached) {
+    const norm = normalizeRowKey((row as Record<string, unknown>)[rowkey])
+    if (norm !== null && !present.has(norm)) gone.push(norm)
+  }
+  if (!gone.length) return 0
+  return removeSelectionByKeys(state, gone, rowkey)
+}
+
+/** 按 rowkey 去重（保持首次出现顺序）。键不可归一化的行原样保留。 */
+function dedupeByKeys(rows: ModelData[], rowkey: string): ModelData[] {
+  const seen = new Map<string, true>()
+  const out: ModelData[] = []
+  for (const row of rows) {
+    const key = normalizeRowKey((row as Record<string, unknown>)[rowkey])
+    if (key === null) {
+      out.push(row)
+      continue
+    }
+    if (seen.has(key)) continue
+    seen.set(key, true)
+    out.push(row)
+  }
+  return out
+}
+
+/**
  * 清空所有页的选择（含跨页缓存）
  */
 export function clearAllSelection(state: SelectionState, tableRef: TableRefLike): void {

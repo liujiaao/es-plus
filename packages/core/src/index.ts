@@ -10,6 +10,13 @@
  */
 
 // ─── 工具函数 ─────────────────────────────────────────────────
+// locale 热切换的响应式桥工厂（三端 locale.ts 的单源，只读元数据 + 纯函数）
+export {
+  createReactiveLocaleBridge,
+  type ReactiveLocaleBridgeDeps,
+  type LocaleTickRef,
+} from './locale-bridge.js'
+
 export {
   isObject,
   isArray,
@@ -122,6 +129,24 @@ export type { NestedFormItemLike, NestedRenderItem } from './form-nested.js'
 export { resolveCrudActions, LEGACY_CRUD_ACTIONS } from './crud-actions.js'
 export type { CrudActionsSource } from './crud-actions.js'
 
+// ─── 表格高度计算（纯算法层，三端 use-table-resize 的单源）─────────────
+export {
+  parseTabHeight,
+  computeTableHeight,
+  DEFAULT_TABLE_HEIGHT,
+  NEGATIVE_SLACK,
+} from './table-height.js'
+export type { TabHeightParse, TableHeightInput } from './table-height.js'
+
+// ─── 无障碍（表单错误的 aria 关联，三端同一份 DOM 后处理）─────────────
+export { wireFormItemA11y, assertClientSide } from './a11y.js'
+export type { FormA11ySelectors } from './a11y.js'
+
+// ─── 弹窗叠放顺序（D24：三端 es-dialog 共用一个号码池）───────────────
+// 只保证「我们自己的 dialog 之间后开的在上」；不接管底层库的全局 z-index
+// 上下文（与 popup 层级协调仍归库）。三端只做「打开取号 / 关闭归还」。
+export { Z_INDEX_BASE, nextZIndex, releaseZIndex, resetZIndex } from './z-index.js'
+
 // ─── 跨页选择 ─────────────────────────────────────────────────
 export {
   createSelectionState,
@@ -130,8 +155,20 @@ export {
   clearAllSelection,
   wantsCrossPageSelection,
   mergeSelectedRows,
+  removeSelectionByKeys,
+  pruneSelectionForPage,
 } from './table-selection.js'
 export type { SelectionState, TableRefLike } from './table-selection.js'
+// 跨页选择的**无渲染逻辑层**（三端 composable 的单源，注入 ref/nextTick）
+export {
+  createTableSelectionBridge,
+} from './table-selection-bridge.js'
+export type {
+  TableSelectionBridge,
+  TableSelectionBridgeDeps,
+  SelectionTableRef,
+  MaybeGetter,
+} from './table-selection-bridge.js'
 
 // ─── 分页请求判定 ─────────────────────────────────────────────
 export { resolveKeepPage, computeBoundaryRollback } from './pagination.js'
@@ -141,6 +178,13 @@ export type { BoundaryRollbackInput, BoundaryRollbackResult } from './pagination
 export {
   DEFAULT_CONFIG_FORM_FIELD_OUT,
   checkQueryFields,
+  checkConfigTableOut,
+  mapConfigTableOut,
+  runQueryTableList,
+  invokeListenToCallBack,
+  type QueryTableListRunnerContext,
+  CONFIG_FORM_FIELD_KEYS,
+  CONFIG_TABLE_OUT_KEYS,
   configFormField,
   formatConfigOut,
   queryTableListMethod,
@@ -195,6 +239,15 @@ export {
 } from './reactions.js'
 export type { ReactionValue } from './reactions.js'
 export type { FieldReaction, FieldReactionFulfill } from './types.js'
+// 行泛型（D12 可增量部分）：类型辅助，运行时零成本，见 types.ts 的说明。
+// 默认泛型参数是 `AnyRow`，因此既有代码不需要任何改动。
+export type {
+  AnyRow,
+  RowPath,
+  TableColumnOf,
+  TableQueryResultOf,
+  TableSelectionOf,
+} from './types.js'
 
 // ─── vxe 引擎纯函数（跨包共享）──────────────────────────────
 export { buildFirstClassGridOptions } from './vxe-engine/index.js'
@@ -202,7 +255,12 @@ export { buildFirstClassGridOptions } from './vxe-engine/index.js'
 // ─── 声明式合并单元格（AI-23：跨端窄子集 mergeConfig.rowsBy）──
 // 求值全在本模块，三端只做「取值 → 调用 → 交给各自组件」（el-table spanMethod /
 // a-table customCell / vxe mergeMethod），故三端等价由构造保证。
-export { buildColumnSpans, buildRowSpanMethod, resolveMergeConfig } from './merge-span.js'
+export {
+  buildColumnSpans,
+  buildRowSpanMethod,
+  resolveMergeConfig,
+  normalizeSpanResult,
+} from './merge-span.js'
 export type { MergeConfig, MergeRow } from './merge-span.js'
 
 // ─── 前置非数据列合成（AN-09：选择 / 序号 / 展开，五个列产出路径共用一个判据）──
@@ -212,6 +270,8 @@ export {
   leadingColumnToTableColumn,
   LEADING_COLUMN_ORDER,
   LEADING_COLUMN_DEFAULTS,
+  OPERATION_COLUMN_PROPS,
+  isOperationColumn,
 } from './table-columns.js'
 export type { LeadingColumnSpec, LeadingColumnType } from './table-columns.js'
 

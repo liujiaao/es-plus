@@ -1540,3 +1540,89 @@ export interface CellEditPayload {
   /** 编辑前的值（进入编辑时快照里的值）。 */
   oldValue: unknown
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 行泛型（WP-C6 · D12 的可增量部分）
+// ═══════════════════════════════════════════════════════════════════════════
+/**
+ * 为什么单独给一组带泛型的类型，而不是直接给 `TableColumn` 加泛型参数：
+ *
+ * 1. **不能破坏既有用法**。`TableColumn` 在 144 个文件、1490 处被引用，其中大量是
+ *    手写配置对象与生成器产物；给它加一个**必填**泛型参数会让所有调用点变成类型错误。
+ *    计划（§6）也明确要求「破坏性变更走 minor + 保留兼容别名至少一个 minor 周期」。
+ * 2. **组件层拿不到泛型**。Vue 版本是 `^3.2.0`，而 SFC 的 `<script setup generic="Row">`
+ *    要 Vue 3.3+。所以「行类型」只能以**类型辅助**的形式提供，由用户在自己的页面里应用。
+ *
+ * 用法（用户侧，零运行时成本）：
+ * ```ts
+ * interface OrderRow { id: number; status: 0 | 1 | 2; amount: number }
+ * const columns: TableColumnOf<OrderRow>[] = [
+ *   { prop: 'amount', label: '金额', formatter: (row) => row.amount.toFixed(2) },
+ * ]
+ * ```
+ * `prop` 会收窄到 `keyof OrderRow`（以及点路径 `a.b` 的宽松写法），
+ * `formatter` / `render` 的 `row` 参数直接得到 `OrderRow` —— 手写错键名会在编译期报错，
+ * 而不是在运行时显示一列空白。
+ */
+/**
+ * 一行数据的默认形状（未提供泛型时）。
+ *
+ * 注意约束写的是 `object` 而不是 `Record<string, unknown>`：普通 `interface Order { id: number }`
+ * **没有索引签名**，用 Record 作约束会把它判为不满足（TS 的既有行为）。
+ * 第一版就是这么写的，类型测试当场报「Index signature for type 'string' is missing」。
+ */
+
+export type AnyRow = Record<string, unknown>
+
+/**
+ * 列 `prop` 的可选值：`Row` 的键，或**至多两层的点路径**（`user.name`）。
+ *
+ * 为什么允许点路径：三端渲染器都支持 `prop: 'user.name'` 取值，实际配置里也在用。
+ * 若只收窄成 `keyof Row`，这类合法写法会被误报。
+ *
+ * 为什么不是 `${string}.${string}`（第一版就是那么写的）：那等于**放行任意点路径**，
+ * 收窄完全失效 —— 类型测试里 `'nope.nope'` 能通过，正好证明它什么都没守住。
+ * 现在按 Row 的结构递归出两层的合法路径，'user.name' 通过、'nope.nope' 报错。
+ *
+ * 已知边界：深于两层的路径（`a.b.c`）不在收窄范围内。真实配置里极少见；
+ * 真需要时用未收窄的 `TableColumn`（不带泛型）即可 —— 那是刻意保留的逃生口。
+ */
+export type RowPath<Row> = Row extends object
+  ? { [K in keyof Row & string]: Row[K] extends readonly unknown[]
+      ? K
+      : Row[K] extends object
+        ? K | `${K}.${keyof Row[K] & string}`
+        : K }[keyof Row & string]
+  : never
+
+/**
+ * 带行类型的表格列。
+ *
+ * 与 `TableColumn` 的差别只有两处**类型层**收窄，运行时结构完全相同：
+ * · `prop` / `key` 从任意 `string` 收窄为 `RowPath<Row>`；
+ * · `formatter` / `render` / `expandConfig` 里的行参数是 `Row` 而不是 `ModelData`。
+ */
+export interface TableColumnOf<Row extends object = AnyRow>
+  extends Omit<TableColumn, 'prop' | 'key' | 'formatter' | 'render' | 'groups'> {
+  prop?: RowPath<Row>
+  key?: RowPath<Row>
+  formatter?: (row: Row, col?: unknown, value?: unknown, index?: number) => string
+  render?: (
+    h: RenderFn,
+    ctx: { row: Row; value: unknown; index: number; columnIndex?: number },
+  ) => AnyVNode
+  /** 分组列递归同一行类型（子列也受约束） */
+  groups?: TableColumnOf<Row>[]
+}
+
+/** 表格查询结果（带行类型）：`httpRequest` / 分页接口的返回值形状 */
+export interface TableQueryResultOf<Row extends object = AnyRow> {
+  data: Row[]
+  total?: number
+}
+
+/** 行选择桥接（带行类型）：选中项是 `Row` 而不是 `ModelData` */
+export interface TableSelectionOf<Row extends object = AnyRow> {
+  selectedRows: Row[]
+  selectedKeys: Array<string | number>
+}

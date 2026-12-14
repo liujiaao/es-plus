@@ -1209,7 +1209,7 @@
             "renderBtnFn",
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "C"
         },
         {
           "id": "combination/StepForm",
@@ -1270,7 +1270,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "dialog/CachedInstance",
@@ -1287,7 +1287,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "dialog/CustomStyle",
@@ -1313,7 +1313,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "dialog/DynamicBtn",
@@ -1321,7 +1321,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "dialog/FormDialog",
@@ -1365,7 +1365,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "dialog/RealWorld",
@@ -1409,7 +1409,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "error-boundary/Basic",
@@ -1874,7 +1874,7 @@
             "virtualScroll",
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "vxe-table/CustomRender",
@@ -1986,7 +1986,7 @@
       "site": "es-pc",
       "root": "es-pc/src/views",
       "refs": 102,
-      "uncovered": 31,
+      "uncovered": 39,
       "cases": [
         {
           "id": "Advanced",
@@ -1994,7 +1994,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "AiComposition",
@@ -2043,6 +2043,15 @@
         },
         {
           "id": "Cases",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "ComponentsIndex",
           "demo": null,
           "tokens": [
             "siteUncovered"
@@ -2132,6 +2141,60 @@
           "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
         },
         {
+          "id": "GuideBenchmark",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "GuideChecklist",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "GuideComparison",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "GuideFaq",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "GuideRoadmap",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "GuideVue2Eol",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
           "id": "Home",
           "demo": null,
           "tokens": [
@@ -2151,6 +2214,15 @@
         },
         {
           "id": "NotFound",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "PlaygroundPage",
           "demo": null,
           "tokens": [
             "siteUncovered"
@@ -2243,7 +2315,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-advanced/DynamicFormQuery",
@@ -2270,7 +2342,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-advanced/GlobalRequest",
@@ -2298,7 +2370,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-advanced/OrderExpandTable",
@@ -2317,7 +2389,7 @@
             "renderBtnFn",
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "C"
         },
         {
           "id": "es-advanced/StepForm",
@@ -2333,7 +2405,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-advanced/VirtualTable",
@@ -2351,7 +2423,7 @@
             "virtualScroll",
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-advanced/VirtualTableCustomRender",
@@ -2491,7 +2563,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-crud/RowConfirm",
@@ -2508,7 +2580,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/Async",
@@ -2516,7 +2588,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/Basic",
@@ -2524,7 +2596,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/Confirm",
@@ -2532,7 +2604,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/DetailPreview",
@@ -2540,7 +2612,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/Drawer",
@@ -2548,7 +2620,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/DynamicBtn",
@@ -2556,7 +2628,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/Form",
@@ -2564,7 +2636,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/FormTableDialog",
@@ -2572,7 +2644,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/MultiInstance",
@@ -2580,7 +2652,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/NestedModal",
@@ -2588,7 +2660,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/StepDialog",
@@ -2596,7 +2668,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-dialog/TableDialog",
@@ -2604,7 +2676,7 @@
           "tokens": [
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-error-boundary/Basic",
@@ -3037,7 +3109,7 @@
             "virtualScroll",
             "useDialogApi"
           ],
-          "tier": "D"
+          "tier": "A"
         },
         {
           "id": "es-vxe/CustomRender",

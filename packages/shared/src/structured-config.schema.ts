@@ -1,4 +1,69 @@
 import { z } from 'zod'
+// A33：formtype 的教学规则与 prompt 共用同一份单源（teaching/form-controls.ts），
+// schema 的 describe 不再手写第二份清单。
+import { FORM_TYPE_DESCRIBE } from './teaching/form-controls.js'
+import {
+  SPAN_DESCRIBE_QUERY_SPAN,
+  SPAN_DESCRIBE_FORM_SPAN,
+  SPAN_DESCRIBE_FORM_LAYOUT,
+} from './teaching/span.js'
+import {
+  MERGE_ROWS_BY_DESCRIBE,
+  MERGE_CONFIG_DESCRIBE,
+  TREE_CHILDREN_FIELD_DESCRIBE,
+  EXPAND_TITLE_DESCRIBE
+} from './teaching/table-structures.js'
+import {
+  SHOW_CLOSE_DESCRIBE,
+  DESTROY_ON_CLOSE_DESCRIBE,
+  MODAL_DESCRIBE,
+  CLOSE_ON_CLICK_MODAL_DESCRIBE,
+  CLOSE_ON_PRESS_ESCAPE_DESCRIBE,
+  HIDDEN_FULL_BTN_DESCRIBE,
+  APPEND_TO_DESCRIBE,
+  CACHE_KEY_DESCRIBE,
+  IS_DRAGGABLE_DESCRIBE,
+  DIALOG_MAX_HEIGHT_DESCRIBE,
+  DIALOG_FULLSCREEN_DESCRIBE,
+  IS_HIDDEN_FOOTER_DESCRIBE,
+  DIALOG_BASE_SHARED_ANCHORS,
+} from './teaching/dialog.js'
+import {
+  TOOLBAR_BTNS_DESCRIBE,
+  TABLE_BTNS_DESCRIBE,
+  OPERATION_COLUMN_DESCRIBE,
+  BTN_POSITION_DESCRIBE,
+  BTN_CODE_DESCRIBE,
+} from './teaching/buttons.js'
+import {
+  COLUMNS_DESCRIBE,
+  COLUMN_PROP_DESCRIBE,
+  COLUMN_TYPE_DESCRIBE,
+  COLUMN_GROUPS_DESCRIBE,
+} from './teaching/columns.js'
+import {
+  IN_QUERY_DESCRIBE,
+  IN_TABLE_DESCRIBE,
+  IN_FORM_DESCRIBE,
+} from './teaching/three-areas.js'
+import { CHILDREN_DESCRIBE } from './teaching/children.js'
+import {
+  TABLE_EDIT_CONFIG_DESCRIBE,
+  FIELD_RENDER_DESCRIBE,
+  EDIT_RENDER_PROPS_DESCRIBE,
+} from './teaching/table-vxe.js'
+import {
+  REACTIONS_DESCRIBE,
+  ISHIDDEN_DESCRIBE,
+  REACTION_REQUIRED_DESCRIBE,
+  REACTION_DISABLED_DESCRIBE,
+  REACTION_VALUE_DESCRIBE,
+  REACTION_DATA_OPTIONS_DESCRIBE,
+} from './teaching/reactions.js'
+import {
+  PERMISSION_VALUE_DESCRIBE,
+  COLUMN_PERMISSION_VALUE_DESCRIBE,
+} from './teaching/permission.js'
 import { VALID_FORM_TYPES, VALID_CRUD_ACTIONS, FORM_TYPE_ALIASES } from './contract.js'
 import { isSafeProp } from './prop-safety.js'
 
@@ -184,11 +249,10 @@ const HiddenConditionListSchema = z.union([
  */
 const ReactionFulfillSchema = z.object({
   dataOptions: z.array(DataOptionSchema).optional().describe(
-    'Literal option array for this field when the rule is active (NOT an expression — the DSL forbids object literals, so branch by declaring one rule per case with its own `when`).'
-  ),
-  required: HiddenExprNodeSchema.optional().describe('Expression node evaluating to a boolean: make this field required.'),
-  disabled: HiddenExprNodeSchema.optional().describe('Expression node evaluating to a boolean: disable this field.'),
-  value: HiddenExprNodeSchema.optional().describe('Expression node evaluating to this field\'s new value, written back to the model (requires a non-empty `dependencies`).'),
+    REACTION_DATA_OPTIONS_DESCRIBE),
+  required: HiddenExprNodeSchema.optional().describe(REACTION_REQUIRED_DESCRIBE),
+  disabled: HiddenExprNodeSchema.optional().describe(REACTION_DISABLED_DESCRIBE),
+  value: HiddenExprNodeSchema.optional().describe(REACTION_VALUE_DESCRIBE),
 })
 
 /** 字段联动规则（AI-07，对标 Formily `x-reactions` 的声明式子集）。 */
@@ -299,14 +363,12 @@ const FieldConfigBaseSchema = z.object({
   labelKey: z.string().optional().describe(
     "i18n key for this field's label (instead of `label`; derived as `field.<prop>` when omitted). Only takes effect once the HOST assembles the plugin with a `t` option (else falls back to `label`)."
   ),
-  formtype: z.enum(formTypeEnum).default('Input').describe(
-    "Pick by MEANING, not keywords: status/type/enum/gender → Select; date/time → DatePicker/TimePicker; image/avatar/attachment/file → Upload; long text/remark/description → Input (attrs.type:'textarea'); boolean on/off → Switch; single-choice small set → Radio; multi-choice → Checkbox; region/category tree → Cascader; department/org/permission tree with ANY level selectable → TreeSelect; type-to-filter over a known option set → Autocomplete; score → Rate; plain text → Input. OMIT only for a nested-object container (a field carrying `children`) — it renders no input."
-  ),
-  inQuery: z.boolean().default(true).describe('Show as a query/filter field above the table'),
-  inTable: z.boolean().default(true).describe('Show as a table column'),
-  inForm: z.boolean().default(true).describe('Show in the add/edit form'),
-  querySpan: z.number().int().min(1).max(24).optional().describe('Grid width of this field in the query form (1-24; 2 columns = 12 each). Column count is set PER FIELD — `formLayout` has no span key.'),
-  formSpan: z.number().int().min(1).max(24).optional().describe('Grid width of this field in the add/edit form (1-24; 2 columns = 12 each). Column count is set PER FIELD — `formLayout` has no span key.'),
+  formtype: z.enum(formTypeEnum).default('Input').describe(FORM_TYPE_DESCRIBE),
+  inQuery: z.boolean().default(true).describe(IN_QUERY_DESCRIBE),
+  inTable: z.boolean().default(true).describe(IN_TABLE_DESCRIBE),
+  inForm: z.boolean().default(true).describe(IN_FORM_DESCRIBE),
+  querySpan: z.number().int().min(1).max(24).optional().describe(SPAN_DESCRIBE_QUERY_SPAN),
+  formSpan: z.number().int().min(1).max(24).optional().describe(SPAN_DESCRIBE_FORM_SPAN),
   group: z
     .string()
     .min(1)
@@ -347,20 +409,16 @@ const FieldConfigBaseSchema = z.object({
     'Extension point: JS arrow-function source for read-only cell formatting, e.g. "(row) => row.amount.toFixed(2)".'
   ),
   render: z.string().optional().describe(
-    "Extension point: a render-function source string for a custom TABLE CELL, e.g. \"(_, { row }) => h(ElTag, { type: row.status === 1 ? 'success' : 'danger' }, () => row.statusLabel)\" (wired to a scoped slot). A FORM-control render cannot be inlined (form items are serialized as JSON data), so it is preserved as a marked TODO(es-plus) marker in the SFC — NOT silently delivered; prefer the declarative rules/attrs/dataOptions/reactions for FORM behaviour."
-  ),
+    FIELD_RENDER_DESCRIBE),
   permissionValue: z
     .string()
     .optional()
     .describe(
-      "Permission CODE gating this field (RBAC, checked by the host's global permission(code)) — NOT a data-driven condition: use `isHidden` for show/hide by another field's value, `reactions` for options/required/disabled linkage."
-    ),
+      PERMISSION_VALUE_DESCRIBE),
   isHidden: HiddenConditionListSchema.optional().describe(
-    "Hidden when the condition HOLDS — PLAIN JSON DATA, never a JS function string (functions cannot be inlined into a schema-mode pageSchema). `{ field: 'payType', op: 'eq', value: 'cash' }` = hidden while payType is cash; an ARRAY of conditions is AND. TWO forms, never mixed within one node: (1) legacy `{ field, op, value }` with op ∈ eq|ne|in|nIn|empty|notEmpty|truthy|falsy (default eq) — preferred for simple comparisons; (2) a JSONLogic-shaped expression when a plain condition can't express it (OR, ordering, nesting): `{ or: [ { '==': [{ var: 'status' }, 'pending'] }, { '>': [{ var: 'amount' }, 100] } ] }`; expression ops (closed set): var == != > >= < <= in nin empty notEmpty truthy falsy and or not if. A form-(2) op inside a form-(1) node is INVALID (runtime warns and treats the field as visible). Applies to the query/filter and add/edit dialog forms (its `inQuery`/`inForm` placement) — NOT to the table column (`inTable`). Evaluated live by the three renderers."
-  ),
+    ISHIDDEN_DESCRIBE),
   reactions: z.array(ReactionSchema).optional().describe(
-    "Field-level linkage / computed rules (AI-07) — PLAIN JSON, never JS callbacks. Use when THIS field's options/required/disabled/value depend on ANOTHER field. Each rule `{ dependencies?, when?, fulfill }`: `dependencies` = model paths that re-trigger it (REQUIRED when `fulfill.value` is set); `when` gates the rule; `fulfill` supplies `dataOptions` (literal array), `required`/`disabled` (boolean expressions) and/or `value` (this field's new value, written back). `when`/`required`/`disabled`/`value` are JSONLogic EXPRESSION NODES only (e.g. `{ '==': [{ var: 'country' }, 'us'] }`) — never the `{ field, op, value }` legacy form, never a bare boolean. Example: `city` options follow `province` → one rule per province with `when: { '==': [{ var: 'province' }, 'zj'] }` and `fulfill.dataOptions: [{label:'杭州',value:'hz'}]`. Applies to the query/add/edit forms — NOT the table column. HARD RULE: branching on a dropdown LABEL ('跨境结算') requires that field's `dataOptions` and comparing the VALUE ('cross') — rows carry codes, not labels; `validate_config` warns (non-blocking)."
-  ),
+    REACTIONS_DESCRIBE),
 })
 
 /**
@@ -377,8 +435,7 @@ export const FieldConfigSchema = FieldConfigBaseSchema.extend({
     .min(1)
     .optional()
     .describe(
-      "Nested-object FORM grouping (ONE level only): this field becomes a full-width section heading; its children render under it. Child `prop` is relative to this field (`city` → `address.city`) unless absolute. The container binds NO data (never a table column) — omit `formtype`; children cannot declare `children` (array sub-forms are OUT of the declarative contract — use `render` or host-owned UI)."
-    ),
+      CHILDREN_DESCRIBE),
 })
 
 /**
@@ -398,12 +455,11 @@ const ColumnSchema: z.ZodType<any> = z.lazy(() =>
     prop: z.string().min(1).refine(isSafeProp, {
       message:
         'prop 不得包含路径分隔符（/ \\）、空段/"."/".."，也不得使用 __proto__/constructor/prototype',
-    }).optional().describe('Data key for this column, e.g. "userName". Omit for non-field columns (type: index/selection/expand).'),
+    }).optional().describe(COLUMN_PROP_DESCRIBE),
     label: z.string().optional().describe('Column header text. Omit for non-field columns.'),
     labelKey: z.string().optional().describe('i18n key alternative to label (used when i18n is on)'),
     type: z.enum(['index', 'selection', 'expand']).optional().describe(
-      "Non-field column kind: 'index' = row number, 'selection' = checkbox column, 'expand' = row expander (needs a content slot / expandConfig). Omit for a normal data column."
-    ),
+      COLUMN_TYPE_DESCRIBE),
     width: z.union([z.number(), z.string()]).optional(),
     minWidth: z.union([z.number(), z.string()]).optional(),
     align: z.enum(['left', 'center', 'right']).optional(),
@@ -420,7 +476,7 @@ const ColumnSchema: z.ZodType<any> = z.lazy(() =>
     filterMultiple: FilterMultipleSchema,
     filterMode: FilterModeSchema,
     autoFilters: AutoFiltersSchema,
-    permissionValue: z.string().optional().describe('Permission code; the column is not rendered without it'),
+    permissionValue: z.string().optional().describe(COLUMN_PERMISSION_VALUE_DESCRIBE),
     dataOptions: z
       .array(
         z.object({
@@ -441,8 +497,7 @@ const ColumnSchema: z.ZodType<any> = z.lazy(() =>
         'Declarative code→label mapping for the CELL (all three renderers, all engines; pure JSON — safe in schema mode). Unmatched values fall back to the raw value, null/empty to `emptyPlaceholder`. Explicit `render`/`scopedSlots`/`formatter` win. Derived columns get this automatically from `fields[].dataOptions`, so declare it on the COLUMN only when you want a display mapping that differs from (or is absent in) the field config, e.g. `{prop:"status", dataOptions:[{label:"已完成",value:2,tagType:"success"}]}`.'
       ),
     groups: z.array(ColumnSchema).optional().describe(
-      'Nested child columns for a GROUP HEADER (multi-level). Recursive. Cross-renderer safe up to 2 levels (antdv supports N; vue3/vue2 default tables flatten beyond 1).'
-    ),
+      COLUMN_GROUPS_DESCRIBE),
     btns: z.array(z.record(z.string(), z.unknown())).optional().describe('In-cell action buttons (operation column)'),
     editRender: z
       .object({
@@ -456,8 +511,7 @@ const ColumnSchema: z.ZodType<any> = z.lazy(() =>
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            "Props forwarded to the editor. `$input` vocabulary: `type` = text|number|integer|float|date|week|month|year; `digits` = decimals (only the 'float' branch reads it); `min`/`max`; `placeholder`. '保留两位小数' ⟹ `{type:'float',digits:2}`; `precision` is NOT a prop and is inert; there is NO `required` validation (a hint can live in `placeholder`)."
-          ),
+            EDIT_RENDER_PROPS_DESCRIBE),
         autofocus: z.union([z.string(), z.boolean()]).optional(),
         defaultValue: z.unknown().optional(),
       })
@@ -473,7 +527,7 @@ const ColumnSchema: z.ZodType<any> = z.lazy(() =>
     // 两层同时给出时顶层胜（生成器的 applyExpandConfig / SFC 分支都这样合并）。
     expandConfig: z
       .object({
-        title: z.string().optional().describe('Optional title shown at the top of the expanded row.'),
+        title: z.string().optional().describe(EXPAND_TITLE_DESCRIBE),
         fields: z
           .array(
             z.object({
@@ -502,11 +556,11 @@ const ToolbarBtnSchema = z
       .enum(['left', 'right'])
       .optional()
       .describe("Form-button direction (legacy form-side positioning field; wins over 'position')"),
-    position: z.enum(['left', 'right']).optional().describe('left | right (recommended positioning field)'),
+    position: z.enum(['left', 'right']).optional().describe(BTN_POSITION_DESCRIBE),
     code: z
       .union([z.literal(1), z.literal(2)])
       .optional()
-      .describe('1=left, 2=right (legacy alias of position; normalized automatically)'),
+      .describe(BTN_CODE_DESCRIBE),
     dialogKey: z.string().optional(),
     actionType: z.string().optional(),
     confirm: z.union([z.string(), z.boolean()]).optional(),
@@ -570,8 +624,8 @@ const TableBtnSchema = z
     key: z.string().optional(),
     type: z.string().optional(),
     icon: z.string().optional(),
-    position: z.enum(['left', 'right']).optional().describe('left | right (recommended positioning field)'),
-    code: z.union([z.literal(1), z.literal(2)]).optional().describe('1=left, 2=right (legacy alias of position; normalized automatically)'),
+    position: z.enum(['left', 'right']).optional().describe(BTN_POSITION_DESCRIBE),
+    code: z.union([z.literal(1), z.literal(2)]).optional().describe(BTN_CODE_DESCRIBE),
     dialogKey: z.string().optional(),
     actionType: z.string().optional(),
     /** @deprecated `actionType` 的别名（旧示例写法）。归一化后不保留。 */
@@ -648,7 +702,7 @@ const DialogConfigSchema = z.object({
   formItems: z.array(FieldConfigSchema).optional(),
   formLayout: z.object({
     labelWidth: z.union([z.string(), z.number()]).optional(),
-    minFoldRows: z.number().int().optional().describe('Form collapses when rows exceed this number'),
+    minFoldRows: z.number().int().optional().describe(SPAN_DESCRIBE_FORM_LAYOUT),
     layout: FormGroupLayoutSchema.optional().describe(
       "Group containers for this dialog's form (P1-3). Fields reference groups via their `group` key. Omit for a flat grid form."
     ),
@@ -657,29 +711,29 @@ const DialogConfigSchema = z.object({
     .boolean()
     .optional()
     .describe('Declares that the dialog body is hand-implemented in the wrapper SFC (there is no JSON transport for a render function). Setting it relaxes the "a mutating dialog needs formItems" check and makes the generator emit a TODO(es-plus) marker; it is NOT forwarded to the dialog component.'),
-  isDraggable: z.boolean().optional().describe('Make the dialog draggable by its header.'),
-  maxHeight: z.union([z.string(), z.number()]).optional().describe('Max height of the dialog body (scrolls beyond it).'),
-  fullscreen: z.boolean().optional().describe('Open the dialog fullscreen.'),
-  isHiddenFooter: z.boolean().optional().describe('Hide the whole footer (overrides configBtn).'),
+  isDraggable: z.boolean().optional().describe(IS_DRAGGABLE_DESCRIBE),
+  maxHeight: z.union([z.string(), z.number()]).optional().describe(DIALOG_MAX_HEIGHT_DESCRIBE),
+  fullscreen: z.boolean().optional().describe(DIALOG_FULLSCREEN_DESCRIBE),
+  isHiddenFooter: z.boolean().optional().describe(IS_HIDDEN_FOOTER_DESCRIBE),
   // ── 弹窗底座数据键（AI-27）────────────────────────────────────────────────
   // 这 6 个 + appendTo + cacheKey 是 core `DialogOptions` 的**具名键**，三端 es-dialog
   // 都真消费（vue3 经 attrs 透传给 el-dialog、vue2 声明为 props 或经 passThroughAttrs、
   // antdv 声明为 props）。此前 AI 契约零声明 → 宿主 LLM 在 `.dialogs[k]` 里写它们会被
   // Zod 静默剥掉，而运行时又**确实**有消费者（同 cachePageSelection / isHidden 一族）。
-  showClose: z.boolean().optional().describe('Show the built-in close (X) entry; default true. false hides the self-drawn X and the native one together (the dialog then only closes via footer buttons).'),
-  destroyOnClose: z.boolean().optional().describe('Destroy the dialog content on close (resets internal state each open).'),
-  modal: z.boolean().optional().describe('Render the mask/overlay; default true.'),
-  closeOnClickModal: z.boolean().optional().describe('Close when the mask is clicked; default true.'),
-  closeOnPressEscape: z.boolean().optional().describe('Close when Escape is pressed; default true.'),
-  hiddenFullBtn: z.boolean().optional().describe('Hide the built-in fullscreen toggle button.'),
+  showClose: z.boolean().optional().describe(SHOW_CLOSE_DESCRIBE),
+  destroyOnClose: z.boolean().optional().describe(DESTROY_ON_CLOSE_DESCRIBE),
+  modal: z.boolean().optional().describe(MODAL_DESCRIBE),
+  closeOnClickModal: z.boolean().optional().describe(CLOSE_ON_CLICK_MODAL_DESCRIBE),
+  closeOnPressEscape: z.boolean().optional().describe(CLOSE_ON_PRESS_ESCAPE_DESCRIBE),
+  hiddenFullBtn: z.boolean().optional().describe(HIDDEN_FULL_BTN_DESCRIBE),
   appendTo: z
     .string()
     .optional()
-    .describe("CSS selector of the mount node for the dialog (e.g. 'body' or '#app-dialogs'). A DOM element cannot travel in JSON, so only the selector form is accepted — the runtime resolves it with querySelector and falls back to document.body."),
+    .describe(APPEND_TO_DESCRIBE),
   cacheKey: z
     .string()
     .optional()
-    .describe('Instance cache key: repeat calls with the same key reuse one dialog instance so its internal state survives close/reopen (recycled 10 minutes after close). Implemented identically by all three runtimes (vue3 / vue2 / ant-design-vue).'),
+    .describe(CACHE_KEY_DESCRIBE),
   configBtn: z
     .array(DialogBtnSchema)
     .min(1)
@@ -834,7 +888,7 @@ export const StructuredCrudConfigSchema = z.object({
       .describe('Default sort applied on first render.'),
     editConfig: z
       .object({
-        trigger: z.enum(['click', 'dblclick', 'manual']).optional().describe("How editing is entered (default 'click')."),
+        trigger: z.enum(['click', 'dblclick', 'manual']).optional().describe(TABLE_EDIT_CONFIG_DESCRIBE),
         mode: z.enum(['cell', 'row']).optional().describe("'cell' = single cell; 'row' = whole row."),
         showStatus: z.boolean().optional(),
         showUpdateStatus: z.boolean().optional(),
@@ -879,7 +933,7 @@ export const StructuredCrudConfigSchema = z.object({
           .describe('Build the tree client-side from FLAT rows (needs rowField + parentField). vxe only.'),
         rowField: z.string().optional().describe("Row id field for transform mode (default 'id')."),
         parentField: z.string().optional().describe("Parent id field for transform mode (default 'parentId')."),
-        childrenField: z.string().optional().describe("Child array field (default 'children')."),
+        childrenField: z.string().optional().describe(TREE_CHILDREN_FIELD_DESCRIBE),
         children: z.string().optional().describe("@deprecated vxe v4 alias of childrenField; normalized at runtime."),
         mapChildren: z
           .string()
@@ -1019,15 +1073,14 @@ export const StructuredCrudConfigSchema = z.object({
       "Group containers for the QUERY form (P1-3). Fields reference groups via their `group` key. Omit for a flat query grid."
     ),
   }).optional().describe('Query form layout config'),
-  toolbarBtns: z.array(ToolbarBtnSchema).optional().describe('Buttons rendered in the QUERY-FORM button area, appended after 查询/重置. This area has NO left/right placement — when the description names a side ("左侧…右侧…", "on the left/right of the table"), use `tableBtns` instead, or the placement requirement is silently lost.'),
-  tableBtns: z.array(TableBtnSchema).optional().describe('Table toolbar buttons rendered ABOVE EsTable — the only button surface that honours `position: "left" | "right"` (legacy alias code:1=left/2=right, auto-normalized). Default to this one for toolbar buttons the NL positions.'),
-  operationColumn: OperationColumnSchema.optional().describe('Operation column config (false = hidden)'),
+  toolbarBtns: z.array(ToolbarBtnSchema).optional().describe(TOOLBAR_BTNS_DESCRIBE),
+  tableBtns: z.array(TableBtnSchema).optional().describe(TABLE_BTNS_DESCRIBE),
+  operationColumn: OperationColumnSchema.optional().describe(OPERATION_COLUMN_DESCRIBE),
   dialogs: z.record(z.string(), DialogConfigSchema).optional().describe(
     'Per-dialog configs keyed by dialog ID (add/edit/view/…). Declaring `dialogs` gives a dialog its own base keys (appearance/close behaviour, `configBtn`, `formItems`) and does NOT suppress button derivation — the toolbar and row-action buttons are still derived from `actions` unless `toolbarBtns`/`operationColumn` are declared explicitly (those two, never `dialogs`, hand the button surface over).'
   ),
   columns: z.array(ColumnSchema).optional().describe(
-    "Explicit table columns (escape hatch over the `fields`-derived columns). When present it REPLACES the derived data columns (override, not merge) — `fields` still drives the query/add/edit forms. Use it for multi-level group headers (`groups`), and non-field columns (`type`: index/selection/expand). The operation column is STILL appended from `actions`/`operationColumn` (set `operationColumn:false` to manage it yourself). Omit to keep the derived one-field-one-column behavior."
-  ),
+    COLUMNS_DESCRIBE),
   expandConfig: z
     .object({
       title: z.string().optional().describe('Optional title shown at the top of the expanded row.'),
@@ -1063,12 +1116,10 @@ export const StructuredCrudConfigSchema = z.object({
       rowsBy: z
         .array(z.string().min(1))
         .min(1)
-        .describe('Column props to merge. Each is grouped by ADJACENT-EQUAL values: the first row of a run keeps the cell with rowspan = run length, the rest are merged away.'),
+        .describe(MERGE_ROWS_BY_DESCRIBE),
     })
     .optional()
-    .describe(
-      "Declarative row-merge (AI-23). `rowsBy: ['dept','team']` merges those columns across consecutive rows with equal values (the standard 'grouped rows' table). Cross-renderer narrow subset: el-table (span-method), a-table (per-column customCell) and vxe (mergeMethod) all honor it. The FUNCTIONAL escape hatch `tableOptions.spanMethod` remains Tier-3 and is NOT cross-renderer (a-table has no span-method channel) — if both are set, the explicit `spanMethod` wins."
-    ),
+    .describe(MERGE_CONFIG_DESCRIBE),
 })
 
 export type StructuredCrudConfig = z.infer<typeof StructuredCrudConfigSchema>

@@ -17,6 +17,7 @@
  */
 
 import { evalExpr } from './expr.js'
+import { resolveBuiltinText } from './locale.js'
 import type { FieldReaction, FormItemOption } from './types.js'
 
 /** model 的最小结构化形态（与 types.ts 的 ModelData 兼容；不 import 类型以保持轻量）。 */
@@ -181,8 +182,17 @@ export function buildReactionRequiredRule(item: { label?: unknown; prop?: unknow
   message: string
   trigger: string[]
 } {
-  const label = typeof item.label === 'string' && item.label ? item.label : String(item.prop || '该字段')
-  const verb = SELECT_LIKE_FORMTYPES.has(String(item.formtype)) ? '请选择' : '请输入'
+  // D9：文案走内置字典（zh: 请选择/请输入，en: Please select / Please enter）。
+  // 此前写死中文 —— core 与框架无关，en-US 宿主会拿到「请选择姓名」这种混排消息。
+  // 注意英文模板自带尾随空格（'Please select '），与中文的零空格拼接对齐，
+  // 所以统一用 `${verb}${label}`，不要按语言分支拼。
+  const label =
+    typeof item.label === 'string' && item.label
+      ? item.label
+      : String(item.prop || resolveBuiltinText('requiredField'))
+  const verb = resolveBuiltinText(
+    SELECT_LIKE_FORMTYPES.has(String(item.formtype)) ? 'pleaseSelect' : 'pleaseInput',
+  )
   return { required: true, message: `${verb}${label}`, trigger: ['blur', 'change'] }
 }
 

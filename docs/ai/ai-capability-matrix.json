@@ -731,7 +731,8 @@
       "columnGroups": {
         "tier": "B",
         "scenes": [
-          "crud"
+          "crud",
+          "table"
         ],
         "keys": [
           "columns"
@@ -750,7 +751,8 @@
       "columnsDecl": {
         "tier": "B",
         "scenes": [
-          "crud"
+          "crud",
+          "table"
         ],
         "keys": [
           "columns"
@@ -769,7 +771,8 @@
       "columnSortable": {
         "tier": "B",
         "scenes": [
-          "crud"
+          "crud",
+          "table"
         ],
         "keys": [
           "columns"
@@ -1356,16 +1359,27 @@
         }
       },
       "useDialogApi": {
-        "tier": "D",
+        "tier": "A",
         "scenes": [
           "crud",
           "dialog"
         ],
+        "keys": [
+          "fields"
+        ],
         "reachable": {
-          "crud": [],
-          "table": [],
-          "form": [],
-          "dialog": []
+          "crud": [
+            "fields"
+          ],
+          "table": [
+            "fields"
+          ],
+          "form": [
+            "fields"
+          ],
+          "dialog": [
+            "fields"
+          ]
         }
       },
       "validation": {
@@ -1754,8 +1768,8 @@
     },
     "useDialogApi": {
       "kind": "host",
-      "reach": "not-declarative",
-      "note": "useDialog 的编程式弹窗 API —— 宿主代码，不在配置里"
+      "reach": "front-door:scene(dialog)",
+      "note": "useDialog 的编程式弹窗 API —— dialog 场景产物直接调用它（useDialog() / dialog({...})）"
     },
     "validation": {
       "kind": "declarative",

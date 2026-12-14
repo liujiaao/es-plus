@@ -22,7 +22,8 @@ import {
   type ArtifactEnvelope,
   type ArtifactFile,
 } from './artifact.js'
-import { assessIntent } from './capability.js'
+import { assessIntent, SCENE_INTENT_KEYS } from './capability.js'
+import { validateIntentPlan } from './intent-validation.js'
 
 /**
  * 场景发射层 —— **唯一**把意图表落到既有发射器的确定性代码。
@@ -454,8 +455,50 @@ export function emitSceneArtifact(plan: ScenePlan): SceneArtifactResult {
       return result
     }
   } catch (error: any) {
-    return { text: `Error generating ${sceneErrorNoun(plan.scene)}: ${error.message}`, isError: true }
+    // A13：发射器炸了，但裸 `error.message` 往往只剩 JS 内部细节
+    // （例如缺 `fields` 时是 `Cannot read properties of undefined (reading 'length')`）
+    // —— 既没有字段路径，也没说该补什么。这里用 P13 的意图校验把错误**富化**：
+    // 校验能定位就列出问题路径与改法；定不到才退回原始消息（不掩盖真实异常）。
+    return { text: describeEmitFailure(plan.scene, plan.intent, error), isError: true }
   }
+}
+
+/**
+ * 把发射期异常翻译成可操作的错误文本（A13）。
+ *
+ * 判据是「能不能定位」：`validateIntentPlan` 报出 issue 就说明是**输入不合契约**，
+ * 按路径列出来并给改法；一条 issue 都没有说明是发射器自身的问题（真 bug），
+ * 此时保留原始 message，避免把 bug 伪装成「你的配置写错了」。
+ */
+function describeEmitFailure(scene: SceneId, intent: unknown, error: unknown): string {
+  const noun = sceneErrorNoun(scene)
+  const raw = error instanceof Error ? error.message : String(error)
+  let report: { ok: boolean; errors: readonly { path: string; message: string }[] } | null = null
+  try {
+    report = validateIntentPlan({ scene, intent })
+  } catch {
+    report = null
+  }
+  if (!report || report.ok || !report.errors.length) {
+    return `Error generating ${noun}: ${raw}`
+  }
+  const lines = report.errors
+    .slice(0, 20)
+    .map((e) => `  - ${e.path || '(root)'}: ${e.message}`)
+    .join('\n')
+  const more = report.errors.length > 20 ? `\n  …还有 ${report.errors.length - 20} 条` : ''
+  // A13：把该场景**接受**的键也列出来。只说「缺 fields」时，读者仍不知道
+  // 这个场景还能填什么（`name` 之类在别处合法的键在这里是未知键）。
+  const accepted = SCENE_INTENT_KEYS[scene]
+  const acceptedLine = accepted?.length
+    ? `该场景接受的键：${accepted.join(', ')}\n`
+    : ''
+  return (
+    `Error generating ${noun}: 输入不合场景契约（${report.errors.length} 处）\n` +
+    `${lines}${more}\n` +
+    acceptedLine +
+    `补齐上面这些键后重试即可。原始异常：${raw}`
+  )
 }
 
 function emitSceneArtifactCore(plan: ScenePlan): SceneArtifactResult {

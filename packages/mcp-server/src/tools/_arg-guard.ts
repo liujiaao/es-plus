@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { collectUnknownKeys, formatUnknownKey } from "@es-plus/shared";
+import { withToolTimeout } from "./_tool-timeout.js";
 
 /**
  * AN-26（续）—— 工具入参的**未知键**闸门。
@@ -61,7 +62,9 @@ export function withArgGuard(server: McpServer): McpServer {
         ];
         return { content: [{ type: "text", text: lines.join("\n") }], isError: true };
       }
-      return handler(args, extra);
+      // A39：per-call 超时 + 取消。挂在这里而不是每个工具里 —— 这是覆盖
+      // registerTool 与旧式 tool 两条注册路径的**唯一**包装点，新工具自动继承。
+      return withToolTimeout(name, () => handler(args, extra), extra);
     };
 
     // 走 `registerTool(name, config, cb)`，**不要**走旧式 `tool(name, desc, schema, cb)`。

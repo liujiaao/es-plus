@@ -99,9 +99,16 @@ if [ -n "$PKGS" ]; then
     if ! node -e "process.exit(require('./packages/$pkg/package.json').scripts?.typecheck ? 0 : 1)" 2>/dev/null; then
       continue
     fi
-    if ! npm run typecheck --workspace "@es-plus/$pkg" --silent 2>&1; then
+    # 工作区名 ≠ 目录名：目录 packages/create-es-plus 的包名是 `create-es-plus`（无 scope）。
+    # 用目录名拼 `@es-plus/<dir>` 会得到不存在的 workspace → 钩子误报、提交被卡住。
+    # 统一从 package.json 的 name 取真实工作区名。
+    PKG_NAME=$(node -e "console.log(require('./packages/$pkg/package.json').name)" 2>/dev/null || true)
+    if [ -z "$PKG_NAME" ]; then
+      continue
+    fi
+    if ! npm run typecheck --workspace "$PKG_NAME" --silent 2>&1; then
       echo ""
-      echo "❌ pre-commit typecheck failed: @es-plus/$pkg"
+      echo "❌ pre-commit typecheck failed: $PKG_NAME"
       echo "   CI 的 typecheck 矩阵会以同样方式变红。"
       echo ""
       exit 1

@@ -100,6 +100,9 @@ describe('isCsvExportableColumn', () => {
     expect(isCsvExportableColumn({ type: 'selection' })).toBe(false)
     expect(isCsvExportableColumn({ prop: 'name' })).toBe(true)
     expect(isCsvExportableColumn({ label: '仅表头' })).toBe(true)
+    // D1：'action' 带 btns 是操作列（不导出）；不带 btns 是普通业务字段（照常导出）
+    expect(isCsvExportableColumn({ prop: 'action', btns: [] })).toBe(false)
+    expect(isCsvExportableColumn({ prop: 'action', label: '操作类型' })).toBe(true)
   })
 })
 

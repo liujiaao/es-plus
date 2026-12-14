@@ -467,15 +467,60 @@ function warnNonIdentifierProps(config: StructuredCrudConfig): string[] {
  * 改用解析结果会顺带改写既有输入语义（例如把省略的 `inQuery` 落成显式 `true`），
  * 属于另一层行为变更。校验失败则抛出带字段级明细的错误，让问题可见。
  */
+/**
+ * 按 Zod issue code 给出「正确写法」的最小提示（A13）。
+ *
+ * 只说「Expected string, received undefined」等于让宿主自己猜该填什么。模板按 code 收敛，
+ * 保持短：每条都是「这一层该怎么改」，而不是复述错误。
+ */
+const ISSUE_FIX_HINTS: Record<string, string> = {
+  invalid_type: '类型不符 —— 对照该键在 schema 里的声明类型填值（数字别写成字符串，布尔别写 "true"）',
+  // Zod 4 把枚举/字面量合并成了 `invalid_value`（Zod 3 的 `invalid_enum_value` /
+  // `invalid_literal` 不再出现）。两个旧码保留着无害：万一回退到 Zod 3 仍能命中。
+  invalid_value: '取值不在允许集合内 —— 用错误里列出的允许值之一（注意大小写：`Input` ≠ `input`）',
+  invalid_enum_value: '取值不在允许集合内 —— 用错误里列出的枚举值之一',
+  invalid_union: '形状不匹配任何一个允许的分支 —— 先确定意图（例如字段是单面还是多面），再按对应形状填',
+  invalid_literal: '该键只接受固定值 —— 按错误里给出的字面量填',
+  invalid_format: '字符串格式不符 —— 按该键声明的格式填（例如 prop 需是合法标识符、URL 需带协议）',
+  too_small: '数量/长度不足 —— 数组至少要有 1 项、字符串不能为空串（`required` 类错误的常见原因）',
+  too_big: '数量/长度超限',
+  unrecognized_keys: '出现了 schema 不认识的键 —— 见上方 did-you-mean 提示',
+  invalid_string: '字符串格式不符（例如 URL / 标识符）',
+  custom: '自定义校验未通过 —— 按消息里的条件修正',
+  invalid_key: '对象的键不合法',
+}
+
 function assertValidConfig(config: StructuredCrudConfig): void {
   const parsed = StructuredCrudConfigSchema.safeParse(config)
   if (parsed.success) return
-  const details = parsed.error.issues
+
+  const issues = parsed.error.issues
+  const details = issues
     .slice(0, 20)
-    .map((i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`)
+    .map((i) => {
+      const path = i.path.join('.') || '(root)'
+      const hint = ISSUE_FIX_HINTS[i.code]
+      return `  - ${path}: ${i.message}${hint ? `\n      改法：${hint}` : ''}`
+    })
     .join('\n')
-  const more = parsed.error.issues.length > 20 ? `\n  …还有 ${parsed.error.issues.length - 20} 条` : ''
-  throw new Error(`generateFromConfig: 配置未通过 StructuredCrudConfigSchema 校验\n${details}${more}`)
+  const more = issues.length > 20 ? `\n  …还有 ${issues.length - 20} 条` : ''
+
+  // A13：未知键单独点名并给 did-you-mean。`safeParse` 上的 `unrecognized_keys` 只报根层，
+  // 嵌套层的未知键会被 zod 默认 strip 掉 —— 那才是「配置看着对、产物里没有」的根源。
+  const unknown = collectUnknownKeys(StructuredCrudConfigSchema, config)
+  const unknownBlock = unknown.length
+    ? '\n\n未知键（这些键不会被读取，产物里也不会出现）：\n' +
+      unknown
+        .slice(0, 10)
+        .map((f) => `  - ${formatUnknownKey(f)}`)
+        .join('\n') +
+      (unknown.length > 10 ? `\n  …还有 ${unknown.length - 10} 个` : '')
+    : ''
+
+  throw new Error(
+    `generateFromConfig: 配置未通过 StructuredCrudConfigSchema 校验（${issues.length} 处）\n` +
+      `${details}${more}${unknownBlock}`,
+  )
 }
 
 /**

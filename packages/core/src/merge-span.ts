@@ -1,10 +1,17 @@
 /**
- * 声明式合并单元格（AI-23）—— 跨端窄子集 `mergeConfig: { rowsBy: string[] }`
+ * 合并单元格 —— 声明式窄子集 `mergeConfig: { rowsBy: string[] }` + 函数式 `spanMethod`。
  *
- * 为什么是「按字段相邻相等」而不是函数式 `spanMethod`：
- *   `TableOptions.spanMethod` 是任意闭包，**antdv 默认引擎无通道**（a-table 没有
- *   span-method prop，只能逐列给 `customCell`），故函数式只能留 Tier-3 逃生舱。
- *   可跨端的是**纯 JSON 的窄子集**：声明若干列，按「相邻行该列值相等」合并。
+ * 为什么两种都支持：
+ *   · 声明式是**纯 JSON** 的窄子集（AI 可生成、可跨端），
+ *   · 函数式 `spanMethod` 是 Tier-3 逃生舱（任意闭包），**三端都必须有通道**。
+ *
+ * D4（2026-12 审计）：antdv 此前只实现了声明式那一半，函数式 `spanMethod` 被**静默忽略**
+ * —— 配置合法、零告警，只是单元格不合并。a-table 没有 `span-method` prop，但它有逐列的
+ * `customCell(record, rowIndex) => ({ rowSpan, colSpan })`，足以承载同一语义；
+ * 归一化（数组/对象两种返回值形态）放在这里，避免三端各写一份。
+ *
+ * 求值全部收敛在本模块（三端只做「取值 → 调用 → 交给各自组件」），所以
+ * 「三端等价」由构造保证，不靠三份复制实现对齐。
  *
  * 求值全部收敛在本模块（三端只做「取值 → 调用 → 交给各自组件」），所以
  * 「三端等价」由构造保证，不靠三份复制实现对齐。
@@ -23,6 +30,38 @@ export interface MergeConfig {
 
 /** 行数据类型（宽进：只按下标与属性名取值）。 */
 export type MergeRow = Record<string, unknown>
+
+/**
+ * `spanMethod` 的返回值归一化（D4）。
+ *
+ * 三种合法形态（前两种是 el-table 的历史写法，第三种是 vxe/antdv 的形状）：
+ *   · `[rowspan, colspan]`
+ *   · `{ rowspan, colspan }`
+ *   · `{ rowSpan, colSpan }`
+ * 其它一切（null / undefined / 数字 / 字符串）都按「不合并」= `{ rowSpan: 1, colSpan: 1 }`。
+ * 非法值不抛错：spanMethod 是宿主代码，渲染期抛错会把整张表打掉。
+ */
+export function normalizeSpanResult(res: unknown): { rowSpan: number; colSpan: number } {
+  const one = { rowSpan: 1, colSpan: 1 }
+  if (Array.isArray(res)) {
+    const r = Number(res[0])
+    const c = Number(res[1])
+    return {
+      rowSpan: Number.isFinite(r) ? r : 1,
+      colSpan: Number.isFinite(c) ? c : 1,
+    }
+  }
+  if (res && typeof res === 'object') {
+    const o = res as Record<string, unknown>
+    const r = Number(o.rowSpan ?? o.rowspan)
+    const c = Number(o.colSpan ?? o.colspan)
+    return {
+      rowSpan: Number.isFinite(r) ? r : 1,
+      colSpan: Number.isFinite(c) ? c : 1,
+    }
+  }
+  return one
+}
 
 /**
  * 单列按「相邻相等」分组 → 每行的 rowSpan。

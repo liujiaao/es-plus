@@ -5,7 +5,38 @@ import { fileURLToPath } from "node:url"
 import type { UnknownKeyFinding } from "./unknown-keys.js"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const DEFAULT_SCHEMAS_DIR = join(__dirname, "../schemas")
+
+/**
+ * `schemas/*.schema.json` 的定位（A7）。
+ *
+ * 为什么不是一行 `join(__dirname, '../schemas')`：本包会被**打包器重新落位**。
+ * 快照生成器（`scripts/tools-list-snapshot.mjs`）用 esbuild 把 shared 从源码打进
+ * `node_modules/es-tools-list-XXXX/tools-list.mjs` —— 那个模块的 `__dirname` 是临时目录，
+ * `../schemas` 不存在。宿主用自己的打包器（vite / webpack / esbuild single-file）时同理。
+ *
+ * 后果不是「少几个 schema」，而是 `listAvailableSchemas()` 返回空 + `validateConfig`
+ * 对**任何** schema 名都回 `Schema not found. Available: `（空列表）—— 而且**零告警**。
+ * 审计里那条「`tools/list` 快照里写着 `Available: ,`」就是它的症状。
+ *
+ * 现在按顺序找第一个存在的候选，并允许用 `ESPLUS_SCHEMAS_DIR` 显式指定（打包场景的
+ * 逃生舱，测试与快照生成器用它钉住真实目录）。
+ */
+function resolveSchemasDir(): string {
+  const override = process.env.ESPLUS_SCHEMAS_DIR
+  if (override) return override
+  const candidates = [
+    join(__dirname, "../schemas"),
+    join(__dirname, "../../schemas"),
+    join(__dirname, "../../../schemas"),
+  ]
+  for (const dir of candidates) {
+    if (existsSync(dir)) return dir
+  }
+  // 一个都不存在：回退到惯常位置，由 `ensureSchemasLoaded` 统一报诊断（见下）。
+  return candidates[0]
+}
+
+const DEFAULT_SCHEMAS_DIR = resolveSchemasDir()
 
 export interface ValidationResult {
   valid: boolean
@@ -43,10 +74,34 @@ export function createSchemaValidator(schemasDir?: string) {
    */
   let availableNames: string[] = []
 
+  /** 目录缺失时记下的诊断（供 `listAvailableSchemas` 的调用方/测试显式检查）。 */
+  let loadFailure: string | null = null
+
+  /**
+   * 读不到 schemas 目录时的诊断信息（A7）。
+   *
+   * 旧实现 `if (!existsSync(dir)) return` —— 静默。症状是很难归因的两件事同时出现：
+   *   · `listAvailableSchemas()` 返回空，`validateConfig` 对任何名字都回
+   *     `Schema not found. Available: `（末尾空白，看起来像「没有可用 schema」）；
+   *   · MCP `tools/list` 里 `validate_config.type` 的描述是 `Available: , ...`（空枚举）。
+   * 现在把原因留下来：真出问题时能一眼看到「目录找不到」而不是「配置不合法」。
+   */
+  function getSchemasLoadFailure(): string | null {
+    ensureSchemasLoaded()
+    return loadFailure
+  }
+
   function ensureSchemasLoaded(): void {
     if (schemasLoaded) return
     schemasLoaded = true
-    if (!existsSync(dir)) return
+    if (!existsSync(dir)) {
+      loadFailure = `schemas 目录不存在：${dir}（打包后路径漂移？用 ESPLUS_SCHEMAS_DIR 指定真实目录）`
+      // 非生产环境提示一次：静默失败会让「Schema not found」看起来像用户配置的问题。
+      if (typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production') {
+        console.warn(`[es-plus/shared] ${loadFailure}`)
+      }
+      return
+    }
     const files = readdirSync(dir).filter((f) => f.endsWith(".schema.json"))
     availableNames = files
       .filter((f) => f !== "index.schema.json")
@@ -144,7 +199,7 @@ export function createSchemaValidator(schemasDir?: string) {
     return availableNames
   }
 
-  return { validateConfig, listAvailableSchemas }
+  return { validateConfig, listAvailableSchemas, getSchemasLoadFailure }
 }
 
 function generateSuggestions(errors: any[]): string[] {
@@ -197,3 +252,4 @@ function generateSuggestions(errors: any[]): string[] {
 const defaultValidator = createSchemaValidator()
 export const validateConfig = defaultValidator.validateConfig
 export const listAvailableSchemas = defaultValidator.listAvailableSchemas
+export const getSchemasLoadFailure = defaultValidator.getSchemasLoadFailure

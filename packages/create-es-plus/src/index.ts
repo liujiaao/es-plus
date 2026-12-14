@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
  * （见 package.json 的 "files": ["build", "templates"]）。开发态（ts-node 直接
  * 跑 src/）与发布态（build/）下 ../templates 都成立，故统一用 ../templates。
  */
-const TEMPLATES_DIR = resolve(__dirname, '..', 'templates')
+export const TEMPLATES_DIR = resolve(__dirname, '..', 'templates')
 
 type Target = 'vue3' | 'vue2' | 'antdv'
 
@@ -32,17 +32,17 @@ interface RendererMeta {
   stack: string
 }
 
-const RENDERERS: RendererMeta[] = [
+export const RENDERERS: RendererMeta[] = [
   { value: 'vue3', title: 'Vue 3 + Element Plus  (@es-plus/vue3)', stack: 'vue@3 · element-plus' },
   { value: 'vue2', title: 'Vue 2 + Element UI    (@es-plus/vue2)', stack: 'vue@2.7 · element-ui' },
   { value: 'antdv', title: 'Vue 3 + Ant Design Vue (@es-plus/adapter-antdv)', stack: 'vue@3 · ant-design-vue' },
 ]
 
-const isValidTarget = (t: unknown): t is Target =>
+export const isValidTarget = (t: unknown): t is Target =>
   t === 'vue3' || t === 'vue2' || t === 'antdv'
 
 /** 目标目录为空 / 不存在 / 只有 .git 时视为可直接写入 */
-function isEmptyEnough(dir: string): boolean {
+export function isEmptyEnough(dir: string): boolean {
   if (!existsSync(dir)) return true
   const entries = readdirSync(dir).filter((e) => e !== '.git')
   return entries.length === 0
@@ -53,7 +53,7 @@ function isEmptyEnough(dir: string): boolean {
  * - `_gitignore` / `_npmrc` 还原成 `.gitignore` / `.npmrc`：npm 发包时会把
  *   真实的 dotfile（尤其 .gitignore）从 tarball 里剥掉，模板里必须用 `_` 前缀存。
  */
-function copyTemplate(srcDir: string, destDir: string): void {
+export function copyTemplate(srcDir: string, destDir: string): void {
   mkdirSync(destDir, { recursive: true })
   for (const entry of readdirSync(srcDir)) {
     const srcPath = join(srcDir, entry)
@@ -68,7 +68,7 @@ function copyTemplate(srcDir: string, destDir: string): void {
 }
 
 /** 把拷贝出的 package.json 的 name 改成用户项目名（其余字段原样保留） */
-function rewritePackageName(destDir: string, projectName: string): void {
+export function rewritePackageName(destDir: string, projectName: string): void {
   const pkgPath = join(destDir, 'package.json')
   if (!existsSync(pkgPath)) return
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'))
@@ -81,7 +81,7 @@ function rewritePackageName(destDir: string, projectName: string): void {
  * 默认用 npx 形态：零预装、克隆即用。npx 首跑冷启动慢（可能触发客户端连接超时），
  * 故在 README 里引导升级到全局安装（`mcp-server-es-plus`）。
  */
-function writeMcpConfig(destDir: string): void {
+export function writeMcpConfig(destDir: string): void {
   const mcp = {
     mcpServers: {
       'es-plus': {
@@ -224,7 +224,13 @@ async function run(): Promise<void> {
   console.log('')
 }
 
-run().catch((err) => {
-  console.log(pc.red(`✗ ${err instanceof Error ? err.message : String(err)}`))
-  process.exitCode = 1
-})
+// 仅在被当作 CLI 执行时运行；被 import（单测）时不执行 —— A41 要求纯函数可测
+// 仅在被当作 CLI 执行时运行；被 import（单测）时不执行 —— A41 要求纯函数可测
+const invokedDirectly =
+  !!process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (invokedDirectly) {
+  run().catch((err) => {
+    console.log(pc.red(`✗ ${err instanceof Error ? err.message : String(err)}`))
+    process.exitCode = 1
+  })
+}

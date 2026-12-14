@@ -5,6 +5,7 @@ import {
   leadingColumnToTableColumn,
   LEADING_COLUMN_ORDER,
   LEADING_COLUMN_DEFAULTS,
+  isOperationColumn,
 } from '../src/table-columns'
 import type { TableColumn } from '../src/types'
 
@@ -115,5 +116,32 @@ describe('buildLeadingColumns / leadingColumnToTableColumn — TableColumn 形�
     expect(a[0]).not.toBe(b[0])
     a[0].width = 1
     expect(b[0].width).toBe(60)
+  })
+})
+
+/**
+ * D1 操作列判据：`operate` 是保留名；`action` 同时是常见业务字段名，只有带 `btns` 时才算操作列。
+ */
+describe('isOperationColumn（D1）', () => {
+  it("prop/key 为 'operate' ⇒ 是操作列（带不带 btns 都算，与历史一致）", () => {
+    expect(isOperationColumn({ prop: 'operate' })).toBe(true)
+    expect(isOperationColumn({ key: 'operate' })).toBe(true)
+    expect(isOperationColumn({ prop: 'operate', btns: [] })).toBe(true)
+  })
+
+  it("prop/key 为 'action' 且带 btns 数组 ⇒ 是操作列", () => {
+    expect(isOperationColumn({ prop: 'action', btns: [{ name: '编辑' }] })).toBe(true)
+    expect(isOperationColumn({ key: 'action', btns: [] })).toBe(true)
+  })
+
+  it("prop 为 'action' 但无 btns ⇒ 是普通数据列（如审计日志的「操作类型」）", () => {
+    expect(isOperationColumn({ prop: 'action' })).toBe(false)
+    expect(isOperationColumn({ prop: 'action', btns: 'x' as unknown })).toBe(false)
+  })
+
+  it('其它列与空值 ⇒ false', () => {
+    expect(isOperationColumn({ prop: 'name', btns: [] })).toBe(false)
+    expect(isOperationColumn(null)).toBe(false)
+    expect(isOperationColumn(undefined)).toBe(false)
   })
 })

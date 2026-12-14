@@ -15,6 +15,7 @@
 
 import { getNestedValue } from './shared.js'
 import { resolveTableCellDisplay } from './table-cell.js'
+import { isOperationColumn } from './table-columns.js'
 import type { TableColumn } from './types.js'
 
 /** CSV 导出只依赖列的最小结构，不绑定 `TableColumn` 的全部字段。 */
@@ -51,7 +52,7 @@ export function isCsvExportableColumn(col: CsvColumnLike): boolean {
   if (!col || col.hidCol) return false
   if (col.type === 'selection' || col.type === 'expand') return false
   if (Array.isArray(col.btns) && col.btns.length > 0) return false
-  if (col.prop === 'operate' || col.key === 'operate') return false
+  if (isOperationColumn(col)) return false
   return !!(col.prop || col.key || col.label)
 }
 

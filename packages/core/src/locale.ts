@@ -58,6 +58,16 @@ export type BuiltinTextKey =
   | 'other'
   | 'prev'
   | 'next'
+  // Upload 的默认触发器文案（D2）。三端都必须有可点击的默认 trigger ——
+  // 此前 vue2 写死中文「选择文件」，vue3/antdv 干脆**不给 trigger**，
+  // 于是 formtype 为 Upload 的字段在两端渲染出一个不可点击的空控件。
+  | 'selectFile'
+  // D9：必填校验文案（`reactions` 派生的 required 规则用）。
+  // 此前这三段写死在 `buildReactionRequiredRule` 里 —— core 是与框架无关的包，
+  // 一旦写死中文，en-US 宿主拿到的校验消息就永远是「请选择姓名」。
+  | 'requiredField'
+  | 'pleaseSelect'
+  | 'pleaseInput'
 
 /** 简体中文（缺省）。**值即 v1.5 三个渲染器里原有的字面量**，默认行为逐字节不变。 */
 export const ZH_CN_MESSAGES: Record<BuiltinTextKey, string> = {
@@ -87,6 +97,10 @@ export const ZH_CN_MESSAGES: Record<BuiltinTextKey, string> = {
   other: '其他',
   prev: '上一步',
   next: '下一步',
+  selectFile: '选择文件',
+  requiredField: '该字段',
+  pleaseSelect: '请选择',
+  pleaseInput: '请输入',
 }
 
 /** English. */
@@ -116,6 +130,10 @@ export const EN_US_MESSAGES: Record<BuiltinTextKey, string> = {
   other: 'Other',
   prev: 'Previous',
   next: 'Next',
+  selectFile: 'Choose file',
+  requiredField: 'this field',
+  pleaseSelect: 'Please select ',
+  pleaseInput: 'Please enter ',
 }
 
 /**

@@ -936,7 +936,7 @@ npm run check:scorers
 
 **落地记录（2026-10-20）**
 
-1. **先审计再生产，不重复教学。** 现有 22 条 few-shot 已由 AI-33⑥ 的维度断言覆盖了
+1. **先审计再生产，不重复教学。** 现有 22 条 few-shot（口径更正（A28）：实际 **29 条** few-shot —— 由 `packages/shared/src/ai-nl-to-config-prompt.ts` 的 `nl:` 条目现场数出，2026-12-12 核对；本文档写作时的 22 条是旧口径） 已由 AI-33⑥ 的维度断言覆盖了
    AN-23 的大部分范围：多级表头 + index 非字段列（#18）、`expandConfig`（#19）、
    `isHidden`（#16）、`reactions` 选项联动（#17）、`editConfig` + `editRender`（#22）、
    多弹窗 + 自定义标题（#11）、按钮级/字段级权限（#6/#12）。逐条核对
@@ -954,7 +954,7 @@ npm run check:scorers
 3. **COVERAGE 断言补 6 条**（`ai-nl-to-config-prompt.spec.ts`）：selection 非字段列、
    `columns[].editRender`、`reactions.fulfill.required`、`reactions.fulfill.value +
    dependencies`、`dialogs[k].title`、`dialogs[k].configBtn`。删掉对应示例即红。
-4. **登记与 heldout 隔离**：`check:fewshot-registration` 报 25 条 few-shot、语料
+4. **登记与 heldout 隔离**：`check:fewshot-registration` 报 25 条 few-shot（口径更正（A28）：实际 **29 条** few-shot —— 由 `packages/shared/src/ai-nl-to-config-prompt.ts` 的 `nl:` 条目现场数出，2026-12-12 核对；本文档写作时的 22 条是旧口径）、语料
    216 crud（登记 22 / heldout 194），机检下界仍为 16 例且全部已登记 —— 新增示例
    **没有**产生新的同源候选，heldout 规模与登记表均未变（结构性不退化）。
 5. **每条示例都过权威 schema 且能真生成**：shared 单测对每条 few-shot 执行

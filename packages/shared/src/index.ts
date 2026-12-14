@@ -2,7 +2,13 @@ export { generateCrudConfig, generateCode, type GeneratedConfig } from './crud-e
 export { generateScaffold, generateAppEntry } from './scaffold-generator.js'
 export { generateCrudSchema, type CrudSchemaResult } from './schema-generator.js'
 export { FORM_TYPES, COMPONENT_LIST, type ComponentName } from './constants.js'
-export { createSchemaValidator, validateConfig, listAvailableSchemas, type ValidationResult } from './schema-validator.js'
+export {
+  createSchemaValidator,
+  validateConfig,
+  listAvailableSchemas,
+  getSchemasLoadFailure,
+  type ValidationResult,
+} from './schema-validator.js'
 export { generateFromConfig, type StructuredCrudConfig, type StructuredGenerateResult } from './structured-generator.js'
 // W4 回读闭环：生成物的出处（`__esPlusSource`）—— 构造 + 解压。`read_page` 工具与
 // 生成器共用同一份实现；浏览器端（站点内联预览）也可 import，无 node 依赖。
@@ -236,3 +242,103 @@ export * from './scene/surfaces-to-config.js'
 // 组合契约（P6b）：多节点装配 + `Page.vue` 胶水。与 emit 同理只从 barrel 导出 ——
 // 它会拉进生成器，不能让「只要场景常量」的消费者（eval / 守卫）被动加载。
 export * from './scene/composition.js'
+
+// 教学单源（A33）：formtype 决策规则由 prompt 与 schema.describe() 共用；
+// 导出它同时也是「单源可被独立断言」的前提（check:eval-prompt / prompt-teaching.test）。
+export {
+  FORM_CONTROL_RULES,
+  FORM_CONTROL_EXCEPTION,
+  formControlTeachingLines,
+  FORM_TYPE_DESCRIBE,
+} from './teaching/form-controls.js'
+export type { FormControlRule } from './teaching/form-controls.js'
+// few-shot 版本/指纹（A37）：写进 prompt 头部，宿主与评测都能读。
+export { FEW_SHOT_VERSION, fewShotFingerprint, fnv1aHex8, fewShotMetaLine } from './teaching/few-shot-meta.js'
+// 教学单源（A33 块 B8：列宽 / formLayout）
+export {
+  SPAN_TEACHING_FULL,
+  SPAN_DESCRIBE_QUERY_SPAN,
+  SPAN_DESCRIBE_FORM_SPAN,
+  SPAN_DESCRIBE_FORM_LAYOUT,
+  SPAN_SHARED_ANCHORS,
+} from './teaching/span.js'
+// 教学单源（A33 块 B5：表格结构 merge/tree/expand）
+export {
+  MERGE_CONFIG_TEACHING,
+  TREE_CONFIG_TEACHING,
+  EXPAND_CONFIG_TEACHING,
+  MERGE_ROWS_BY_DESCRIBE,
+  MERGE_CONFIG_DESCRIBE,
+  TREE_CHILDREN_FIELD_DESCRIBE,
+  EXPAND_TITLE_DESCRIBE,
+  TABLE_STRUCTURE_SHARED_ANCHORS,
+} from './teaching/table-structures.js'
+// 教学单源（A33 块 B2：弹窗底座数据键）
+export {
+  DIALOG_BASE_TEACHING,
+  SHOW_CLOSE_DESCRIBE,
+  DESTROY_ON_CLOSE_DESCRIBE,
+  MODAL_DESCRIBE,
+  CLOSE_ON_CLICK_MODAL_DESCRIBE,
+  CLOSE_ON_PRESS_ESCAPE_DESCRIBE,
+  HIDDEN_FULL_BTN_DESCRIBE,
+  APPEND_TO_DESCRIBE,
+  CACHE_KEY_DESCRIBE,
+  IS_DRAGGABLE_DESCRIBE,
+  DIALOG_MAX_HEIGHT_DESCRIBE,
+  DIALOG_FULLSCREEN_DESCRIBE,
+  IS_HIDDEN_FOOTER_DESCRIBE,
+  DIALOG_BASE_SHARED_ANCHORS,
+} from './teaching/dialog.js'
+// 教学单源（A33 块 B3：按钮面）
+export {
+  TOOLBAR_PLACEMENT_TEACHING,
+  TWO_BUTTON_SURFACES_TEACHING,
+  TABLE_BTNS_ONLY_NAMED_TEACHING,
+  BUTTON_BINDING_TEACHING,
+  TOOLBAR_BTNS_DESCRIBE,
+  TABLE_BTNS_DESCRIBE,
+  OPERATION_COLUMN_DESCRIBE,
+  BTN_POSITION_DESCRIBE,
+  BTN_CODE_DESCRIBE,
+  BUTTONS_SHARED_ANCHORS,
+} from './teaching/buttons.js'
+// 教学单源（A33 块 B4：列与筛选）
+export {
+  COLUMNS_ESCAPE_HATCH_TEACHING,
+  COLUMN_FILTERS_TEACHING,
+  COLUMNS_DESCRIBE,
+  COLUMN_PROP_DESCRIBE,
+  COLUMN_TYPE_DESCRIBE,
+  COLUMN_GROUPS_DESCRIBE,
+  COLUMNS_SHARED_ANCHORS,
+} from './teaching/columns.js'
+// 教学单源（A33 块 B9：权限门控）
+export { PERMISSION_VALUE_TEACHING, PERMISSION_VALUE_DESCRIBE, COLUMN_PERMISSION_VALUE_DESCRIBE, PERMISSION_SHARED_ANCHORS } from './teaching/permission.js'
+// 教学单源（A33 块 B6：字段联动）
+export {
+  REACTIONS_TEACHING,
+  FULFILL_REQUIRED_TEACHING,
+  ISHIDDEN_TEACHING,
+  REACTIONS_DESCRIBE,
+  ISHIDDEN_DESCRIBE,
+  REACTION_REQUIRED_DESCRIBE,
+  REACTION_DISABLED_DESCRIBE,
+  REACTION_VALUE_DESCRIBE,
+  REACTION_DATA_OPTIONS_DESCRIBE,
+  REACTIONS_SHARED_ANCHORS,
+} from './teaching/reactions.js'
+// 教学单源（A33 块 B1：三区归属）
+export { THREE_AREAS_TEACHING, IN_QUERY_DESCRIBE, IN_TABLE_DESCRIBE, IN_FORM_DESCRIBE, THREE_AREAS_SHARED_ANCHOR_PAIRS } from './teaching/three-areas.js'
+// 教学单源（A33 块 B10a：嵌套对象分区）
+export { CHILDREN_TEACHING, CHILDREN_DESCRIBE, CHILDREN_SHARED_ANCHORS } from './teaching/children.js'
+// 教学单源（A33 块 B10b：vxe 行内编辑 + render 契约）
+export {
+  INLINE_EDITING_TEACHING,
+  RENDER_CONTRACT_TEACHING,
+  TABLE_EDIT_CONFIG_DESCRIBE,
+  FIELD_RENDER_DESCRIBE,
+  EDIT_RENDER_PROPS_DESCRIBE,
+  TABLE_VXE_SHARED_ANCHORS,
+} from './teaching/table-vxe.js'
+

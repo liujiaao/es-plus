@@ -16,6 +16,9 @@
 import { isObject, findValueByKey, wrapPromise } from './shared.js'
 import type { ApiParams, FormItemOption, ModelData, ListenToCallBack } from './types.js'
 import { getCallback } from './compat.js'
+// D8 第三批：请求漏斗在 core 里合并排序参数（与三端原实现同一函数，行为不变）。
+import { buildSortParams, type TableSortState } from './table-sort.js'
+import { resolveHttpRequest } from './config.js'
 
 /**
  * 单次请求配置 —— 由调用方传入，描述本次请求要怎么发
@@ -55,17 +58,153 @@ export const DEFAULT_CONFIG_FORM_FIELD_OUT: ConfigFormFieldOut = {
   listData: 'rows',
 }
 
+// ─── 两套字段映射的键集（D8：它们**不是**同一套，别混用）───────────────
+//
+// · `ConfigFormFieldOut`（内部约定）：total / pageSize / current / **listData**
+//   由 `configFormField()` 产出，喂给 `formatConfigOut(keyList)` 解析响应。
+// · `ConfigTableOut`（用户面）：total / pageSize / current / **tableData**
+//   宿主写在 `tableOptions.configTableOut` 里，指向**后端响应**的字段名。
+//
+// 历史坑：`ConfigTableOut.tableData` 在更早的版本里叫 `listData`，两套键因此长得很像。
+// 混用的后果不是报错而是**静默回落到默认映射** —— 宿主配了映射却像没配。
+/** 内部约定的 4 个键（`ConfigFormFieldOut`）。 */
+export const CONFIG_FORM_FIELD_KEYS = ['total', 'pageSize', 'current', 'listData'] as const
+/** 用户面的 4 个键（`ConfigTableOut`）。 */
+export const CONFIG_TABLE_OUT_KEYS = ['total', 'pageSize', 'current', 'tableData'] as const
+
 /**
- * 校验 configFormOut 是否所有 key 都齐全且都是非空字符串
+ * 一个字段映射对象是否**完整**：4 个键全部存在，且每个值都是非空字符串。
+ *
+ * 为什么必须「齐全」：调用点的语义是「够完整就原样采用，否则回落到默认映射」。
+ * 只判「对象里的键都在白名单」会放过**部分映射**（例如漏了 tableData），
+ * 它被原样采用后 `tableData` 为 undefined → 表格静默空表。三端各写一份时就是这么错的。
+ */
+/**
+ * 两套判据的**语义刻意不同**，收敛时按各自历史行为保真 —— 它们回答的不是同一个问题：
+ *
+ * · 内部 `configFormOut`（`listData`）：**必须齐全**。它被原样当作 fieldOutput 使用，
+ *   少一个键就会留下 undefined 的取值路径。
+ * · 用户面 `configTableOut`（`tableData`）：**部分映射是合法契约**。宿主只需映射与默认
+ *   不同的字段 —— 官方 golden 用例 `31-inventory-response-map` 就只给了
+ *   `{ tableData: 'list', total: 'totalCount' }`，消费侧（`formatConfigOut` 的调用点）
+ *   逐键遍历、只映射出现的键。要求齐全会让这份配置整体回落默认映射 → **空表**。
+ *
+ * 这里的 `keys` 同时是「允许的键集」：出现白名单外的键视为配错（拼写错误会让映射
+ * 静默失效），与三端旧实现一致。
+ */
+function isCompleteMapping(obj: unknown, keys: readonly string[]): boolean {
+  if (!isObject(obj)) return false
+  const record = obj as Record<string, unknown>
+  // 注意：空对象也算「通过」会让「配了一个空映射」被原样采用、什么都不映射 →
+  // 静默失效。调用点之一（fieldOutput 那支）没有额外的非空守卫，故判据自己兜住。
+  const entries = Object.keys(record)
+  if (!entries.length) return false
+  return entries.every((k) => keys.includes(k) && typeof record[k] === 'string' && (record[k] as string).length > 0)
+}
+
+/**
+ * 用户面 `configTableOut` 的判据：允许**部分映射**（只映射与默认不同的字段）。
+ */
+function isPartialMapping(obj: unknown, keys: readonly string[]): boolean {
+  return isCompleteMapping(obj, keys)
+}
+
+/**
+ * 校验 `configFormOut` 是否所有 key 都齐全且都是非空字符串（**内部约定**，含 `listData`）。
  */
 export function checkQueryFields(obj: unknown): boolean {
-  const checkListKey = ['total', 'pageSize', 'current', 'listData']
   if (!isObject(obj)) return false
-  // 4 个键必须全部存在，且每个值都是非空字符串
-  return checkListKey.every((key) => {
+  // 内部约定：4 个键必须**全部存在**且都是非空字符串（与收敛前的 core 行为逐字一致）。
+  return CONFIG_FORM_FIELD_KEYS.every((key) => {
     const v = (obj as Record<string, unknown>)[key]
     return typeof v === 'string' && v.length > 0
   })
+}
+
+/**
+ * 校验 `tableOptions.configTableOut` 是否完整（**用户面**，含 `tableData`）。
+ *
+ * D8：三端此前各有一份本地实现，判据写成「对象里的键都在白名单」——**不要求键齐全**，
+ * 于是 `{total,pageSize,current}`（漏 tableData）被判为完整并原样采用，表格静默空表。
+ * 收敛到这里之后三端共用同一条判据。
+ */
+export function checkConfigTableOut(obj: unknown): boolean {
+  return isPartialMapping(obj, CONFIG_TABLE_OUT_KEYS)
+}
+
+/**
+ * 用户面字段映射的**纯**提取结果（D8 第二批）。
+ *
+ * 三端此前各写了一份 `formatConfigOut`，而它不是纯函数 —— 直接往组件 ref
+ * （`tableData` / `paginationConfig` / `showPagination`）里写。所以「core 版可复用」
+ * 这件事在它身上不成立：core 的 `formatConfigOut` 走的是**内部** `listData` 约定，
+ * 且返回映射结果、不碰渲染层。
+ *
+ * 这里把**可共用的那半**（按用户映射从响应里取值）抽出来，三端只留「把结果落到自己的
+ * ref」这一薄层 —— 那一层本来就无法共用（vue3/vue2 可直接赋值 `showPagination`，
+ * antdv 的 `showPagination` 是只读 computed，必须由 total 推导）。
+ */
+export interface ConfigTableOutMapped {
+  /** 命中 `tableData`（含「响应本身就是数组」的快路径）—— 调用方据此置 `hasRequested`。 */
+  hasTableData: boolean
+  /** 列表数据（仅在 `hasTableData` 为真时有意义）。 */
+  tableData: unknown[]
+  /** 只收**出现过**的分页字段，避免把没映射的键写成 0。 */
+  pagination: { total?: number; pageSize?: number; current?: number }
+  /** 是否出现 `total` —— 调用方据此「点亮分页器」（antdv 例外，见类型注释）。 */
+  hasTotal: boolean
+}
+
+/**
+ * 按用户面映射（`tableOptions.configTableOut`）从响应里取值。**纯函数**。
+ *
+ * 行为与三端原实现逐条对齐：
+ * - 响应本身是数组且要 `tableData` → 整段作为列表，`total` 取长度（早先数组响应会得到空表）；
+ * - 取值优先 `row[mapped]`，缺失时回落到 `findValueByKey` 深度查找；
+ * - `tableData` 强制数组；其它字段数字直通，否则 `parseInt` 失败为 0。
+ *
+ * @param row API 响应原始数据
+ * @param configTableOut 用户面映射（`{ tableData: 'list', total: 'totalCount' }`）
+ * @param keyList 本次要提取的内部键（调用方传 `['total','tableData']`）
+ */
+export function mapConfigTableOut(
+  row: Record<string, unknown> | unknown[],
+  configTableOut: unknown,
+  keyList: readonly string[],
+): ConfigTableOutMapped {
+  const out: ConfigTableOutMapped = { hasTableData: false, tableData: [], pagination: {}, hasTotal: false }
+
+  if (Array.isArray(row)) {
+    if (!keyList.includes('tableData')) return out
+    out.hasTableData = true
+    out.tableData = row
+    if (keyList.includes('total')) {
+      out.hasTotal = true
+      out.pagination.total = row.length
+    }
+    return out
+  }
+
+  if (!isObject(configTableOut) || !Object.keys(configTableOut as Record<string, unknown>).length) {
+    return out
+  }
+
+  for (const [key, mapped] of Object.entries(configTableOut as Record<string, unknown>)) {
+    if (!keyList.includes(key)) continue
+    const rowData =
+      (row as Record<string, unknown>)[mapped as string] ?? findValueByKey(row as Record<string, unknown>, mapped as string)
+    if (key === 'tableData') {
+      out.hasTableData = true
+      out.tableData = Array.isArray(rowData) ? (rowData as unknown[]) : []
+    } else {
+      const n = typeof rowData === 'number' ? rowData : parseInt(rowData as string, 10) || 0
+      if (key === 'total') out.hasTotal = true
+      if (key === 'total' || key === 'pageSize' || key === 'current') {
+        out.pagination[key] = n
+      }
+    }
+  }
+  return out
 }
 
 /**
@@ -145,6 +284,167 @@ export function formatConfigOut(
   }
 
   return configDataOption
+}
+
+/**
+ * 表格请求漏斗的**运行上下文**（D8 第三批）。
+ *
+ * 三端此前各写一份 `queryTableListMethod`（92 / 101 / 86 行），算法完全一致：
+ * 合并排序参数 → 抢占序号 → 校验 url → 拼 formParams → beforeRequest → 发请求 →
+ * afterResponse → 归一空响应 → success/fail → finally 收起 loading。
+ * 差异只有「怎么解包响应式值」。所以把**算法**收敛到 core，把解包交给调用方
+ * （core 保持框架无关，不 import 任何 Vue API）。
+ */
+export interface QueryTableListRunnerContext {
+  /** 调用方传入的查询参数（未合并排序） */
+  params: Record<string, unknown>
+  /** 表格选项（可传响应式代理；core 只做只读访问） */
+  tableOptions: Record<string, any>
+  /** 排序状态（由 core 的 `buildSortParams` 读取） */
+  sortState: TableSortState | null | undefined
+  /** `apiParams`，调用方已解包（`toRaw`/普通对象） */
+  apiParams: Record<string, any>
+  /** 表单 model（已解包）；无表单时为 null */
+  formData: Record<string, unknown> | null
+  /** 列表页自查的实体（无表单时的参数来源）；可为空 */
+  listEntry: Record<string, unknown> | null
+  /** 注入的 `$esPlusTable`（含 `httpRequest` / `$httpRequest`） */
+  injected: Record<string, any>
+  /** 全局配置（交给 `resolveHttpRequest` 解析顶层/`methods.$httpRequest`） */
+  globalConfig: unknown
+  /** `beforeRequest` 钩子（宿主可改写参数） */
+  onBeforeRequest?: (payload: Record<string, unknown>) => unknown
+  /** `afterResponse` 钩子（宿主可改写响应） */
+  onAfterResponse?: (res: unknown) => unknown
+  /** 抢占序号：同步自增，调用方按发起顺序确定「最新」 */
+  nextTicket: () => number
+  /** 该序号是否仍是最新 */
+  isCurrentTicket: (ticket: number) => boolean
+  /** 写加载态 */
+  setLoading: (loading: boolean) => void
+  success?: (data: Record<string, unknown>, isCurrent: boolean) => void
+  fail?: (err: unknown, isCurrent: boolean) => void
+}
+
+/**
+ * 调用 `tableOptions.listenToCallBack` 里登记的回调（D8 的同类副本收敛）。
+ *
+ * 三端此前各写一份 `getListenToCallBack`（vue3 9 行 / vue2 7 行 / antdv 7 行），
+ * 逻辑逐字相同：取配置、按事件名解析出函数、是函数就调用。差异只有缩进 ——
+ * 这种副本的代价是「改一处忘两端」，而不是行数。
+ *
+ * **形态**：`listenToCallBack` 是「事件名 → 函数」的映射（含旧名别名，由 `getCallback`
+ * 解析：`beforeRequest`/`brcb`、`afterResponse`/`qrcb`、`responseTransform`/`crtn`）。
+ * 注意它**不是**「单个函数对全部事件生效」 —— 传裸函数时 `getCallback` 取不到任何键，
+ * 调用会被静默跳过（这是既有约定，不是本函数的取舍）。
+ *
+ * 本函数只补两条：没配置 → `undefined`；解析结果不是函数 → `undefined`。
+ *
+ * @param listenToCallBack `tableOptions.listenToCallBack` 的原始值（可能是 undefined）
+ * @param eventName 事件名（如 `'beforeRequest'` / `'afterResponse'`）
+ * @param params 透传给宿主回调的参数
+ * @returns 宿主回调的返回值；没有回调/不是函数时返回 undefined
+ */
+export function invokeListenToCallBack(
+  listenToCallBack: unknown,
+  eventName: string,
+  params: unknown,
+): unknown {
+  if (!listenToCallBack) return undefined
+  const fn = getCallback(listenToCallBack as Parameters<typeof getCallback>[0], eventName)
+  return typeof fn === 'function' ? fn(params) : undefined
+}
+
+/**
+ * 执行一次表格列表请求（三端唯一的请求漏斗）。
+ *
+ * 关键行为（逐条对齐三端原实现，改动这里会同时影响三端）：
+ *
+ * 1. **排序参数在漏斗内合并** —— 首屏 / 翻页 / 边界回退 / 表头重取四个构造点因此行为一致。
+ * 2. **序号淘汰**：每次调用同步自增序号，只有最新序号的响应被采纳；被淘汰的请求
+ *    **不得**收起 loading（否则会清掉仍在途的最新请求的加载态）。
+ * 3. **同步配置错误**（缺 url / 缺 request 函数）按 `isCurrent = true` 抛给 `fail` ——
+ *    它不是「被淘汰」，宿主必须看见；并且此时已抢占最新序号，需顺手收起 loading。
+ * 4. **空/非对象响应归一为 `{}`** 后仍调用 `success`：`httpRequestInstance` 的 Promise
+ *    只在 success/fail 里 settle，漏掉会让表格加载永久挂起。代价是 204 被视为空列表。
+ */
+export function runQueryTableList(ctx: QueryTableListRunnerContext): void {
+  const { params, tableOptions, success, fail } = ctx
+  const requestParams = { ...params, ...buildSortParams(tableOptions, ctx.sortState) }
+  const ticket = ctx.nextTicket()
+  const apiParams = (ctx.apiParams || {}) as Record<string, any>
+  const url = tableOptions?.actionUrl || apiParams.url || ''
+
+  const clearLoadingIfCurrent = () => {
+    if (ctx.isCurrentTicket(ticket)) ctx.setLoading(false)
+  }
+  const failIfCurrent = (err: unknown) => {
+    clearLoadingIfCurrent()
+    if (typeof fail === 'function') fail(err, true)
+  }
+
+  // 无 url/apiParams 但配置了直接 httpRequest 时仍可发请求（url 由调用方自处理）。
+  if ((!url || !Object.keys(apiParams).length) && !tableOptions?.httpRequest) {
+    failIfCurrent(new Error('no url/apiParams configured'))
+    return
+  }
+
+  const formData = ctx.formData ?? ctx.listEntry ?? {}
+  const modelParams = (apiParams.model || {}) as Record<string, unknown>
+  const merged = { ...formData, ...requestParams, ...modelParams }
+  const hooked = typeof ctx.onBeforeRequest === 'function' ? ctx.onBeforeRequest(merged) : merged
+  const finalParams = isObject(hooked) ? hooked : { ...formData, ...modelParams, ...requestParams }
+
+  const requestOption: Record<string, unknown> = { ...((apiParams.options || {}) as Record<string, unknown>) }
+  if (apiParams.method) requestOption.method = apiParams.method
+
+  const requestHandler = async (requestFn: Function) => {
+    // 不用 loading 当互斥锁：并发请求各持序号，由序号决定谁的结果生效。
+    ctx.setLoading(true)
+    let isCurrent = false
+    try {
+      const res = await requestFn({
+        url,
+        formParams: finalParams,
+        headers: apiParams.headers || {},
+        ...requestOption,
+        ...requestParams,
+      })
+      isCurrent = ctx.isCurrentTicket(ticket)
+      const hookedRes = typeof ctx.onAfterResponse === 'function' ? ctx.onAfterResponse(res) : res
+      const responseData = hookedRes || res
+      if (typeof success === 'function') {
+        const normalized =
+          responseData && (isObject(responseData) || Array.isArray(responseData)) ? responseData : {}
+        success(normalized as Record<string, unknown>, isCurrent)
+      }
+    } catch (e) {
+      isCurrent = ctx.isCurrentTicket(ticket)
+      if (typeof fail === 'function') fail(e, isCurrent)
+    } finally {
+      if (ctx.isCurrentTicket(ticket)) ctx.setLoading(false)
+    }
+  }
+
+  const configured = tableOptions?.httpRequest
+  if (configured) {
+    requestHandler(configured as Function)
+    return
+  }
+
+  // 回落顺序：注入的 `$esPlusTable.httpRequest`（更具体）→ 注入的 `$httpRequest`
+  // → core 的全局解析（认顶层 `httpRequest` 与 `EsTable.methods.$httpRequest`）。
+  const injected = (ctx.injected || {}) as Record<string, unknown>
+  const resolved =
+    (injected.httpRequest as Function | undefined) ||
+    (injected.$httpRequest as Function | undefined) ||
+    (resolveHttpRequest(ctx.globalConfig as never) as Function | null) ||
+    undefined
+  if (resolved) {
+    requestHandler(resolved)
+    return
+  }
+  failIfCurrent(new Error('no httpRequest configured'))
 }
 
 /**

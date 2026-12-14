@@ -145,6 +145,28 @@ export function validatePayload(config: unknown, type?: string): ValidationResul
   return validateConfig(config, type);
 }
 
+/**
+ * `validate_config.type` 的**协议层枚举**（A10）。
+ *
+ * 旧形状是 `z.string().optional()` —— 合法值只存在于描述文字里，写错的 type 要等到
+ * 运行时才回一句「Schema not found」，而且那句话读起来像是「你的配置有问题」。
+ * 收紧成枚举后，非法值在**协议层**就被拒，错误直接指向参数本身。
+ *
+ * 值来自两处单源：Ajv 侧的 `listAvailableSchemas()`（JSON 文件）与 Zod 侧的几个常量。
+ * 这里不手抄清单，避免与 `validatePayload` 的分派逻辑分叉。
+ */
+// `z.enum` 要求 `[string, ...string[]]` 元组，而三个来源的长度在类型上不可知 ——
+// 运行时清单由上面的单源保证非空（`listAvailableSchemas()` 至少返回 form-item）。
+// 断言收窄到 unknown 再转元组：这是形状已知、类型不可推导的典型场景。
+export const VALIDATE_TYPE_VALUES = [
+  ...listAvailableSchemas(),
+  STRUCTURED_CRUD_TYPE,
+  ...FRAGMENT_CONFIG_TYPES,
+] as unknown as [string, ...string[]];
+
+/** `validate_config.type` 的协议层枚举（导出供测试断言，A10）。 */
+export const validateTypeEnum = z.enum(VALIDATE_TYPE_VALUES);
+
 export function registerValidateConfig(server: McpServer, profile: ToolProfile = resolveToolProfile()) {
   // AN-26：`front-door` 档下高级路径不注册，但结构化校验在这里**仍然可用** —— 宿主可能
   // 手工写配置（或摄取层产出的草稿）。所以只换「这份配置从哪来」的说法，不删这个类型。
@@ -160,11 +182,18 @@ export function registerValidateConfig(server: McpServer, profile: ToolProfile =
     "validate_config",
     "Validate an es-plus JSON configuration against its schema. Returns validation errors and fix suggestions. READ-ONLY: it judges and never repairs — format mistakes that the generators auto-fix (key aliases, relocated/nested keys, null placeholders, 'false'-style string booleans, dialog shorthands like dialogs:[\"add\"]) are reported here as errors. Use this to inspect a config; the generator tools repair such mistakes before generating (they report each repair).",
     {
+      // A9 / A5：接受**对象或 JSON 字符串**。
+      //
+      // 旧形状只有 `z.string()` —— 宿主必须先把配置 `JSON.stringify` 再塞进字符串字段，
+      // 代价是两层：转义让 token 膨胀 ~20-35%，且模型很容易二次编码（把已编码的字符串
+      // 再编码一次），于是得到「Invalid JSON」而真正原因与配置内容无关。
+      // 对象形态是首选（协议层直接传结构化数据）；字符串保留为向后兼容。
       config: z
-        .string()
-        .describe("JSON string of the es-plus configuration to validate"),
-      type: z
-        .string()
+        .union([z.record(z.string(), z.unknown()), z.array(z.unknown()), z.string()])
+        .describe("Config to validate. Object preferred; JSON string also accepted."),
+      // A10：把 `type` 从自由字符串收紧成枚举 —— 非法值在**协议层**就会被拒，
+      // 而不是等到运行时回一句「Schema not found」。
+      type: validateTypeEnum
         .optional()
         .describe(
           `Schema type to validate against. Available: ${listAvailableSchemas().join(", ")}, ` +
@@ -175,7 +204,8 @@ export function registerValidateConfig(server: McpServer, profile: ToolProfile =
     },
     async ({ config, type }) => {
       try {
-        const parsed = JSON.parse(config);
+        // 对象直接可用；字符串（向后兼容 / 宿主自己先编码了）才解析。
+        const parsed = typeof config === "string" ? JSON.parse(config) : config;
         const result = validatePayload(parsed, type);
 
         if (result.valid) {

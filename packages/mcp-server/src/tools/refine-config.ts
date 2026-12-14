@@ -48,6 +48,24 @@ export function buildRefineResult(input: BuildRefineResultInput): BuildRefineRes
   return { valid: true, errors: [], suggestions: [], diff, summary: summarizeDiff(diff) };
 }
 
+/**
+ * `refine_config` 的入参形状（导出供测试直接断言，A9）。
+ *
+ * 两个键都接受**对象或 JSON 字符串**：对象是首选（协议层直接传结构化数据），
+ * 字符串保留为向后兼容。
+ */
+export const refineConfigArgsSchema = z
+  .object({
+    previous: z
+      .union([z.record(z.string(), z.unknown()), z.string()])
+      .optional()
+      .describe("Previously pinned config. Object preferred; JSON string also accepted. Omit for round 1."),
+    revised: z
+      .union([z.record(z.string(), z.unknown()), z.string()])
+      .describe("Config after your correction. Object preferred; JSON string also accepted."),
+  })
+  .strict();
+
 export function registerRefineConfig(server: McpServer, profile: ToolProfile = resolveToolProfile()) {
   // AN-26：`front-door` 下 `generate_crud_from_config` **不注册**。描述末句原本教宿主
   // 「把 revised 交给它」，在那个 profile 里是一条死路（tool not found）。这里按档位换
@@ -62,34 +80,56 @@ export function registerRefineConfig(server: McpServer, profile: ToolProfile = r
       nextStep +
       " This tool does NOT call a model; the reasoning is yours.",
     {
+      // A9：接受**对象或 JSON 字符串**。
+      //
+      // 旧形状是两个 `z.string()` —— 宿主必须先 `JSON.stringify` 再塞进字符串字段，
+      // 转义让 token 膨胀 ~20-35%，而且模型很容易二次编码（把已编码的串再编码一次），
+      // 于是拿到「Invalid JSON」，真正原因与配置内容无关。对象形态是首选。
       previous: z
-        .string()
+        .union([z.record(z.string(), z.unknown()), z.string()])
         .optional()
-        .describe("JSON string of the previously pinned config (omit for the first round)."),
+        .describe(
+          "The previously pinned config. Pass the OBJECT directly (preferred); a JSON string is also accepted. Omit for the first round.",
+        ),
       revised: z
-        .string()
-        .describe("JSON string of the config after you applied the user's correction."),
+        .union([z.record(z.string(), z.unknown()), z.string()])
+        .describe(
+          "The config after you applied the user's correction. Pass the OBJECT directly (preferred); a JSON string is also accepted.",
+        ),
     },
     async ({ previous, revised }) => {
-      let revisedParsed: unknown;
-      try {
-        revisedParsed = JSON.parse(revised);
-      } catch (err: any) {
+      // 对象直接可用；字符串（向后兼容 / 宿主自己先编码了）才解析。
+      const parseMaybe = (
+        value: unknown,
+        label: string,
+      ): { ok: true; value: unknown } | { ok: false; message: string } => {
+        if (typeof value !== "string") return { ok: true, value };
+        try {
+          return { ok: true, value: JSON.parse(value) };
+        } catch (err: any) {
+          return { ok: false, message: `Invalid JSON in \`${label}\`: ${err.message}` };
+        }
+      };
+
+      const revisedOutcome = parseMaybe(revised, "revised");
+      if (!revisedOutcome.ok) {
         return {
-          content: [{ type: "text", text: `Invalid JSON in \`revised\`: ${err.message}` }],
+          content: [{ type: "text", text: revisedOutcome.message }],
           isError: true,
         };
       }
+      const revisedParsed = revisedOutcome.value;
+
       let previousParsed: unknown;
       if (previous !== undefined) {
-        try {
-          previousParsed = JSON.parse(previous);
-        } catch (err: any) {
+        const previousOutcome = parseMaybe(previous, "previous");
+        if (!previousOutcome.ok) {
           return {
-            content: [{ type: "text", text: `Invalid JSON in \`previous\`: ${err.message}` }],
+            content: [{ type: "text", text: previousOutcome.message }],
             isError: true,
           };
         }
+        previousParsed = previousOutcome.value;
       }
 
       const { valid, errors, suggestions, summary } = buildRefineResult({

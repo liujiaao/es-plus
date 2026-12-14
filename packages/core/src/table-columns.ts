@@ -111,3 +111,29 @@ export function buildLeadingColumns(
 ): TableColumn[] {
   return synthesizeLeadingColumns(options, columns).map(leadingColumnToTableColumn)
 }
+
+/**
+ * 操作列判据单源（D1）。
+ *
+ * 历史上存在两个名字：手写/SFC 生成物用 `prop: 'operate'`（`OPERATION_COLUMN_PROP_SFC`），
+ * CrudPage schema 与 AI 契约用 `prop: 'action'`（`OPERATION_COLUMN_PROP_CRUD_PAGE`）。
+ * 渲染器此前只认字面量 `'operate'`，于是按 AI 契约产出的 `{ prop: 'action', btns }`
+ * 列被当成普通数据列：行内按钮一个都不渲染、也无告警。
+ *
+ * 现在三端渲染器、CrudPage 与 CSV 导出都经由本函数判定。
+ *
+ * 判据不对称是刻意的：
+ * - `'operate'` 是保留名，按名字即判定（与历史行为一致，带不带 `btns` 都算）；
+ * - `'action'` 同时是常见的业务字段名（如审计日志的「操作类型」列），所以只有
+ *   **同时带 `btns` 数组**时才算操作列，否则仍是普通数据列（照常显示、照常导出）。
+ */
+export const OPERATION_COLUMN_PROPS: readonly string[] = ['operate', 'action']
+
+export function isOperationColumn(
+  col: { prop?: unknown; key?: unknown; btns?: unknown } | null | undefined,
+): boolean {
+  if (!col) return false
+  if (col.prop === 'operate' || col.key === 'operate') return true
+  if ((col.prop === 'action' || col.key === 'action') && Array.isArray(col.btns)) return true
+  return false
+}
