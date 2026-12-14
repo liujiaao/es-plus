@@ -1300,3 +1300,28 @@ describe('EsTable(antdv) — 行点击 vs 行内交互的边界', () => {
     expect(onRowClick).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('EsTable(antdv) — update:selection（键数组通道）', () => {
+  it('rowSelection.onChange → 同时 emit selection-change(rows) 与 update:selection(keys)', async () => {
+    const rows = [
+      { id: 1, name: '张三' },
+      { id: 2, name: '李四' },
+    ]
+    const wrapper = mount(EsTable, {
+      props: {
+        dataSource: rows,
+        columns: [{ type: 'selection', width: 50 }, { prop: 'id', label: 'ID' }, { prop: 'name', label: '姓名' }],
+        options: { rowkey: 'id' } as any,
+        pagination: { total: 2 },
+      },
+    })
+    await nextTick()
+    const aTable = wrapper.findComponent({ name: 'ATable' })
+    const rs = aTable.props('rowSelection') as { onChange?: (keys: (string | number)[], rows: any[]) => void }
+    expect(typeof rs?.onChange).toBe('function')
+    rs!.onChange!([1], [rows[0]])
+    await nextTick()
+    expect(wrapper.emitted('selection-change')?.at(-1)).toEqual([[rows[0]]])
+    expect(wrapper.emitted('update:selection')?.at(-1)).toEqual([[1]])
+  })
+})

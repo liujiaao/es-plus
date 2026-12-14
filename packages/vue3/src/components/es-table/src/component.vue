@@ -229,6 +229,10 @@ const emit = defineEmits<{
   // 宿主监听器里读 getSelectionRows() 不再需要 nextTick；同时把 onSelectionChange 从
   // el-table/vxe 的透传管道剔除，避免与原生事件双触发。契约见 scripts/renderer-contract.mjs。
   'selection-change': [rows: Record<string, unknown>[]]
+  // 选中行的**键**数组（按 options.rowkey 归一化；未配 rowkey 时回落为行对象本身）。
+  // 与 selection-change 同一次触发、同一时序（先更新内部选区再 emit）——给「只存 key」的宿主用，
+  // 例如 useSelection / 跨页批量操作。payload 是可序列化的纯值，不再要求宿主持有整行对象。
+  'update:selection': [keys: unknown[]]
   'update:pagination': [pagination: PaginationConfig]
   'pagination-current-change': [pagination: PaginationConfig]
   'size-change': [pagination: PaginationConfig, size: number]
@@ -966,9 +970,15 @@ const {
  * 新选区（旧实现靠 el-table 原生事件 + attrs 透传，宿主监听器与内部处理器的执行顺序
  * 取决于 Vue 的监听合并，示例因此要 `nextTick`）。
  */
+const selectionKeysOf = (rows: Record<string, unknown>[]) => {
+  const rk = tableOptions.value.rowkey
+  return rk ? rows.map((r) => (r ? r[rk] : undefined)) : [...rows]
+}
+
 const notifySelectionChange = (rows: Record<string, unknown>[]) => {
   handleSelectionChange(rows, paginationConfig.value.current || 1)
   emit('selection-change', rows)
+  emit('update:selection', selectionKeysOf(rows))
 }
 
 const handleTableSelectionChange = (val: Record<string, unknown>[]) => {

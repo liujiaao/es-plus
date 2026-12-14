@@ -1244,6 +1244,7 @@ describe('EsTable — selection-change 显式 emit（2026-12-14）', () => {
   // getSelectionRows()，且事件未进 defineEmits（无类型）。现在组件先更新内部选区再 emit。
   it('监听器在内部选区更新之后收到；payload 为当前页选中行；只触发一次', async () => {
     const seen: Record<string, unknown>[][] = []
+    const keySeen: unknown[][] = []
     let snapshot: unknown[] | null = null
     let vmRef: Record<string, any> | null = null
     const wrapper = mount(EsTable, {
@@ -1257,6 +1258,10 @@ describe('EsTable — selection-change 显式 emit（2026-12-14）', () => {
         onSelectionChange: (rows: Record<string, unknown>[]) => {
           seen.push(rows)
           snapshot = vmRef?.getSelectionRows?.() ?? null
+        },
+        // 带冒号的事件名：vnode props 里的监听键是 onUpdate:selection（不是 onUpdateSelection）
+        'onUpdate:selection': (keys: unknown[]) => {
+          keySeen.push(keys)
         },
       },
       global: { components: globalComponents },
@@ -1273,5 +1278,8 @@ describe('EsTable — selection-change 显式 emit（2026-12-14）', () => {
     // 顺序：回调里同步读 getSelectionRows() 已能看到新选区（不再需要 nextTick）
     expect(snapshot).toEqual([sampleData[0]])
     expect(wrapper.emitted('selection-change')).toHaveLength(1)
+    // 键数组通道：按 rowkey（本用例为 'name'）归一化
+    expect(keySeen).toEqual([['张三']])
+    expect(wrapper.emitted('update:selection')).toHaveLength(1)
   })
 })

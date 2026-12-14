@@ -164,4 +164,10 @@ test('选择事件：显式 emit 单次触发，回调内 getSelectionRows() 已
     { ids: [1], snapshotIds: [1] },
     { ids: [1, 2], snapshotIds: [1, 2] },
   ])
+
+  // update:selection：与 selection-change 同源同时序的「键数组」通道（按 rowkey=id 归一化）
+  const keyEvents = await page.evaluate(
+    () => (window as unknown as Record<string, any>).__fixture.selectionKeyEvents as unknown[][],
+  )
+  expect(keyEvents).toEqual([[1], [1, 2]])
 })

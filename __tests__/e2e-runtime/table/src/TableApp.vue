@@ -14,6 +14,7 @@
         :data-source="rows"
         @change-table-sort="onSort"
         @selection-change="onSelectionChange"
+        @update:selection="onUpdateSelection"
       />
     </div>
 
@@ -76,6 +77,11 @@ const onSort = (payload: Record<string, unknown>) => {
  * (b) 回调里**同步**读 getSelectionRows() 已等于 payload（先更新内部选区再 emit）。
  */
 const selectionEvents: Array<{ ids: unknown[]; snapshotIds: unknown[] }> = []
+/** update:selection 的 keys 载荷（按 rowkey 归一化） */
+const selectionKeyEvents: unknown[][] = []
+const onUpdateSelection = (keys: unknown[]) => {
+  selectionKeyEvents.push(keys)
+}
 const onSelectionChange = (payload: Record<string, unknown>[]) => {
   selectionEvents.push({
     ids: payload.map((r) => r.id),
@@ -109,6 +115,7 @@ onMounted(async () => {
     lib: 'vue3',
     sortEvents,
     selectionEvents,
+    selectionKeyEvents,
     selection: () => tableRef.value?.getSelectionRows?.() ?? [],
     updateRecords: () => vxeRef.value?.getUpdateRecords?.() ?? [],
     // D7：从数据源里删行但**不动选择**（验证组件自己在 dataSource 变化时回收）

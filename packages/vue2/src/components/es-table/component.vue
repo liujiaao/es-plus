@@ -389,6 +389,9 @@ export default defineComponent({
     'filter-change',
     // 自动加载（onMounted / visibleShow）失败时吞掉 rejection 并向外暴露错误（对齐 vue3）
     'request-error',
+    // 选中行键数组（按 options.rowkey 归一化；未配 rowkey 时回落为行对象）。
+    // 与 selection-change 同源：vue2 的 selection-change 仍走 $listeners 透传，本事件由组件显式 emit。
+    'update:selection',
   ],
   setup(props, { emit, slots, attrs, expose }) {
     // ─── 注入全局配置 ─────────────────────────
@@ -1062,8 +1065,14 @@ export default defineComponent({
       () => tableOptions.value.cachePageSelection !== false,
     )
 
+    const selectionKeysOf = (rows: Record<string, unknown>[]) => {
+      const rk = (tableOptions.value as Record<string, unknown> | undefined)?.rowkey as string | undefined
+      return rk ? rows.map((r) => (r ? r[rk] : undefined)) : [...rows]
+    }
+
     const handleTableSelectionChange = (val: Record<string, unknown>[]) => {
       handleSelectionChange(val, paginationConfig.value.current || 1)
+      emit('update:selection', selectionKeysOf(val))
     }
 
     // ─── 请求失败统一暴露（对齐 vue3） ─────
@@ -1446,6 +1455,7 @@ export default defineComponent({
       const all = ((instance.proxy as any)?.$listeners || {}) as Record<string, unknown>
       const rest: Record<string, unknown> = { ...all }
       delete rest['filter-change']
+      delete rest['update:selection']
       // 行内按钮/输入上的点击不是「行点击」（三端同一判据，见 core dom-interactive）。
       // el-table 的 row-click 载荷是 (row, column, event)。
       const rowClick = rest['row-click'] as

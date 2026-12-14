@@ -150,6 +150,8 @@ export const EMIT_CONTRACT = {
     },
     expected: [
       'selection-change',
+      // 选中行键数组（按 rowkey 归一化）；与 selection-change 同源同时序。三端均显式 emit。
+      'update:selection',
       'update:dataSource',
       'update:pagination',
       'pagination-current-change',

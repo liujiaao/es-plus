@@ -370,3 +370,22 @@ es-pc 构建通过；生成物（sitemap / llms / feature-coverage / GUARDS-INDE
 `v-model:selection`（`update:selection` 归一化 keys，保持 `selection-change` 载荷兼容）+ slot 矩阵补齐
 （`empty`/`title` 等）；随后 P0-3 `useComposition`。各项仍需先核对源码（含 `renderer-contract` /
 `check-site-api-drift` 的 forwarded 与文档对账规则）+ 浏览器验证。
+
+---
+
+## 组合能力 P0-2b-1 落地（2026-12-14 · 第 82 轮）：`update:selection` 键数组通道
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 三端 `EsTable` 新增 `update:selection` | ✅ 按 `options.rowkey` 归一化；未配 rowkey 回落行对象；与 `selection-change` 同源同时序（先更新选区再 emit） | vue3 `notifySelectionChange`；antdv `rowSelection.onChange` + vxe 分支；vue2 `handleTableSelectionChange` |
+| 契约与文档对账 | ✅ `EMIT_CONTRACT.expected` 增加 `update:selection`；三站 Events 表补行；`llms` 生成物重生成 | `check:parity` / `check:site-api-drift` 绿；`check:llms` 抓到的过期已 `llms:gen` |
+| 透传隔离（vue2） | ✅ 从 `elTableListeners()` / `vxeListeners()` 的 `$listeners` 剔除 `update:selection` | 避免宿主监听被当原生事件转发 |
+| 单测 | ✅ vue3 67/67（keys=`['张三']` + 单次触发）· antdv 81/81（新增 `rowSelection.onChange → 两事件` 用例）· vue2 40/40 | 各包 `es-table.spec.ts` |
+| 浏览器 e2e | ✅ 7/7（夹具 `selectionKeyEvents` 断言 `[[1],[1,2]]`；`selection-change` 单次触发且回调内同步快照） | `.tmp-p02b/pw.config.mjs`（仅 51740） |
+| 全量门禁 | ✅ 一致性链 **185/185**；vue3 / antdv / vue2 构建通过 | — |
+
+**边界**：不做 `v-model:selection` 的**受控回填**（`selection` prop + 与 `cachePageSelection` 回勾/回收状态机集成）；
+当前提供 `@update:selection` 单向通道（宿主 `ids = keys`），避免「传了初始值却不生效」的半受控假象。
+
+**下一步**：P0-2b-2 `EsForm` submit 管道（`submit/invalid` + `submitting` + `configBtn[].action` opt-in；
+需同步三端文档事件表与 `EMIT_CONTRACT['es-form']`）→ P0-2b-3 slot 矩阵 → P0-3 `useComposition`。

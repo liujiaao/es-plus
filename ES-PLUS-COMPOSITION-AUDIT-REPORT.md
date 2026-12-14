@@ -159,7 +159,14 @@
 > vue3 `selection-change` 由 forwarded 改为**显式 emit**（先更新内部选区再派发；`onSelectionChange` 从
 > el-table/vxe 透传管道剔除防双触发；契约 `renderer-contract` 与 `check-site-api-drift` 同步）。
 > 验证：vue3 单测 **755/755**、真实浏览器 e2e **7/7**、`check:exports`/`check:parity`/`check:api` 全绿、
-> 一致性链 **185/185**。**P0-2b（EsForm submit / v-model:selection / slot 矩阵）与 P0-3 待执行。**
+> 一致性链 **185/185**。
+>
+> **P0-2b-1 已完成（同日）** —— `EsTable` 新增 `update:selection`（归一化选中行键数组）：三端显式 emit，
+> 与 `selection-change` 同源同时序（先更新内部选区再 emit）；`rowkey` 归一化、未配则回落行对象；
+> 契约 `expected`、三站 Events 表、llms 生成物同步。**未做受控回填**（`selection` prop）——当前是
+> `@update:selection` 单向同步通道，避免半受控假象。
+> 验证：vue3 单测 67/67（es-table spec）、antdv 81/81、vue2 40/40、e2e **7/7**、一致性链 **185/185**。
+> **P0-2b-2（EsForm submit 管道）与 P0-2b-3（slot 矩阵）、P0-3 待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

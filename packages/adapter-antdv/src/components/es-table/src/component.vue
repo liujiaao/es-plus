@@ -320,6 +320,8 @@ const emit = defineEmits<{
   // 监听器会变成 a-table 根节点上一枚永不触发的 DOM 监听 —— 故在此显式转出。
   // options.cachePageSelection 打开时，跨页已选行请用 getSelectionRows() 取全集。
   'selection-change': [rows: Record<string, unknown>[]]
+  // 选中行键数组（按 options.rowkey 归一化；未配 rowkey 时回落为行对象）——与 selection-change 同源同时序。
+  'update:selection': [keys: unknown[]]
   // 自动加载（onMounted / visibleShow 显隐）失败时派发，携带原始错误。
   // 命令式的 refresh/reload 返回 Promise 由调用方自行 catch，不经此事件。（对齐 vue3）
   'request-error': [error: unknown]
@@ -1139,6 +1141,7 @@ const resolvedRowSelection = computed(() => {
   merged.onChange = (keys: (string | number)[], rows: Record<string, unknown>[]) => {
     innerOnChange?.(keys, rows)
     emit('selection-change', rows)
+    emit('update:selection', selectionKeysOf(rows))
   }
   if (!col) return merged
   if (col.width) merged.columnWidth = col.width
@@ -1473,10 +1476,16 @@ function handleVxeSortChange(sortInfo: { column: Record<string, unknown>; prop: 
   handleAdvTableChange(undefined, undefined, sortInfo)
 }
 
+const selectionKeysOf = (rows: Record<string, unknown>[]) => {
+  const rk = tableOptions.value.rowkey
+  return rk ? rows.map((r) => (r ? r[rk] : undefined)) : [...rows]
+}
+
 /**
  * vxe 引擎的选择变化。
  *
- * 与 vue3 的关键差异：vue3 的 EsTable **没有**把 `selection-change` 声明进 emits，
+ * 背景（2026-12-14 更新）：vue3 的 EsTable 现已把 `selection-change` 声明进 emits
+ * （先更新内部选区再显式 emit），但两条分支的**原因仍然成立**：
  * 宿主监听器留在 `$attrs` 里，经 `vxePassthroughAttrs` 直达引擎；ADV 为了把 a-table
  * 的 `rowSelection.onChange` 转成同名事件，**声明**了该事件 —— 而 Vue 3 对已声明事件
  * 的监听器不放进 `$attrs`（`isEmitListener` 过滤），于是 `v-bind="$attrs"` 不会把它
@@ -1486,6 +1495,7 @@ function handleVxeSortChange(sortInfo: { column: Record<string, unknown>; prop: 
 function handleVxeSelectionChange(rows: Record<string, unknown>[]) {
   handleSelectionChange(rows, paginationConfig.value.current || 1)
   emit('selection-change', rows)
+  emit('update:selection', selectionKeysOf(rows))
 }
 
 // ─── ADV Table 统一 change 事件 ─────────────────────
