@@ -19,6 +19,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
+import { requireFloor } from './lib/guard-hardening.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -45,14 +46,20 @@ const walk = (dir, out = []) => {
 }
 
 const hits = []
+let scanned = 0
+const unreadable = []
 for (const dir of SITE_DIRS) {
   let files
   try {
     files = walk(join(ROOT, dir))
   } catch {
+    // 站点目录整体读不了（改名 / 权限）时，下面的扫描会退化成「0 个文件、0 处违规」。
+    // 记下来，最后统一判红 —— 见文件末尾的扫描面下限。
+    unreadable.push(dir)
     continue
   }
   for (const file of files) {
+    scanned += 1
     const src = readFileSync(file, 'utf8')
     if (!CALLBACK_RE.test(src)) continue
     const lines = src.split('\n')
@@ -60,6 +67,19 @@ for (const dir of SITE_DIRS) {
       if (CALLBACK_RE.test(line)) hits.push(`${relative(ROOT, file)}:${i + 1}: ${line.trim()}`)
     })
   }
+}
+
+// 扫描面下限 + 目录不可读：本守卫的判据是「有没有命中」，而命中数天然可以是 0。
+// 真正承重的是「扫了多少文件」：三站源码合计几千个文件，低于 500 只可能是
+// 目录改名或权限坏了 —— 那时「无命中」不构成任何证据。
+const floorErr = requireFloor(scanned, 500, ' 三站源码文件')
+if (floorErr || unreadable.length) {
+  console.error('❌ 本守卫无法证明任何事：')
+  if (floorErr) console.error('   - ' + floorErr)
+  if (unreadable.length) {
+    console.error(`   - 站点目录整体不可读：${unreadable.join(', ')}（多半已改名或权限不足）`)
+  }
+  process.exit(1)
 }
 
 if (hits.length) {
@@ -71,4 +91,6 @@ if (hits.length) {
   )
   process.exit(1)
 }
-console.log('✅ 站内 demo 的 EsForm.validate() 均为 Promise 语义（无回调风格调用）')
+console.log(
+  `✅ 站内 demo 的 EsForm.validate() 均为 Promise 语义（无回调风格调用；扫描 ${scanned} 个文件）`,
+)

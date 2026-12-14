@@ -34,18 +34,18 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-theme-bridge' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const read = (p) => {
   const abs = join(ROOT, p)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${p}`)
+    report.fail(`文件缺失：${p}`)
     return null
   }
   return readFileSync(abs, 'utf-8')
@@ -56,7 +56,7 @@ const TOKENS = 'docs/tokens/design-tokens.css'
 const tokensSrc = read(TOKENS)
 const brandMatch = tokensSrc && tokensSrc.match(/--es-brand-primary:\s*(#[0-9a-fA-F]{3,8})\s*;/)
 const brandPrimary = brandMatch ? brandMatch[1] : null
-if (!brandPrimary) fail(`未能在 ${TOKENS} 定位 --es-brand-primary`)
+if (!brandPrimary) report.fail(`未能在 ${TOKENS} 定位 --es-brand-primary`)
 
 // ── 1/2. Element Plus 运行时桥接（浅色 + 暗色）────────────
 function checkEpBridge() {
@@ -72,7 +72,7 @@ function checkEpBridge() {
   ]
   const missing = required.filter((v) => !new RegExp(`${v}\\s*:`).test(tokensSrc))
   if (missing.length) {
-    fail(
+    report.fail(
       `${TOKENS} 缺少 Element Plus 运行时桥接变量：${missing.join(', ')}` +
         '（只覆盖 --el-color-primary 不够，hover/disabled 读的是 light-3/5/7/8/9）',
     )
@@ -81,7 +81,7 @@ function checkEpBridge() {
   }
 
   if (!/:root\.dark\s*\{[\s\S]*?--el-color-primary\s*:/.test(tokensSrc)) {
-    fail(
+    report.fail(
       `${TOKENS} 缺少 :root.dark 下的 --el-color-primary 覆盖。` +
         'element-plus/theme-chalk/dark/css-vars.css 的选择器是 html.dark（特异性 0,1,1），' +
         '并会把主色重置回 #409eff；用 .dark（0,1,0）会被它压过，暗色下主色被打回库默认蓝。',
@@ -95,7 +95,7 @@ function checkEpBridge() {
 function checkDocsWiring() {
   const main = read('es-plus-docs/src/main.ts')
   if (main && !/element-plus\/theme-chalk\/dark\/css-vars\.css/.test(main)) {
-    fail(
+    report.fail(
       'es-plus-docs/src/main.ts 未引入 element-plus/theme-chalk/dark/css-vars.css —— ' +
         '切到暗色时只有站点外壳变暗，正文里的 el-* 组件仍是亮色（半残暗色）。',
     )
@@ -107,12 +107,12 @@ function checkDocsWiring() {
   if (theme) {
     // 只认「挂了 dark 类」这件事：add 与 toggle 都算（toggle 现在同时承担开关两态）
     if (!/classList\.(?:add|toggle)\(\s*'dark'/.test(theme)) {
-      fail(
+      report.fail(
         "es-plus-docs/src/stores/theme.ts 未挂 `dark` 类 —— Element Plus / vxe-table / antdv " +
           '的暗色主题都以根元素 `dark` 为约定键，自造类名（如 is-dark）不会被任何库识别。',
       )
     } else if (/classList\.add\('is-dark'\)/.test(theme)) {
-      fail("es-plus-docs/src/stores/theme.ts 仍在挂自造类名 is-dark（应统一为 dark）")
+      report.fail("es-plus-docs/src/stores/theme.ts 仍在挂自造类名 is-dark（应统一为 dark）")
     } else {
       console.log('✅ es-plus-docs 暗色类名为约定的 `dark`')
     }
@@ -124,7 +124,7 @@ function checkPcWiring() {
   const app = read('es-pc/src/App.vue')
   if (!app) return
   if (!/colorPrimary/.test(app)) {
-    fail(
+    report.fail(
       'es-pc/src/App.vue 未向 ConfigProvider 传 theme.token.colorPrimary —— ' +
         'Ant Design Vue 4.x 是 cssinjs 主题，不读任何 CSS 变量；不传就是 a-* 组件用库默认蓝 ' +
         '#1677ff、自研组件用品牌蓝 #3b82f6（同页两种蓝）。',
@@ -132,7 +132,7 @@ function checkPcWiring() {
     return
   }
   if (!/getPropertyValue\(\s*'--es-brand-primary'\s*\)/.test(app)) {
-    fail(
+    report.fail(
       'es-pc/src/App.vue 的 colorPrimary 未从 --es-brand-primary 读取 —— ' +
         '写死字面量会与 docs/tokens/design-tokens.css 形成第二份品牌色副本，必然漂移。',
     )
@@ -146,12 +146,12 @@ function checkEuiWiring() {
   const main = read('es-eui/src/main.js')
   if (main) {
     if (/element-ui\/lib\/theme-chalk\/index\.css/.test(main)) {
-      fail(
+      report.fail(
         'es-eui/src/main.js 仍在引 element-ui 的预编译 CSS —— 其中主色是写死的 #409EFF，' +
           '运行期无法覆盖；应改为引入生成的 SCSS 主题（element-theme.generated.scss）。',
       )
     } else if (!/element-theme\.generated\.scss/.test(main)) {
-      fail('es-eui/src/main.js 未引入 styles/element-theme.generated.scss')
+      report.fail('es-eui/src/main.js 未引入 styles/element-theme.generated.scss')
     } else {
       console.log('✅ es-eui 引入的是由单源生成的 Element UI 主题')
     }
@@ -161,14 +161,14 @@ function checkEuiWiring() {
   const src = read(gen)
   if (!src) return
   if (brandPrimary && !new RegExp(`\\$--color-primary:\\s*${brandPrimary}\\s*;`).test(src)) {
-    fail(`${gen} 的 $--color-primary 不等于单源品牌色 ${brandPrimary}（运行 npm run element-theme:sync）`)
+    report.fail(`${gen} 的 $--color-primary 不等于单源品牌色 ${brandPrimary}（运行 npm run element-theme:sync）`)
   } else {
     console.log(`✅ es-eui 的 $--color-primary 来自单源（${brandPrimary}）`)
   }
   // 重复 import icon.scss 会把 @font-face 与 284 个 icon 规则各写两遍（实测 +17KB），
   // 且图标本已由 base.scss 传递引入 —— 这条断言防止它被"好心"加回来。
   if (/@import\s+['"][^'"]*icon(\.scss)?['"]/.test(src)) {
-    fail(
+    report.fail(
       `${gen} 手动 import 了 icon.scss —— 多余且有害：index.scss → base.scss → icon.scss ` +
         '已传递引入，重复引入只让 @font-face 与 284 个 icon 规则各写两遍（实测 +17KB）。',
     )
@@ -194,7 +194,7 @@ function checkCssCommentIntegrity() {
       if (open < 0) break
       const close = src.indexOf('*/', open + 2)
       if (close < 0) {
-        fail(`${rel} 第 ${src.slice(0, open).split('\n').length} 行的注释没有闭合`)
+        report.fail(`${rel} 第 ${src.slice(0, open).split('\n').length} 行的注释没有闭合`)
         bad++
         break
       }
@@ -205,7 +205,7 @@ function checkCssCommentIntegrity() {
       const chunk = stop < 0 ? rest : rest.slice(0, stop)
       if (/[一-鿿]/.test(chunk)) {
         const line = src.slice(0, close).split('\n').length
-        fail(
+        report.fail(
           `${rel}:${line} 的注释被提前闭合 —— 注释正文里有「星号紧跟斜杠」，` +
             `紧随其后的规则会被浏览器整条丢弃（残留散文：${JSON.stringify(chunk.trim().slice(0, 24))}）`,
         )
@@ -223,8 +223,5 @@ checkPcWiring()
 checkEuiWiring()
 checkCssCommentIntegrity()
 
-if (failed) {
-  console.error('\n主题桥接未接通 —— token 单源已同步但组件未消费，改 token 不会生效。')
-  process.exit(1)
-}
+report.finish()
 console.log('\n主题桥接（token → 各渲染器主题入口）✅')

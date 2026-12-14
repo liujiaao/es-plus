@@ -22,6 +22,11 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-subpage-title' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
@@ -30,18 +35,13 @@ const SITES = [
   { dir: 'es-eui', router: 'es-eui/src/router/index.js', label: 'Vue 2 + Element UI' },
 ]
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 
 const toLF = (s) => s.replace(/\r\n?/g, '\n')
 
 for (const site of SITES) {
   const abs = join(ROOT, site.router)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${site.router}`)
+    report.fail(`文件缺失：${site.router}`)
     continue
   }
   const src = toLF(readFileSync(abs, 'utf8'))
@@ -55,40 +55,37 @@ for (const site of SITES) {
   while ((m = re.exec(src))) routes.push({ name: m[1], title: m[2] || null })
 
   if (routes.length !== nameCount) {
-    fail(`${site.router}：解析到 ${routes.length} 条具名路由，但出现 ${nameCount} 个 name —— 解析规则已失效`)
+    report.fail(`${site.router}：解析到 ${routes.length} 条具名路由，但出现 ${nameCount} 个 name —— 解析规则已失效`)
     continue
   }
 
   const missing = routes.filter((r) => !r.title)
   if (missing.length) {
-    fail(`${site.router}：${missing.length} 条路由缺 meta.title（${missing.map((r) => r.name).join('、')}）`)
+    report.fail(`${site.router}：${missing.length} 条路由缺 meta.title（${missing.map((r) => r.name).join('、')}）`)
   }
 
   const seen = new Map()
   for (const route of routes) {
     if (!route.title) continue
     if (seen.has(route.title)) {
-      fail(`${site.router}：标题「${route.title}」被 ${seen.get(route.title)} 与 ${route.name} 共用`)
+      report.fail(`${site.router}：标题「${route.title}」被 ${seen.get(route.title)} 与 ${route.name} 共用`)
     }
     seen.set(route.title, route.name)
     if (/[%％]|\d+\.\d+|\d{3,}/.test(route.title)) {
-      fail(`${site.router}：${route.name} 的标题含统计口径数字（「${route.title}」）`)
+      report.fail(`${site.router}：${route.name} 的标题含统计口径数字（「${route.title}」）`)
     }
   }
 
   // 声明存在但没人消费 —— 就是这次要根除的那种「看起来对」的缺陷
   if (!/afterEach\s*\(/.test(src)) {
-    fail(`${site.router}：没有 router.afterEach —— meta.title 不会被写进 document.title`)
+    report.fail(`${site.router}：没有 router.afterEach —— meta.title 不会被写进 document.title`)
   } else if (!/document\.title\s*=/.test(src)) {
-    fail(`${site.router}：afterEach 里没有给 document.title 赋值`)
+    report.fail(`${site.router}：afterEach 里没有给 document.title 赋值`)
   }
 
   console.log(`   ${site.dir}: ${routes.length} 条路由，${seen.size} 个不同标题`)
 }
 
-if (failed) {
-  console.error('\n提示：title 的单一来源是各站 router 的 meta.title（不要另建一份映射表）')
-  process.exit(1)
-}
+report.finish()
 
 console.log('✅ 子站逐页 title 已接线（meta.title 全覆盖 + afterEach 消费 + 标题唯一）')

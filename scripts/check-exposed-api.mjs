@@ -56,7 +56,11 @@ const COMPONENTS = {
 const EXPECTED = {
   EsTable: [
     'httpRequestInstance', 'requestError', 'getSelectionRows', 'clearSelection',
-    'clearAllSelection', 'toggleRowSelection', 'refresh', 'reload', 'doLayout',
+    'clearAllSelection', 'toggleRowSelection',
+    // D7：按行键精确移除选择。三端同时新增 —— 正是本快照要求的形态：
+    // 「同一 API 三端通用」的承诺不能只在一端兑现。
+    'removeSelection',
+    'refresh', 'reload', 'doLayout',
     'scrollToRow', 'getUpdateRecords', 'getInsertRecords', 'getRemoveRecords',
     'revertData', 'clearActived', 'clearValidate', 'validate', 'vxeInstance',
     'exportData', 'print', 'getPrintHtml',
@@ -64,6 +68,9 @@ const EXPECTED = {
   EsForm: [
     'formItmeRequestInstance', 'getFormRef', 'validate', 'resetFields',
     'clearValidate', 'validateField', 'scrollToField',
+    // D29：错误文案 ↔ 控件的 aria 关联（校验后自动跑；宿主自行渲染错误节点时也可手动触发）。
+    // 三端同时新增 —— 快照要求的正是这种形态。
+    'syncA11y',
   ],
   EsDialog: ['close', 'closed', 'toggleFullscreen', 'doClose'],
 }

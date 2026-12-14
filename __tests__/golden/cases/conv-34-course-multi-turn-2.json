@@ -1,0 +1,96 @@
+{
+  "nl": "课程管理：查询条件有课程名称；表格展示课程名称、讲师、开课时间、状态（招生中/已结课）；支持新增、编辑。",
+  "nlEn": "Course management: query by course name; the table shows course name, teacher, start time, and status (open/closed); supports add and edit.",
+  "fixedFields": [
+    "title",
+    "teacher",
+    "startAt",
+    "status"
+  ],
+  "pinnedDims": [
+    "propSet",
+    "permissions",
+    "tableBtns"
+  ],
+  "nlStatedDims": [
+    "propSet",
+    "dataOptions:status",
+    "permissions",
+    "tableBtns"
+  ],
+  "refinements": [
+    {
+      "turn": 1,
+      "correction": "新增和编辑按钮需要权限码：新增用 `course:create`，编辑用 `course:update`（后端按这个校验，别用别的拼法）。"
+    },
+    {
+      "turn": 2,
+      "correction": "表格上方右侧再加一个导出按钮，文案必须一字不差叫「导出课表」，放在右侧，动作类型是导出。 注意：`tableBtns` 里**只加这一个**导出按钮；新增/编辑按钮由 `actions` 自动派生，**不要**复制进 tableBtns（复制会出现两个同名入口）。"
+    }
+  ],
+  "convergesBy": 2,
+  "targets": [
+    "permissions",
+    "tableBtns"
+  ],
+  "config": {
+    "name": "CourseManage",
+    "apiUrl": "/api/courses",
+    "fields": [
+      {
+        "prop": "title",
+        "label": "课程名称",
+        "formtype": "Input",
+        "inQuery": true
+      },
+      {
+        "prop": "teacher",
+        "label": "讲师",
+        "formtype": "Input",
+        "inQuery": false
+      },
+      {
+        "prop": "startAt",
+        "label": "开课时间",
+        "formtype": "DatePicker",
+        "inQuery": false
+      },
+      {
+        "prop": "status",
+        "label": "状态",
+        "formtype": "Select",
+        "dataOptions": [
+          {
+            "label": "招生中",
+            "value": "open"
+          },
+          {
+            "label": "已结课",
+            "value": "closed"
+          }
+        ],
+        "inQuery": false
+      }
+    ],
+    "actions": [
+      "add",
+      "edit"
+    ],
+    "permissions": {
+      "add": "course:create",
+      "edit": "course:update"
+    },
+    "tableBtns": [
+      {
+        "name": "导出课表",
+        "position": "right",
+        "actionType": "export"
+      }
+    ]
+  },
+  "notes": "A24 多轮收敛语料（2 轮）：每轮更正携带**不可猜**的信息 —— 权限码 `course:create`/`course:update`、导出按钮 code 9204 与文案「导出课表」。初版 NL 刻意不写这些，因此 turn-0 必然在 pinned 维度上 miss；更正逐条给出后，要第 2 轮才可能收敛。（此前 30 个收敛用例每个只有 1 条 refinement，2–3 轮结构性不可达。）\n公平性登记：permissions / tableBtns 由**纠正轮**给出（refinementStatedDims），故同时登记进 nlStatedDims —— check:crud-fairness 的口径是「整个交互里说过」。\nA24 修正（2026-12-12 全量跑批后）：原 gold 省略了 `inQuery`，而 schema 默认 true —— 等于声称了 NL 没说的查询字段（模型按 NL 答反被算 miss）。现改为「只有 NL 明说查询的第一个字段 inQuery:true，其余显式 false」，并把无依据的 Select 控件降回 Input。",
+  "refinementStatedDims": [
+    "permissions",
+    "tableBtns"
+  ]
+}

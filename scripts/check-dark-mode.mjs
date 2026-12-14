@@ -33,6 +33,11 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-dark-mode' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
@@ -77,15 +82,10 @@ const REQUIRED_DARK = [
   '--es-shadow-sm', '--es-shadow-md', '--es-focus-ring',
 ]
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const read = (rel) => {
   const abs = join(ROOT, rel)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${rel}`)
+    report.fail(`文件缺失：${rel}`)
     return null
   }
   return readFileSync(abs, 'utf8').replace(/\r\n?/g, '\n')
@@ -114,18 +114,18 @@ for (const site of DARK_SITES) {
     const bootstrapAt = html.indexOf("localStorage.getItem('theme')")
     const moduleAt = html.indexOf('<script type="module"')
     if (bootstrapAt < 0) {
-      fail(`${site.html} 没有首屏深色脚本 —— 用户开着深色打开任何一页都会先闪一帧白`)
+      report.fail(`${site.html} 没有首屏深色脚本 —— 用户开着深色打开任何一页都会先闪一帧白`)
     } else if (moduleAt >= 0 && bootstrapAt > moduleAt) {
-      fail(`${site.html} 的首屏深色脚本排在模块脚本之后，起不到防闪作用`)
+      report.fail(`${site.html} 的首屏深色脚本排在模块脚本之后，起不到防闪作用`)
     }
     if (bootstrapAt >= 0 && !html.includes("classList.toggle('dark'")) {
-      fail(`${site.html} 的首屏脚本没有挂 \`dark\` 类（三站约定键）`)
+      report.fail(`${site.html} 的首屏脚本没有挂 \`dark\` 类（三站约定键）`)
     }
     if (bootstrapAt >= 0 && !html.includes('colorScheme')) {
-      fail(`${site.html} 的首屏脚本没有同步 color-scheme —— 滚动条/表单控件会留在亮色`)
+      report.fail(`${site.html} 的首屏脚本没有同步 color-scheme —— 滚动条/表单控件会留在亮色`)
     }
     if (bootstrapAt >= 0 && !html.includes("setAttribute('data-vxe-ui-theme'")) {
-      fail(
+      report.fail(
         `${site.html} 的首屏脚本没有设 data-vxe-ui-theme —— vxe-table 4.x 的暗色变量整块` +
           '挂在 [data-vxe-ui-theme="dark"] 上，不认 `dark` 类，深色页面里的 vxe 表格仍是一整块白',
       )
@@ -135,17 +135,17 @@ for (const site of DARK_SITES) {
   const store = read(site.store)
   if (store) {
     if (!store.includes("classList.toggle('dark'")) {
-      fail(`${site.store} 没有挂 \`dark\` 类（与首屏脚本的约定键不一致）`)
+      report.fail(`${site.store} 没有挂 \`dark\` 类（与首屏脚本的约定键不一致）`)
     }
     if (!store.includes('colorScheme')) {
-      fail(`${site.store} 切换主题时没有同步 color-scheme`)
+      report.fail(`${site.store} 切换主题时没有同步 color-scheme`)
     }
     if (!store.includes("setAttribute('data-vxe-ui-theme'")) {
-      fail(`${site.store} 切换主题时没有同步 data-vxe-ui-theme（vxe-table 的暗色键）`)
+      report.fail(`${site.store} 切换主题时没有同步 data-vxe-ui-theme（vxe-table 的暗色键）`)
     }
     // 规则一致：localStorage 'theme' 优先，否则跟随系统
     if (!store.includes("localStorage.getItem('theme')") || !store.includes('prefers-color-scheme: dark')) {
-      fail(`${site.store} 的判定规则与首屏脚本不一致（应为 localStorage 'theme' 优先，否则跟随系统）`)
+      report.fail(`${site.store} 的判定规则与首屏脚本不一致（应为 localStorage 'theme' 优先，否则跟随系统）`)
     }
   }
 
@@ -154,7 +154,7 @@ for (const site of DARK_SITES) {
     const text = read(rule.file)
     if (!text) continue
     for (const token of rule.must) {
-      if (!text.includes(token)) fail(`${rule.file} 缺少 \`${token}\` —— ${rule.why}`)
+      if (!text.includes(token)) report.fail(`${rule.file} 缺少 \`${token}\` —— ${rule.why}`)
     }
   }
 
@@ -164,7 +164,7 @@ for (const site of DARK_SITES) {
     const vues = walkSrc(site.srcDir).filter((f) => f.endsWith('.vue'))
     const hasEntry = vues.some((f) => readFileSync(f, 'utf8').includes('toggleTheme'))
     if (vues.length && !hasEntry) {
-      fail(`${site.label} 声明支持深色，但 src 下没有任何 .vue 调用 toggleTheme —— 用户没有任何切换入口`)
+      report.fail(`${site.label} 声明支持深色，但 src 下没有任何 .vue 调用 toggleTheme —— 用户没有任何切换入口`)
     }
   }
 }
@@ -184,7 +184,7 @@ for (const wiring of VXE_THEME_WIRING) {
   const installer = read(wiring.installer)
   if (installer) {
     if (!installer.includes('onThemeApplied(') || !installer.includes('VxeUI.setTheme(')) {
-      fail(
+      report.fail(
         `${wiring.installer} 没有在加载后重设 vxe 主题 —— vxe 求值时会 setTheme('light')，` +
           '深色页面里的 vxe 表格会整块白',
       )
@@ -192,7 +192,7 @@ for (const wiring of VXE_THEME_WIRING) {
   }
   const store = read(wiring.store)
   if (store && !store.includes('appliedListeners.forEach')) {
-    fail(`${wiring.store} 没有通知 onThemeApplied 登记的回调 —— 登记的 vxe 重设永远不会被调用`)
+    report.fail(`${wiring.store} 没有通知 onThemeApplied 登记的回调 —— 登记的 vxe 重设永远不会被调用`)
   }
 }
 
@@ -200,7 +200,7 @@ for (const wiring of VXE_THEME_WIRING) {
 for (const site of LIGHT_SITES) {
   const html = read(site.html)
   if (html && !/name="color-scheme"\s+content="light"/.test(html)) {
-    fail(`${site.html} 没有声明 color-scheme: light —— 系统深色时原生控件会被浏览器按深色渲染`)
+    report.fail(`${site.html} 没有声明 color-scheme: light —— 系统深色时原生控件会被浏览器按深色渲染`)
   }
 }
 
@@ -216,7 +216,7 @@ for (const site of LIGHT_SITES) {
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/^\s*\/\/.*$/gm, '')
       if (/classList\.(add|toggle)\(\s*['"]dark['"]/.test(text)) {
-        fail(`${file.replace(ROOT, '').replace(/\\/g, '/')} 会给元素挂 \`dark\` 类，但本站声明为 light-only`)
+        report.fail(`${file.replace(ROOT, '').replace(/\\/g, '/')} 会给元素挂 \`dark\` 类，但本站声明为 light-only`)
       }
     }
   }
@@ -236,15 +236,12 @@ for (const site of LIGHT_SITES) {
     }
     const missing = REQUIRED_DARK.filter((name) => !declared.has(name))
     if (missing.length) {
-      fail(`docs/tokens/design-tokens.css 的 .dark 块缺少：${missing.join(', ')}`)
+      report.fail(`docs/tokens/design-tokens.css 的 .dark 块缺少：${missing.join(', ')}`)
     }
   }
 }
 
-if (failed) {
-  console.error('\n深色模式口径不一致。')
-  process.exit(1)
-}
+report.finish()
 console.log(
   `✅ 深色口径一致：${DARK_SITES.map((s) => s.label).join(' / ')} 支持深色（首屏不闪），` +
     `${LIGHT_SITES.map((s) => s.label).join(' / ')} 明确 light-only`,

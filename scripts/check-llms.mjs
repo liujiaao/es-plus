@@ -33,17 +33,18 @@ import { normalizeEol } from './lib/docs-mirror.mjs'
 import { parseRoutes } from './lib/page-meta-parse.mjs'
 import { loadSiteModule } from './lib/site-module-loader.mjs'
 import { readSiteBase } from './gen-sitemap.mjs'
+import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
+
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-llms' })
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const SITE = 'es-plus-docs'
 const PUBLIC = join(ROOT, SITE, 'public')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const toLF = (text) => normalizeEol(text)
 const read = (path) => toLF(readFileSync(path, 'utf-8'))
 
@@ -59,20 +60,33 @@ const siteRoot = `${origin}${base}`
  */
 const articleUrl = (route) => `${siteRoot}${route}/`
 
+// 非空证明：剥注释工具坏了本守卫会静默失效。
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ 剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
+
 // ── 1. 产物最新、无孤儿 ────────────────────────────────────────────────────
-for (const problem of compareWithDisk(files)) fail(problem)
+for (const problem of compareWithDisk(files)) report.fail(problem)
 
 // ── 2. 索引结构 ───────────────────────────────────────────────────────────
 const index = existsSync(join(PUBLIC, 'llms.txt')) ? read(join(PUBLIC, 'llms.txt')) : ''
-if (!index) fail('es-plus-docs/public/llms.txt 缺失（运行 npm run llms:gen）')
+if (!index) report.fail('es-plus-docs/public/llms.txt 缺失（运行 npm run llms:gen）')
 
 const lines = index.split('\n')
-if (!/^# \S/.test(lines[0] ?? '')) fail('llms.txt 第一行必须是一级标题（llmstxt.org：`# 项目名`）')
-if (!lines.some((line) => line.startsWith('> '))) fail('llms.txt 缺少引用块摘要（`> 一句话说明`）')
+if (!/^# \S/.test(lines[0] ?? '')) report.fail('llms.txt 第一行必须是一级标题（llmstxt.org：`# 项目名`）')
+if (!lines.some((line) => line.startsWith('> '))) report.fail('llms.txt 缺少引用块摘要（`> 一句话说明`）')
 
-const sections = lines.filter((line) => line.startsWith('## ')).map((line) => line.slice(3).trim())
+// G4：小节判据在剥注释文本上取（注释里的 `## 组件` 不算真的有小节）
+const sections = stripCommentsFor(index, 'llms.txt')
+  .split('\n')
+  .filter((line) => line.startsWith('## '))
+  .map((line) => line.slice(3).trim())
 for (const required of ['指南', '组件', '高级用法', '机器可读资源']) {
-  if (!sections.includes(required)) fail(`llms.txt 缺少「## ${required}」小节`)
+  if (!sections.includes(required)) report.fail(`llms.txt 缺少「## ${required}」小节`)
 }
 
 const entries = []
@@ -80,42 +94,52 @@ for (const line of lines) {
   if (!line.startsWith('- [')) continue
   const m = line.match(/^- \[(.+?)\]\((.+?)\): (.+)$/)
   if (!m) {
-    fail(`llms.txt 条目格式不对（应为 \`- [标题](地址): 说明\`）：${line}`)
+    report.fail(`llms.txt 条目格式不对（应为 \`- [标题](地址): 说明\`）：${line}`)
     continue
   }
   entries.push({ title: m[1], url: m[2], desc: m[3] })
 }
-if (entries.length === 0) fail('llms.txt 里一条条目都没有')
+if (entries.length === 0) report.fail('llms.txt 里一条条目都没有')
 
 // ── 3. 地址可解析：都在站点基准下，且是真实存在的路由或文件 ────────────────
 const router = read(join(ROOT, SITE, 'src/router/index.ts'))
 const staticPaths = new Set(parseRoutes(router).map((route) => route.path))
 const seen = new Set()
 for (const { title, url, desc } of entries) {
-  if (seen.has(url)) fail(`llms.txt 地址重复：${url}`)
+  if (seen.has(url)) report.fail(`llms.txt 地址重复：${url}`)
   seen.add(url)
-  if (!desc.trim()) fail(`条目「${title}」没有说明`)
+  if (!desc.trim()) report.fail(`条目「${title}」没有说明`)
 
   if (!url.startsWith(`${siteRoot}/`)) {
-    fail(`条目不在站点基准之下：${url}（基准 ${siteRoot}）`)
+    report.fail(`条目不在站点基准之下：${url}（基准 ${siteRoot}）`)
     continue
   }
   const rest = url.slice(siteRoot.length + 1)
   if (rest.endsWith('.md') || rest.endsWith('.json') || rest.endsWith('.txt')) {
-    if (!existsSync(join(PUBLIC, rest))) fail(`条目指向的产物文件不存在：public/${rest}`)
+    if (!existsSync(join(PUBLIC, rest))) report.fail(`条目指向的产物文件不存在：public/${rest}`)
     continue
   }
   if (rest.startsWith('#/')) {
-    const path = rest.slice(1)
-    // 通配与参数路由不是「页面」：写进索引等于给读者一个 404
-    if (path.includes(':') || path.includes('*')) {
-      fail(`条目指向通配/参数路由（点开是 404）：${url}`)
-      continue
-    }
-    if (!staticPaths.has(path)) fail(`条目指向路由表里没有的路径：${url}`)
+    // S18 之后站点页应当给**路径式**地址（有静态外壳页）。仍写 #/ 的是漏改：
+    // fragment 对不执行 JS 的抓取器/AI 工具完全没有意义。
+    report.fail(`条目仍用 \`#/\` 形式（fragment 对抓取器无意义，应改为路径式）：${url}`)
     continue
   }
-  fail(`条目地址既不是镜像文件也不是 hash 路由：${url}`)
+  // 路径式：必须是该站真实的静态页，或镜像/资源文件
+  {
+    const clean = rest.replace(/\/$/, '')
+    if (clean.includes(':') || clean.includes('*')) {
+      report.fail(`条目指向通配/参数路由（点开是 404）：${url}`)
+      continue
+    }
+    const isResource = /\.[a-z0-9]+$/i.test(clean)
+    const isPage = staticPaths.has(clean.startsWith('/') ? clean : `/${clean}`)
+    if (!isResource && !isPage) {
+      report.fail(`条目指向路由表里没有的页面：${url}`)
+      continue
+    }
+    continue
+  }
 }
 
 // ── 4/5/6. 三类页面的镜像一个不少，指南正文与源逐字节一致 ──────────────────
@@ -128,9 +152,9 @@ const listed = new Set(entries.map((entry) => entry.url))
 
 /** 检查「每篇都有镜像、且都进了索引」 */
 function expectMirror(rel, what) {
-  if (!mirrored.has(rel)) fail(`${what} 没有 md 镜像：public/${rel}`)
+  if (!mirrored.has(rel)) report.fail(`${what} 没有 md 镜像：public/${rel}`)
   const url = `${siteRoot}/${rel}`
-  if (!listed.has(url)) fail(`${what} 的镜像没有进 llms.txt：${url}`)
+  if (!listed.has(url)) report.fail(`${what} 的镜像没有进 llms.txt：${url}`)
 }
 
 /** 解析 front matter（本脚本只认生成器写的单引号标量） */
@@ -156,13 +180,13 @@ for (const slug of guides.GUIDE_SLUGS ?? Object.keys(guides.docsData)) {
   const parsed = frontMatterOf(rel)
   if (parsed) {
     const route = `/guide/${slug}`
-    if (parsed.fields.route !== route) fail(`${rel} 的 front matter route 是 ${parsed.fields.route}，应为 ${route}`)
+    if (parsed.fields.route !== route) report.fail(`${rel} 的 front matter route 是 ${parsed.fields.route}，应为 ${route}`)
     if (parsed.fields.canonical !== articleUrl(route)) {
-      fail(`${rel} 的 canonical 与站点基准不符：${parsed.fields.canonical}`)
+      report.fail(`${rel} 的 canonical 与站点基准不符：${parsed.fields.canonical}`)
     }
     // 镜像正文必须与源一致：只允许行尾差异与结尾空白
     if (parsed.body.trimEnd() !== toLF(entry.content).trimEnd()) {
-      fail(`${rel} 的正文与 es-plus-docs/src/docs/${slug}.md 不一致 —— 镜像不是二次创作的地方`)
+      report.fail(`${rel} 的正文与 es-plus-docs/src/docs/${slug}.md 不一致 —— 镜像不是二次创作的地方`)
     }
   }
 
@@ -170,7 +194,7 @@ for (const slug of guides.GUIDE_SLUGS ?? Object.keys(guides.docsData)) {
   const enRel = `md/guide/${slug}.en.md`
   const hasEn = Boolean(entry.titleEn && entry.contentEn)
   if (hasEn) expectMirror(enRel, `指南 ${slug} 的英文版`)
-  else if (mirrored.has(enRel)) fail(`${enRel} 存在，但注册表里 ${slug} 没有英文正文`)
+  else if (mirrored.has(enRel)) report.fail(`${enRel} 存在，但注册表里 ${slug} 没有英文正文`)
 }
 
 for (const [kind, data] of [
@@ -185,14 +209,19 @@ for (const [kind, data] of [
     const parsed = frontMatterOf(rel)
     if (!parsed) continue
     const route = `/${dir}/${slug}`
-    if (parsed.fields.route !== route) fail(`${rel} 的 route 是 ${parsed.fields.route}，应为 ${route}`)
+    if (parsed.fields.route !== route) report.fail(`${rel} 的 route 是 ${parsed.fields.route}，应为 ${route}`)
     if (parsed.fields.canonical !== articleUrl(route)) {
-      fail(`${rel} 的 canonical 与站点基准不符：${parsed.fields.canonical}`)
+      report.fail(`${rel} 的 canonical 与站点基准不符：${parsed.fields.canonical}`)
     }
     // API 表的每一节都要在镜像里出现（少一节 = 读者以为这个组件没有这个 API）
     for (const name of Object.keys(page.api ?? {})) {
       if (!Array.isArray(page.api[name])) continue
-      if (!parsed.body.includes(`### ${name}`)) fail(`${rel} 缺少 API 小节：${name}`)
+      // G4：在**剥掉 HTML 注释**的正文上找小节标题。
+      // 否则镜像里一句 `<!-- ### close -->` 就能让「该组件有 close API」假通过 ——
+      // 而镜像正文是 AI 工具唯一读到的来源，假通过等于给了模型错误的结构信息。
+      if (!stripCommentsFor(parsed.body, rel).includes(`### ${name}`)) {
+        report.fail(`${rel} 缺少 API 小节：${name}`)
+      }
     }
   }
 }
@@ -201,13 +230,10 @@ for (const [kind, data] of [
 // 生成器的键集合：这个方向要防的正是「文件在、索引里没有」，用生成器自查是循环论证
 for (const rel of existingMirrors()) {
   if (rel === 'llms.txt') continue
-  if (!listed.has(`${siteRoot}/${rel}`)) fail(`public/${rel} 没有进 llms.txt —— 镜像存在但索引里查不到`)
+  if (!listed.has(`${siteRoot}/${rel}`)) report.fail(`public/${rel} 没有进 llms.txt —— 镜像存在但索引里查不到`)
 }
 
-if (failed) {
-  console.error('\n提示：llms 产物由 npm run llms:gen 从注册表生成，不要手改 public/md/**')
-  process.exit(1)
-}
+report.finish()
 
 console.log(
   `✅ llms.txt 与 md 镜像一致：${entries.length} 条条目，${mirrored.size} 个镜像（指南 / 组件 / 高级用法全覆盖）`,

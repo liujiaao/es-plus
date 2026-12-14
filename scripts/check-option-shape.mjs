@@ -46,6 +46,11 @@ import { dirname, join, relative } from 'node:path'
 import { normalizeEol } from './lib/text-sync.mjs'
 import { loadGenerator } from './lib/generator-loader.mjs'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-option-shape' })
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const read = (p) => normalizeEol(readFileSync(join(ROOT, p), 'utf8'))
 
@@ -67,25 +72,20 @@ const EXPECTED_OPTIONAL = ['disabled', 'children', 'tagType']
 const COLUMN_REQUIRED = ['label', 'value']
 const COLUMN_OPTIONAL = ['tagType']
 
-let failed = false
 const ok = (msg) => console.log(`✅ ${msg}`)
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 
 /** 取 `startMarker` 之后、第一个满足 `endRegex` 的行之前的内容。 */
 function sliceBetween(src, startMarker, endRegex, label) {
   const i = src.indexOf(startMarker)
   if (i === -1) {
-    fail(`${label}：未定位到 ${JSON.stringify(startMarker)}（选择器失效，请检查脚本）`)
+    report.fail(`${label}：未定位到 ${JSON.stringify(startMarker)}（选择器失效，请检查脚本）`)
     return null
   }
   const rest = src.slice(i + startMarker.length)
   const re = new RegExp(endRegex, 'm')
   const m = re.exec(rest)
   if (!m) {
-    fail(`${label}：未定位到块结束（${endRegex}）`)
+    report.fail(`${label}：未定位到块结束（${endRegex}）`)
     return null
   }
   return rest.slice(0, m.index)
@@ -121,15 +121,15 @@ function checkKeySet(label, props, { requiredKeys = EXPECTED_REQUIRED, optionalK
   const want = [...requiredKeys, ...optionalKeys]
   const missing = want.filter((k) => !got.includes(k))
   const extra = got.filter((k) => !want.includes(k))
-  if (missing.length) fail(`${label}：缺键 ${missing.join(', ')}`)
-  if (extra.length) fail(`${label}：多出未登记键 ${extra.join(', ')}`)
+  if (missing.length) report.fail(`${label}：缺键 ${missing.join(', ')}`)
+  if (extra.length) report.fail(`${label}：多出未登记键 ${extra.join(', ')}`)
   for (const k of requiredKeys) {
     const seg = props.get(k)
-    if (seg && (seg.includes('?') || seg.includes('.optional()'))) fail(`${label}：${k} 必须必填（不得为可选）`)
+    if (seg && (seg.includes('?') || seg.includes('.optional()'))) report.fail(`${label}：${k} 必须必填（不得为可选）`)
   }
   for (const k of optionalKeys) {
     const seg = props.get(k)
-    if (seg && !(seg.includes('?') || seg.includes('.optional()'))) fail(`${label}：${k} 必须可选`)
+    if (seg && !(seg.includes('?') || seg.includes('.optional()'))) report.fail(`${label}：${k} 必须可选`)
   }
 }
 
@@ -144,12 +144,12 @@ function expectRef(file, src, iface, expectedType = 'FormDataOption[]') {
   if (body === null) return
   const m = body.match(/^ {2}dataOptions\?: (.+)$/m)
   if (!m) {
-    fail(`${file} · ${iface}：没有 dataOptions 声明（如果契约搬家了，请同步本守卫）`)
+    report.fail(`${file} · ${iface}：没有 dataOptions 声明（如果契约搬家了，请同步本守卫）`)
     return
   }
   const type = m[1].trim()
   if (type !== expectedType) {
-    fail(`${file} · ${iface}.dataOptions 必须是 ${expectedType}（实得 ${type}）`)
+    report.fail(`${file} · ${iface}.dataOptions 必须是 ${expectedType}（实得 ${type}）`)
   }
 }
 
@@ -165,7 +165,7 @@ function expectRef(file, src, iface, expectedType = 'FormDataOption[]') {
   )
   if (block !== null) {
     checkKeySet(`${file} · DataOptionSchema`, propsOf(block, 4, file))
-    ok('前门 Zod（DataOptionSchema）与契约一致')
+    report.ok('前门 Zod（DataOptionSchema）与契约一致')
   }
 }
 
@@ -175,19 +175,19 @@ function expectRef(file, src, iface, expectedType = 'FormDataOption[]') {
   const schema = JSON.parse(read(file))
   const items = schema?.properties?.dataOptions?.items
   if (!items) {
-    fail(`${file}：找不到 properties.dataOptions.items`)
+    report.fail(`${file}：找不到 properties.dataOptions.items`)
   } else {
     const got = Object.keys(items.properties ?? {})
     const want = [...EXPECTED_REQUIRED, ...EXPECTED_OPTIONAL]
     const missing = want.filter((k) => !got.includes(k))
     const extra = got.filter((k) => !want.includes(k))
-    if (missing.length) fail(`${file}：dataOptions.items 缺键 ${missing.join(', ')}`)
-    if (extra.length) fail(`${file}：dataOptions.items 多出未登记键 ${extra.join(', ')}`)
+    if (missing.length) report.fail(`${file}：dataOptions.items 缺键 ${missing.join(', ')}`)
+    if (extra.length) report.fail(`${file}：dataOptions.items 多出未登记键 ${extra.join(', ')}`)
     const required = [...(items.required ?? [])].sort()
     if (JSON.stringify(required) !== JSON.stringify([...EXPECTED_REQUIRED].sort())) {
-      fail(`${file}：items.required 必须是 ${JSON.stringify(EXPECTED_REQUIRED)}（实得 ${JSON.stringify(items.required ?? [])}）`)
+      report.fail(`${file}：items.required 必须是 ${JSON.stringify(EXPECTED_REQUIRED)}（实得 ${JSON.stringify(items.required ?? [])}）`)
     }
-    ok('JSON Schema（form-item.schema.json）与契约一致')
+    report.ok('JSON Schema（form-item.schema.json）与契约一致')
   }
 }
 
@@ -198,7 +198,7 @@ function expectRef(file, src, iface, expectedType = 'FormDataOption[]') {
   const body = interfaceBody(src, 'FormDataOption', `${file} · FormDataOption`)
   if (body !== null) {
     checkKeySet(`${file} · FormDataOption`, propsOf(body, 2, file))
-    ok('core FormDataOption 与契约一致')
+    report.ok('core FormDataOption 与契约一致')
   }
   expectRef(file, src, 'FormItemOption')
   expectRef(file, src, 'FieldReactionFulfill')
@@ -211,7 +211,7 @@ for (const [file, pkg] of [
 ]) {
   const src = read(file)
   if (!/import type \{[^}]*\bFormDataOption\b[^}]*\} from '@es-plus\/core'/.test(src)) {
-    fail(`${file}：必须从 ${pkg} 引入 FormDataOption（不得再本地重写形状）`)
+    report.fail(`${file}：必须从 ${pkg} 引入 FormDataOption（不得再本地重写形状）`)
   }
   expectRef(file, src, 'FormItemOption')
   expectRef(file, src, 'FieldReactionFulfill')
@@ -224,7 +224,7 @@ for (const [file, pkg] of [
   const body = interfaceBody(src, 'FormDataOption', `${file} · FormDataOption`)
   if (body !== null) {
     checkKeySet(`${file} · FormDataOption`, propsOf(body, 2, file))
-    ok('MCP resources/types.ts 与契约一致')
+    report.ok('MCP resources/types.ts 与契约一致')
   }
   expectRef(file, src, 'FormItemOption')
   expectRef(file, src, 'FieldReactionFulfill')
@@ -246,15 +246,15 @@ function keysInLiteral(line) {
 function checkLiteralLine(file, line, what) {
   const keys = keysInLiteral(line)
   if (!keys) {
-    fail(`${file}：${what} 不是 \`Array<{ … }>\` 形态，无法对账`)
+    report.fail(`${file}：${what} 不是 \`Array<{ … }>\` 形态，无法对账`)
     return
   }
   const want = [...EXPECTED_REQUIRED, ...EXPECTED_OPTIONAL]
   const missing = want.filter((k) => !keys.includes(k))
   const extra = keys.filter((k) => !want.includes(k))
-  if (missing.length) fail(`${file}：${what} 缺 ${missing.join(', ')}（模型看不到这些键就不会用）`)
-  if (extra.length) fail(`${file}：${what} 多出未登记键 ${extra.join(', ')}`)
-  if (!missing.length && !extra.length) ok(`${what} 与契约一致`)
+  if (missing.length) report.fail(`${file}：${what} 缺 ${missing.join(', ')}（模型看不到这些键就不会用）`)
+  if (extra.length) report.fail(`${file}：${what} 多出未登记键 ${extra.join(', ')}`)
+  if (!missing.length && !extra.length) report.ok(`${what} 与契约一致`)
 }
 
 // ── 6. MCP 的自然语言文档（模型读的 prompt / API 文案） ─────────
@@ -262,14 +262,14 @@ function checkLiteralLine(file, line, what) {
   const file = 'packages/mcp-server/src/tools/get-component-api.ts'
   const src = read(file)
   const line = src.split('\n').find((l) => /dataOptions\?:/.test(l))
-  if (!line) fail(`${file}：找不到 dataOptions 的声明文案`)
+  if (!line) report.fail(`${file}：找不到 dataOptions 的声明文案`)
   else checkLiteralLine(file, line, 'get-component-api 文案')
 }
 {
   const file = 'packages/mcp-server/src/prompts/form-config.ts'
   const src = read(file)
   const line = src.split('\n').find((l) => /^- dataOptions:/.test(l))
-  if (!line) fail(`${file}：找不到 dataOptions 的 prompt 条目`)
+  if (!line) report.fail(`${file}：找不到 dataOptions 的 prompt 条目`)
   else checkLiteralLine(file, line, 'form-config prompt')
 }
 
@@ -306,9 +306,9 @@ function checkLiteralLine(file, line, what) {
     }
   }
   if (offenders.length) {
-    fail(`仍有内联的 dataOptions 字面量声明（应引用 FormDataOption）：\n    ${offenders.join('\n    ')}`)
+    report.fail(`仍有内联的 dataOptions 字面量声明（应引用 FormDataOption）：\n    ${offenders.join('\n    ')}`)
   } else {
-    ok('packages/*/src 无内联 dataOptions 字面量声明')
+    report.ok('packages/*/src 无内联 dataOptions 字面量声明')
   }
 }
 
@@ -321,30 +321,30 @@ function checkLiteralLine(file, line, what) {
   const HEADER_RE = /^\/\/ Auto-generated from (.+)\n\/\/ Do not edit manually — run "npm run bundle-types" to update\n\n/
   let checked = 0
   if (!existsSync(dir)) {
-    fail('packages/mcp-server/bundled 不存在（bundle-types 产物缺失）')
+    report.fail('packages/mcp-server/bundled 不存在（bundle-types 产物缺失）')
   } else {
     for (const name of readdirSync(dir).filter((f) => f.endsWith('.d.ts'))) {
       const dest = join(dir, name)
       const text = normalizeEol(readFileSync(dest, 'utf8'))
       const m = HEADER_RE.exec(text)
       if (!m) {
-        fail(`bundled/${name}：缺少 bundle-types 头部（被手改过？）`)
+        report.fail(`bundled/${name}：缺少 bundle-types 头部（被手改过？）`)
         continue
       }
       const srcPath = join(ROOT, 'packages', m[1].trim())
       if (!existsSync(srcPath)) {
-        fail(`bundled/${name}：头部指向的源文件不存在（${m[1].trim()}）`)
+        report.fail(`bundled/${name}：头部指向的源文件不存在（${m[1].trim()}）`)
         continue
       }
       const src = normalizeEol(readFileSync(srcPath, 'utf8'))
       const expected = text.slice(0, m[0].length) + src
       if (expected !== text) {
-        fail(`bundled/${name} 已过期（源：${m[1].trim()}）—— 跑 npm run bundle-types -w @es-plus/mcp-server 更新`)
+        report.fail(`bundled/${name} 已过期（源：${m[1].trim()}）—— 跑 npm run bundle-types -w @es-plus/mcp-server 更新`)
       } else {
         checked++
       }
     }
-    if (checked) ok(`bundled/*.d.ts 均为源码的新鲜副本（${checked} 个）`)
+    if (checked) report.ok(`bundled/*.d.ts 均为源码的新鲜副本（${checked} 个）`)
   }
 }
 
@@ -364,7 +364,7 @@ function checkLiteralLine(file, line, what) {
     const body = interfaceBody(src, 'TableColumnDataOption', `${file} · TableColumnDataOption`)
     if (body !== null) {
       checkKeySet(`${file} · TableColumnDataOption`, propsOf(body, 2, file), columnOpts)
-      ok('core TableColumnDataOption 与列面契约一致')
+      report.ok('core TableColumnDataOption 与列面契约一致')
     }
   }
 
@@ -375,7 +375,7 @@ function checkLiteralLine(file, line, what) {
     const body = interfaceBody(src, 'TableColumnDataOption', `${file} · TableColumnDataOption`)
     if (body !== null) {
       checkKeySet(`${file} · TableColumnDataOption`, propsOf(body, 2, file), columnOpts)
-      ok('MCP resources/types.ts · TableColumnDataOption 与列面契约一致')
+      report.ok('MCP resources/types.ts · TableColumnDataOption 与列面契约一致')
     }
   }
 
@@ -385,13 +385,13 @@ function checkLiteralLine(file, line, what) {
     const src = read(file)
     const at = src.indexOf('const ColumnSchema')
     if (at === -1) {
-      fail(`${file}：找不到 ColumnSchema（选择器失效）`)
+      report.fail(`${file}：找不到 ColumnSchema（选择器失效）`)
     } else {
       const m = src.slice(at).match(/dataOptions:\s*z\s*\.array\(\s*z\.object\(\{([\s\S]*?)\n\s*\}\)\s*\)/)
-      if (!m) fail(`${file} · ColumnSchema.dataOptions：定位不到内联对象（契约搬家了就同步本守卫）`)
+      if (!m) report.fail(`${file} · ColumnSchema.dataOptions：定位不到内联对象（契约搬家了就同步本守卫）`)
       else {
         checkKeySet(`${file} · ColumnSchema.dataOptions`, propsOf(m[1], 10, file), columnOpts)
-        ok('前门 Zod（ColumnSchema.dataOptions）与列面契约一致')
+        report.ok('前门 Zod（ColumnSchema.dataOptions）与列面契约一致')
       }
     }
   }
@@ -401,7 +401,7 @@ function checkLiteralLine(file, line, what) {
   {
     const { projectColumnDataOptions } = await loadGenerator()
     if (typeof projectColumnDataOptions !== 'function') {
-      fail('生成器没有导出 projectColumnDataOptions —— 列面投影不再是单源，守卫无法对账')
+      report.fail('生成器没有导出 projectColumnDataOptions —— 列面投影不再是单源，守卫无法对账')
     } else {
       const projected = projectColumnDataOptions([
         { label: '浙江', value: 'zj', children: [{ label: '杭州', value: 'hz' }], disabled: true, tagType: 'info' },
@@ -411,21 +411,18 @@ function checkLiteralLine(file, line, what) {
       const want = [...COLUMN_REQUIRED, ...COLUMN_OPTIONAL]
       const extra = [...keys].filter((k) => !want.includes(k))
       const missing = want.filter((k) => !keys.has(k))
-      if (extra.length) fail(`projectColumnDataOptions 多出列面未登记键 ${extra.join(', ')}（产物会 TS2353）`)
-      if (missing.length) fail(`projectColumnDataOptions 丢了列面键 ${missing.join(', ')}（列会丢展示/染色）`)
+      if (extra.length) report.fail(`projectColumnDataOptions 多出列面未登记键 ${extra.join(', ')}（产物会 TS2353）`)
+      if (missing.length) report.fail(`projectColumnDataOptions 丢了列面键 ${missing.join(', ')}（列会丢展示/染色）`)
       if (JSON.stringify(projected).includes('children')) {
-        fail('projectColumnDataOptions 把字段级 children 带到了列上 —— 表格不级联，产物会 TS2353')
+        report.fail('projectColumnDataOptions 把字段级 children 带到了列上 —— 表格不级联，产物会 TS2353')
       }
       if (JSON.stringify(projected).includes('disabled')) {
-        fail('projectColumnDataOptions 把 disabled 带到了列上 —— 列面契约没有这个键')
+        report.fail('projectColumnDataOptions 把 disabled 带到了列上 —— 列面契约没有这个键')
       }
-      if (!extra.length && !missing.length) ok('projectColumnDataOptions 输出恰为列面子集（无 children/disabled）')
+      if (!extra.length && !missing.length) report.ok('projectColumnDataOptions 输出恰为列面子集（无 children/disabled）')
     }
   }
 }
 
-if (failed) {
-  console.error('\n[check-option-shape] 选项契约分叉 —— 前门放行 ≠ 类型/文档放行，模型会照发布出去的形状写。')
-  process.exit(1)
-}
+report.finish()
 console.log('[check-option-shape] 选项契约逐键一致（字段面 + 表格列面）✔')

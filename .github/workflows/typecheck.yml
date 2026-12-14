@@ -94,6 +94,53 @@ jobs:
       - name: Build site (${{ matrix.site }})
         run: cd ${{ matrix.site }} && npm run build
 
+      # 首屏 JS 预算与 prerender 一致性（WP-G11）：这两条此前**只在 deploy-docs
+      # （合并到 master 之后）跑**，于是 PR 阶段永远看不到「首屏变大」「prerender 产物
+      # 与数据源不一致」——绿着合入、部署时才红，而 deploy-docs 的失败是「线上停在旧包」，
+      # 不是回滚。它们需要真产物，而 docs-build 正好刚构建完，所以放在这里几乎零成本。
+      # 只在主站跑（另外两站的 dist 结构与预算表不覆盖）。
+      - name: Check bundle budget (es-plus-docs)
+        if: matrix.site == 'es-plus-docs'
+        run: node scripts/check-bundle-budget.mjs
+
+      - name: Check prerendered content pages (es-plus-docs)
+        if: matrix.site == 'es-plus-docs'
+        run: node scripts/gen-prerender.mjs --check
+
+  # 需要**三站 dist 同时存在**的守卫（无法放进 consistency job：那里不构建站点）。
+  # 为什么单独一个 job：site-shells 要给三站各写 13/21/35 个静态页并逐一比对，必须有产物；
+  # 放进 docs-build 的 matrix 也不行 —— 每个 leg 只有一站自己的 dist。
+  site-artifacts:
+    name: Site artifacts (shells / budget / prerender)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            es-plus-docs/package-lock.json
+            es-pc/package-lock.json
+            es-eui/package-lock.json
+      - run: npm ci --legacy-peer-deps
+      - name: Build component packages (dist needed by the sites)
+        run: npm run build:components
+      - name: Build all three sites
+        run: |
+          cd es-plus-docs && npm ci --legacy-peer-deps && npm run build && cd ..
+          cd es-pc && npm ci --legacy-peer-deps && npm run build && cd ..
+          cd es-eui && npm ci --legacy-peer-deps && npm run build && cd ..
+      - name: Generate post-build static artifacts (shells)
+        run: npm run shells:gen
+      - name: Assert static shells + llms links (needs 3 sites' dist)
+        run: npm run check:site-shells
+      - name: Assert bundle budget (all three sites)
+        run: npm run check:bundle-budget
+      - name: Assert prerendered content pages (main site)
+        run: npm run check:prerender
+
   consistency:
     name: Consistency (type exports + schema single-source)
     runs-on: ubuntu-latest
@@ -178,14 +225,20 @@ jobs:
     # 也不阻塞部署 —— 生成器产出「能通过字符串断言但编译不过」的代码时，PR 上是绿的。
     # e2e.yml 的 6 个组合虽然也在 PR 编译，但每个组合只覆盖 2 个合成页面；
     # 这里覆盖的是全部策划用例的广度。
-    name: Golden corpus compiles (all targets)
+    #
+    # 2026-12（G17）：**按语料分片并行**。此前单 job 串行，实测 28.4 分钟只跑完
+    # 211/279 例（≈8.1s/例），全集约 40 分钟 —— 撞上 60 分钟超时就是 job **cancelled**，
+    # 而 GitHub 把 cancelled 记成非 success，deploy-docs 的 `conclusion == 'success'`
+    # 门控随之不成立 → 部署整段 skipped，线上停旧包。这不只是慢，是**会阻断发布**。
+    # 分片后每片约 1/N 的用例，矩阵并行跑；片内仍是「一个 target 只装一次依赖」。
+    # 片数改动只需改这里的 matrix.shard，两侧不耦合。
+    name: Golden corpus compiles (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # 超时不是修辞：GitHub 把超时的 job 记为 **cancelled**，于是 deploy-docs 的
-    # `workflow_run.conclusion == 'success'` 门控不成立 → 部署整段 skipped（线上停在旧包）。
-    # 2026-10-22 实测：28.4 分钟跑完 211/279 例（≈8.1 s/例，每条一次 vite build），
-    # 全集约 40 分钟 —— 30 分钟必然被砍。给 60 分钟留冷缓存余量；语料再长要同步调这里
-    # （`node -e "import('./__tests__/e2e/scripts/run-golden.mjs')..."` 可数总数）。
-    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -200,7 +253,7 @@ jobs:
           npm run build --workspace @es-plus/vue2
           npm run build --workspace @es-plus/adapter-antdv
           npm run build --workspace @es-plus/cli
-      - name: Compile whole golden corpus (vite build per case)
-        run: npm run golden:e2e
+      - name: Compile golden corpus shard ${{ matrix.shard }}/4 (vite build per case)
+        run: npm run golden:e2e -- --shard ${{ matrix.shard }}/4
 
 

@@ -1,0 +1,96 @@
+{
+  "nl": "工单管理：查询条件有标题；表格展示标题、级别（普通/紧急）、负责人、创建时间；支持新增、编辑。",
+  "nlEn": "Work order management: query by title; the table shows title, level (normal/urgent), owner, and created time; supports add and edit.",
+  "fixedFields": [
+    "title",
+    "level",
+    "owner",
+    "createdAt"
+  ],
+  "pinnedDims": [
+    "propSet",
+    "permissions",
+    "tableBtns"
+  ],
+  "nlStatedDims": [
+    "propSet",
+    "dataOptions:level",
+    "permissions",
+    "tableBtns"
+  ],
+  "refinements": [
+    {
+      "turn": 1,
+      "correction": "新增和编辑按钮需要权限码：新增用 `workorder:create`，编辑用 `workorder:update`（后端按这个校验，别用别的拼法）。"
+    },
+    {
+      "turn": 2,
+      "correction": "表格上方右侧再加一个导出按钮，文案必须一字不差叫「导出工单明细」，放在右侧，动作类型是导出。 注意：`tableBtns` 里**只加这一个**导出按钮；新增/编辑按钮由 `actions` 自动派生，**不要**复制进 tableBtns（复制会出现两个同名入口）。"
+    }
+  ],
+  "convergesBy": 2,
+  "targets": [
+    "permissions",
+    "tableBtns"
+  ],
+  "config": {
+    "name": "WorkOrderManage",
+    "apiUrl": "/api/workorders",
+    "fields": [
+      {
+        "prop": "title",
+        "label": "标题",
+        "formtype": "Input",
+        "inQuery": true
+      },
+      {
+        "prop": "level",
+        "label": "级别",
+        "formtype": "Select",
+        "dataOptions": [
+          {
+            "label": "普通",
+            "value": "normal"
+          },
+          {
+            "label": "紧急",
+            "value": "urgent"
+          }
+        ],
+        "inQuery": false
+      },
+      {
+        "prop": "owner",
+        "label": "负责人",
+        "formtype": "Input",
+        "inQuery": false
+      },
+      {
+        "prop": "createdAt",
+        "label": "创建时间",
+        "formtype": "DatePicker",
+        "inQuery": false
+      }
+    ],
+    "actions": [
+      "add",
+      "edit"
+    ],
+    "permissions": {
+      "add": "workorder:create",
+      "edit": "workorder:update"
+    },
+    "tableBtns": [
+      {
+        "name": "导出工单明细",
+        "position": "right",
+        "actionType": "export"
+      }
+    ]
+  },
+  "notes": "A24 多轮收敛语料（2 轮）：每轮更正携带**不可猜**的信息 —— 权限码 `workorder:create`/`workorder:update`、导出按钮 code 9202 与文案「导出工单明细」。初版 NL 刻意不写这些，因此 turn-0 必然在 pinned 维度上 miss；更正逐条给出后，要第 2 轮才可能收敛。（此前 30 个收敛用例每个只有 1 条 refinement，2–3 轮结构性不可达。）\n公平性登记：permissions / tableBtns 由**纠正轮**给出（refinementStatedDims），故同时登记进 nlStatedDims —— check:crud-fairness 的口径是「整个交互里说过」。\nA24 修正（2026-12-12 全量跑批后）：原 gold 省略了 `inQuery`，而 schema 默认 true —— 等于声称了 NL 没说的查询字段（模型按 NL 答反被算 miss）。现改为「只有 NL 明说查询的第一个字段 inQuery:true，其余显式 false」，并把无依据的 Select 控件降回 Input。",
+  "refinementStatedDims": [
+    "permissions",
+    "tableBtns"
+  ]
+}

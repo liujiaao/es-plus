@@ -1,0 +1,82 @@
+name: 🔀 三端不一致
+description: 同一份配置在 Vue 3 / Vue 2 / Ant Design Vue 三端表现不同（渲染、行为、API 不同）
+title: "[Parity] "
+labels: ["parity", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        同一个包、同一份配置，在三个渲染端表现不一致 —— 这类问题的定位成本最高，
+        所以这个模板直接要求**三端各自的证据**。
+
+        > 提交前先看两份材料：
+        > · 组件的「能力边界」小节（`/components/<name>#boundaries`）—— 那里登记了**有意为之**的三端差异
+        >   （例如 antdv 无 ColorPicker 降级为原生 input）。若你的情况已在表中，说明是已知边界，不是缺陷。
+        > · [`docs/ai/feature-coverage.json`](../blob/master/docs/ai/feature-coverage.json) 的档位说明。
+
+  - type: input
+    id: component
+    attributes:
+      label: 涉及的组件 / 配置键
+      description: 例如 `EsTable` 的 `columns[].mergeConfig`，或 `EsForm` 的 `items[].formtype: 'TreeSelect'`
+      placeholder: "EsTable · columns[].ellipsis"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: renderers
+    attributes:
+      label: 哪几端不一致？
+      description: 选**所有**涉及的端（两端不一致也选两条）
+      multiple: true
+      options:
+        - Vue 3 + Element Plus（@es-plus/vue3）
+        - Vue 2 + Element UI 2.x（@es-plus/vue2）
+        - Ant Design Vue（@es-plus/adapter-antdv）
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你期望的统一行为
+      description: 以哪一端为准？为什么？（若不确定，写"任意一端但我需要知道是哪端"）
+    validations:
+      required: true
+
+  - type: textarea
+    id: per-renderer
+    attributes:
+      label: 三端各自的现状
+      description: 逐端写清楚：屏幕上看/跑到什么、控制台有无告警
+      placeholder: |
+        vue3:   ✅ 合并单元格正常
+        vue2:   ✅ 正常
+        antdv:  ❌ 只有第一列合并，其余列不合并
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 最小可复现配置（JSON）
+      description: |
+        **必填。** 请贴出能触发该差异的最小配置 —— 不要贴整页业务代码。
+        可用 `npx -y @es-plus/cli validate ./config.json` 先自查格式。
+        三端差异几乎都能靠一份 20 行的配置复现出来。
+      render: json
+      placeholder: |
+        {
+          "tableOptions": { "columns": [{ "prop": "name", "label": "名称", "mergeConfig": { "type": "row" } }] }
+        }
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: 包与 UI 库版本
+      description: 三个包的版本 + 对应 UI 库版本（三端不一致常与 UI 库大版本有关）
+      placeholder: "@es-plus/vue3 1.9.0 / element-plus 2.7.0；@es-plus/adapter-antdv 1.5.0 / ant-design-vue 4.1.0"
+    validations:
+      required: true

@@ -16,6 +16,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -27,10 +28,21 @@ const TARGETS = [
 ]
 
 const failures = []
+
+// G4：判据跑在**剥掉注释**的文本上。
+// 这里是模板里的结构判据：「必须有」能被注释喂饱、「反例」会被一句说明文字触发假失败。
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ 剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
+
 for (const file of TARGETS) {
   let src
   try {
-    src = readFileSync(join(ROOT, file), 'utf8')
+    src = stripCommentsFor(readFileSync(join(ROOT, file), 'utf8'), file)
   } catch {
     failures.push(`${file}: 文件不存在（站点结构变了？请同步本守卫）`)
     continue

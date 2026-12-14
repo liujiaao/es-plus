@@ -48,8 +48,15 @@ function badgeFile(obj, pick = (a) => a.definition95?.rate) {
   return [p, pick]
 }
 
-/** 一条结构完整的「完整测量」产物（各用例在其上做单点变异）。 */
+/**
+ * 一条结构完整的「完整测量」产物（各用例在其上做单点变异）。
+ *
+ * `measuredAt` 用**当前时间**而不是固定日期：G8 的新鲜度判据要求产物在时效内，
+ * 写死一个日期会让这套夹具在 14 天后集体变红 —— 那时候所有人都会以为是守卫坏了。
+ * 时效判据本身另有专门的用例（传 `now` 注入），不受这里影响。
+ */
 const complete = (over = {}) => ({
+  measuredAt: new Date().toISOString(),
   commit: 'deadbeef',
   runId: 'run-1',
   artifactSource: 'nightly',
@@ -458,6 +465,44 @@ const complete = (over = {}) => ({
     ),
     'stillUnmeasured',
     'passed=true 但有行没测到'
+  )
+}
+
+
+// ── G8：产物新鲜度上限（超期必须显式降级，而不是静默报绿）──────────────
+// 背景：此前只有「commit 不一致」的警告，于是一份半年前测的准确率可以永远以
+// 「当前读数」的姿态挂在徽章与文档上 —— 自洽但不代表今天的代码。
+{
+  const NOW = Date.parse('2026-12-12T00:00:00Z')
+  const OLD = '2026-06-01T00:00:00.000Z'
+  const fresh = complete()
+  const stale = { ...complete(), measuredAt: OLD }
+  const declared = { ...stale, staleReading: true, staleReason: '夜间评测停跑' }
+  const noDate = { ...complete(), measuredAt: undefined }
+
+  const freshFailures = verifyArtifact(fresh, { badgeFiles: [], now: NOW }).failures
+  check(
+    !freshFailures.some((f) => f.includes('天')),
+    'G8：14 天内的产物不得因时效被判红',
+  )
+
+  const staleFailures = verifyArtifact(stale, { badgeFiles: [], now: NOW }).failures
+  check(
+    staleFailures.some((f) => f.includes('天') && f.includes('staleReading')),
+    'G8：超期且未声明降级必须判红，并指出两条解法（重跑 / staleReading）',
+  )
+
+  const declaredRes = verifyArtifact(declared, { badgeFiles: [], now: NOW })
+  check(clean(declaredRes), 'G8：超期但显式声明 staleReading 必须判过（降级是声明）')
+  check(
+    declaredRes.warnings.some((w) => w.includes('历史读数')),
+    'G8：降级后必须仍持续打印「历史读数」警告（不能沉默）',
+  )
+
+  const noDateFailures = verifyArtifact(noDate, { badgeFiles: [], now: NOW }).failures
+  check(
+    noDateFailures.some((f) => f.includes('measuredAt')),
+    'G8：缺 measuredAt 的产物必须判红（无法判断时效）',
   )
 }
 

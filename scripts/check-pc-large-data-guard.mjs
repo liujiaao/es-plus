@@ -19,6 +19,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
+import { requireFloor } from './lib/guard-hardening.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -26,6 +27,12 @@ const DIR = join(ROOT, 'es-pc/src/views/es-advanced')
 
 const files = readdirSync(DIR).filter((n) => /^VirtualTable.*\.vue$/.test(n))
 const failures = []
+
+// 扫描面下限：本守卫的**全部**断言都在下面这个循环里 —— 一旦 demo 改名
+// （比如统一成 LargeDataTable.vue），files 变成空数组，循环 0 次，断言集合为空，
+// 于是打印「✅ 0 个…均按页渲染」并 exit 0。空集通过是最危险的绿灯。
+const floor = requireFloor(files.length, 4, ' VirtualTable* 大数据 demo')
+if (floor) failures.push(floor)
 
 for (const name of files) {
   const file = join(DIR, name)

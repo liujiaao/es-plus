@@ -311,6 +311,58 @@ function report(result) {
   return failed
 }
 
+/**
+ * A38 族（S23 复核时发现）：`benchmark.md` 的首屏数字是**手写**的，会静默过期。
+ *
+ * 2026-12-12 实测：主站 474.9 / es-pc 627.7 / es-eui 285.2，而页面还写着
+ * 448.6 / 604.9 / 273.8 —— 读者看到的是"离目标还差 148 KB"，实际差 175 KB。
+ * 数字漂移不会让任何构建失败，所以必须在这里被咬住。
+ *
+ * 容差 1.0 KB：文档只保留一位小数，且同一份产物在不同机器上可能因压缩实现差零点几 KB。
+ *
+ * @param {Array<{site:string, routeGz?:number, entryGz?:number}>} results
+ * @returns {boolean} 是否发现漂移
+ */
+function checkBenchmarkDocDrift(results) {
+  const DOC = join(ROOT, 'es-plus-docs/src/docs/benchmark.md')
+  // 站点 → 文档表格里的行首标记（表格行：| es-plus-docs（路由 ...） | **474.9 KB** | ...）
+  const ROW_MARKERS = {
+    'es-plus-docs': /\| es-plus-docs（路由/,
+    'es-pc': /\| es-pc（入口）/,
+    'es-eui': /\| es-eui（入口）/,
+  }
+  const TOLERANCE_KB = 1.0
+  let drifted = false
+  for (const r of results) {
+    if (r.missing) continue
+    // 子站的 routeGz 是 0（不是 undefined）—— 用 ?? 会取到 0，判成「实测 0 KB」。
+    const measured = typeof r.routeGz === 'number' && r.routeGz > 0 ? r.routeGz : r.entryGz
+    if (typeof measured !== 'number') continue
+    const text = readFileSync(DOC, 'utf8').replace(/\r\n/g, '\n')
+    const line = text.split('\n').find((l) => ROW_MARKERS[r.site]?.test(l))
+    if (!line) {
+      console.error(`❌ benchmark.md 里找不到 ${r.site} 那一行 —— 表格结构变了？同步本守卫`)
+      drifted = true
+      continue
+    }
+    const docValue = /\*\*(\d+(?:\.\d+)?) KB\*\*/.exec(line)
+    if (!docValue) {
+      console.error(`❌ benchmark.md 的 ${r.site} 行没有「**N KB**」形式的数字：${line.trim().slice(0, 80)}`)
+      drifted = true
+      continue
+    }
+    const documented = Number(docValue[1])
+    if (Math.abs(documented - measured) > TOLERANCE_KB) {
+      console.error(
+        `❌ benchmark.md 的 ${r.site} 首屏数字漂移：文档写 ${documented} KB，实测 ${measured} KB` +
+          `（差 ${(measured - documented).toFixed(1)} KB，容差 ${TOLERANCE_KB} KB）—— 请把实测值写回基准页`,
+      )
+      drifted = true
+    }
+  }
+  return drifted
+}
+
 function main() {
   const args = process.argv.slice(2)
   const only = args.find((arg) => arg.startsWith('--site='))?.slice('--site='.length)
@@ -330,6 +382,8 @@ function main() {
   } else {
     let failed = false
     for (const result of results) failed = report(result) || failed
+    // A38 族：基准页数字必须与实测一致（漂移 = 读者被误导，但构建不会失败）
+    if (checkBenchmarkDocDrift(results)) failed = true
     if (failed) {
       console.error('\n提示：首屏构成见上方数字；monaco 与 worker 必须是动态 import（components/doc/CodePlayground 一带）')
       process.exit(1)
@@ -342,7 +396,7 @@ function main() {
           + '\n   这不是回归（回归线未破），是已知的未完成项。剩下的底都是**库侧**的：'
           + '\n   es-plus-docs 的大头是 element-plus 275.4（`@es-plus/*` 内部直接 import 的组件）；'
           + '\n   es-pc 是 antd 318（adapter-antdv 自己 import 的）+ 图标 181.4（它 `import * as`）。'
-          + '\n   es-eui 已经达标（273.8 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
+          + '\n   es-eui 已经达标（285.2 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
           + '\n   它现在的大头是 Element UI 的按需部分 + `@es-plus/vue2` 本体（vxe 跟路由懒加载）。',
       )
     }

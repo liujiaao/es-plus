@@ -20,8 +20,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const SOURCE = join(ROOT, 'docs', 'ai', 'ai-tools.json')
 
+// G6：只分发给**真正消费**它的站点。
+//
+// 主站没有独立的 AI 工具链页面（它把 AI 工具写进 markdown 文档），
+// 此前仍被分发一份 `src/ai/ai-tools.json` —— 门禁全绿、副本却是死的。
+// 死副本的代价不止是仓库体积：它让「单源」看起来有三处消费方，掩盖了真实接线。
 const TARGETS = [
-  join(ROOT, 'es-plus-docs', 'src', 'ai', 'ai-tools.json'),
   join(ROOT, 'es-pc', 'src', 'ai', 'ai-tools.json'),
   join(ROOT, 'es-eui', 'src', 'ai', 'ai-tools.json'),
 ]

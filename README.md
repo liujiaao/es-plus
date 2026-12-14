@@ -16,7 +16,7 @@
 <sub>两个徽章都来自夜间 Layer-2 评估对 golden 语料**留出集**（few-shot 未见域、已排除近变体）的实测，**不是营销数字**。徽章 label 里标着测量所用的模型：读数随模型变化，**不同模型之间不可横向比较**，也不与历史读数拼成一条曲线。<br>
 第一个是**门禁口径**：in-schema intent 命中率 = 「零编辑 **∨** 3 轮内收敛」—— 模型首轮就给出可零改合并的配置，**或**在至多 3 轮自然语言修正内收敛到同一份配置，都算命中（[定义](docs/internal/wave-2-production-trust-design.md)）。其中「修正」是**语料作者按 gold 撰写的脚本化纠正**，不是真实用户反馈；每条纠正必须声明它改的是哪几个锁定维度（`targets`），由 `check:scorers` 守着。<br>
 第二个是其中更严的一半：**只算首轮零编辑**，不给收敛机会，用来分辨「一次就对」和「改几轮才对」。<br>
-语料目前 227 例（留出 203 例），是回归哨兵而非统计显著的 benchmark，提升靠补语料而非调口径；门禁目标 ≥95%，当前实测以上方徽章为准（由夜间 eval 从 `__tests__/golden/last-accuracy.json` 生成）。</sub>
+语料目前 239 例（留出 215 例），是回归哨兵而非统计显著的 benchmark，提升靠补语料而非调口径；门禁目标 ≥95%，当前实测以上方徽章为准（由夜间 eval 从 `__tests__/golden/last-accuracy.json` 生成）。</sub>
 
 **四个口径，回答四个不同的问题**（当前值只在上方徽章与 `last-accuracy.json` 里，正文不写死读数）：
 
@@ -38,6 +38,15 @@
 
 ---
 
+## SSR（服务端渲染）支持范围
+
+- ✅ **声明式组件**（`EsForm` / `EsTable` / `EsCrudPage` …）：可在 SSR 中渲染，水合后交互正常；
+- ❌ **命令式 API**（`useDialog()` 等）：需要 `document`，**仅客户端**。SSR 期调用会抛出带修法提示的
+  明确错误，而不是裸 `ReferenceError`。
+
+各渲染包的完整说明见其 README（[`@es-plus/vue3`](packages/vue3/README.md) /
+[`@es-plus/vue2`](packages/vue2/README.md) / [`@es-plus/adapter-antdv`](packages/adapter-antdv/README.md)）。
+
 ## 为什么选择 ES-Plus
 
 2026 年用 AI 生成前端早不稀奇，稀奇的是**敢不敢把生成结果直接合并**。多数 AI codegen 是「凭感觉」：每次输出都不一样、对不上你的设计系统、没人替它校验 —— 于是你还得逐行 review、改、再 review。
@@ -49,7 +58,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **确定性编译** —— 同一份配置永远编译出字节级相同的三端代码，golden 用例语料 × 多类确定性不变量 + esbuild 真语法解析在 CI 守着
 - **三端一致** —— 一份配置通吃 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue
 
-而且它首先是个**好用的 CRUD 库**：中后台系统 80% 的页面是 CRUD —— 表单查询 → 表格展示 → 弹窗编辑。用原生 Element Plus 每个页面需要 200+ 行模板代码，用 ES-Plus 只需 **30 行配置**。
+而且它首先是个**好用的 CRUD 库**：中后台系统 80% 的页面是 CRUD —— 表单查询 → 表格展示 → 弹窗编辑。同一个用户管理页面（查询 + 列表 + 分页 + 行内操作），原生 Element Plus 要写 **151 行**、模板与事件胶水 **115 行**；换成 ES-Plus 后整页 **90 行**、胶水只剩 **27 行**。
 
 | 传统写法 | ES-Plus |
 |---------|---------|
@@ -59,7 +68,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 | 模板声明 `<el-dialog v-model="visible">` | 函数调用 `dialog({ title, render })` |
 | 手动编写分页事件处理 | 分页切换自动触发请求 |
 
-**同一页面、同一功能范围：模板与事件胶水代码减少 76.5%（115 → 27 行），整页非空行减少 40.4%（136 → 81 行）；查询 / 重置 / 翻页 / 取数零事件代码。**
+**同一页面、同一功能范围：模板与事件胶水代码减少 76.5%（115 → 27 行），整页减少 40.4%（151 → 90 行，含空行）；查询 / 重置 / 翻页 / 取数零事件代码。**
 
 > 数字由 `npm run one-config:gen` 从 `docs/brand/one-config/{native,esplus}.vue` 实测得出，
 > 由 `npm run check:site-claims` 守住院线。口径：模板区行数 + `handle*`/`fetch*` 事件与取数函数行数。
@@ -456,7 +465,7 @@ claude mcp add es-plus -- npx -y @es-plus/mcp-server
 
 AI 自动调用 MCP Server 生成完整可运行的 .vue 文件。
 
-工具面遵循「一个前门 + 确定性支撑」：**`generate_scene` 是唯一前门**（先声明要建什么：crud / table / form / dialog，再填该场景的意图表，路由与编译是确定性代码）。`generate_composition` 把多个独立片段装成一张能跑的页面。`generate_crud` 是 `scene='crud'` 的**兼容入口**（产物逐字节相同），`generate_crud_from_config` 标注 **ADVANCED**（已持有类型化配置时用），`generate_crud_schema` 标注 **LEGACY FALLBACK**（no-LLM 正则兜底）。`ESPLUS_MCP_PROFILE=front-door` 把 19 个工具收缩到 13 个 —— 隐藏标准不是「旧不旧」，而是 `generate_scene` 能否**逐字节复现**（四个 scene 复用同一组发射器），宿主每轮的 `tools/list` 因此从 ~345 KB 降到 ~23 KB。完整工具清单、选择决策树与分层依据见 [`packages/mcp-server/AI-NATIVE-ARCHITECTURE.md`](./packages/mcp-server/AI-NATIVE-ARCHITECTURE.md)。
+工具面遵循「一个前门 + 确定性支撑」：**`generate_scene` 是唯一前门**（先声明要建什么：crud / table / form / dialog，再填该场景的意图表，路由与编译是确定性代码）。`generate_composition` 把多个独立片段装成一张能跑的页面。`generate_crud` 是 `scene='crud'` 的**兼容入口**（产物逐字节相同），`generate_crud_from_config` 标注 **ADVANCED**（已持有类型化配置时用），`generate_crud_schema` 标注 **LEGACY FALLBACK**（no-LLM 正则兜底）。`ESPLUS_MCP_PROFILE=front-door` 把 19 个工具收缩到 13 个 —— 隐藏标准不是「旧不旧」，而是 `generate_scene` 能否**逐字节复现**（四个 scene 复用同一组发射器），宿主每轮的 `tools/list` 因此从 ~344.7 KB 降到 ~23 KB（UTF-8 字节）。完整工具清单、选择决策树与分层依据见 [`packages/mcp-server/AI-NATIVE-ARCHITECTURE.md`](./packages/mcp-server/AI-NATIVE-ARCHITECTURE.md)。
 
 想先看效果再看原理：AI 案例导览 [`docs/ai/ai-showcase.md`](./docs/ai/ai-showcase.md) 逐个说明站点上每个 AI 页面证明了什么、证据在哪，以及 `claim`（`measure` / `compile` / `execute`）该怎么读 —— 跑过的才叫 `execute`。
 

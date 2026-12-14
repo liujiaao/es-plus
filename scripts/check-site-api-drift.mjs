@@ -26,18 +26,18 @@ import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-site-api-drift' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const read = (p) => {
   const abs = join(ROOT, p)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${p}`)
+    report.fail(`文件缺失：${p}`)
     return null
   }
   return readFileSync(abs, 'utf-8')
@@ -135,17 +135,17 @@ function componentBody(file, name) {
   if (!src) return null
   const at = src.indexOf(`name: '${name}'`) >= 0 ? src.indexOf(`name: '${name}'`) : src.indexOf(`name: "${name}"`)
   if (at < 0) {
-    fail(`${file} 中找不到组件名 "${name}"（用 name 锚定 props/emits 块，改名请同步本脚本）`)
+    report.fail(`${file} 中找不到组件名 "${name}"（用 name 锚定 props/emits 块，改名请同步本脚本）`)
     return null
   }
   const start = src.lastIndexOf('defineComponent(', at)
   if (start < 0) {
-    fail(`${file} 中 "${name}" 之前没有 defineComponent(（写法变了请同步本脚本）`)
+    report.fail(`${file} 中 "${name}" 之前没有 defineComponent(（写法变了请同步本脚本）`)
     return null
   }
   const brace = src.indexOf('{', start)
   const body = blockAt(src, brace)
-  if (body === null) fail(`${file} 的 ${name} 组件对象括号不闭合`)
+  if (body === null) report.fail(`${file} 的 ${name} 组件对象括号不闭合`)
   return body
 }
 
@@ -167,7 +167,7 @@ function sourceApi({ file, name, exposeAnchor }) {
   let exposed = []
   if (exposeAnchor) {
     const at = body.indexOf(exposeAnchor)
-    if (at < 0) fail(`${file} 中找不到 expose 锚点 ${exposeAnchor}（写法变了请同步本脚本）`)
+    if (at < 0) report.fail(`${file} 中找不到 expose 锚点 ${exposeAnchor}（写法变了请同步本脚本）`)
     else exposed = topLevelKeys(blockAt(body, body.indexOf('{', at)))
   }
 
@@ -175,7 +175,7 @@ function sourceApi({ file, name, exposeAnchor }) {
     // exposed 只在声明了锚点时才解析（EsDialog 的命令式实例不暴露 $refs 方法面）
     const required = kind === 'exposed' ? Boolean(exposeAnchor) : kind !== 'emits'
     if (required && set.length === 0) {
-      fail(`${file} 的 ${name} 解析出空的 ${kind} 集合 —— 拒绝把「解析失败」当成「没有 API」`)
+      report.fail(`${file} 的 ${name} 解析出空的 ${kind} 集合 —— 拒绝把「解析失败」当成「没有 API」`)
     }
   }
   return { props, emits, exposed }
@@ -363,7 +363,7 @@ function assertForwardedEvent(event) {
     const src = read(file)
     if (!src) continue
     if (!src.includes(event) && !src.includes(onName)) {
-      fail(
+      report.fail(
         `${file} 已不再引用 ${event} 的透传链路 —— 文档里的「${cfg.why}」不再成立，` +
           `请删掉该文档表项与这条豁免`,
       )
@@ -393,12 +393,12 @@ for (const page of PAGES) {
   for (const section of page.sections) {
     const block = blocks.find((b) => b.title === section.title)
     if (!block) {
-      fail(`${page.file} 缺少「${section.title}」小节 —— 该组件的 ${section.kind} 需要在此成表`)
+      report.fail(`${page.file} 缺少「${section.title}」小节 —— 该组件的 ${section.kind} 需要在此成表`)
       continue
     }
     const cells = firstColumnCells(block.body)
     if (!cells) {
-      fail(`${page.file} 的「${section.title}」小节下没有 API 表（或表为空）`)
+      report.fail(`${page.file} 的「${section.title}」小节下没有 API 表（或表为空）`)
       continue
     }
     tableCount++
@@ -411,7 +411,7 @@ for (const page of PAGES) {
         continue
       }
       if (!componentApi[section.kind].includes(key)) {
-        fail(
+        report.fail(
           `${page.file}「${section.title}」表里的 ${key} 在 ${section.component} 的 ${section.kind} 中不存在` +
             ` —— 读者照抄会静默失效（源码现有：${componentApi[section.kind].slice(0, 8).join(', ')}…）`,
         )
@@ -431,7 +431,7 @@ for (const [component, cfg] of Object.entries(COMPONENTS)) {
     const waived = new Set(cfg.undocumented?.[kind] || [])
     for (const key of componentApi[kind]) {
       if (doc[kind].has(key) || waived.has(key)) continue
-      fail(`${component} 的 ${kind}「${key}」在文档中未出现，也未登记豁免 —— 新 API 需要同步文档或显式豁免`)
+      report.fail(`${component} 的 ${kind}「${key}」在文档中未出现，也未登记豁免 —— 新 API 需要同步文档或显式豁免`)
     }
   }
 }
@@ -490,9 +490,9 @@ for (const [name, cfg] of Object.entries(ADAPTER_COMPONENTS)) {
     if (set === null) {
       // 只有显式声明「本组件无事件」才允许缺 defineEmits；其余缺块一律按写法变化处理
       if (kind === 'emits' && cfg.noEmits && !/\.emit\(/.test(src)) continue
-      fail(`${cfg.file} 中找不到 define${kind === 'props' ? 'Props' : kind === 'emits' ? 'Emits' : 'Expose'} 块 —— 写法变了请同步本脚本`)
+      report.fail(`${cfg.file} 中找不到 define${kind === 'props' ? 'Props' : kind === 'emits' ? 'Emits' : 'Expose'} 块 —— 写法变了请同步本脚本`)
     } else if (set.length === 0) {
-      fail(`${cfg.file} 解析出空的 ${kind} 集合 —— 拒绝把「解析失败」当成「没有 API」`)
+      report.fail(`${cfg.file} 解析出空的 ${kind} 集合 —— 拒绝把「解析失败」当成「没有 API」`)
     }
   }
   adapterApi[name] = { props: props || [], emits: emits || [], exposed: exposed || [] }
@@ -508,14 +508,14 @@ for (const page of ADAPTER_PAGES) {
     if (!varName) return
     const values = docVarValues(src, varName, kind === 'events' ? 'event' : 'prop')
     if (!values || values.length === 0) {
-      fail(`${page.file} 里找不到 ${varName} 数组（或为空）—— ${page.component} 的 ${sourceLabel} 需要在此成表`)
+      report.fail(`${page.file} 里找不到 ${varName} 数组（或为空）—— ${page.component} 的 ${sourceLabel} 需要在此成表`)
       return
     }
     for (const raw of values) {
       // `schema.formItems` 这类子键记在父键名下（父键必须是真实 prop）
       const key = kind === 'props' ? camelize(raw.split('.')[0]) : raw
       if (!sourceKeys.includes(key)) {
-        fail(
+        report.fail(
           `${page.file} 的 ${varName} 里 ${raw} 在 ${page.component} 的 ${sourceLabel} 中不存在` +
             ` —— 读者照抄会静默失效（源码现有：${sourceKeys.slice(0, 8).join(', ')}…）`,
         )
@@ -525,7 +525,7 @@ for (const page of ADAPTER_PAGES) {
     const documented = new Set(values.map((v) => (kind === 'props' ? camelize(v.split('.')[0]) : v)))
     for (const key of sourceKeys) {
       if (!documented.has(key)) {
-        fail(`${page.component}（es-pc）的 ${sourceLabel}「${key}」未出现在 ${page.file} 的 ${varName} 里`)
+        report.fail(`${page.component}（es-pc）的 ${sourceLabel}「${key}」未出现在 ${page.file} 的 ${varName} 里`)
       }
     }
   }
@@ -533,7 +533,7 @@ for (const page of ADAPTER_PAGES) {
   check('props', page.props, api.props, 'props')
   if (!page.events && api.emits.length > 0) {
     // 组件声明了事件却没有任何事件表：读者在 es-pc 站上查不到，等于没有
-    fail(`${page.file} 没有事件表，但 ${page.component} 声明了 emits（${api.emits.join(', ')}）`)
+    report.fail(`${page.file} 没有事件表，但 ${page.component} 声明了 emits（${api.emits.join(', ')}）`)
   }
   check('events', page.events, api.emits, 'emits')
   check('methods', page.methods, api.exposed, 'exposed')
@@ -561,13 +561,13 @@ if (vue3Doc) {
 
     const sectionAt = vue3Doc.indexOf(`'${key}': {`)
     if (sectionAt < 0) {
-      fail(`${VUE3_DOC_FILE} 里找不到组件「${key}」的 API 数据`)
+      report.fail(`${VUE3_DOC_FILE} 里找不到组件「${key}」的 API 数据`)
       continue
     }
     const section = blockAt(vue3Doc, vue3Doc.indexOf('{', sectionAt))
     const apiAt = section === null ? -1 : section.indexOf('api: {')
     if (apiAt < 0) {
-      fail(`${VUE3_DOC_FILE} 的「${key}」没有 api 块`)
+      report.fail(`${VUE3_DOC_FILE} 的「${key}」没有 api 块`)
       continue
     }
     const api = blockAt(section, section.indexOf('{', apiAt))
@@ -579,7 +579,7 @@ if (vue3Doc) {
     const compare = (kind, arrName, sourceKeys, sourceLabel) => {
       const at = api.indexOf(`${arrName}: [`)
       if (at < 0) {
-        fail(`${VUE3_DOC_FILE} 的「${key}」缺少 ${arrName} 数组`)
+        report.fail(`${VUE3_DOC_FILE} 的「${key}」缺少 ${arrName} 数组`)
         return
       }
       const arrBody = blockAt(api, api.indexOf('[', at)) || ''
@@ -592,14 +592,14 @@ if (vue3Doc) {
           assertForwardedEvent(k)
           continue
         }
-        fail(
+        report.fail(
           `${VUE3_DOC_FILE}「${key}」的 ${arrName} 里 ${k} 在源码 ${sourceLabel} 中不存在` +
             ` —— 读者照抄会静默失效（源码现有：${sourceKeys.slice(0, 8).join(', ')}…）`,
         )
       }
       for (const k of sourceKeys) {
         if (!docKeys.includes(k)) {
-          fail(`Vue 3 端 ${key} 的 ${sourceLabel}「${k}」未出现在 ${VUE3_DOC_FILE} 的 ${arrName} 里`)
+          report.fail(`Vue 3 端 ${key} 的 ${sourceLabel}「${k}」未出现在 ${VUE3_DOC_FILE} 的 ${arrName} 里`)
         }
       }
     }
@@ -736,14 +736,14 @@ let nestedCount = 0
 function checkNested(where, typeName, sourceKey, keys, opts = {}) {
   const entries = typeEntries(sourceKey, typeName)
   if (!entries) {
-    fail(`无法从 ${TYPE_SOURCES[sourceKey]} 解析出 ${typeName} —— 写法变了请同步本脚本`)
+    report.fail(`无法从 ${TYPE_SOURCES[sourceKey]} 解析出 ${typeName} —— 写法变了请同步本脚本`)
     return
   }
   nestedCount++
   for (const raw of keys) {
     const parts = raw.split('.')
     if (!entries.has(parts[0])) {
-      fail(
+      report.fail(
         `${where} 里 ${typeName} 的「${raw}」在源码 ${typeName} 中不存在` +
           ` —— 读者照抄会静默失效（源码现有：${[...entries.keys()].slice(0, 8).join(', ')}…）`,
       )
@@ -752,7 +752,7 @@ function checkNested(where, typeName, sourceKey, keys, opts = {}) {
     if (parts.length > 1) {
       const children = entries.get(parts[0])
       if (children && !children.has(parts[1])) {
-        fail(`${where} 里 ${typeName} 的「${raw}」在源码的 ${parts[0]} 里不存在`)
+        report.fail(`${where} 里 ${typeName} 的「${raw}」在源码的 ${parts[0]} 里不存在`)
       }
     }
   }
@@ -762,7 +762,7 @@ function checkNested(where, typeName, sourceKey, keys, opts = {}) {
     const seen = new Set(keys.map((raw) => raw.split('.')[0]))
     for (const key of entries.keys()) {
       if (!seen.has(key)) {
-        fail(`${where} 缺少 ${typeName} 的「${key}」—— 源码里有这个配置键，读者在文档里查不到`)
+        report.fail(`${where} 缺少 ${typeName} 的「${key}」—— 源码里有这个配置键，读者在文档里查不到`)
       }
     }
   }
@@ -802,7 +802,7 @@ for (const page of PC_NESTED) {
   for (const entry of page.arrays) {
     const keys = docVarValues(src, entry.varName, 'prop')
     if (!keys || keys.length === 0) {
-      fail(`${page.file} 里找不到 ${entry.varName} 数组（或为空）—— ${entry.typeName} 需要在此成表`)
+      report.fail(`${page.file} 里找不到 ${entry.varName} 数组（或为空）—— ${entry.typeName} 需要在此成表`)
       continue
     }
     checkNested(`${page.file} 的 ${entry.varName}`, entry.typeName, 'antdv', normalizeDocKeys(keys))
@@ -815,7 +815,7 @@ if (vue3Doc) {
   for (const typeName of VUE3_NESTED) {
     const keys = dataTypeValues(vue3Doc, typeName)
     if (!keys || keys.length === 0) {
-      fail(`${VUE3_DOC_FILE} 里找不到 ${typeName} 的配置表 —— 该类型需要在此成表`)
+      report.fail(`${VUE3_DOC_FILE} 里找不到 ${typeName} 的配置表 —— 该类型需要在此成表`)
       continue
     }
     checkNested(VUE3_DOC_FILE, typeName, 'vue3', normalizeDocKeys(keys))
@@ -836,12 +836,12 @@ for (const page of EUI_NESTED) {
   if (!html) continue
   const block = headings(html).find((b) => b.title === page.section)
   if (!block) {
-    fail(`${page.file} 缺少「${page.section}」小节 —— ${page.typeName} 需要在此成表`)
+    report.fail(`${page.file} 缺少「${page.section}」小节 —— ${page.typeName} 需要在此成表`)
     continue
   }
   const cells = firstColumnCells(block.body)
   if (!cells || cells.length === 0) {
-    fail(`${page.file} 的「${page.section}」小节下没有 API 表（或表为空）`)
+    report.fail(`${page.file} 的「${page.section}」小节下没有 API 表（或表为空）`)
     continue
   }
   checkNested(`${page.file} 的「${page.section}」`, page.typeName, 'core', cells)
@@ -855,13 +855,13 @@ const FILTER_COLUMN_KEYS = ['filters', 'autoFilters', 'filterMultiple', 'filterM
 
 function requireFilterKeys(where, keys) {
   if (!keys || !keys.length) {
-    fail(`${where} 没有解析到 TableColumn 的键 —— 无法核对筛选键是否成表`)
+    report.fail(`${where} 没有解析到 TableColumn 的键 —— 无法核对筛选键是否成表`)
     return
   }
   const set = new Set(normalizeDocKeys(keys))
   const missing = FILTER_COLUMN_KEYS.filter((k) => !set.has(k))
   if (missing.length) {
-    fail(`${where} 的 TableColumn 表缺少筛选键：${missing.join(', ')}（源码类型里有，读者查不到）`)
+    report.fail(`${where} 的 TableColumn 表缺少筛选键：${missing.join(', ')}（源码类型里有，读者查不到）`)
   }
 }
 
@@ -877,7 +877,7 @@ if (vue3Doc) {
   if (euiTable) {
     const block = headings(euiTable).find((b) => b.title === 'Column 配置')
     if (block) requireFilterKeys('es-eui/src/views/docs/EsTableDocs.vue 的「Column 配置」', firstColumnCells(block.body))
-    else fail('es-eui/src/views/docs/EsTableDocs.vue 缺少「Column 配置」小节')
+    else report.fail('es-eui/src/views/docs/EsTableDocs.vue 缺少「Column 配置」小节')
   }
 }
 
@@ -908,7 +908,7 @@ const CRUD_PC = {
   for (const entry of src ? CRUD_PC.arrays : []) {
     const keys = docVarValues(src, entry.varName, 'prop')
     if (!keys || keys.length === 0) {
-      fail(`${CRUD_PC.file} 里找不到 ${entry.varName} 数组（或为空）—— ${entry.typeName} 需要在此成表`)
+      report.fail(`${CRUD_PC.file} 里找不到 ${entry.varName} 数组（或为空）—— ${entry.typeName} 需要在此成表`)
       continue
     }
     checkNested(`${CRUD_PC.file} 的 ${entry.varName}`, entry.typeName, CRUD_PC.sourceKey, normalizeDocKeys(keys), {
@@ -921,7 +921,7 @@ if (vue3Doc) {
   for (const typeName of CRUD_TYPES) {
     const keys = dataTypeValues(vue3Doc, typeName)
     if (!keys || keys.length === 0) {
-      fail(`${VUE3_DOC_FILE} 里找不到 ${typeName} 的配置表 —— 该类型需要在此成表`)
+      report.fail(`${VUE3_DOC_FILE} 里找不到 ${typeName} 的配置表 —— 该类型需要在此成表`)
       continue
     }
     checkNested(VUE3_DOC_FILE, typeName, 'vue3Crud', normalizeDocKeys(keys), { reverse: true })
@@ -946,12 +946,12 @@ const EUI_CRUD = {
   for (const entry of html ? EUI_CRUD.sections : []) {
     const block = blocks.find((b) => b.title === entry.section)
     if (!block) {
-      fail(`${EUI_CRUD.file} 缺少「${entry.section}」小节 —— ${entry.typeName} 需要在此成表`)
+      report.fail(`${EUI_CRUD.file} 缺少「${entry.section}」小节 —— ${entry.typeName} 需要在此成表`)
       continue
     }
     const cells = firstColumnCells(block.body)
     if (!cells || cells.length === 0) {
-      fail(`${EUI_CRUD.file} 的「${entry.section}」小节下没有 API 表（或表为空）`)
+      report.fail(`${EUI_CRUD.file} 的「${entry.section}」小节下没有 API 表（或表为空）`)
       continue
     }
     checkNested(`${EUI_CRUD.file} 的「${entry.section}」`, entry.typeName, EUI_CRUD.sourceKey, cells, {
@@ -960,10 +960,7 @@ const EUI_CRUD = {
   }
 }
 
-if (failed) {
-  console.error('\n文档 API 表与源码存在漂移。')
-  process.exit(1)
-}
+report.finish()
 console.log(
   `✅ 文档 API 表与组件源码一致（vue2 ${Object.keys(COMPONENTS).length} 个组件 / ${tableCount} 张表` +
     ` · antdv ${Object.keys(ADAPTER_COMPONENTS).length} 个组件 / ${ADAPTER_PAGES.length} 页` +

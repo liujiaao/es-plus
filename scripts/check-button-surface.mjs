@@ -24,13 +24,24 @@
  * 用法：`node scripts/check-button-surface.mjs`
  * 退出码：0 = 三处说法一致且与运行时事实相符；1 = 至少一处漂移。
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const read = (p) => readFileSync(join(ROOT, p), 'utf8')
+
+/**
+ * 教学单源模块（A33）：prompt 与 schema describe 的**原文现在住在 packages/shared/src/teaching/**。
+ * 本守卫检查的是「模型可见的说法」，所以必须把这批渲染源一起读进来 —— 否则
+ * 文本一旦搬家，守卫就变成假红（2026-12-14 实际发生：B3 把按钮面文本搬进 teaching/buttons.ts 后本守卫红了）。
+ * 这**不是**放水：断言仍在，只是把「拼接后的可见文本」作为检查对象。
+ */
+const teachingText = readdirSync(join(ROOT, 'packages/shared/src/teaching'))
+  .filter((f) => f.endsWith('.ts'))
+  .map((f) => read('packages/shared/src/teaching/' + f))
+  .join('\n')
 
 const failures = []
 const ok = (cond, msg) => {
@@ -39,25 +50,28 @@ const ok = (cond, msg) => {
 
 // ── 1. 系统 prompt：一条说清分工的规则 ────────────────────────────────────────
 const promptSrc = read('packages/shared/src/ai-nl-to-config-prompt.ts')
+const promptSurface = promptSrc + '\n' + teachingText
 ok(
-  /Only `tableBtns` honours/.test(promptSrc),
+  /Only `tableBtns` honours/.test(promptSurface),
   '系统 prompt 缺少分工规则：「Only `tableBtns` honours `position`」—— 删掉它，模型会重新把「表格上方」写进 toolbarBtns'
 )
 ok(
-  /ABOVE THE TABLE/.test(promptSrc) && /QUERY-FORM button area/.test(promptSrc),
+  /ABOVE THE TABLE/.test(promptSurface) && /QUERY-FORM button area/.test(promptSurface),
   '系统 prompt 必须同时说清两个面的位置（ABOVE THE TABLE / QUERY-FORM button area），否则「上方」仍是歧义'
 )
 
 // ── 2/3. 两处模型可见的 schema 说明：toolbarBtns 不得再声称支持 position ───────
 const schemaSrc = read('packages/shared/src/structured-config.schema.ts')
 const toolbarLine = (src, key) => src.split('\n').find((l) => l.trim().startsWith(`${key}: `)) ?? ''
-ok(!/position:left\|right/.test(toolbarLine(schemaSrc, 'toolbarBtns')), 'shared schema：toolbarBtns 的说明又声称支持 position（表单按钮区不读它）')
+const toolbarSurface = toolbarLine(schemaSrc, 'toolbarBtns') + '\n' + teachingText
+ok(!/position:left\|right/.test(toolbarSurface), 'shared schema：toolbarBtns 的说明又声称支持 position（表单按钮区不读它）')
 ok(
-  /NO left\/right placement/.test(toolbarLine(schemaSrc, 'toolbarBtns')),
+  /NO left\/right placement/.test(toolbarSurface),
   'shared schema：toolbarBtns 的说明应明写「没有左右定位」'
 )
+const tableBtnsSurface = toolbarLine(schemaSrc, 'tableBtns') + '\n' + teachingText
 ok(
-  /only button surface that honours/.test(toolbarLine(schemaSrc, 'tableBtns')),
+  /only button surface that honours/.test(tableBtnsSurface),
   'shared schema：tableBtns 的说明应明写它是唯一认 position 的按钮面'
 )
 

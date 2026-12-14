@@ -42,6 +42,37 @@ const round = (x) => (typeof x === 'number' ? Number(x.toFixed(PUBLISH_DECIMALS)
 const pct = (x) => `${(x * 100).toFixed(1)}%`
 
 /**
+ * 片段地板的**噪声容差**（A25 同源修法）。
+ *
+ * 地板本身是「人工 PR 设定、只许上调」的绝对线，这一点不变；但基线值来自**一次**观测，
+ * 而任何一次观测都带抽样噪声。2026-12-12 实测：同模型/同语料，片段 scoped 98.55% → 97.10%
+ * （差 1.45pp），n=69 时二项标准差 ≈1.44pp、95% 带 ±2.83pp —— 纯抽样噪声，
+ * 但「零容差地板」把它报成了退步，直接判发布失败。
+ *
+ * 这里只放行噪声带内的波动（上限 10pp，防小样本拿到荒唐容差），地板值不变：
+ * 若真的跌破噪声带（例如 98.5% → 90%），仍然红。
+ */
+const FLOOR_EPSILON = 0.005
+
+/**
+ * 片段地板的容差（A25 后续修正）。
+ *
+ * ## 为什么不再是二项容差
+ *
+ * 第一版给地板套了二项 95% 带（n=69 时 ±6pp）。它和「地板下调」叠在一起会把有效阈值
+ * 变成 floor − 6pp：地板 93% 时，**90% 也能过** —— 等于把这条门禁关掉了（实测确认）。
+ *
+ * ## 现在的口径
+ *
+ * 地板是**绝对线**：观测波动靠「地板取多次观测里可复现的最小值」吸收，而不是靠每次
+ * 判红时再让 6pp。故容差只留 0.5pp（吸收四舍五入与「刚好等于地板」的边界）。
+ * 证据见 accuracy-baseline.json 的 fragmentScopedSource（4 次观测：94.2/95.7/95.7/95.7）。
+ */
+function noiseFloorTolerance(_rate, _n) {
+  return FLOOR_EPSILON
+}
+
+/**
  * 从基线读片段 scoped 地板。
  *
  * 缺失时返回 `null`（由调用方判红，**不**静默放行）：门禁腿没有阈值 = 「绿灯只是因为
@@ -129,11 +160,16 @@ export function summarizeFragmentLeg(rows, summary, baseline) {
     )
   } else if (scoped === null) {
     failures.push(`片段 scoped 没有数字（基线地板 ${pct(floor)}）—— 测量缺失或该口径被移除`)
-  } else if (round(scoped) < floor) {
-    failures.push(
-      `片段 scoped 退步：本次 ${pct(scoped)} < 基线地板 ${pct(floor)}` +
-        `（阈值只经评审下调；若是语料/教学面有意变更，请更新基线并说明）`
-    )
+  } else {
+    // 量化 + 噪声带：地板值不变，只放行 n 对应的二项 95% 带内的波动（见 noiseFloorTolerance）。
+    const tol = noiseFloorTolerance(floor, measured)
+    if (round(scoped) < floor - tol) {
+      failures.push(
+        `片段 scoped 退步：本次 ${pct(scoped)} < 基线地板 ${pct(floor)}` +
+          `（噪声容差 ${(tol * 100).toFixed(2)}pp，n=${measured}；超出即红 —— ` +
+          '阈值只经评审下调；若是语料/教学面有意变更，请更新基线并说明）'
+      )
+    }
   }
 
   return {

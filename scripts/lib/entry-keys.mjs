@@ -39,6 +39,8 @@ export const GENERATOR_SRC = 'packages/shared/src/structured-generator.ts'
 export const CORE_TYPES_SRC = 'packages/core/src/types.ts'
 export const FRAGMENT_SHAPES_SRC = 'packages/mcp-server/src/tools/_fragment-shapes.ts'
 export const SCENE_REGISTRY_SRC = 'packages/shared/src/scene/registry.ts'
+// A19/A20：四场景意图键的单源（generate_scene 的前门表面）
+export const SCENE_CAPABILITY_SRC = 'packages/shared/src/scene/capability.ts'
 
 /**
  * 三个独立场景工具（Wave 4）的 Zod 入参形状 —— `readReachability` 的泛化对象。
@@ -372,6 +374,8 @@ export function readReachability() {
   const composeSrc = stripComments(read(COMPOSE_SRC))
   const fromCfgSrc = stripComments(read(FROM_CONFIG_SRC))
   const fragmentShapesSrc = stripComments(read(FRAGMENT_SHAPES_SRC))
+  // A19/A20：四场景意图键的单源（generate_scene 的前门表面）
+  const sceneCapSrc = stripComments(read(SCENE_CAPABILITY_SRC))
 
   const crudBlock = sliceBlock(frontSrc, 'const crudShape = {', '} as const', 'generate-crud.ts crudShape')
   const schemaBlock = sliceBlock(
@@ -513,7 +517,31 @@ export function readReachability() {
     return null
   }
 
+  // A19/A20：四个场景的意图键（数组形式的 `as const satisfies` 声明）
+  const sceneKeysOf = (name) => {
+    const m = sceneCapSrc.match(new RegExp(`export const ${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\s*as const`))
+    if (!m) return null
+    return [...m[1].matchAll(/'([A-Za-z_$][\w$]*)'/g)].map((x) => x[1])
+  }
+  const sceneKeyLists = {
+    crud: sceneKeysOf('CRUD_INTENT_KEYS'),
+    table: sceneKeysOf('TABLE_INTENT_KEYS'),
+    form: sceneKeysOf('FORM_INTENT_KEYS'),
+    dialog: sceneKeysOf('DIALOG_INTENT_KEYS'),
+  }
+  const missingScenes = Object.entries(sceneKeyLists)
+    .filter(([, v]) => !v || !v.length)
+    .map(([k]) => k)
+  if (missingScenes.length) {
+    console.error(`❌ 场景意图键集定位失败：${missingScenes.join(', ')}（scene/capability.ts 结构变了？）`)
+    return null
+  }
+  // 就地排序去重：`uniq` 定义在本函数之后，引用会撞 TDZ。
+  const sceneKeys = [...new Set(Object.values(sceneKeyLists).flat())].sort()
+
   return {
+    sceneKeys,
+    sceneKeyLists,
     frontKeys: topLevelKeys(crudBlock),
     schemaKeys: topLevelKeys(schemaBlock),
     sfKeys: topLevelKeys(sfBlock),

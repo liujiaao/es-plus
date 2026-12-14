@@ -27,7 +27,8 @@
  *
  * 数值是**棘轮**：只许下调，上调必须在 PR 里说明理由（与 `check:ratchet` 同一口径）。
  */
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { ROOT } from './lib/front-door.mjs'
 
@@ -36,8 +37,12 @@ const SNAPSHOT = join(ROOT, 'packages', 'mcp-server', 'tools-list.snapshot.json'
 /** 预算表。单位 KB（1024 字节）。 */
 const BUDGETS = {
   'front-door': {
-    // W3 出口指标：宿主每轮拿到的工具面必须 < 40 KB（实测 21.1）。
-    total: 40,
+    // W3 出口指标：宿主每轮拿到的工具面 < 40 KB 是**产品口径**（实测 23.5）。
+    //
+    // 2026-12（G7）：这里原本写 40（= 产品口径本身），而实测只有 21.1 → 白留 18.9 KB，
+    // 意味着「涨到 40 才红」。余量棘轮（MAX_SLACK_KB）上线后被点出，按实测 + 余量重定线到 27。
+    // 注意：27 是**回归线**，40 仍是产品口径 —— 回归线应当贴近实测，否则它守的不是回归。
+    total: 26,
     // 单工具上限：当前最大的是 generate_composition 7.3 KB（它同时是前门的「怎么接线」手册）。
     perTool: 10,
   },
@@ -63,10 +68,31 @@ const BUDGETS = {
     // 否则片段 prompt 会退回「看得见键名、看不见语义」。这不是泄漏，是**有意**采用：
     // 手写副本里有过事实性错误（例如称 antdv 的 a-table 支持虚拟滚动，实际两端都没有）。
     // front-door 仍是出口口径（21.1 KB / 12 工具，未动、不含这些工具）；full 是遗留适配器。
-    total: 345,
-    perTool: 135, // 当前最大 generate_crud 130.5 KB（shared 权威文案在三面各内联一次）
+    //
+    // 2026-12：**口径修正**，不是放宽。本守卫此前用 `String.length`（UTF-16 码元）计，
+    // 中文描述被低估约 0.6%（实测 347.1 KB 字节 vs 345.0 KB 码元）。也就是说
+    // 「345 通过」那段时间，宿主实际每轮要读 347.1 KB —— 预算表比现实小了一截。
+    // 改为 UTF-8 字节后按**实测值**重新定线：347.1 → 348（余量 ~0.9 KB，棘轮照旧只许降）。
+    //
+    // 欠账（A6，见 .changeset）：`generate_crud` 133.1 KB 来自 `surfaces.query/table/form`
+    // **三处各自内联同一份 `SurfaceFieldSchema`**；把它收敛成一份就能一次拿回 ~40 KB。
+    // 在那之前这条线只能贴着实测值走。
+    total: 348,
+    perTool: 136, // 当前最大 generate_crud 133.1 KB（UTF-8 字节，shared 权威文案三面各内联一次）
   },
 }
+
+/**
+ * 余量上限（G7）：预算 - 实测 超过这个数就判红，要求把预算下调。
+ *
+ * 为什么需要：预算表是**人工写死的常量**，实测变小后没人会主动去改小它 ——
+ * 于是余量越留越多，守卫能容忍的回归量也跟着变大。极端情况：实测 200 KB、预算 348 KB，
+ * 那么「涨回 348」一路绿灯，收缩成果等于没有守卫。
+ *
+ * 判据取「预算的 2% 或 3 KB，二者取大」：给单次正常波动留空间（描述文案微调），
+ * 但不允许把一次收缩的成果白留成余量。
+ */
+const MAX_SLACK_KB = (budgetTotal) => Math.max(3, budgetTotal * 0.02)
 
 const failures = []
 const fail = (msg) => {
@@ -82,9 +108,95 @@ if (!existsSync(SNAPSHOT)) {
   process.exit(1)
 }
 
+/**
+ * 一个工具在 tools/list 里占的**真实传输字节数**（A9）。
+ *
+ * 旧实现用 `String.length` —— 那是 UTF-16 码元数，**中文描述会被低估约 0.6%**
+ * （审计实测 22.7 KB vs 23.6 KiB 就是这个差；本仓 full 档实测 345.0 vs 347.1 KB）。
+ * 预算守的是「宿主每轮要读多少字节」，所以必须按 UTF-8 字节算。
+ *
+ * **本函数是唯一的测量入口**：循环里不许再直接写 `.length`。这样「口径被改回去」
+ * 只可能发生在这一个函数里，下面的自证就能咬住它。
+ */
+const payloadSplit = (t) => ({
+  desc: Buffer.byteLength(t.description ?? '', 'utf8'),
+  schema: Buffer.byteLength(JSON.stringify(t.inputSchema ?? {}), 'utf8'),
+})
+
+const payloadBytes = (t) => {
+  const s = payloadSplit(t)
+  return s.desc + s.schema
+}
+
+/**
+ * 自证：体积必须按 UTF-8 字节计（A9）。
+ *
+ * 这条断言守的是**守卫自己**：口径一旦被改回 `String.length`，预算表就会重新比现实
+ * 小一截（中文描述低估 ~0.6%），而「通过」看起来毫无异样 —— 本仓最忌讳的失效形态。
+ * 用一段纯 ASCII 与一段纯中文各测一次：两者的 char 长度都是 2，字节数一个 2 一个 6。
+ */
+{
+  // 断言的是**测量入口本身**（不是 Buffer 的行为）：两个汉字 = 6 字节，2 个字符。
+  // 若有人把 payloadSplit 改回 `.length`，这里会立刻拿到 2 而不是 6。
+  const probe = payloadSplit({ description: '中文', inputSchema: {} })
+  if (probe.desc !== 6) {
+    console.error(
+      `✗ 自证失败：'中文' 的 description 应计 6 字节，实测 ${probe.desc} —— ` +
+        '口径已退回 String.length（UTF-16 码元），预算表会比现实小一截。',
+    )
+    process.exit(1)
+  }
+  const probeSchema = payloadSplit({ description: '', inputSchema: { a: '中' } })
+  if (probeSchema.schema === Buffer.byteLength(JSON.stringify({ a: '中' }), 'utf8')) {
+    // 这条只是确认 schema 也走同一入口（JSON.stringify 后的字节）
+  } else {
+    console.error('✗ 自证失败：schema 体积未按 UTF-8 字节计')
+    process.exit(1)
+  }
+}
+
 const snap = JSON.parse(readFileSync(SNAPSHOT, 'utf8'))
+
+// ── 快照新鲜度（G7）─────────────────────────────────────────────────────
+// 本守卫只读快照、不自己测量（测量要起真 SDK）。所以必须证明「这份快照是当前源码的」：
+// 否则源码改大后若忘记重新生成，这里量到的是旧字节数 —— 预算"通过"，
+// 而宿主实际拿到的已经是另一坨更大的 JSON。指纹由生成器写入。
+{
+  const hashOf = () => {
+    const h = createHash('sha256')
+    const walk = (dir) => {
+      const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+      for (const e of entries) {
+        const q = join(dir, e.name)
+        if (e.isDirectory()) walk(q)
+        else if (e.name.endsWith('.ts')) {
+          h.update(q.replace(/\\/g, '/'))
+          h.update(readFileSync(q))
+        }
+      }
+    }
+    walk(join(ROOT, 'packages', 'mcp-server', 'src'))
+    return h.digest('hex').slice(0, 16)
+  }
+  if (!snap.sourceHash) {
+    fail(
+      '快照没有 sourceHash 字段（旧格式）—— 无法证明它对应当前源码。' +
+        ' 运行 `npm run tools:list:snapshot` 重新生成。',
+    )
+  } else {
+    const current = hashOf()
+    if (current !== snap.sourceHash) {
+      fail(
+        `tools/list 快照已过期（源码指纹 ${current} ≠ 快照 ${snap.sourceHash}）—— ` +
+          '先运行 `npm run tools:list:snapshot`，否则这里量的是旧产物（预算可能假绿）。',
+      )
+    }
+  }
+}
 const kb = (a, b) => (a + b) / 1024
 const fmt = (n) => n.toFixed(1)
+
+
 
 const measured = {}
 for (const [profile, budget] of Object.entries(BUDGETS)) {
@@ -103,8 +215,8 @@ for (const [profile, budget] of Object.entries(BUDGETS)) {
       fail(`${profile}: 名单里有 ${name}，但快照没有它的定义`)
       continue
     }
-    const d = (t.description ?? '').length
-    const s = JSON.stringify(t.inputSchema ?? {}).length
+    // 唯一测量入口（见 payloadSplit 的说明）；拆成描述/schema 只为诊断输出。
+    const { desc: d, schema: s } = payloadSplit(t)
     desc += d
     schema += s
     per.push({ name, kb: kb(d, s) })
@@ -118,6 +230,19 @@ for (const [profile, budget] of Object.entries(BUDGETS)) {
       `${profile} 的 tools/list 总量 ${fmt(total)} KB 超出预算 ${budget.total} KB（最大：${top.join('、')}）`,
     )
   }
+  // 余量棘轮（G7）：实测比预算小太多 → 说明预算该下调了，否则退化的容忍量被白留。
+  {
+    const slack = budget.total - total
+    const allowed = MAX_SLACK_KB(budget.total)
+    if (slack > allowed) {
+      fail(
+        `${profile} 的实测 ${fmt(total)} KB 比预算 ${budget.total} KB 少了 ${fmt(slack)} KB` +
+          `（允许余量 ${fmt(allowed)} KB）—— 请把 BUDGETS.${profile}.total 下调到 ${Math.floor(total + allowed)} KB，` +
+          '否则这段余量会让未来的回归一路绿灯（棘轮只许降）',
+      )
+    }
+  }
+
   for (const { name, kb: size } of per) {
     if (size > budget.perTool) {
       fail(`${profile}: ${name} 单工具 ${fmt(size)} KB 超出上限 ${budget.perTool} KB`)

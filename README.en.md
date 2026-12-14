@@ -15,7 +15,7 @@ Make AI-generated CRUD pages **safe to merge**: the LLM writes a single JSON con
 <sub>Both badges come from the nightly Layer-2 eval's measurement on the **heldout** slice of the golden corpus (fresh domains the few-shots never saw, near-variants excluded) — **not marketing figures**. The badge label names the model that produced the reading: the number is model-dependent, so **readings from different models are not comparable**, and must not be chained into a single trend line.<br>
 The first is the **gate definition**: the in-schema-intent hit rate is "zero-edit **OR** converged within 3 turns" — a config that can be merged as-is on turn 0, **or** that reaches the same config within at most 3 natural-language corrections, both count ([definition](./docs/internal/wave-2-production-trust-design.md)).<br>
 The second is the stricter half: **zero-edit on turn 0 only**, with no correction budget, so you can tell "right first time" apart from "right after a few rounds".<br>
-The corpus is 227 cases today (203 heldout): a regression sentinel, not a statistically significant benchmark; it improves by adding cases, not by moving goalposts. The gate target is ≥95%; the current measured value is the badge above (produced by the nightly eval from `__tests__/golden/last-accuracy.json`).</sub>
+The corpus is 239 cases today (215 heldout): a regression sentinel, not a statistically significant benchmark; it improves by adding cases, not by moving goalposts. The gate target is ≥95%; the current measured value is the badge above (produced by the nightly eval from `__tests__/golden/last-accuracy.json`).</sub>
 
 **[Documentation](https://main.esplus-ai.com/)** · **[Playground](https://main.esplus-ai.com/#/playground)** · **[AI CRUD Generator](https://main.esplus-ai.com/#/ai-crud)** · **[Changelog](https://github.com/liujiaao/es-plus/releases)**
 
@@ -34,7 +34,7 @@ ES-Plus flips this around: **let the LLM do what it's good at (turn requirements
 - **Deterministic compilation** — the same config always compiles to byte-identical code across all three renderers, guarded in CI by a golden corpus × determinism invariants + real esbuild parsing
 - **Three renderers, one config** — Vue 3 + Element Plus, Vue 2 + Element UI, Vue 3 + Ant Design Vue
 
-And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD — form query → table → dialog edit. With raw Element Plus each page needs 200+ lines of template; with ES-Plus the same page takes **30 lines of config**.
+And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD — form query → table → dialog edit. For one user-management page (query + list + pagination + row actions), raw Element Plus takes **151 lines** — **115** of them markup and event glue; with ES-Plus the same page is **90 lines** with just **27** lines of glue.
 
 | Traditional Element Plus | ES-Plus |
 |--------------------------|---------|
@@ -44,7 +44,7 @@ And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD �
 | Template `<el-dialog v-model="visible">` | Function call `dialog({ title, render })` |
 | Manual pagination event handlers | Pagination auto-triggers request |
 
-**Same page, same scope: 76.5% less markup and event glue code (115 → 27 lines), 40.4% fewer whole-file lines (136 → 81); zero event handlers for query / reset / pagination / fetching.**
+**Same page, same scope: 76.5% less markup and event glue code (115 → 27 lines), 40.4% fewer whole-file lines (151 → 90, blanks included); zero event handlers for query / reset / pagination / fetching.**
 
 > Figures are measured by `npm run one-config:gen` from `docs/brand/one-config/{native,esplus}.vue`
 > and locked by `npm run check:site-claims`. Metric: template lines + `handle*`/`fetch*` event & fetch functions.
@@ -441,7 +441,7 @@ Then just say in your AI chat:
 
 The AI auto-calls the MCP Server and generates a complete, runnable `.vue` file.
 
-The tool surface follows one front door plus deterministic support: **`generate_scene` is the only FRONT DOOR** (declare what you're building — crud / table / form / dialog — then fill that scene's intent table; routing and compilation are deterministic code). `generate_composition` assembles several standalone fragments into one working page. `generate_crud` is the `scene='crud'` **compat entry** (byte-identical output), `generate_crud_from_config` is labelled **ADVANCED** (use it when you already hold a typed config), and `generate_crud_schema` is **LEGACY FALLBACK** (no-LLM regex parsing). `ESPLUS_MCP_PROFILE=front-door` contracts 19 tools to 13 — the hiding rule isn't "old vs new" but whether `generate_scene` reproduces the output **byte-for-byte** (all four scenes share one set of emitters), which takes the host's per-turn `tools/list` from ~345 KB to ~23 KB. See [`packages/mcp-server/AI-NATIVE-ARCHITECTURE.md`](./packages/mcp-server/AI-NATIVE-ARCHITECTURE.md) for the full tool list, selection tree, and tiering rationale.
+The tool surface follows one front door plus deterministic support: **`generate_scene` is the only FRONT DOOR** (declare what you're building — crud / table / form / dialog — then fill that scene's intent table; routing and compilation are deterministic code). `generate_composition` assembles several standalone fragments into one working page. `generate_crud` is the `scene='crud'` **compat entry** (byte-identical output), `generate_crud_from_config` is labelled **ADVANCED** (use it when you already hold a typed config), and `generate_crud_schema` is **LEGACY FALLBACK** (no-LLM regex parsing). `ESPLUS_MCP_PROFILE=front-door` contracts 19 tools to 13 — the hiding rule isn't "old vs new" but whether `generate_scene` reproduces the output **byte-for-byte** (all four scenes share one set of emitters), which takes the host's per-turn `tools/list` from ~344.7 KB to ~23 KB (UTF-8 bytes). See [`packages/mcp-server/AI-NATIVE-ARCHITECTURE.md`](./packages/mcp-server/AI-NATIVE-ARCHITECTURE.md) for the full tool list, selection tree, and tiering rationale.
 
 ### @es-plus/cli — Command Line Tool
 

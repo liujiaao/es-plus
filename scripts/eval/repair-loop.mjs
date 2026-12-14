@@ -300,6 +300,18 @@ export async function driveToValidConfig({
   maxDegraded = MAX_DEGRADED_ATTEMPTS,
   maxTokens = null,
   maxTokenCap = 32000,
+  /**
+   * A26：把「为拿到合法 config 花了几轮」交回调用方。
+   *
+   * 这条环的轮次与「语义收敛轮次」是**两个量**：
+   *   · 本环轮次 = 模型输出**格式/结构**不合法 → 我们自动重试（机器与机器的对话）；
+   *   · 收敛轮次 = 配置合法但**语义**不对 → 用户追加一句更正（人在纠正机器）。
+   * 此前两者共用 K=3 的叙述，读报告的人分不清「是模型格式差」还是「需求没听懂」。
+   *
+   * @param {{calls:number, realCalls:number, emptyCalls:number, truncatedCalls:number, repairs:number, ok:boolean}} stats
+   *        `repairs` = 为通过校验额外花的**真产出**轮次（首次就合法则为 0）。
+   */
+  onAttempts = null,
 }) {
   const trail = []
   /** 每次**物理调用**产出了什么：'real'（有文本且未被截断）/ 'empty'（无文本）/ 'truncated'。 */
@@ -377,7 +389,18 @@ export async function driveToValidConfig({
     // 把模型这轮产出记入对话（无论成败）——成功时保留它，后续纠正才有上下文。
     pushAssistant(messages, JSON.stringify(candidate))
     const res = validate(candidate)
-    if (res.success) return res.data
+    if (res.success) {
+      const realCalls = kinds.filter((k) => k === 'real').length
+      onAttempts?.({
+        calls: kinds.length,
+        realCalls,
+        emptyCalls: kinds.filter((k) => k === 'empty').length,
+        truncatedCalls: kinds.filter((k) => k === 'truncated').length,
+        repairs: Math.max(0, realCalls - 1),
+        ok: true,
+      })
+      return res.data
+    }
     const issues = (res.issues ?? [])
       .slice(0, 8)
       .map((i) => `- [${(i.path ?? []).join('.') || '(root)'}] ${i.message}`)
@@ -403,5 +426,13 @@ export async function driveToValidConfig({
   err.kind = kind
   err.calls = kinds.length
   err.attemptKinds = kinds
+  onAttempts?.({
+    calls: kinds.length,
+    realCalls: kinds.filter((k) => k === 'real').length,
+    emptyCalls: kinds.filter((k) => k === 'empty').length,
+    truncatedCalls: kinds.filter((k) => k === 'truncated').length,
+    repairs: Math.max(0, kinds.filter((k) => k === 'real').length),
+    ok: false,
+  })
   throw err
 }

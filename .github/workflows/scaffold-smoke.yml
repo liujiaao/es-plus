@@ -19,6 +19,13 @@ on:
     paths:
       - 'packages/create-es-plus/**'
       - '.github/workflows/scaffold-smoke.yml'
+  # A40：模板里 @es-plus/* 写的是 `latest`，而上面两条 paths 只在**脚手架文件**变动时触发。
+  # 于是「新发布的 @es-plus/* 与模板不兼容」这类问题，要等到下一次有人动脚手架才会暴露 ——
+  # 中间可能隔几周，而用户是这期间踩到的。加一条每周定时复检：
+  # 它不需要任何代码改动，专门用来发现「模板 + latest」这对组合的漂移。
+  schedule:
+    # 每周一 03:00 UTC（北京时间 11:00）：既不在发布高峰，也不会拖到周末没人看
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 jobs:

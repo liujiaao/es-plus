@@ -45,14 +45,14 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-deps' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const readJson = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf-8'))
 
 /** 必须只有一个实现的库（键 = 包名，值 = 允许的主版本）。 */
@@ -117,16 +117,16 @@ function lockfileCopies(dep) {
 function checkLockfile(dep) {
   const copies = lockfileCopies(dep)
   if (copies === null) {
-    fail('缺少 package-lock.json —— 无法断言依赖树只有一份实现')
+    report.fail('缺少 package-lock.json —— 无法断言依赖树只有一份实现')
     return
   }
   if (copies.length === 0) {
-    fail(`package-lock.json 里没有 ${dep} —— 已声明的依赖却没有装上`)
+    report.fail(`package-lock.json 里没有 ${dep} —— 已声明的依赖却没有装上`)
     return
   }
   const majors = new Set(copies.map((c) => installedMajor(c.version)))
   if (majors.size > 1) {
-    fail(
+    report.fail(
       `package-lock.json 里有 ${copies.length} 份 ${dep}，跨 ${majors.size} 个大版本：` +
         copies.map((c) => `${c.key}@${c.version}`).join('、') +
         ` —— 每个大版本都是一个独立实现（${dep} 的对象不能跨副本混用）。`,
@@ -136,7 +136,7 @@ function checkLockfile(dep) {
   const only = copies[0]
   const expected = SINGLETONS[dep]
   if (expected != null && installedMajor(only.version) !== expected) {
-    fail(`${dep} 装的是 ${only.version}，本仓约定主版本 ${expected}.x`)
+    report.fail(`${dep} 装的是 ${only.version}，本仓约定主版本 ${expected}.x`)
     return
   }
   console.log(`✅ ${dep} 在 lockfile 里只有一份（${only.version}，${only.key}）`)
@@ -146,7 +146,7 @@ function checkLockfile(dep) {
 function checkResolution(dep) {
   const workspaces = declaringWorkspaces(dep)
   if (workspaces.length === 0) {
-    fail(`没有任何 workspace 声明 ${dep} —— 断言失去意义，检查清单是否过期`)
+    report.fail(`没有任何 workspace 声明 ${dep} —— 断言失去意义，检查清单是否过期`)
     return
   }
   const resolved = []
@@ -156,7 +156,7 @@ function checkResolution(dep) {
     try {
       pkgPath = require.resolve(`${dep}/package.json`)
     } catch {
-      fail(`${rel} 声明了 ${dep} 却解析不到 —— 依赖没装（先跑 npm install）`)
+      report.fail(`${rel} 声明了 ${dep} 却解析不到 —— 依赖没装（先跑 npm install）`)
       continue
     }
     const version = JSON.parse(readFileSync(pkgPath, 'utf-8')).version
@@ -166,7 +166,7 @@ function checkResolution(dep) {
 
   const distinct = new Map(resolved.map((r) => [r.pkgPath, r]))
   if (distinct.size > 1) {
-    fail(
+    report.fail(
       `不同 workspace 的 ${dep} 解析到不同副本（${distinct.size} 份）：` +
         resolved.map((r) => `${r.rel} → ${r.pkgPath}@${r.version}`).join('；') +
         ' —— 同一进程里混用两份会让 instanceof / issue 词汇 / 类型身份全部失配。',
@@ -182,7 +182,7 @@ function checkResolution(dep) {
     })
     .filter(({ range }) => declaredMajor(range) !== installed)
   for (const { rel, range } of mismatched) {
-    fail(
+    report.fail(
       `${rel} 声明 ${dep}: "${range}"，但实际解析到 ${resolved[0].version} ` +
         '—— 声明与安装分叉，下次 npm install 就会装出第二份。',
     )
@@ -307,7 +307,7 @@ function checkMultiVersion(dep, spec) {
     }
   }
 
-  for (const p of problems) fail(p)
+  for (const p of problems) report.fail(p)
 }
 
 for (const dep of Object.keys(SINGLETONS)) {
@@ -318,7 +318,4 @@ for (const [dep, spec] of Object.entries(MULTIVERSION)) {
   checkMultiVersion(dep, spec)
 }
 
-if (failed) {
-  console.error('\n依赖树出现了多份实现或声明分叉。')
-  process.exit(1)
-}
+report.finish()

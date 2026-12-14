@@ -29,7 +29,8 @@
  * `generated-artifacts-go-stale`）。这里用与 `check-tool-surface` 相同的 esbuild 单源，
  * 并用 `metafile` 自证没有命中 `shared/build`。
  */
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, readdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
@@ -39,6 +40,13 @@ const SNAPSHOT = join(ROOT, 'packages', 'mcp-server', 'tools-list.snapshot.json'
 const CHECK = process.argv.includes('--check')
 const JSON_ONLY = process.argv.includes('--json')
 const PROFILES = ['front-door', 'full']
+
+// A7：esbuild 把 shared 从**源码**打进临时目录，模块的 `__dirname` 因此是临时目录，
+// `../schemas` 不存在 → `listAvailableSchemas()` 静默返回空，于是快照里
+// `validate_config.type` 的描述成了 `Available: , ...`（空枚举）—— 与真实宿主看到的
+// 不一致（真实安装里 schemas 在包根，能读到 6 个）。
+// 这里显式指向仓库里的真实目录，让快照量的是「宿主会拿到的那一份」。
+process.env.ESPLUS_SCHEMAS_DIR = join(ROOT, 'packages', 'shared', 'schemas')
 
 const tmp = mkdtempSync(join(ROOT, 'node_modules', 'es-tools-list-'))
 let measured
@@ -110,11 +118,39 @@ try {
   rmSync(tmp, { recursive: true, force: true })
 }
 
+/**
+ * 工具源码指纹（G7）。
+ *
+ * 为什么需要：`check-surface-budget` 只读快照。若快照是旧的（源码改了没重新生成），
+ * 它量到的是**上一次**的字节数 —— 「预算没超」看起来毫无异样，而宿主实际拿到的
+ * 已经是另一坨更大的 JSON。本仓把这类问题叫「生成物过期」，此前只靠
+ * `tools:list:check` 先跑一期来兜；现在快照自带指纹，谁先谁后都不影响判据。
+ *
+ * 只哈希 src/ 下的 .ts（工具注册与描述都在里面）：够敏感，也不会因测试改动而抖动。
+ */
+function toolSourceHash() {
+  const h = createHash('sha256')
+  const walk = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))
+    for (const e of entries) {
+      const q = join(dir, e.name)
+      if (e.isDirectory()) walk(q)
+      else if (e.name.endsWith('.ts')) {
+        h.update(q.replace(/\\/g, '/'))
+        h.update(readFileSync(q))
+      }
+    }
+  }
+  walk(join(ROOT, 'packages', 'mcp-server', 'src'))
+  return h.digest('hex').slice(0, 16)
+}
+
 /** 每个工具一行紧凑 JSON —— 改一个工具只动一行。 */
 function serialize(snap) {
   const lines = []
   lines.push('{')
   lines.push(`  "version": ${snap.version},`)
+  lines.push(`  "sourceHash": ${JSON.stringify(snap.sourceHash ?? '')},`)
   lines.push('  "profiles": {')
   const profs = Object.entries(snap.profiles)
   profs.forEach(([profile, names], i) => {
@@ -168,6 +204,7 @@ if (JSON_ONLY) {
 }
 
 if (!CHECK) {
+    measured.sourceHash = toolSourceHash()
   writeFileSync(SNAPSHOT, serialize(measured), 'utf8')
   console.log(`[tools-list-snapshot] 已写入 packages/mcp-server/tools-list.snapshot.json`)
   for (const [profile, s] of Object.entries(summaryOf)) {

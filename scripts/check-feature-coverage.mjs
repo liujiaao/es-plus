@@ -163,7 +163,16 @@ function main() {
   // ── ④ A 档令牌 keys ⊆ 实时可达集 ──
   const reach = readReachability()
   if (reach === null) process.exit(1)
-  const liveSet = new Set([...reach.frontKeys, ...reach.schemaKeys, ...reach.fcKeys, ...reach.tableOptionsKeys])
+  // A19/A20：可达集必须包含**四个场景的意图键**。`generate_scene` 是唯一前门，
+  // 某能力只要能被任一场景的意图面直收，就是「前门一步可达」——只看 crud 的模型
+  // 会把 `columnGroups`（`scene:'table'` 自 P10 起直收 `columns`）误记成够不到。
+  const liveSet = new Set([
+    ...reach.frontKeys,
+    ...reach.schemaKeys,
+    ...reach.fcKeys,
+    ...reach.tableOptionsKeys,
+    ...reach.sceneKeys,
+  ])
   for (const [t, def] of Object.entries(CAPABILITY_TOKENS)) {
     if (def.tier !== 'A') continue
     if (!Array.isArray(def.keys) || def.keys.length === 0) {
@@ -184,6 +193,10 @@ function main() {
   //     Zod 声明了该键（否则被静默 strip）+ 生成器真发射了该键（否则产物里没有它）。
   //     这正是 vxeFirstClass 虚标 B 时缺的那条腿：它只被验「键缺席」，从没人验「键可发射」。
   // AI-29 已**退役** `'AI-Zod-absent'` 档（与第二腿语义互斥），故此处不再有该分支。
+  // B 档的判据**只看 CRUD 前门**：A/B 档的定义是「generate_crud 能否一步生成」/
+  // 「是否需 generate_crud_from_config」，本身就是 CRUD 页这条轴。
+  // 场景片段直收（如 table 场景收 columns）是另一条轴，由令牌的 `scenes` 与矩阵的
+  // `sceneCapability` 表达 —— 把它混进来会让 B 档判据失真（A20 排查时踩过）。
   const liveFrontUnreachable = new Set(reach.schemaKeys.filter((k) => !reach.frontKeys.includes(k)))
   const emitted = new Set(readGeneratorEmission().schemaEmittedKeys)
   const emittable = new Set(reach.configShapeKeys.filter((k) => emitted.has(k)))

@@ -92,9 +92,14 @@ for (const target of TARGETS.map((t) => t.pub)) {
   }
 }
 
-// 清单本体：与图片一起分发，页面读的是自己 src 里的副本
+// 清单本体：只分发给**真正读它**的站点。
+//
+// G6：图片三站都要（`public/product`，页面按 URL 引用），但 `shots.json` 清单
+// 只有主站的 `ProductShots.vue` 会 import —— 另两站此前也各拿一份，是死副本。
+// 判据由 `check-sync-consumption` 守着：副本在但没人 import 就红。
+const MANIFEST_TARGETS = TARGETS.filter((t) => t.src.includes('es-plus-docs'))
 const manifestBuffer = readBinary(MANIFEST)
-for (const target of TARGETS) {
+for (const target of MANIFEST_TARGETS) {
   const dest = join(target.src, 'shots.json')
   const rel = dest.slice(ROOT.length + 1).replace(/\\/g, '/')
   const actual = existsSync(dest) ? readBinary(dest) : null

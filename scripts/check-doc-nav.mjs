@@ -24,6 +24,11 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { DOC_SOURCES } from './doc-meta.mjs'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-doc-nav' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 
@@ -32,11 +37,6 @@ const SITES = [
   { site: 'es-eui', nav: 'es-eui/src/utils/doc-nav.js', router: 'es-eui/src/router/index.js' },
 ]
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 const toLF = (s) => s.replace(/\r\n?/g, '\n')
 
 /**
@@ -70,7 +70,7 @@ function parseNav(src) {
 const read = (rel) => {
   const abs = join(ROOT, rel)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${rel}`)
+    report.fail(`文件缺失：${rel}`)
     return null
   }
   return toLF(readFileSync(abs, 'utf8'))
@@ -79,7 +79,7 @@ const read = (rel) => {
 for (const { site, nav, router } of SITES) {
   const sources = DOC_SOURCES[site]
   if (!sources) {
-    fail(`doc-meta 里没有站点 ${site}`)
+    report.fail(`doc-meta 里没有站点 ${site}`)
     continue
   }
   const navSrc = read(nav)
@@ -92,11 +92,11 @@ for (const { site, nav, router } of SITES) {
   const DOC_NAV = parseNav(navSrc)
   const keyOccurrences = (navSrc.match(/\bkey:\s*'/g) || []).length
   if (!DOC_NAV.length) {
-    fail(`[${site}] ${nav} 里没有解析到 DOC_NAV 条目`)
+    report.fail(`[${site}] ${nav} 里没有解析到 DOC_NAV 条目`)
     continue
   }
   if (DOC_NAV.length !== keyOccurrences) {
-    fail(`[${site}] DOC_NAV 解析不完整：提取到 ${DOC_NAV.length} 条，源码里有 ${keyOccurrences} 个 key`)
+    report.fail(`[${site}] DOC_NAV 解析不完整：提取到 ${DOC_NAV.length} 条，源码里有 ${keyOccurrences} 个 key`)
     continue
   }
 
@@ -105,36 +105,36 @@ for (const { site, nav, router } of SITES) {
   for (const entry of DOC_NAV) {
     const label = `[${site}] ${entry.key || '(无 key)'}`
     for (const field of ['key', 'route', 'title', 'group', 'source']) {
-      if (!entry[field]) fail(`${label} 缺少字段 ${field}`)
+      if (!entry[field]) report.fail(`${label} 缺少字段 ${field}`)
     }
-    if (navKeys.has(entry.key)) fail(`${label} 的 key 重复`)
-    if (navRoutes.has(entry.route)) fail(`${label} 的 route 重复（${entry.route}）`)
+    if (navKeys.has(entry.key)) report.fail(`${label} 的 key 重复`)
+    if (navRoutes.has(entry.route)) report.fail(`${label} 的 route 重复（${entry.route}）`)
     navKeys.add(entry.key)
     navRoutes.add(entry.route)
 
     // 1 + 2：日期表的键与源文件
     if (!(entry.key in sources)) {
-      fail(`${label} 不在 DOC_SOURCES['${site}'] 里 —— 这一页不会有「最后更新」`)
+      report.fail(`${label} 不在 DOC_SOURCES['${site}'] 里 —— 这一页不会有「最后更新」`)
     } else if (sources[entry.key] !== entry.source) {
-      fail(`${label} 的 source（${entry.source}）与 DOC_SOURCES（${sources[entry.key]}）不一致`)
+      report.fail(`${label} 的 source（${entry.source}）与 DOC_SOURCES（${sources[entry.key]}）不一致`)
     }
     if (entry.source && !existsSync(join(ROOT, entry.source))) {
-      fail(`${label} 的 source 指向不存在的文件：${entry.source}`)
+      report.fail(`${label} 的 source 指向不存在的文件：${entry.source}`)
     }
 
     // 3：路由名与 meta.title
     if (routerSrc) {
       const at = routerSrc.indexOf(`name: '${entry.route}'`)
       if (at < 0) {
-        fail(`${label} 的 route '${entry.route}' 在 ${router} 里找不到`)
+        report.fail(`${label} 的 route '${entry.route}' 在 ${router} 里找不到`)
       } else {
         // 路由对象里 name 之后才写 meta：在后续 240 字符内找 title
         const window = routerSrc.slice(at, at + 240)
         const m = window.match(/title:\s*'([^']*)'/)
         if (!m) {
-          fail(`${label} 的 route '${entry.route}' 附近没有 meta.title`)
+          report.fail(`${label} 的 route '${entry.route}' 附近没有 meta.title`)
         } else if (m[1] !== entry.title) {
-          fail(`${label} 的 title「${entry.title}」与路由 meta.title「${m[1]}」不一致`)
+          report.fail(`${label} 的 title「${entry.title}」与路由 meta.title「${m[1]}」不一致`)
         }
       }
     }
@@ -143,13 +143,10 @@ for (const { site, nav, router } of SITES) {
   // 1（反向）：日期表里不能有清单外的条目 —— 页面删了，日期还留着
   for (const key of Object.keys(sources)) {
     if (!navKeys.has(key)) {
-      fail(`[${site}] DOC_SOURCES 的 '${key}' 没有对应的清单一页（页面已删？）`)
+      report.fail(`[${site}] DOC_SOURCES 的 '${key}' 没有对应的清单一页（页面已删？）`)
     }
   }
 }
 
-if (failed) {
-  console.error('\n文档页清单与路由 / 日期表存在漂移。')
-  process.exit(1)
-}
+report.finish()
 console.log('✅ 文档页清单、路由标题、日期表三处一致（es-pc / es-eui）')

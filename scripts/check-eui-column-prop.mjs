@@ -19,6 +19,7 @@
  * 用法：node scripts/check-eui-column-prop.mjs   → 0 = 干净；1 = 有 `key:` 列定义
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { stripVueComments, selfProofSourceText } from './lib/source-text.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
 
@@ -35,11 +36,23 @@ const collect = (dir, out = []) => {
   return out
 }
 
+// 非空证明：剥注释工具坏了，本守卫会静默失效。
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ check-eui-column-prop 依赖的剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
+
 function main() {
   const offenders = []
   const files = DIRS.flatMap((dir) => collect(dir))
   for (const abs of files) {
-    const lines = readFileSync(abs, 'utf8').split(/\r?\n/)
+    // G4：先剥注释再按行扫。被注释掉的列定义（`// { key: 'x', label: 'Y' }`）
+    // 不该被算成「用 key 代替 prop」的违规；反过来注释里的 prop: 也不该让真实违规逃掉。
+    // stripVueComments 保留换行 → 下面 offenders 里的 line 仍指向原文件。
+    const lines = stripVueComments(readFileSync(abs, 'utf8')).split(/\r?\n/)
     // 数组上下文栈：`groups: [` 里的 `{ key, label }` 是**表单分组**（FormGroupOption），
     // key 就是它的语义字段，不是「用 key 代替 prop」。不区分上下文的话，
     // 新加的分组容器示例会被误判成列定义。

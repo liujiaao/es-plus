@@ -1,0 +1,67 @@
+name: 📖 文档错误
+description: 文档写的和实现不一致（API 不存、参数名错、示例跑不起来、数字过期）
+title: "[Docs] "
+labels: ["docs", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        文档错误对我们来讲是**同等严重**的缺陷 —— 读者会照文档写代码，写不出来就放弃了。
+        所以这里要求给出「文档怎么说」与「实际怎么表现」的对照。
+
+  - type: input
+    id: page
+    attributes:
+      label: 页面 / 文件位置
+      description: URL 路径或仓库文件（例如 `/components/es-table` 或 `es-plus-docs/src/docs/vue2.md`）
+      placeholder: "/components/es-table · 「合并单元格」小节"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 哪一类错误
+      options:
+        - API 不存在 / 名字写错
+        - 参数/返回值含义写错
+        - 示例代码跑不起来
+        - 版本要求写错（Since / peerDependencies）
+        - 数字或结论过期（行数、降幅、准确率）
+        - 三端差异描述与实际不符
+        - 其它
+    validations:
+      required: true
+
+  - type: textarea
+    id: doc-says
+    attributes:
+      label: 文档怎么写的
+      description: 原文摘录（一行即可），并给出位置
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际是什么样
+      description: 报错信息 / 实际行为 / 正确的 API 名
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 相关配置（JSON，可选但强烈建议）
+      description: |
+        如果这条文档讲的是配置项，请附一份最小 JSON —— 我们据此复现并把它加进回归用例。
+        可用 `npx -y @es-plus/cli validate ./config.json` 自查格式。
+      render: json
+      placeholder: |
+        { "formOptions": { "items": [] } }
+
+  - type: input
+    id: versions
+    attributes:
+      label: 你使用的包版本
+      placeholder: "@es-plus/vue3 1.9.0"

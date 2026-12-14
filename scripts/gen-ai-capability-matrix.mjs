@@ -113,6 +113,14 @@ async function main() {
       console.warn('   ⚠️ tableOptions 没有受限键集（record/passthrough）—— tableOptions.* 只做形状检查')
     }
 
+    // A20：`generate_scene` 是唯一前门，**四个场景各自有意图面**（P4/P5）。
+    // 只看 crud 顶层键会把「table 场景能直收 columns」误判成够不到 ——
+    // 台账因此把 columnGroups 记成 B 档，与它自己的 note 自相矛盾。
+    const sceneSurfacesForReach = readSceneSurfaces()
+    if (sceneSurfacesForReach === null) return
+    const sceneHas = (key) =>
+      Object.values(sceneSurfacesForReach).some((keys) => Array.isArray(keys) && keys.includes(key))
+
     /** 前门可达性：surfaces 字段面 / 顶层透传 / 只能走 from_config。 */
     function reachOf(parsed) {
       if (parsed.kind === 'field') {
@@ -121,7 +129,13 @@ async function main() {
       if (parsed.kind === 'tableOption' || parsed.kind === 'tableOptions') {
         return crudKeys.includes('tableOptions') ? 'front-door:passthrough' : 'config-only'
       }
-      if (parsed.kind === 'columns') return 'config-only'
+      if (parsed.kind === 'columns') {
+        // A20：`columns` 的**档位轴是 CRUD 页**（A/B 的定义就写着 generate_crud /
+        // generate_crud_from_config），crud 前门确实不收 columns → 仍记 config-only。
+        // 但 table 场景的片段入口直收它（P10），这是**另一条轴**，由本矩阵的
+        // `sceneCapability` 与令牌的 `scenes` 表达。两边不冲突，写清楚即可。
+        return 'config-only'
+      }
       if (parsed.kind === 'top') {
         return crudKeys.includes(parsed.key) ? 'front-door:passthrough' : 'config-only'
       }

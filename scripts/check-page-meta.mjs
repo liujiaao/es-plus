@@ -31,6 +31,12 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 // 路由表与 PAGE_META 的解析规则与 gen-llms.mjs 共用一份实现（各写一份会认不同的页面）
 import { parseRoutes, parsePageMeta } from './lib/page-meta-parse.mjs'
+import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
+
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-page-meta' })
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -38,11 +44,6 @@ const SITE = 'es-plus-docs'
 const ROUTER = join(SITE, 'src', 'router', 'index.ts')
 const META = join(SITE, 'src', 'utils', 'page-meta.ts')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 
 // Windows 检出是 CRLF，下面的解析全按 `\n` 切块 —— 不归一化会「只解析到第一个路由」，
 // 而那种失败看起来像「路由表只有一条」（真的踩过一次）。
@@ -51,21 +52,38 @@ const toLF = (s) => s.replace(/\r\n?/g, '\n')
 const read = (p) => {
   const abs = join(ROOT, p)
   if (!existsSync(abs)) {
-    fail(`文件缺失：${p}`)
+    report.fail(`文件缺失：${p}`)
     return ''
   }
   return toLF(readFileSync(abs, 'utf8'))
 }
 
+/**
+ * G4：读取并**剥掉注释**，用于「源码里有没有这个调用」这类存在性判据。
+ *
+ * 否则注释里写一句 `// 旧实现：usePageMeta('home')` 就能让判据假通过 ——
+ * 页面其实没接 meta，但守卫说它接了。
+ */
+const readCode = (p) => stripCommentsFor(read(p), p)
+
+// 非空证明：工具坏了本守卫会静默失效。
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ 剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
+
 const routes = parseRoutes(read(ROUTER))
-const metaSrc = read(META)
+const metaSrc = readCode(META)
 const pageMeta = parsePageMeta(metaSrc)
 
-if (!routes.length) fail('没有从 router/index.ts 解析到任何具名路由（解析规则可能已失效）')
-if (!pageMeta.size) fail('没有从 page-meta.ts 解析到任何 PAGE_META 表项（解析规则可能已失效）')
+if (!routes.length) report.fail('没有从 router/index.ts 解析到任何具名路由（解析规则可能已失效）')
+if (!pageMeta.size) report.fail('没有从 page-meta.ts 解析到任何 PAGE_META 表项（解析规则可能已失效）')
 // 表格化的页面靠这里一次性挂上结构化数据；删掉这行，13 个视图会一起失去 JSON-LD
 if (!/useJsonLd\s*\(/.test(metaSrc)) {
-  fail('page-meta.ts 没有调用 useJsonLd —— 走 usePageMeta 的页面会全部没有结构化数据')
+  report.fail('page-meta.ts 没有调用 useJsonLd —— 走 usePageMeta 的页面会全部没有结构化数据')
 }
 
 const usedKeys = new Set()
@@ -73,20 +91,20 @@ const titles = new Map()
 
 for (const route of routes) {
   if (!route.view) {
-    fail(`路由 ${route.path}（${route.name}）没有可解析的视图组件`)
+    report.fail(`路由 ${route.path}（${route.name}）没有可解析的视图组件`)
     continue
   }
   const file = `${SITE}/src/views/${route.view}`
-  const src = read(file)
+  const src = readCode(file)
   if (!src) continue
   if (!/usePageMeta\s*\(|useHead\s*\(/.test(src)) {
-    fail(`${route.path}（${route.name}）→ ${route.view} 没有调用 usePageMeta / useHead，标题会退回站点默认值`)
+    report.fail(`${route.path}（${route.name}）→ ${route.view} 没有调用 usePageMeta / useHead，标题会退回站点默认值`)
     continue
   }
   // 结构化数据的两个入口：走表（usePageMeta 里统一挂）或自己挂（useJsonLd）。
   // 只认「调了」，不认「导入了」—— 导入了不调用正是这次差点漏掉的形态。
   if (!/usePageMeta\s*\(/.test(src) && !/useJsonLd\s*\(/.test(src)) {
-    fail(`${route.path}（${route.name}）→ ${route.view} 没有 JSON-LD：不经 usePageMeta 的视图必须自己调 useJsonLd`)
+    report.fail(`${route.path}（${route.name}）→ ${route.view} 没有 JSON-LD：不经 usePageMeta 的视图必须自己调 useJsonLd`)
   }
 
   const entry = pageMeta.get(route.name)
@@ -98,37 +116,34 @@ for (const route of routes) {
     const wired =
       src.includes(`usePageMeta('${route.name}')`) || src.includes(`PAGE_META['${route.name}']`)
     if (!wired) {
-      fail(`${route.path}（${route.name}）在 PAGE_META 里有条目，但视图没有取用 '${route.name}'`)
+      report.fail(`${route.path}（${route.name}）在 PAGE_META 里有条目，但视图没有取用 '${route.name}'`)
     }
   } else if (!/usePageMeta\s*\(\s*\(\)/.test(src) && !/useHead\s*\(/.test(src)) {
     // 动态页（指南 / 组件 / 高级 / 画廊详情）没有表项，必须自己算
-    fail(`${route.path}（${route.name}）既没有 PAGE_META 条目，视图也没有传函数现算标题`)
+    report.fail(`${route.path}（${route.name}）既没有 PAGE_META 条目，视图也没有传函数现算标题`)
   }
 }
 
 for (const key of pageMeta.keys()) {
-  if (!usedKeys.has(key)) fail(`PAGE_META 里的 '${key}' 没有任何路由在用（页面已删除或 name 改了）`)
+  if (!usedKeys.has(key)) report.fail(`PAGE_META 里的 '${key}' 没有任何路由在用（页面已删除或 name 改了）`)
 }
 
 for (const [key, { title, description }] of pageMeta) {
-  if (titles.has(title)) fail(`标题重复：'${title}' 同时用于 ${titles.get(title)} 与 ${key}`)
+  if (titles.has(title)) report.fail(`标题重复：'${title}' 同时用于 ${titles.get(title)} 与 ${key}`)
   titles.set(title, key)
 
-  if ([...title].length > 30) fail(`'${key}' 的标题 ${[...title].length} 字，超过 30`)
+  if ([...title].length > 30) report.fail(`'${key}' 的标题 ${[...title].length} 字，超过 30`)
   // 统计口径类数字（百分号、小数、三位以上）禁止写进标题：它们是复测量，写死在标题里
   // 就会过期。「30 秒上手」这类产品命名不算 —— 所以不整体禁数字。
   if (/[%％]|\d+\.\d+|\d{3,}/.test(title)) {
-    fail(`'${key}' 的标题含统计口径数字（「${title}」）—— 数字必须来自单源，页标题会过期`)
+    report.fail(`'${key}' 的标题含统计口径数字（「${title}」）—— 数字必须来自单源，页标题会过期`)
   }
   const len = [...description].length
-  if (len < 20) fail(`'${key}' 的描述只有 ${len} 字，信息量不足`)
-  if (len > 120) fail(`'${key}' 的描述 ${len} 字，超过 120 会被搜索结果截断`)
+  if (len < 20) report.fail(`'${key}' 的描述只有 ${len} 字，信息量不足`)
+  if (len > 120) report.fail(`'${key}' 的描述 ${len} 字，超过 120 会被搜索结果截断`)
 }
 
-if (failed) {
-  console.error('\n提示：逐页 meta 的单一来源是 es-plus-docs/src/utils/page-meta.ts')
-  process.exit(1)
-}
+report.finish()
 
 console.log(
   `✅ 逐页 meta 全覆盖：${routes.length} 条路由，PAGE_META ${pageMeta.size} 条（标题唯一、无死条目、每页都有结构化数据）`,

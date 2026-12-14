@@ -22,6 +22,7 @@
  * 退出码：0 = 通过；1 = 有违规。
  */
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
 
@@ -60,6 +61,22 @@ const LAYOUT_PROPS = [
 const failures = []
 const fail = (msg) => failures.push(msg)
 
+/**
+ * G4：动效判据必须跑在**剥掉注释**的样式上。
+ *
+ * 这类判据方向是「禁止出现」：注释里写一句
+ *   // 不要用 transition: all（会把布局属性一起动画化）
+ * 会让旧判据**假失败**，逼人删掉有价值的说明；反过来，把真实声明注释掉又会**假通过**。
+ * 剥注释后两边都归位。
+ */
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ check-motion 依赖的剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
+
 function read(rel) {
   const abs = join(ROOT, rel)
   if (!existsSync(abs)) {
@@ -94,7 +111,7 @@ for (const site of SITES) {
       fail(`${site.tokens}：${name} 应为 ${value}，实际 ${m[1].trim()} —— 三站的时长必须同源`)
     }
   }
-  if (!/--es-ease:\s*cubic-bezier\(/.test(css)) fail(`${site.tokens}：缺少 --es-ease 缓动 token`)
+  if (!/--es-ease:\s*cubic-bezier\(/.test(stripCommentsFor(css, site.tokens))) fail(`${site.tokens}：缺少 --es-ease 缓动 token`)
 }
 
 /* ------------------------------------------------------------------ *
@@ -114,7 +131,9 @@ for (const site of SITES) {
 
   for (const abs of files) {
     const rel = relative(ROOT, abs).split('\\').join('/')
-    const source = readFileSync(abs, 'utf8').replace(/\r\n/g, '\n')
+    // 剥注释后再扫：注释里的 transition: all 不该被判违规；被注释掉的真实声明也不该算数。
+    // stripCommentsFor 保留换行，故下面 lineOf() 的行号仍指向原文件。
+    const source = stripCommentsFor(readFileSync(abs, 'utf8').replace(/\r\n/g, '\n'), rel)
     const allow = ALLOW[rel] || []
     const lineOf = (index) => source.slice(0, index).split('\n').length
 

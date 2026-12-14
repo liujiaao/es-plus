@@ -1,6 +1,6 @@
 <template>
   <div class="verify-app">
-    <h1>es-plus-ui 生产包验证</h1>
+    <h1>@es-plus/vue3 生产包验证</h1>
     <p class="status" :class="{ ok: allOk, fail: !allOk }">
       {{ allOk ? 'ALL PASS' : 'HAS FAILURES' }}
     </p>
@@ -13,14 +13,13 @@
         :model="formModel"
         :form-item-list="formItems"
         :config-btn="formBtns"
-        @confirm="onFormConfirm"
       />
       <div class="test-result">
         <span :class="formRendered ? 'pass' : 'fail'">
           {{ formRendered ? 'PASS: EsForm 渲染成功' : 'FAIL: EsForm 渲染失败' }}
         </span>
-        <span v-if="formConfirmTriggered" class="pass">
-          PASS: confirm 事件触发成功
+        <span v-if="formBtnClickTriggered" class="pass">
+          PASS: configBtn click 回调触发成功
         </span>
       </div>
     </section>
@@ -114,24 +113,25 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted, nextTick } from 'vue'
-import { useDialog } from 'es-plus-ui'
+import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick, h } from 'vue'
+import { useDialog } from '@es-plus/vue3'
 
 // ============ 验证1: EsForm ============
 const formRef = ref(null)
 const formRendered = ref(false)
-const formConfirmTriggered = ref(false)
+const formBtnClickTriggered = ref(false)
 const formModel = reactive({ keyword: '', status: '' })
 const formItems = [
   { prop: 'keyword', label: '关键词', formtype: 'Input', span: 6, attrs: { clearable: true } },
   { prop: 'status', label: '状态', formtype: 'Select', span: 6,
     dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
 ]
+// EsForm 不对外派发 confirm / reset 事件：按钮动作用 configBtn 的 click 回调。
+// 重置键必须是 'rest'（不是 'reset'），且 triggerEvent 只在有外层 es-table 时有意义。
 const formBtns = [
-  { name: '查询', type: 'primary', key: 'query', triggerEvent: true },
-  { name: '重置', key: 'reset', triggerEvent: true }
+  { name: '查询', type: 'primary', key: 'query', click: () => { formBtnClickTriggered.value = true } },
+  { name: '重置', key: 'rest', click: (_model, formRef) => { formRef?.resetFields?.() } }
 ]
-const onFormConfirm = () => { formConfirmTriggered.value = true }
 
 // ============ 验证2: EsTable 静态数据 ============
 const tableRendered = ref(false)
@@ -160,7 +160,7 @@ const queryItems = [
 ]
 const queryBtns = [
   { name: '查询', type: 'primary', key: 'query', triggerEvent: true },
-  { name: '重置', key: 'reset', triggerEvent: true }
+  { name: '重置', key: 'rest', triggerEvent: true }
 ]
 const remoteColumns = [
   { prop: 'id', label: 'ID', width: 80 },
@@ -238,24 +238,33 @@ const allOk = computed(() => {
 })
 
 // ============ 初始化检测 ============
+let pollTimer = null
+const stopPolling = () => {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+onBeforeUnmount(stopPolling)
+
 onMounted(async () => {
   await nextTick()
   // 检测 EsForm 是否渲染
   formRendered.value = !!document.querySelector('.es-form')
   // 检测 EsTable 是否渲染
   tableRendered.value = !!document.querySelector('.table_component')
-  // 监听远程数据加载
-  const unwatch = setInterval(() => {
+  // 监听远程数据加载（句柄在卸载时清理，避免 SPA 里反复进入本页堆定时器）
+  pollTimer = setInterval(() => {
     if (remoteData.value.length > 0) {
       remoteDataLoaded.value = true
-      clearInterval(unwatch)
+      stopPolling()
     }
     if (remotePagination.total > 0) {
       paginationUpdated.value = true
     }
   }, 500)
-  // 10秒后停止检测
-  setTimeout(() => clearInterval(unwatch), 10000)
+  // 10 秒后停止检测
+  setTimeout(stopPolling, 10000)
 })
 </script>
 

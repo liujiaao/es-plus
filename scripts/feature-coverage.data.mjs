@@ -98,20 +98,34 @@ export const CAPABILITY_TOKENS = {
 
   // ── B 档：声明式，但需 generate_crud_from_config ─────────────────────────
   // `keys` 是断言⑤**第二腿**的被断对象：必须 ⊆（AI Zod 声明 ∩ 生成器实际发射）。
+  // A20（2026-12 澄清）：档位轴是**CRUD 页**（A/B 的定义就是 generate_crud /
+  // generate_crud_from_config），crud 前门确实不收 columns → 仍为 B。
+  // 而 `generate_scene({scene:'table'})` 的片段入口自 P10 起直收 columns（实测
+  // fields + columns[].groups 能产出三层表头）—— 那是**场景片段**这条轴，
+  // 由 `scenes` 与矩阵的 `sceneCapability` 表达，不改变 CRUD 档位。
+  // 此前本条的 note 把两条轴混在一起，读起来像自相矛盾。
   columnsDecl: {
     tier: 'B',
     via: 'FRONT_DOOR_UNREACHABLE:columns',
     keys: ['columns'],
-    scenes: ['crud'],
-    note: '富列数组（替换派生列）——前门刻意不收（用户拍板），走 generate_crud_from_config',
+    scenes: ['crud', 'table'],
+    note: '富列数组（替换派生列）——CRUD 前门刻意不收（用户拍板）；table 场景的片段入口直收',
   },
-  columnGroups: { tier: 'B', via: 'FRONT_DOOR_UNREACHABLE:columns', keys: ['columns'], scenes: ['crud'], note: '多级分组表头（columns.groups）' },
+  // A20：档位轴 = CRUD 页（见 columnsDecl 注释）；table 场景片段直收是另一条轴。
+  columnGroups: {
+    tier: 'B',
+    via: 'FRONT_DOOR_UNREACHABLE:columns',
+    keys: ['columns'],
+    scenes: ['crud', 'table'],
+    note: '多级分组表头（columns[].groups，任意层级）——CRUD 需 from_config；table 场景片段直收',
+  },
+  // A20：同上。
   columnSortable: {
     tier: 'B',
     via: 'FRONT_DOOR_UNREACHABLE:columns',
     keys: ['columns'],
-    scenes: ['crud'],
-    note: '列级 sortable（FieldConfig 无此键，仅在 columns 上）',
+    scenes: ['crud', 'table'],
+    note: '列级 sortable（FieldConfig 无此键，仅在 columns 上）——CRUD 需 from_config；table 场景片段直收',
   },
 
   // ── C 档：逃生舱 / 函数值（Tier-3）────────────────────────────────────────
@@ -148,7 +162,18 @@ export const CAPABILITY_TOKENS = {
 
   // ── D 档：非 AI 生成目标 ─────────────────────────────────────────────────
   // D 档的 scenes 留空 = 「与场景无关」（宿主编排 / 组件级资源），不是遗漏。
-  useDialogApi: { tier: 'D', scenes: ['crud', 'dialog'], reason: 'useDialog 命令式 composable（宿主调用），非 schema 面；独立弹窗场景的产物正是 useDialog 形态' },
+  // A19（2026-12 重新分类）：原档位 D 与它自己的 reason 自相矛盾 ——
+  // reason 写着「独立弹窗场景的产物正是 useDialog 形态」，那它就是**前门可达**：
+  // `generate_scene({scene:'dialog', intent:{fields}})` 实测产出
+  // `import { useDialog } from '@es-plus/vue3'` + `const dialog = useDialog()`。
+  // AI 不需要自己写这个 API，声明 fields 即可拿到成品。d 档的定义是「非 AI 生成目标」，
+  // 与事实不符。
+  useDialogApi: {
+    tier: 'A',
+    keys: ['fields'],
+    scenes: ['crud', 'dialog'],
+    note: 'useDialog 命令式 API —— dialog 场景的产物直接调用它（useDialog() / dialog({...})），无需宿主手写',
+  },
   errorBoundary: {
     tier: 'D',
     scenes: [],

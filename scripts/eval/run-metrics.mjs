@@ -20,7 +20,7 @@
  *   - 片段腿与 CRUD 腿是两套独立分母，绝不合并。
  */
 
-import { CAPABILITY_SCORERS, meets95Definition, summarize95, summarizeConvergence } from './scorers.mjs'
+import { CAPABILITY_SCORERS, meets95Definition, summarize95, summarizeConvergence, summarizeSchemaRepair } from './scorers.mjs'
 import { summarizeCompile } from './compile-leg.mjs'
 
 /**
@@ -83,6 +83,11 @@ export function computeCrudMetrics(rows, { convergeK = CONVERGE_K } = {}) {
     convSource.map((r) => ({ firstTurn: r.convergence.firstTurn })),
     convergeK
   )
+
+  // A26：schema 自修复与语义收敛**分开聚合**（两个不同的量，见 scorers.mjs 的
+  // summarizeSchemaRepair 头注）。放进这里而不是 eval-llm，是为了让 rescore 离线复算
+  // 也得到同一份数字 —— 口径只有一处实现。
+  const schemaRepairStats = summarizeSchemaRepair(rows)
 
   // 「95% 定义」统一数：scoped zero-edit ∨ ≤K 轮收敛，按 per-row OR 聚合。
   const def95Rows = heldout.length ? heldout : zhRows
@@ -191,6 +196,7 @@ export function computeCrudMetrics(rows, { convergeK = CONVERGE_K } = {}) {
     convZhRows,
     convHeldout,
     convStats,
+    schemaRepairStats,
     def95,
     enStats,
     compileStats,

@@ -20,22 +20,22 @@ import { dirname, join } from 'node:path'
 import { FEWSHOT_DERIVED } from './eval/fewshot-derived.mjs'
 import { isCrudCase } from './eval/scenes.mjs'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-readme-claims' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const read = (p) => readFileSync(join(ROOT, p), 'utf-8')
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 
 /** PUBLIC_CONTRACT_TYPES 的运行时清单（运行时 as const 数组，单一权威源） */
 function readContractTypes() {
   const src = read('packages/core/src/public-types.ts')
   const m = src.match(/PUBLIC_CONTRACT_TYPES\s*=\s*\[([\s\S]*?)\]\s*as const/)
   if (!m) {
-    fail('未能在 core/public-types.ts 定位 PUBLIC_CONTRACT_TYPES')
+    report.fail('未能在 core/public-types.ts 定位 PUBLIC_CONTRACT_TYPES')
     return null
   }
   return (m[1].match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))
@@ -46,7 +46,7 @@ function readFormTypes() {
   const src = read('packages/core/src/contract.generated.ts')
   const m = src.match(/VALID_FORM_TYPES\s*=\s*\[([\s\S]*?)\]\s*as const/)
   if (!m) {
-    fail('未能在 core/contract.generated.ts 定位 VALID_FORM_TYPES')
+    report.fail('未能在 core/contract.generated.ts 定位 VALID_FORM_TYPES')
     return null
   }
   return (m[1].match(/'[^']+'/g) || []).map((s) => s.slice(1, -1))
@@ -62,12 +62,12 @@ function checkContractTypeCount(contractTypes) {
     const src = read(file)
     const m = src.match(re)
     if (!m) {
-      fail(`${file} 未找到「跨渲染器契约类型」的数量声明（若删除了该表述，请同步本脚本）`)
+      report.fail(`${file} 未找到「跨渲染器契约类型」的数量声明（若删除了该表述，请同步本脚本）`)
       continue
     }
     const claimed = Number(m[1])
     if (claimed !== contractTypes.length) {
-      fail(
+      report.fail(
         `${file} 声明 ${claimed} 个跨渲染器契约类型，实际 PUBLIC_CONTRACT_TYPES 有 ${contractTypes.length} 个`
       )
     } else {
@@ -87,11 +87,11 @@ function checkFormTypes(formTypes) {
   if (!counts.length) {
     // 找不到声明就失败，不静默跳过 —— 否则「把这段文案删掉」就成了让断言失效的开关，
     // 与上面契约类型数量那项的处理保持一致（同类断言应同规）。
-    fail('README.md 未找到表单控件数量声明（若删除了该表述，请同步本脚本）')
+    report.fail('README.md 未找到表单控件数量声明（若删除了该表述，请同步本脚本）')
   } else {
     for (const c of counts) {
       if (c !== formTypes.length) {
-        fail(`README.md 声明 ${c} 种表单控件，实际 VALID_FORM_TYPES 有 ${formTypes.length} 种`)
+        report.fail(`README.md 声明 ${c} 种表单控件，实际 VALID_FORM_TYPES 有 ${formTypes.length} 种`)
       }
     }
     if (counts.every((c) => c === formTypes.length)) {
@@ -102,7 +102,7 @@ function checkFormTypes(formTypes) {
   // 3. README 中「14 种表单控件 — A、B、C…」那一行的枚举必须与源码集合完全一致
   const listLine = readme.match(/\*\*\d+\s*种表单控件\*\*\s*—\s*([^\n]+)/)
   if (!listLine) {
-    fail('README.md 未列出控件枚举明细（若删除了该表述，请同步本脚本）')
+    report.fail('README.md 未列出控件枚举明细（若删除了该表述，请同步本脚本）')
     return
   }
   const listed = listLine[1]
@@ -112,7 +112,7 @@ function checkFormTypes(formTypes) {
   const missing = formTypes.filter((t) => !listed.includes(t))
   const extra = listed.filter((t) => !formTypes.includes(t))
   if (missing.length || extra.length) {
-    fail(
+    report.fail(
       'README.md 的控件枚举与 VALID_FORM_TYPES 不一致：' +
         (missing.length ? `缺少 [${missing.join(', ')}]；` : '') +
         (extra.length ? `多出 [${extra.join(', ')}]` : '')
@@ -129,7 +129,7 @@ function checkFormTypes(formTypes) {
 function checkReductionClaim() {
   const p = join(ROOT, 'docs/brand/one-config-diff.json')
   if (!existsSync(p)) {
-    fail('缺少 docs/brand/one-config-diff.json（运行 `npm run one-config:gen` 生成）')
+    report.fail('缺少 docs/brand/one-config-diff.json（运行 `npm run one-config:gen` 生成）')
     return
   }
   const measured = JSON.parse(readFileSync(p, 'utf-8')).metrics.markupPlusGlue.reduction
@@ -141,13 +141,13 @@ function checkReductionClaim() {
     const src = read(file)
     const m = src.match(re)
     if (!m) {
-      fail(
+      report.fail(
         `${file} 未找到「减少 N% 模板与事件胶水代码」的声明（若改了表述，请同步本断言）`,
       )
       continue
     }
     if (Math.abs(Number(m[1]) - measured) > 0.05) {
-      fail(`${file} 声明减少 ${m[1]}%，实测（模板+事件胶水代码）是 ${measured}%`)
+      report.fail(`${file} 声明减少 ${m[1]}%，实测（模板+事件胶水代码）是 ${measured}%`)
     } else {
       console.log(`✅ ${file} 的降幅声明与实测一致（${m[1]}%）`)
     }
@@ -163,7 +163,7 @@ function checkEsDialogApiClaims() {
   const readme = read('packages/vue3/README.md')
   const at = readme.indexOf('## EsDialog 弹窗组件')
   if (at === -1) {
-    fail('packages/vue3/README.md 未找到「## EsDialog 弹窗组件」小节（若改了标题，请同步本脚本）')
+    report.fail('packages/vue3/README.md 未找到「## EsDialog 弹窗组件」小节（若改了标题，请同步本脚本）')
     return
   }
   const rest = readme.slice(at)
@@ -185,11 +185,11 @@ function checkEsDialogApiClaims() {
   const docProps = tableRows('### Props')
   const docEvents = tableRows('### Events')
   if (!docProps || !docProps.length) {
-    fail('EsDialog 小节未找到 Props 表（若改了结构，请同步本脚本）')
+    report.fail('EsDialog 小节未找到 Props 表（若改了结构，请同步本脚本）')
     return
   }
   if (!docEvents) {
-    fail('EsDialog 小节未找到 Events 表（若改了结构，请同步本脚本）')
+    report.fail('EsDialog 小节未找到 Events 表（若改了结构，请同步本脚本）')
     return
   }
 
@@ -197,7 +197,7 @@ function checkEsDialogApiClaims() {
   const propsBlock = src.match(/defineProps<\{([\s\S]*?)\}>\(\)/)
   const emitsBlock = src.match(/defineEmits<\{([\s\S]*?)\}>\(\)/)
   if (!propsBlock || !emitsBlock) {
-    fail('未能从 vue3 es-dialog 源码定位 defineProps / defineEmits（若改了写法，请同步本脚本）')
+    report.fail('未能从 vue3 es-dialog 源码定位 defineProps / defineEmits（若改了写法，请同步本脚本）')
     return
   }
   const codeProps = [...propsBlock[1].matchAll(/^\s*([A-Za-z_$][\w$]*)\??\s*:/gm)].map((m) => m[1])
@@ -207,7 +207,7 @@ function checkEsDialogApiClaims() {
     const missing = code.filter((k) => !doc.includes(k)) // 源码有、文档没有
     const extra = doc.filter((k) => !code.includes(k)) // 文档有、源码没有（幻影）
     if (missing.length || extra.length) {
-      fail(
+      report.fail(
         `EsDialog ${label} 表与源码不一致：` +
           (extra.length ? `文档多出 [${extra.join(', ')}]（源码未声明）；` : '') +
           (missing.length ? `文档缺少 [${missing.join(', ')}]` : '')
@@ -238,7 +238,7 @@ function checkPhantomDialogProps() {
         ? src.match(/defineProps<\{([\s\S]*?)\}>\(\)/)?.[1]
         : src.match(/props:\s*\{([\s\S]*?)\n\s{2}\},\n\s{2}emits/)?.[1]
     if (!block) {
-      fail(`未能从 ${label} es-dialog 源码定位 props 声明（若改了写法，请同步本脚本）`)
+      report.fail(`未能从 ${label} es-dialog 源码定位 props 声明（若改了写法，请同步本脚本）`)
       continue
     }
     const names = [
@@ -249,7 +249,7 @@ function checkPhantomDialogProps() {
       return occurrences.length < 2
     })
     if (phantoms.length) {
-      fail(`${label} es-dialog 的 prop [${phantoms.join(', ')}] 只声明、从不读取（幻影能力）`)
+      report.fail(`${label} es-dialog 的 prop [${phantoms.join(', ')}] 只声明、从不读取（幻影能力）`)
     } else {
       console.log(`✅ ${label} es-dialog 无只声明不读取的 prop（${names.length} 个）`)
     }
@@ -267,7 +267,7 @@ function checkDialogOptionsClaims() {
   const readme = read('packages/vue3/README.md')
   const i = readme.indexOf('### DialogOptions 配置')
   if (i === -1) {
-    fail('packages/vue3/README.md 未找到「### DialogOptions 配置」小节（若改了标题，请同步本脚本）')
+    report.fail('packages/vue3/README.md 未找到「### DialogOptions 配置」小节（若改了标题，请同步本脚本）')
     return
   }
   const body = readme.slice(i + '### DialogOptions 配置'.length)
@@ -280,7 +280,7 @@ function checkDialogOptionsClaims() {
   const src = read('packages/core/src/types.ts').replace(/\r\n/g, '\n')
   const iface = src.match(/export interface DialogOptions\s*\{([\s\S]*?)\n\}/)?.[1]
   if (!iface) {
-    fail('未能从 core/src/types.ts 定位 `export interface DialogOptions`（若改了写法，请同步本脚本）')
+    report.fail('未能从 core/src/types.ts 定位 `export interface DialogOptions`（若改了写法，请同步本脚本）')
     return
   }
   const codeKeys = [...iface.matchAll(/^\s{2}([A-Za-z_$][\w$]*)\??\s*:/gm)]
@@ -290,7 +290,7 @@ function checkDialogOptionsClaims() {
   const missing = codeKeys.filter((k) => !docKeys.includes(k))
   const extra = docKeys.filter((k) => !codeKeys.includes(k))
   if (missing.length || extra.length) {
-    fail(
+    report.fail(
       'useDialog DialogOptions 表与 core 类型不一致：' +
         (extra.length ? `文档多出 [${extra.join(', ')}]（core 未命名）；` : '') +
         (missing.length ? `文档缺少 [${missing.join(', ')}]` : '')
@@ -323,12 +323,12 @@ function checkCorpusSizeClaim() {
   for (const { file, re } of targets) {
     const m = read(file).match(re)
     if (!m) {
-      fail(`${file} 未找到语料规模声明（若改了表述，请同步本脚本）`)
+      report.fail(`${file} 未找到语料规模声明（若改了表述，请同步本脚本）`)
       continue
     }
     const [, claimedCrud, claimedHeldout] = m.map(Number)
     if (claimedCrud !== crud || claimedHeldout !== heldout) {
-      fail(
+      report.fail(
         `${file} 声明语料 ${claimedCrud} 例（留出 ${claimedHeldout}），实际 crud ${crud} 例（heldout ${heldout}）`
       )
     } else {
@@ -347,8 +347,5 @@ checkPhantomDialogProps()
 checkDialogOptionsClaims()
 checkCorpusSizeClaim()
 
-if (failed) {
-  console.error('\nREADME 声明与源码事实不符 —— 请修正 README 或本脚本的匹配规则。')
-  process.exit(1)
-}
+report.finish()
 console.log('\nREADME 数字声明 ↔ 源码事实 ✅')

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "scoped accuracy · deepseek-flash",
-  "message": "90.1%",
-  "color": "yellow"
+  "label": "scoped accuracy · deepseek-flash · GATE FAILED: regression guards: 1 条 —— 基线语料指纹不同，拒绝比较：基线 ac3d5813ef590d3a ",
+  "message": "85.1%",
+  "color": "red"
 }

@@ -36,6 +36,10 @@ coverage/
 packages/*/__tests__/.tmp-fragments/
 # 组合页运行时见证（P6b）在测试运行时写盘的生成物
 packages/*/__tests__/.tmp-composition/
+# 临时脚本/探针目录（每轮都会新建，逐个列举一定会漏 —— 曾漏掉 .tmp-s21b）
+.tmp-*/
+.tmp-*.log
+
 .tmp-inspect/
 
 # 评测预测落盘（`--dump-pred`）与会话期一次性排查脚本：本地/CI 临时产物，不进版本库。
@@ -59,3 +63,6 @@ __tests__/e2e-runtime/vue2/src/fragments/
 
 # 漂移观测报告（漂移作业只上传 CI artifact，不入库、不发布）
 drift-report/
+
+# test-project 的 vite 依赖预打包缓存（构建残留，不入库）
+test-project/.vite/

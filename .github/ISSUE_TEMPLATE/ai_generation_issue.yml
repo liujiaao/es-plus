@@ -1,0 +1,88 @@
+name: 🤖 AI 生成错误
+description: 用 MCP / CLI / 在线生成器产出的配置或代码不正确、或生成后跑不起来
+title: "[AI] "
+labels: ["ai", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AI 链路上的错误分几层，定位方式完全不同，所以请先勾出**在哪一层出的问题**：
+
+        | 层 | 症状 | 自查方式 |
+        | --- | --- | --- |
+        | 输入契约 | 模型给了 `foo`，被静默丢掉 / 报 unknown key | `npx -y @es-plus/cli validate ./config.json` |
+        | 生成器 | 校验通过但产物缺字段 / 两种模式产物不等价 | 用同一份 config 分别生成 schema 与 sfc，对比 |
+        | 渲染端 | 产物正确但页面不工作 | 把 config 贴到 `/playground` 直接看 |
+
+  - type: dropdown
+    id: entry
+    attributes:
+      label: 入口
+      options:
+        - MCP Server（Cursor / Claude Desktop 等）
+        - CLI（es-plus create / scaffold / validate）
+        - 在线生成器（站点 /ai-crud、/playground）
+        - 其它 / 不确定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: layer
+    attributes:
+      label: 你认为问题在哪一层
+      description: 不确定选「不确定」—— 我们会按顺序排查
+      options:
+        - 输入契约（键被丢掉 / 校验报错）
+        - 生成器（产物缺字段、两种模式不等价）
+        - 渲染端（产物对但页面不工作）
+        - 模型理解错需求（生成的东西不是我要的）
+        - 不确定
+    validations:
+      required: true
+
+  - type: textarea
+    id: prompt
+    attributes:
+      label: 你给 AI 的原始需求
+      description: 原样贴出提示词 —— 需求表达与生成结果不符是我们需要知道的真实信号
+      placeholder: "帮我生成一个员工列表页，要求：姓名/部门/入职时间，部门用远程下拉，支持批量删除"
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: 生成的配置（JSON）
+      description: |
+        **必填。** 这是排查的起点：把生成的配置原样贴出来（不要改写）。
+        若工具直接报错没出配置，贴出报错信息即可。
+      render: json
+      placeholder: |
+        { "formOptions": { "items": [] }, "tableOptions": { "columns": [] } }
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际现象 / 报错
+      description: 越具体越好：哪个字段错了、页面白屏还是样式问题、控制台有什么
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: 版本信息
+      description: 包版本 + 模型名（模型能力差异会直接影响生成质量）
+      placeholder: "@es-plus/mcp-server 2.0.0 / @es-plus/vue3 1.9.0 / 模型 gpt-4o"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前自查
+      options:
+        - label: 我已经用 `validate` 跑过这份配置（若工具直接报错则跳过）
+        - label: 我确认这不是「需求没说清」而是生成结果与我的描述不符

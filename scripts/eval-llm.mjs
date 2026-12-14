@@ -30,8 +30,10 @@
  * schemas. We use the prompt + Zod-validate + self-repair loop instead, which is
  * recursion-safe, zod4-native, and mirrors the host-LLM constrained path.
  *
- * Runs as a NO-OP (exit 0) when @anthropic-ai/sdk is not installed or no API key is
- * present, so it can sit in a nightly workflow without breaking key-less CI.
+ * 缺 key / 缺 SDK / 缺 `ESPLUS_EVAL_MODEL` 时的行为由 `--require-key` 决定：
+ *   · 带 `--require-key`（夜间 workflow 就是这么调的）：**硬失败**，因为「没测到」
+ *     绝不能被读成「通过」；
+ *   · 不带：打印 SKIP 并 exit 0，方便 fork/本地在无凭据时跑其余链路。
  */
 import { readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -45,7 +47,7 @@ import {
   checkRequirementCoverage,
   coverageTargetOfConfig,
 } from '@es-plus/shared'
-import { scoreAll, CAPABILITY_SCORERS, firstConvergedTurn, meets95Definition, describeDimMiss } from './eval/scorers.mjs'
+import { scoreAll, CAPABILITY_SCORERS, firstConvergedTurn, meets95Definition, describeDimMiss, summarizeSchemaRepair } from './eval/scorers.mjs'
 import { scoreOptsForLang } from './eval/align.mjs'
 import { computeCrudMetrics, computeFragmentMetrics, summarizeMisses, CONVERGE_K } from './eval/run-metrics.mjs'
 import { createDumpWriter, goldHashOf, RULER_VERSION } from './eval/dump.mjs'
@@ -109,7 +111,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 // Shields.io "endpoint" badge payload (https://shields.io/badges/endpoint-badge)。
 // README points its badge at the raw URL of this file; a nightly commit-back keeps
 // the published number honest without a server. Gate number drives it (heldout).
-const MODEL = process.env.ESPLUS_EVAL_MODEL || 'claude-opus-5'
+// 模型 id **必须显式指定**。此前默认值是硬编码的 'claude-opus-5' —— 这个 id 并不存在，
+// 仓库变量缺失时夜间任务会对着一个不存在的模型发请求，产物却只会记成「模型故障」，
+// 读者完全看不出是「配置没填」。默认值给不出来时别猜：让 requireModel 在入口直接报错。
+const MODEL = process.env.ESPLUS_EVAL_MODEL || ''
 const TARGET_ACCURACY = Number(process.env.ESPLUS_EVAL_TARGET || '0.95')
 
 /**
@@ -262,6 +267,14 @@ function skip(msg) {
 }
 
 async function loadSdk() {
+  // 模型 id 没有默认值（见 MODEL 定义处）：缺它时给出「该配哪个变量」的行动指引，
+  // 而不是发一个必然失败的请求、再把结果记成「模型故障」。
+  if (!MODEL) {
+    skip(
+      'ESPLUS_EVAL_MODEL not set — 必须显式指定被测模型 id（例如 claude-sonnet-4-6）。' +
+        '写进仓库变量或本地 env；本脚本不再提供默认模型，避免读数被归到从未运行的模型上。'
+    )
+  }
   if (!process.env.ANTHROPIC_API_KEY) skip('ANTHROPIC_API_KEY not set')
   try {
     const mod = await import('@anthropic-ai/sdk')
@@ -343,8 +356,19 @@ async function callModel(client, system, messages, opts = {}) {
 }
 
 /** 自修复环（含空轮重发 + 降级重试）已抽到 ./eval/repair-loop.mjs —— 纯函数、可脚本化单测，见该文件头注。 */
-function driveToValidConfig(client, system, messages) {
+function driveToValidConfig(client, system, messages, repairStats = null) {
   return driveToValidConfigPure({
+    // A26：把「为拿到合法 config 花了几轮」交回调用方 —— 与语义收敛轮次分开统计。
+    onAttempts: repairStats
+      ? (stats) => {
+          // 一行可能调用多次（turn-0 + 每个精修轮）：累加而不是覆盖。
+          repairStats.calls = (repairStats.calls ?? 0) + stats.calls
+          repairStats.repairs = (repairStats.repairs ?? 0) + stats.repairs
+          repairStats.realCalls = (repairStats.realCalls ?? 0) + stats.realCalls
+          repairStats.emptyCalls = (repairStats.emptyCalls ?? 0) + stats.emptyCalls
+          repairStats.truncatedCalls = (repairStats.truncatedCalls ?? 0) + stats.truncatedCalls
+        }
+      : null,
     call: (msgs, opts) => callModel(client, system, msgs, opts),
     messages,
     validate: (candidate) => {
@@ -615,7 +639,9 @@ async function main() {
       // 见 prompt.mjs 头注），故与 fixedFields 一样作「给定」喂入，不再让模型猜。
       // 取自 gold（Zod 已应用默认值，恒有值）——即「按契约应得的宿主上下文」。
       const messages = buildInitialMessages(nl, fixedFields, { target: gold.target, mode: gold.mode })
-      const pred = await driveToValidConfig(client, system, messages)
+      // A26：schema 自修复轮次（机器重试）与语义收敛轮次（用户更正）分开统计。
+      const repairStats = {}
+      const pred = await driveToValidConfig(client, system, messages, repairStats)
       // E3：需求覆盖对账（只观测）。spec = 用户原话；target = 模型产出的配置。
       if (pred) {
         try {
@@ -674,7 +700,7 @@ async function main() {
           if (scopedSeq[scopedSeq.length - 1]) break
           // 精修纠正也走同一守卫：空纠正同样会让下一次请求带着空 text block 被严格网关拒。
           pushUserCorrection(messages, String(ref.correction ?? ''))
-          const rPred = await driveToValidConfig(client, system, messages)
+          const rPred = await driveToValidConfig(client, system, messages, repairStats)
           turnPreds.push(rPred)
           scopedSeq.push(scoreAll(gold, rPred, mask, scoreOpts).exactIntentScoped)
         }
@@ -682,7 +708,7 @@ async function main() {
         convergence = { firstTurn, attempts: scopedSeq.length - 1, convergesBy }
       }
 
-      out.row = { file, lang, ...s, compiles, noThrow, compileError, error: null, fewshotDerived: FEWSHOT_DERIVED.has(file), convergence, gold, frontDoor: fd, pinnedDims: mask.pinnedDims }
+      out.row = { file, lang, ...s, compiles, noThrow, compileError, error: null, fewshotDerived: FEWSHOT_DERIVED.has(file), convergence, schemaRepairs: repairStats.repairs ?? 0, schemaRepairCalls: repairStats.calls ?? 0, gold, frontDoor: fd, pinnedDims: mask.pinnedDims }
       // 落盘：gold + mask + 逐轮 pred 足以离线重算全部 CRUD 指标（含收敛腿）。
       // `compiles` 是确定性代码的产物，跟着落盘只为复算时能重出 Tier A 数字。
       out.dumpEntry = {
@@ -698,6 +724,8 @@ async function main() {
         hasRefinements: Boolean(refinements),
         turn0: pred,
         turns: turnPreds,
+        schemaRepairs: repairStats.repairs ?? 0,
+        schemaRepairCalls: repairStats.calls ?? 0,
         compiles,
         noThrow,
         compileError,
@@ -1210,6 +1238,7 @@ async function main() {
   // dump 时复用这段代码，于是「复算 = 产物」由构造保证，而不是靠两段复制品对齐。
   // 判据本身（scoped 维度集 / 95% 定义 / 各维度聚合口径）仍只在 `eval/scorers.mjs`。
   const metrics = computeCrudMetrics(rows, { convergeK: CONVERGE_K })
+  // A26：schema 自修复的独立聚合 —— 由 run-metrics 统一算（与 rescore 同源）。
   const {
     zhRows,
     enRows,
@@ -1230,6 +1259,7 @@ async function main() {
     actF1,
     convHeldout,
     convStats,
+    schemaRepairStats,
     def95,
     enStats,
     compileStats,
@@ -1746,6 +1776,14 @@ async function main() {
   )
   // B3 收敛（只观测）：≤K 轮内收敛率 + 平均收敛轮数。「95% = scoped zero-edit ∨ ≤K 轮收敛」
   // 的第二条腿。converged/total 旁证——语料小、未收敛会把均值拉偏，必须一起看。
+  if (schemaRepairStats.total) {
+    console.log(
+      `  schema self-repair (observed): first-try ${schemaRepairStats.firstTry}/${schemaRepairStats.total}` +
+        ` (${((schemaRepairStats.rateFirstTry ?? 0) * 100).toFixed(0)}%), mean repair rounds ` +
+        (schemaRepairStats.meanRepairs === null ? 'n/a' : schemaRepairStats.meanRepairs.toFixed(2)) +
+        ` — 与下面的语义收敛**不是同一个量**（K 只约束语义轮次）`,
+    )
+  }
   if (convStats.total) {
     const src = convHeldout.length ? 'HELDOUT' : 'ALL'
     const mean = convStats.meanTurnsToConverge === null ? 'n/a' : convStats.meanTurnsToConverge.toFixed(2)
@@ -1931,6 +1969,10 @@ async function main() {
   //   · 棘轮自己也错       → check:ratchet 用合成变异把纯函数打穿（每次 PR 跑，离线免费）
   // 三者合起来才无已知失效模式。基线已在片段腿处读取（AN-18 需要 fragmentScopedMin），
   // 此处直接复用同一个对象 —— 同一份基线不得读两遍（两份快照会让两条腿看到不同的值）。
+  // A25：比率棘轮要按分指数推导噪声容差，故把逐维分母一并传下去。
+  const dimCounts = Object.fromEntries(
+    CAPABILITY_SCORERS.map(({ key }) => [key, byCapability[key].applicable])
+  )
   const dimRates = Object.fromEntries(
     CAPABILITY_SCORERS.map(({ key }) => [key, byCapability[key].applicable ? byCapability[key].rate : null])
   )
@@ -1952,14 +1994,23 @@ async function main() {
     compareToBaseline(
       {
         definition95: def95.rate,
+        // A30：把模型身份也交给棘轮 —— 跨模型比较必须被拒绝（同一份语料换模型不是退步）。
+        definition95N: def95.total ?? null,
         coreRate,
+        coreRateN: applicableTotal ?? null,
         byDimension: dimRates,
+        byDimensionN: dimCounts,
         // L1 ③：en 腿只做**不下降**棘轮（无绝对值线）。en 的命名自由度不是能力缺口，
         // 但「上一次能到的数这次到不了」是实打实的退步。
         en: { definition95: enStats.definition95.rate, propSet: enStats.propSet.rate },
       },
       baseline,
-      { rulerVersion: RULER_VERSION, corpusHash: identity.corpusHash ?? null, promptFingerprint: identity.promptFingerprint?.crud ?? null }
+      {
+        rulerVersion: RULER_VERSION,
+        corpusHash: identity.corpusHash ?? null,
+        promptFingerprint: identity.promptFingerprint?.crud ?? null,
+        model: MODEL || null,
+      }
     ),
     guardAntiDelete(corpusCounts, baseline)
   )
@@ -1996,6 +2047,25 @@ async function main() {
         `(relay alias/routing). Accuracy below is attributed to the SERVED model.`
     )
   }
+
+  // 门禁归因单源：`record.passed`、`record.gate.reasons` 与进程退出码**都由它派生**。
+  // 此前三者各写一遍布尔表达式，于是出现「产物 passed:false 但没人知道为什么」——
+  // `guards.failures` 只 print 到 stderr，既不落盘也不进产物。
+  const gateReasons = []
+  if (!(gateRate >= TARGET_ACCURACY)) {
+    gateReasons.push(
+      `accuracy: ${gateMetric} ${(gateRate * 100).toFixed(1)}% < target ${(TARGET_ACCURACY * 100).toFixed(0)}%`
+    )
+  }
+  if (!guards.ok) {
+    gateReasons.push(
+      `regression guards: ${guards.failures.length} 条 —— ` + guards.failures.join('; ')
+    )
+  }
+  if (!frontDoorStats.ok) gateReasons.push('front-door scene router leg failed')
+  if (compileRate !== 1) gateReasons.push(`Tier-A compile: ${compileStats.compiled}/${compileStats.measured}`)
+  if (!fragmentStats.ok) gateReasons.push(`fragment leg: ${fragmentStats.failures.join('; ')}`)
+  if (!prdSummary.gateOk) gateReasons.push(`PRD leg: ${prdSummary.gateFailures.join('; ')}`)
 
   const record = {
     ...identity,
@@ -2201,6 +2271,25 @@ async function main() {
           turn0: convStats.turn0,
           scripted: convStats.scripted,
           withinK: convStats.withinK,
+          // A26：两种「轮次」分列，避免报告把它们混成一个数。
+          //   semanticTurns = 用户更正后收敛的轮次（K 约束的就是它）
+          //   schemaRepair  = 模型首稿格式不合法时的自动重试（与语义无关）
+          semanticTurns: {
+            k: CONVERGE_K,
+            mean: convStats.meanTurnsToConverge === null ? null : Number(convStats.meanTurnsToConverge.toFixed(2)),
+            turn0: convStats.turn0,
+            corrected: convStats.scripted,
+            withinK: convStats.withinK,
+            total: convStats.total,
+          },
+          schemaRepair: {
+            total: schemaRepairStats.total,
+            firstTry: schemaRepairStats.firstTry,
+            repaired: schemaRepairStats.repaired,
+            meanRepairs:
+              schemaRepairStats.meanRepairs === null ? null : Number(schemaRepairStats.meanRepairs.toFixed(2)),
+            extraCalls: schemaRepairStats.extraCalls,
+          },
         }
       : null,
     // 「95% 定义」统一数（只观测、不门禁）：scoped zero-edit ∨ ≤K 轮收敛的 per-case OR。
@@ -2223,6 +2312,18 @@ async function main() {
     completeness: { denominatorKind: 'all', ...byCapability },
     gated: { denominatorKind: 'nl-stated', ...byCapabilityOnPinned },
     byLanguage,
+    // AN-14 / D-A2：门禁**为什么**没通过必须落盘。此前 `guards.failures` 只 print 到 stderr，
+    // 产物里只剩一个 `passed:false` —— 任何人（包括三个月后的维护者）都无法从已发布的读数
+    // 复现「是哪一条守卫红了」。徽章、站点声明都绑这个文件，所以它必须自解释。
+    gate: {
+      // 归因格式版本：守卫据此区分「新评测器产出的产物」与改造前的历史读数。
+      schemaVersion: 1,
+      metric: gateMetric,
+      target: TARGET_ACCURACY,
+      rate: Number(gateRate.toFixed(4)),
+      passed: null, // 下面按最终表达式回填（与 `passed` 同源，避免两份判断）
+      reasons: [], // 同上
+    },
     // E3 需求覆盖（observed）：spec=用户原话 vs 模型产出的配置。只观测、不门禁；
     // errors>0 表示对账本身抛错（配置形状超出 CoverageTarget 契约），需要人工看。
     coverage: {
@@ -2235,14 +2336,12 @@ async function main() {
       errors: coverageStats.errors,
       byLanguage: coverageStats.byLanguage,
     },
-    passed:
-      gateRate >= TARGET_ACCURACY &&
-      guards.ok &&
-      frontDoorStats.ok &&
-      compileRate === 1 &&
-      fragmentStats.ok &&
-      prdSummary.gateOk,
+    passed: gateReasons.length === 0,
   }
+  // 落盘的门禁归因与 `passed` **同源**：先算原因列表，再由它派生布尔，
+  // 避免「产物说通过了、退出码说没通过」这类两份判断。
+  record.gate.passed = record.passed
+  record.gate.reasons = gateReasons
   try {
     writeFileSync(ACCURACY_FILE, JSON.stringify(record, null, 2) + '\n')
     // P12：一次成功测量取代了此前所有失败 —— 旁路里的失败记录若还在就是过期诊断。
@@ -2288,12 +2387,21 @@ async function main() {
       ? `heldout 95%-definition (target 95%) · ${modelTag}`
       : `zero-edit ${zeroEditPct.toFixed(1)}% · heldout 95%-definition (target 95%) · ${modelTag}`
   const pct = gateRate * 100
-  // 颜色是「是否达标」的语义，不是「离目标多远」的装饰：>=95 才是绿。
-  // 此前 90–95 显示绿色，92.1%（passed:false）在 README 上看起来像已达标。
-  const color = pct >= 95 ? 'brightgreen' : pct >= 90 ? 'yellow' : pct >= 80 ? 'orange' : 'red'
+  // 颜色是「整轮门禁是否通过」的语义，不是「分数离目标多远」的装饰。
+  //
+  // 此前只按 `pct` 上色，于是 95.6% + `passed:false`（某条守卫红了）照样写 brightgreen ——
+  // README 显示「已达标」，而产物里 `passed` 是 false。分数达标 ≠ 这轮跑批可信：
+  // 守卫红说明「读数不可用于回归对比」，此时绿色是谎。
+  //   · 门禁全过：按分数深浅（≥95 绿 / ≥90 黄 / ≥80 橙 / 其余红）
+  //   · 门禁未过：一律 red，且 label 里点名红了哪几条（截断到可读长度）
+  const gateOk = gateReasons.length === 0
+  const color = !gateOk ? 'red' : pct >= 95 ? 'brightgreen' : pct >= 90 ? 'yellow' : pct >= 80 ? 'orange' : 'red'
+  const gateNote = gateOk
+    ? ''
+    : ` · GATE FAILED: ${gateReasons[0].slice(0, 60)}${gateReasons.length > 1 ? ` (+${gateReasons.length - 1})` : ''}`
   const badge = {
     schemaVersion: 1,
-    label: badgeLabel,
+    label: `${badgeLabel}${gateNote}`,
     message: `${pct.toFixed(1)}%`,
     color,
   }
@@ -2312,9 +2420,10 @@ async function main() {
   const spct = scopedGate * 100
   const scopedBadge = {
     schemaVersion: 1,
-    label: `scoped accuracy · ${modelTag}`,
+    // 与主徽章同一把尺子：门禁没过时，副徽章也不许比主徽章更绿。
+    label: `scoped accuracy · ${modelTag}${gateNote}`,
     message: `${spct.toFixed(1)}%`,
-    color: spct >= 95 ? 'brightgreen' : spct >= 90 ? 'yellow' : spct >= 80 ? 'orange' : 'red',
+    color: !gateOk ? 'red' : spct >= 95 ? 'brightgreen' : spct >= 90 ? 'yellow' : spct >= 80 ? 'orange' : 'red',
   }
   try {
     writeFileSync(BADGE_SCOPED_FILE, JSON.stringify(scopedBadge, null, 2) + '\n')
@@ -2323,14 +2432,10 @@ async function main() {
     console.warn(`  (could not write scoped badge: ${err.message})`)
   }
 
-  if (
-    gateRate < TARGET_ACCURACY ||
-    !guards.ok ||
-    !frontDoorStats.ok ||
-    compileRate !== 1 ||
-    !fragmentStats.ok ||
-    !prdSummary.gateOk
-  ) {
+  // 与 `record.passed` 同源（`gateReasons`），不再各写一份布尔表达式。
+  if (!record.passed) {
+    console.error(`\n[eval:llm] gate NOT passed（${gateReasons.length} 条）：`)
+    for (const r of gateReasons) console.error(`  ✗ ${r}`)
     const fdWhy = frontDoorStats.ok
       ? ''
       : `\n  Scene-router leg failed (P3): compile failures ${frontDoorStats.compileFailures.length}, ` +

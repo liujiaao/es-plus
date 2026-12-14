@@ -26,6 +26,11 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
+// 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
+import { createReporter } from './lib/report.mjs'
+
+const report = createReporter({ label: 'check-generator-contract' })
+
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const read = (p) => readFileSync(join(ROOT, p), 'utf-8')
@@ -51,11 +56,6 @@ const RENDERERS = [
   },
 ]
 
-let failed = false
-const fail = (msg) => {
-  failed = true
-  console.error(`❌ ${msg}`)
-}
 
 /**
  * 去掉注释，避免「加一行 // httpRequest 注释」就骗过文本匹配（历史可绕过点之一）。
@@ -89,32 +89,29 @@ for (const r of RENDERERS) {
   // 1. 运行时导出 httpRequest
   const indexSrc = read(r.index)
   if (!exportsRuntimeValue(indexSrc, 'httpRequest')) {
-    fail(`${r.name}: index.ts 未运行时导出 httpRequest（方案B 依赖：生成的包装代码需 import { httpRequest }）`)
+    report.fail(`${r.name}: index.ts 未运行时导出 httpRequest（方案B 依赖：生成的包装代码需 import { httpRequest }）`)
   }
 
   // 2. es-crud-page 声明 httpRequest prop（必须是 prop 声明，不能只是使用/注释）
   const crudSrc = stripComments(read(r.crudPage))
   if (!/\bhttpRequest\s*\??\s*:/.test(crudSrc)) {
-    fail(`${r.name}: es-crud-page 未声明 httpRequest prop（生成器发出 :http-request）`)
+    report.fail(`${r.name}: es-crud-page 未声明 httpRequest prop（生成器发出 :http-request）`)
   }
 
   // 3. es-crud-page 通过 emit(...) 触发契约事件（不能只是任意字符串字面量）
   for (const evt of ['delete', 'btn-click', 'dialog-confirm']) {
     const re = new RegExp(`emit\\(\\s*['"]${evt}['"]`)
     if (!re.test(crudSrc)) {
-      fail(`${r.name}: es-crud-page 未通过 emit('${evt}') 触发事件（生成器发出 @${evt}）`)
+      report.fail(`${r.name}: es-crud-page 未通过 emit('${evt}') 触发事件（生成器发出 @${evt}）`)
     }
   }
 
   // 4. es-table 以 scopedSlots.customRender 作为列插槽开关
   const tableSrc = stripComments(read(r.table))
   if (!/scopedSlots[\s\S]{0,40}customRender/.test(tableSrc)) {
-    fail(`${r.name}: es-table 未使用 scopedSlots.customRender 作为列插槽开关（生成器依赖该机制渲染 #column-<prop>）`)
+    report.fail(`${r.name}: es-table 未使用 scopedSlots.customRender 作为列插槽开关（生成器依赖该机制渲染 #column-<prop>）`)
   }
 }
 
-if (failed) {
-  console.error('\n生成器 ↔ 渲染器 运行时契约校验失败。')
-  process.exit(1)
-}
+report.finish()
 console.log('✅ 生成器 ↔ 渲染器 运行时契约一致（httpRequest 导出 / es-crud-page prop+events / es-table 列插槽机制）')

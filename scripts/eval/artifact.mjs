@@ -185,6 +185,27 @@ export const REQUIRED_IDENTITY_KEYS = [
  * @param {Array<[string, (a:object)=>unknown]>} [ctx.badgeFiles]
  *        徽章文件与取值器（默认仓库内那对；仅供单测注入临时文件）
  */
+/**
+ * 产物新鲜度上限（天）（WP-G1 · G8）。
+ *
+ * 为什么要有上限：此前只有「commit/corpusHash 与工作区不一致」的**警告**，
+ * 于是一份半年前测出来的准确率可以永远以「当前读数」的姿态挂在徽章与文档上 ——
+ * 它自洽（算术对、字段全），但**已经不代表今天的代码**。这是时效问题，不是算术问题。
+ *
+ * 为什么不直接判红：夜间全量评测需要 LLM API key，没有 key 的环境里产物必然变旧，
+ * 直接判红会让门禁**长期恒红**，而恒红等于红盲（本仓库的反复教训）。
+ * 所以给一条**显式降级**通道：产物写 `staleReading: true` + `staleReason`，
+ * 门禁通过但持续打印「历史读数」警告。降级是**声明**，不是沉默。
+ */
+export const MAX_ARTIFACT_AGE_DAYS = 14
+
+/** 产物年龄（天，一位小数）；measuredAt 无法解析时返回 null。 */
+export function artifactAgeDays(artifact, now = Date.now()) {
+  const t = Date.parse(String(artifact?.measuredAt ?? ''))
+  if (!Number.isFinite(t)) return null
+  return Math.round(((now - t) / 86_400_000) * 10) / 10
+}
+
 export function verifyArtifact(artifact, ctx = {}) {
   const failures = []
   const warnings = []
@@ -226,6 +247,37 @@ export function verifyArtifact(artifact, ctx = {}) {
       )
     }
   }
+  // ── 新鲜度（G8）─────────────────────────────────────────────────
+  // 「自洽」不等于「当令」：算术全对、字段齐全的产物，也可能是半年前测的。
+  // 超期时二选一：重跑评测，或显式声明这是历史读数。
+  //
+  // 只对**发布了读数**的产物要求时效：`measurement: "failed"` 是「这次没测成」的记录，
+  // 它没有任何对外数字，要求它「当令」没有意义（第一版没区分，把失败产物用例判红了）。
+  {
+    const publishesReading = artifact.measurement !== 'failed'
+    const age = artifactAgeDays(artifact, ctx.now ?? Date.now())
+    const maxAge = ctx.maxAgeDays ?? MAX_ARTIFACT_AGE_DAYS
+    if (publishesReading) {
+      if (age === null) {
+        if (!legacyArtifact) failures.push('产物缺少可解析的 `measuredAt` —— 无法判断这份读数是否还在时效内')
+      } else if (age > maxAge) {
+        if (artifact.staleReading === true) {
+          const why = String(artifact.staleReason ?? '').trim()
+          warnings.push(
+            `产物已 ${age} 天（上限 ${maxAge} 天），已声明为**历史读数**` +
+              (why ? `：${why}` : '（但 staleReason 为空 —— 建议写明原因，否则读者不知道为何不更新）'),
+          )
+        } else {
+          failures.push(
+            `产物已 ${age} 天（上限 ${maxAge} 天）却仍以「当前读数」发布 —— ` +
+              '要么重跑 `npm run eval:llm` 产出新产物，要么在产物里写 `staleReading: true` + ' +
+              '`staleReason` 把这批数字**显式降级为历史读数**（降级是声明，不是沉默）',
+          )
+        }
+      }
+    }
+  }
+
   // 诊断口径绝不允许被发布：喂了 fixedFields 的数字不是生产口径。
   if (artifact.fixedFieldsUsed === true) {
     failures.push('`fixedFieldsUsed: true` 是诊断口径（字段名由语料给出），不得作为发布产物')

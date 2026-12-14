@@ -1,30 +1,30 @@
 {
-  "commit": "fbeb99f0af17f1970f10ac8104f06a08219b16a9",
+  "commit": "d8e845827de9dbc44a789645996cbf8dc6545091",
   "runId": null,
   "artifactSource": "local",
-  "corpusHash": "ac3d5813ef590d3a",
-  "corpusFiles": 296,
+  "corpusHash": "98ead2e9d6c56485",
+  "corpusFiles": 308,
   "fixedFieldsUsed": false,
   "rulerVersion": "label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-defaults-v1+reaction-options-v1+edit-render-options-v1+columns-derived-v1+tree-config-defaults-v1+dialog-key-align-v1+condition-value-identity-v1+reaction-encoding-parity-v1+fragment-bool-literal-v1+dialog-formitems-derive-v1+editor-props-view-v1+en-text-agnostic-v1+label-typographic-v1+reaction-value-empty-equiv-v1+en-structural-fallback-v1+filter-value-unmeasured-v1+css-kebab-style-v1+integer-subsumes-number-v1",
   "promptFingerprint": {
     "version": 1,
-    "crud": "241c8a08c07d227b",
-    "prd": "541213c6206da7b7",
+    "crud": "71adb975c9288147",
+    "prd": "1eaa380e97d9cad1",
     "fragments": {
-      "table": "74154a3911e9763a",
-      "form": "75e32a8f135363c4",
-      "dialog": "6059baa57d887534"
+      "table": "4f878dd49baabf7e",
+      "form": "505717bd291eae9b",
+      "dialog": "c9733bddee91d4f9"
     }
   },
-  "measuredAt": "2026-12-08T07:01:02.195Z",
+  "measuredAt": "2026-12-12T12:45:04.467Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
   "measurement": "complete",
-  "cases": 227,
-  "heldoutCases": 203,
+  "cases": 239,
+  "heldoutCases": 215,
   "fewshotDerivedCases": 24,
-  "scoredRows": 429,
+  "scoredRows": 453,
   "erroredRows": 0,
   "notMeasuredRows": 0,
   "modelFailureRows": 0,
@@ -38,12 +38,12 @@
   },
   "gatedRows": {
     "lang": "zh",
-    "rows": 227,
+    "rows": 239,
     "errored": 0
   },
   "observedRows": {
     "lang": "en",
-    "rows": 202,
+    "rows": 214,
     "errored": 0
   },
   "target": 0.95,
@@ -56,31 +56,31 @@
     "cases": 69,
     "measured": 69,
     "notMeasured": 0,
-    "core": 0.9855,
-    "scoped": 0.9855,
-    "scopedMin": 0.9855,
+    "core": 0.971,
+    "scoped": 0.971,
+    "scopedMin": 0.93,
     "scopedGateOk": true,
-    "stated": 0.9855,
-    "full": 0.942,
-    "propNameMatch": 0.7855,
+    "stated": 0.971,
+    "full": 0.9275,
+    "propNameMatch": 0.7918,
     "compileRate": 1,
-    "compileMeasured": 69,
-    "compileCompiled": 69,
+    "compileMeasured": 67,
+    "compileCompiled": 67,
     "compileFailure": 0,
     "gateOk": true,
     "gateFailures": [],
     "sceneLeg": {
       "attempted": 69,
-      "landed": 69,
-      "rejected": 0,
-      "rejectedModelSide": 0,
+      "landed": 67,
+      "rejected": 2,
+      "rejectedModelSide": 2,
       "intentRejected": 0,
       "witnessFailures": 0,
       "byScene": {
         "table": {
           "attempted": 27,
-          "landed": 27,
-          "rejected": 0,
+          "landed": 25,
+          "rejected": 2,
           "witnessFailures": 0
         },
         "form": {
@@ -100,18 +100,18 @@
     "byScene": {
       "table": {
         "cases": 27,
-        "core": 1,
-        "scoped": 1,
-        "stated": 1,
-        "full": 0.8889,
+        "core": 0.9259,
+        "scoped": 0.9259,
+        "stated": 0.9259,
+        "full": 0.8148,
         "compileRate": 1
       },
       "form": {
         "cases": 21,
-        "core": 0.9524,
-        "scoped": 0.9524,
-        "stated": 0.9524,
-        "full": 0.9524,
+        "core": 1,
+        "scoped": 1,
+        "stated": 1,
+        "full": 1,
         "compileRate": 1
       },
       "dialog": {
@@ -126,8 +126,8 @@
     "byDim": {
       "propSet": {
         "applicable": 69,
-        "pass": 68,
-        "rate": 0.9855
+        "pass": 69,
+        "rate": 1
       },
       "formtype": {
         "applicable": 42,
@@ -301,13 +301,13 @@
       },
       "fieldLayout": {
         "applicable": 18,
-        "pass": 18,
-        "rate": 1
+        "pass": 16,
+        "rate": 0.8889
       },
       "extPoints": {
         "applicable": 12,
-        "pass": 12,
-        "rate": 1
+        "pass": 11,
+        "rate": 0.9167
       },
       "rowButtons": {
         "applicable": 9,
@@ -331,8 +331,8 @@
       },
       "tableOptions.rowkey": {
         "applicable": 6,
-        "pass": 4,
-        "rate": 0.6667
+        "pass": 3,
+        "rate": 0.5
       },
       "tableOptions.highlightCurrentRow": {
         "applicable": 6,
@@ -495,49 +495,49 @@
     "gateFailures": []
   },
   "gateMetric": "definition95",
-  "inSchemaIntentZeroEdit": 0.9557,
-  "coreRate": 0.5271,
-  "inSchemaIntentZeroEditAll": 0.5463,
-  "inSchemaIntentScoped": 0.9015,
-  "inSchemaIntentScopedAll": 0.9075,
-  "exactIntentFull": 0.3695,
-  "exactIntentFullAll": 0.3965,
-  "propSetF1": 0.9942,
-  "propNameMatch": 0.7829,
-  "propNameMatchRows": 227,
-  "attributeAccuracy": 0.9462,
-  "attributeRows": 227,
-  "actionsF1": 0.997,
+  "inSchemaIntentZeroEdit": 0.9581,
+  "coreRate": 0.4605,
+  "inSchemaIntentZeroEditAll": 0.4854,
+  "inSchemaIntentScoped": 0.8512,
+  "inSchemaIntentScopedAll": 0.8577,
+  "exactIntentFull": 0.307,
+  "exactIntentFullAll": 0.3389,
+  "propSetF1": 0.9948,
+  "propNameMatch": 0.751,
+  "propNameMatchRows": 239,
+  "attributeAccuracy": 0.9463,
+  "attributeRows": 239,
+  "actionsF1": 0.9963,
   "compileRate": 1,
-  "compileMeasured": 429,
-  "compileCompiled": 429,
+  "compileMeasured": 453,
+  "compileCompiled": 453,
   "compileFailure": 0,
   "compileByLang": {
     "zh": {
-      "measured": 227,
-      "compiled": 227,
+      "measured": 239,
+      "compiled": 239,
       "failure": 0
     },
     "en": {
-      "measured": 202,
-      "compiled": 202,
+      "measured": 214,
+      "compiled": 214,
       "failure": 0
     }
   },
-  "modelFailureCompile": 50,
+  "modelFailureCompile": 61,
   "compileFailureSamples": [],
   "typecheck": {
     "mode": "full",
     "samplePerTarget": null,
-    "sampled": 227,
-    "measured": 227,
-    "checked": 227,
-    "ok": 227,
+    "sampled": 239,
+    "measured": 239,
+    "checked": 239,
+    "ok": 239,
     "rate": 1,
     "coverage": 1,
     "notMeasured": 0,
     "failure": 0,
-    "modelFailureTypecheck": 10,
+    "modelFailureTypecheck": 11,
     "notRun": 0,
     "failureSamples": []
   },
@@ -548,12 +548,12 @@
     "prd": 0
   },
   "frontDoor": {
-    "rows": 429,
-    "routed": 429,
+    "rows": 453,
+    "routed": 453,
     "rejected": 0,
     "intentRejected": 0,
     "landing": {
-      "table": 429,
+      "table": 453,
       "fragment": 0,
       "empty": 0,
       "rejected": 0,
@@ -561,62 +561,77 @@
     },
     "compileFailures": 0,
     "witnessFailures": 0,
-    "noTableExercised": 429,
+    "noTableExercised": 453,
     "ok": true
   },
   "convergence": {
     "k": 3,
     "source": "heldout",
     "rateAtK": 1,
-    "meanTurnsToConverge": 0.37,
-    "converged": 30,
-    "total": 30,
+    "meanTurnsToConverge": 0.98,
+    "converged": 42,
+    "total": 42,
     "turn0": 19,
-    "scripted": 11,
-    "withinK": 30
+    "scripted": 23,
+    "withinK": 42,
+    "semanticTurns": {
+      "k": 3,
+      "mean": 0.98,
+      "turn0": 19,
+      "corrected": 23,
+      "withinK": 42,
+      "total": 42
+    },
+    "schemaRepair": {
+      "total": 453,
+      "firstTry": 448,
+      "repaired": 5,
+      "meanRepairs": 0.01,
+      "extraCalls": 6
+    }
   },
   "definition95": {
     "k": 3,
     "source": "heldout",
-    "rate": 0.9557,
-    "pass": 194,
-    "total": 203,
+    "rate": 0.9581,
+    "pass": 206,
+    "total": 215,
     "zeroEdit": {
       "pass": 183,
-      "total": 203
+      "total": 215
     },
     "convergenceOnly": {
-      "pass": 11,
-      "total": 203
+      "pass": 23,
+      "total": 215
     },
-    "meanTurns": 0.37
+    "meanTurns": 0.98
   },
   "completeness": {
     "denominatorKind": "all",
     "propSet": {
-      "applicable": 203,
-      "pass": 199,
-      "rate": 0.9803
+      "applicable": 215,
+      "pass": 211,
+      "rate": 0.9814
     },
     "formtype": {
-      "applicable": 203,
-      "pass": 175,
-      "rate": 0.8621
+      "applicable": 215,
+      "pass": 185,
+      "rate": 0.8605
     },
     "membership": {
-      "applicable": 203,
-      "pass": 134,
-      "rate": 0.6601
+      "applicable": 215,
+      "pass": 141,
+      "rate": 0.6558
     },
     "actions": {
-      "applicable": 203,
-      "pass": 199,
-      "rate": 0.9803
+      "applicable": 215,
+      "pass": 211,
+      "rate": 0.9814
     },
     "tableBtns": {
-      "applicable": 13,
+      "applicable": 25,
       "pass": 12,
-      "rate": 0.9231
+      "rate": 0.48
     },
     "dialogs": {
       "applicable": 15,
@@ -624,14 +639,14 @@
       "rate": 0.8667
     },
     "operationColumn": {
-      "applicable": 9,
+      "applicable": 15,
       "pass": 9,
-      "rate": 1
+      "rate": 0.6
     },
     "permissions": {
-      "applicable": 8,
+      "applicable": 20,
       "pass": 8,
-      "rate": 1
+      "rate": 0.4
     },
     "apiParams": {
       "applicable": 9,
@@ -639,9 +654,9 @@
       "rate": 1
     },
     "dataOptions": {
-      "applicable": 114,
-      "pass": 56,
-      "rate": 0.4912
+      "applicable": 119,
+      "pass": 60,
+      "rate": 0.5042
     },
     "i18n": {
       "applicable": 11,
@@ -665,8 +680,8 @@
     },
     "target": {
       "applicable": 86,
-      "pass": 86,
-      "rate": 1
+      "pass": 85,
+      "rate": 0.9884
     },
     "mode": {
       "applicable": 46,
@@ -695,8 +710,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 30,
+      "rate": 0.8824
     },
     "expandConfig": {
       "applicable": 15,
@@ -725,8 +740,8 @@
     },
     "defaultSort": {
       "applicable": 1,
-      "pass": 1,
-      "rate": 1
+      "pass": 0,
+      "rate": 0
     },
     "extPoints": {
       "applicable": 23,
@@ -737,14 +752,14 @@
   "gated": {
     "denominatorKind": "nl-stated",
     "propSet": {
-      "applicable": 198,
-      "pass": 198,
+      "applicable": 210,
+      "pass": 210,
       "rate": 1
     },
     "formtype": {
       "applicable": 19,
-      "pass": 16,
-      "rate": 0.8421
+      "pass": 14,
+      "rate": 0.7368
     },
     "membership": {
       "applicable": 11,
@@ -757,9 +772,9 @@
       "rate": 0.9793
     },
     "tableBtns": {
-      "applicable": 13,
+      "applicable": 25,
       "pass": 12,
-      "rate": 0.9231
+      "rate": 0.48
     },
     "dialogs": {
       "applicable": 12,
@@ -767,14 +782,14 @@
       "rate": 1
     },
     "operationColumn": {
-      "applicable": 5,
+      "applicable": 11,
       "pass": 5,
-      "rate": 1
+      "rate": 0.4545
     },
     "permissions": {
-      "applicable": 8,
+      "applicable": 20,
       "pass": 8,
-      "rate": 1
+      "rate": 0.4
     },
     "apiParams": {
       "applicable": 8,
@@ -783,8 +798,8 @@
     },
     "dataOptions": {
       "applicable": 7,
-      "pass": 7,
-      "rate": 1
+      "pass": 6,
+      "rate": 0.8571
     },
     "i18n": {
       "applicable": 9,
@@ -808,8 +823,8 @@
     },
     "target": {
       "applicable": 75,
-      "pass": 75,
-      "rate": 1
+      "pass": 74,
+      "rate": 0.9867
     },
     "mode": {
       "applicable": 40,
@@ -838,8 +853,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 30,
+      "rate": 0.8824
     },
     "expandConfig": {
       "applicable": 14,
@@ -878,21 +893,31 @@
     }
   },
   "byLanguage": {
-    "zh": 0.5271,
-    "en": 0.5674
+    "zh": 0.4605,
+    "en": 0.5211
+  },
+  "gate": {
+    "schemaVersion": 1,
+    "metric": "definition95",
+    "target": 0.95,
+    "rate": 0.9581,
+    "passed": false,
+    "reasons": [
+      "regression guards: 1 条 —— 基线语料指纹不同，拒绝比较：基线 ac3d5813ef590d3a vs 本次 98ead2e9d6c56485 —— 两次测量用的不是同一份语料，rate 不可相减。请在当前语料下重跑全量，人工把 definition95 / coreRate / byDimension / en 与 corpusHash 一起写回 accuracy-baseline.json"
+    ]
   },
   "coverage": {
-    "cases": 429,
-    "detected": 1389,
-    "covered": 1388,
+    "cases": 453,
+    "detected": 1467,
+    "covered": 1466,
     "missing": 1,
     "unsupported": 0,
     "casesWithMissing": 1,
     "errors": 0,
     "byLanguage": {
       "zh": {
-        "detected": 1389,
-        "covered": 1388,
+        "detected": 1467,
+        "covered": 1466,
         "missing": 1
       },
       "en": {

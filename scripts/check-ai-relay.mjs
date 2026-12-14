@@ -90,16 +90,21 @@ const fail = (m) => failures.push(m)
       headers: { 'content-type': 'application/json', origin: 'https://liujiaao.github.io', ...headers },
       body: method === 'POST' ? JSON.stringify(body) : undefined,
     })
+  // 中继要求可信 IP（拿不到就 429，见 relay.js 的 REQUIRE_CLIENT_IP）：
+  // 这里的调用模拟**生产宿主**，必须像 Workers / EdgeOne 那样把平台侧 IP 传进来。
+  const HINTS = { clientIp: '203.0.113.7' }
 
   const evil = await handle(
     req({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }] }, { origin: 'https://evil.example' }),
     ENV,
+    HINTS,
   )
   if (evil.status !== 403) fail(`非白名单 origin 应 403，实际 ${evil.status}`)
 
   const badModel = await handle(
     req({ model: 'gpt-4-turbo', messages: [{ role: 'user', content: 'hi' }] }),
     ENV,
+    HINTS,
   )
   if (badModel.status !== 400) fail(`白名单外模型应 400，实际 ${badModel.status}`)
 
@@ -109,6 +114,7 @@ const fail = (m) => failures.push(m)
       { authorization: 'Bearer sk-visitor-key' },
     ),
     ENV,
+    HINTS,
   )
   if (ok.status !== 200) fail(`正常请求应 200，实际 ${ok.status}`)
   if (ok.headers.get('access-control-allow-origin') !== 'https://liujiaao.github.io') {
@@ -124,10 +130,11 @@ const fail = (m) => failures.push(m)
     if (JSON.parse(call.init.body).max_tokens !== 512) fail('max_tokens 未被 MAX_TOKENS 截断')
   }
 
-  const off = await handle(req({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }] }), {
-    ...ENV,
-    DISABLED: 'true',
-  })
+  const off = await handle(
+    req({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }] }),
+    { ...ENV, DISABLED: 'true' },
+    HINTS,
+  )
   if (off.status !== 503) fail(`熔断时应 503，实际 ${off.status}`)
 
   // 同源部署（EdgeOne / 自托管）：origin === 中继自身域名即可放行，不要求写进白名单。
@@ -138,8 +145,19 @@ const fail = (m) => failures.push(m)
       { origin: 'https://relay.example' },
     ),
     { ...ENV, ALLOWED_ORIGINS: '' },
+    HINTS,
   )
   if (sameOrigin.status !== 200) fail(`同源 origin 应放行，实际 ${sameOrigin.status}`)
+
+  // 拿不到可信 IP 必须拒绝：此前所有匿名调用退化到同一个 'unknown' 桶，一个人就能把全站烧满。
+  {
+    const noIp = await handle(
+      req({ model: 'gpt-4o-mini', messages: [{ role: 'user', content: 'hi' }] }),
+      ENV,
+      { clientIp: '' },
+    )
+    if (noIp.status !== 429) fail(`缺可信 IP 时应 429（不能用共享桶），实际 ${noIp.status}`)
+  }
 
   // 平台给的 clientIp 必须优先于可伪造的 x-forwarded-for，否则所有人共用一个限流桶。
   {

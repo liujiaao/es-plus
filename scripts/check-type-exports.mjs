@@ -142,6 +142,18 @@ const SHARED_AUGMENT_MEMBERS = new Map([
   ],
 ])
 
+/**
+ * 非对象类型（联合 / 工具类型）的**语义等价**登记表（WP-G5）。
+ *
+ * 键是 `${类型名}.${渲染器}`。只有「归一化文本不同但语义确实一致」时才登记，
+ * 每条必须写清为什么等价 —— 这张表是「跳过」的唯一合法出口，比 `aliasSkipped++` 贵得多，
+ * 所以它不会被随手塞满。
+ *
+ * 目前为空：三端这批类型应当都能从 core 再导出、文本一致。一旦某端因为 UI 库差异
+ * 真的需要不同写法（例如 Element UI 没有 `large` 尺寸档），就在这里登记并说明映射关系。
+ */
+const ALIAS_EQUIVALENTS = new Map([])
+
 // ============================================================================
 // 源码解析（轻量、无依赖）
 // ============================================================================
@@ -262,6 +274,58 @@ function extractMembers(body) {
 function declMembers(src, name) {
   const body = findObjectBody(src, name)
   return body === null ? null : extractMembers(body)
+}
+
+/**
+ * 取 `type NAME = <右侧>` 的右侧文本（用于**非对象**类型的比对）。
+ *
+ * 为什么需要（WP-G5）：此前「两端都不是对象」直接 `aliasSkipped++` 跳过 —— 24 处类型
+ * 因此在三端之间**完全没有被比对过**。真实风险不是理论上的：
+ *   · `EsButtonSize` / `EsTableSize` 少写一个 `'mini'`；
+ *   · `DialogCallOptions` 在 vue3 与 antdv **各写了一份**同样的联合（本该从 core 再导出）；
+ *   · `FormType` 是 16 个字面量的联合，漏一个就是「换 import 路径即编译错」。
+ * 跳过它们等于把「三端同构」这句承诺里最容易被手改坏的一部分放在门外。
+ *
+ * 右侧随行扫描到「括号深度归零且不以 `|`/`&`/`,` 结尾」为止，因而多行联合、`Record<…>`、
+ * 函数类型都能取全；`interface X extends Y` 没有右侧时返回 null（那种形态由成员比对负责）。
+ */
+function aliasBody(src, name) {
+  const re = new RegExp(`(?:export\\s+)?type\\s+${name}\\b[^=]*=`)
+  const m = re.exec(src)
+  if (!m) return null
+  let i = m.index + m[0].length
+  let depth = 0
+  let out = ''
+  for (; i < src.length; i++) {
+    const ch = src[i]
+    out += ch
+    if (ch === '<' || ch === '(' || ch === '[' || ch === '{') depth += 1
+    else if (ch === '>' || ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1)
+    else if (ch === '\n' && depth === 0) {
+      const trimmed = out.trimEnd()
+      const last = trimmed[trimmed.length - 1]
+      // 以 `|` / `&` / `,` 结尾 ⇒ 联合/交叉/枚举继续到下一行
+      if (last === '|' || last === '&' || last === ',') continue
+      // 下一条语句/声明开始 ⇒ 结束
+      const rest = src.slice(i + 1, src.indexOf('\n', i + 1) === -1 ? undefined : src.indexOf('\n', i + 1))
+      if (/^\s*(export\b|interface\b|declare\b|type\b|\/\*|\/\/)/.test(rest)) return out.trim()
+      if (/^\s*$/.test(rest)) return out.trim()
+    }
+  }
+  return out.trim()
+}
+
+/** 归一化类型文本：抹掉纯排版差异（空白、行尾分号、引号风格、联合式里的多行）。 */
+function normalizeTypeText(text) {
+  if (text === null || text === undefined) return null
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+    .replace(/"([^"]*)"/g, "'$1'")
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([|&<>(),[\]{}:])\s*/g, '$1')
+    .replace(/;+$/, '')
+    .trim()
 }
 
 /**
@@ -407,6 +471,9 @@ function rendererMembers(r, name, coreInfo) {
    */
   const viaCore = (note) => ({
     members: coreInfo.members ? new Set(coreInfo.members) : null,
+    // 再从 core 导出的端：类型文本就是 core 的那一份（成员比对已退化为同一集合，
+    // 但非对象类型仍要靠 alias 判等，否则 viaCore 这条路径会在这里传 undefined）。
+    alias: coreInfo.alias ?? null,
     where: note,
     declExists: coreInfo.declExists,
   })
@@ -415,7 +482,12 @@ function rendererMembers(r, name, coreInfo) {
     if (!b.names.includes(name)) continue
     if (!b.spec) {
       if (!hasDecl(indexSrc, name)) return null
-      return { members: declMembers(indexSrc, name), where: rel(indexPath), declExists: true }
+      return {
+    members: declMembers(indexSrc, name),
+    alias: aliasBody(indexSrc, name),
+    where: rel(indexPath),
+    declExists: true,
+  }
     }
     if (!b.spec.startsWith('.')) {
       // 外部包：本项目里只有 @es-plus/core 是权威源
@@ -425,7 +497,12 @@ function rendererMembers(r, name, coreInfo) {
     if (!file) return null
     const src = stripComments(readFileSync(file, 'utf-8'))
     if (hasDecl(src, name)) {
-      return { members: declMembers(src, name), where: rel(file), declExists: true }
+      return {
+        members: declMembers(src, name),
+        alias: aliasBody(src, name),
+        where: rel(file),
+        declExists: true,
+      }
     }
     // 未在本文件声明 → 跟本文件自己的再导出块走第二跳
     for (const b2 of parseExportBlocks(src)) {
@@ -438,7 +515,12 @@ function rendererMembers(r, name, coreInfo) {
         if (!f2) continue
         const src2 = stripComments(readFileSync(f2, 'utf-8'))
         if (hasDecl(src2, name)) {
-          return { members: declMembers(src2, name), where: rel(f2), declExists: true }
+          return {
+            members: declMembers(src2, name),
+            alias: aliasBody(src2, name),
+            where: rel(f2),
+            declExists: true,
+          }
         }
       }
     }
@@ -643,15 +725,22 @@ function main() {
   console.log('\n── 契约类型成员级比对 ──')
   let consistent = 0
   let aliasSkipped = 0
+  let aliasCompared = 0
   let registeredDeviations = 0
   let registeredAdditions = 0
   const usedDeviationKeys = new Set()
   const usedAdditionKeys = new Set()
   const usedSharedAugKeys = new Set()
+  const usedAliasEquivKeys = new Set()
+  const aliasUnresolved = []
   const unresolvable = []
 
   for (const name of contract) {
-    const coreInfo = { members: declMembers(CORE_SRC, name), declExists: hasDecl(CORE_SRC, name) }
+    const coreInfo = {
+      members: declMembers(CORE_SRC, name),
+      alias: aliasBody(CORE_SRC, name),
+      declExists: hasDecl(CORE_SRC, name),
+    }
     const coreIsObject = coreInfo.members !== null
 
     // 本契约类型下，三端各自通过 declare module 增强引入、且 core 里**没有**的成员。
@@ -686,8 +775,34 @@ function main() {
       }
 
       // 两侧都不是对象形态（联合类型 / 工具类型）→ 成员级比对不适用，跳过而非报红
+      // 两端都不是对象（联合 / 工具类型）：不比成员，改比**归一化后的类型文本**。
+      // 跳过是不行的 —— 这批类型里就有 `EsButtonSize`（少写 'mini' 就破坏跨端兼容）、
+      // `FormType`（16 个字面量）、`DialogCallOptions`（在两端各写了一份本该再导出的联合）。
       if (!coreIsObject && !gotIsObject) {
-        aliasSkipped++
+        const coreAlias = normalizeTypeText(coreInfo.alias)
+        const gotAlias = normalizeTypeText(got.alias)
+        const eqKey = `${name}.${r.name}`
+        if (coreAlias === null || gotAlias === null) {
+          // 取不到右侧（`interface X extends Y` 这类没有 `type X =`）：不能装作比过了。
+          aliasUnresolved.push(`${name} @ ${r.name}（${got.where}）`)
+          continue
+        }
+        if (coreAlias === gotAlias) {
+          aliasCompared++
+          continue
+        }
+        if (ALIAS_EQUIVALENTS.has(eqKey)) {
+          usedAliasEquivKeys.add(eqKey)
+          aliasCompared++
+          continue
+        }
+        failed = true
+        console.error(`❌ ${name} @ ${r.name}（特化于 ${got.where}）非对象类型文本不一致`)
+        console.error(`   core: ${coreAlias}`)
+        console.error(`   本端: ${gotAlias}`)
+        console.error(
+          '   → 让本端继续从 @es-plus/core 再导出；若两种写法语义等价，登记到 ALIAS_EQUIVALENTS 并写清理由。',
+        )
         continue
       }
       // 形态错位：一端是对象、另一端不是 → 换渲染器必然类型不兼容
@@ -771,6 +886,9 @@ function main() {
     ['MEMBER_DEVIATIONS', MEMBER_DEVIATIONS, usedDeviationKeys],
     ['MEMBER_ADDITIONS', MEMBER_ADDITIONS, usedAdditionKeys],
     ['SHARED_AUGMENT_MEMBERS', SHARED_AUGMENT_MEMBERS, usedSharedAugKeys],
+    // 等价登记表同样要清：某端改成从 core 再导出之后，旧条目会永远「命不中」，
+    // 留着就会让人以为那里还存在一个真实差异。
+    ['ALIAS_EQUIVALENTS', ALIAS_EQUIVALENTS, usedAliasEquivKeys],
   ]) {
     for (const k of table.keys()) {
       if (!used.has(k)) staleMembers.push(`${k}（在 ${label} 中但已不再是差异）`)
@@ -783,11 +901,24 @@ function main() {
     console.error('')
   }
 
+  // 非对象类型的比对结果单独报：它们此前是「跳过」，现在是真比过的。
+  if (aliasCompared || aliasSkipped) {
+    console.log(
+      `✅ 非对象类型（联合/工具类型）文本比对：${aliasCompared} 处一致` +
+        (aliasSkipped ? `；${aliasSkipped} 处取不到类型右侧（interface extends 形态，由成员比对负责）` : ''),
+    )
+  }
+  if (aliasUnresolved.length) {
+    failed = true
+    console.error(`\n❌ 非对象类型取不到类型文本（守卫无法证明它们一致）：`)
+    for (const a of aliasUnresolved) console.error(`   - ${a}`)
+    console.error('   → 改为 `type X = …` 写法，或把它登记为端特化。\n')
+  }
+
   const totalChecks = RENDERERS.length * contract.length
   if (consistent) {
     console.log(
       `✅ ${consistent}/${totalChecks} 处成员集完全一致` +
-        (aliasSkipped ? `；${aliasSkipped} 处两侧同为联合/工具类型，成员级比对不适用` : '') +
         (usedSharedAugKeys.size
           ? `；${usedSharedAugKeys.size} 个共享增强成员（三端各一份 declare module，已去重登记）`
           : '') +

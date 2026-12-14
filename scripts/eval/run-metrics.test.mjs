@@ -21,7 +21,7 @@
  * 退出码：0 = 口径全部成立；1 = 至少一条失效。
  */
 import { computeCrudMetrics, computeFragmentMetrics, summarizeMisses, CONVERGE_K } from './run-metrics.mjs'
-import { CAPABILITY_SCORERS } from './scorers.mjs'
+import { CAPABILITY_SCORERS, summarizeSchemaRepair } from './scorers.mjs'
 
 let failures = 0
 function check(cond, msg) {
@@ -251,6 +251,26 @@ function capsAll(pass) {
   eq(many.rows.length, 400, '总行数截断到 400')
   eq(many.truncated, 1, '被截断的条数显式报出（不能静默丢）')
   eq(many.failing, 401, 'failing 是全量计数，不是截断后长度')
+}
+
+// ── A26：schemaRepair 聚合（与语义收敛分开） ─────────────────────────────
+{
+  const metricRows = [
+    { schemaRepairs: 0, schemaRepairCalls: 1 },
+    { schemaRepairs: 0, schemaRepairCalls: 1 },
+    { schemaRepairs: 2, schemaRepairCalls: 3 },
+    { schemaRepairs: 1, schemaRepairCalls: 2 },
+    {}, // 未测量（旧 dump 没有该字段）—— 不得被当成 0 计入
+  ]
+  const sr = summarizeSchemaRepair(metricRows)
+  eq(sr.total, 4, `A26：schemaRepair 分母应为 4（实际 ${sr.total}）`)
+  eq(sr.firstTry, 2, `A26：首轮合法应为 2（实际 ${sr.firstTry}）`)
+  eq(sr.repaired, 2, `A26：需要修复应为 2（实际 ${sr.repaired}）`)
+  eq(Number(sr.meanRepairs.toFixed(2)), 0.75, `A26：平均修复轮次应为 0.75（实际 ${sr.meanRepairs}）`)
+  eq(sr.extraCalls, 3, `A26：额外调用应为 3（实际 ${sr.extraCalls}）`)
+  const empty = summarizeSchemaRepair([])
+  eq(empty.total, 0, 'A26：零样本时 total 为 0')
+  eq(empty.meanRepairs, null, 'A26：零样本时 meanRepairs 必须是 null（不是 0）')
 }
 
 if (failures > 0) {

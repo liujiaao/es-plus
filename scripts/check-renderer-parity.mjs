@@ -191,8 +191,36 @@ const UNION_SOURCES = [
 function mapEndIndex(src) {
   const open = src.indexOf('new Map')
   if (open < 0) return src.length
-  const rel = src.slice(open).search(/\n\s*\]\s*\)/)
-  return rel < 0 ? src.length : open + rel
+
+  // 用**括号配对**找 `new Map([ … ])` 的收尾，而不是「第一行长得像 `])`」。
+  //
+  // 旧实现是 `search(/\n\s*\]\s*\)/)` —— 任何在分支内部出现的多行数组 / 多行函数调用
+  // 都会提前命中（例如 `: h('el-button', …, [\n  resolveBuiltinText('x'),\n])` 里的 `])`），
+  // 于是该分支窗口被**静默截断**：后面的 `'el-upload'` / `setNestedValue` 都不在窗口内，
+  // 守卫报「未绑定契约组件」—— 排版一变就假红。反过来更糟：真把组件换掉时，只要
+  // 再包一层多行调用，窗口同样会被截断，断言就永远咬不住。
+  const openBracket = src.indexOf('[', open)
+  if (openBracket < 0) return src.length
+  let depth = 0
+  let inStr = null
+  for (let i = openBracket; i < src.length; i++) {
+    const c = src[i]
+    const prev = src[i - 1]
+    if (inStr) {
+      if (c === inStr && prev !== '\\') inStr = null
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      inStr = c
+      continue
+    }
+    if (c === '[') depth += 1
+    else if (c === ']') {
+      depth -= 1
+      if (depth === 0) return i
+    }
+  }
+  return src.length
 }
 
 function extractBranchWindows(path) {

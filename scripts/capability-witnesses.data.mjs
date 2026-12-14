@@ -190,9 +190,11 @@ export const WITNESSES = [
     key: 'tableOptions.cachePageSelection',
     target: 'vue2',
     kind: 'source',
-    file: 'packages/vue2/src/composables/use-table-selection.ts',
+    // WP-C5：状态机已下沉到 core（vue2 只剩薄绑定），锚点随之指向**真正落地**的地方。
+    // 继续指向已删掉的本地实现会让见证变假 —— 这是「指针漂移」的典型症状。
+    file: 'packages/core/src/table-selection-bridge.ts',
     pattern: 'restoreSelectionForPage\\(',
-    why: 'Vue 2 翻页后按 rowkey 恢复勾选（跨页缓存的落地点）',
+    why: 'Vue 2 翻页后按 rowkey 恢复勾选：状态机在 core 的 createTableSelectionBridge（vue2 注入 vue-compat 的 ref/nextTick）',
   },
   {
     key: 'tableOptions.cachePageSelection',

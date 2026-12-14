@@ -320,7 +320,10 @@ export const TOKEN_MAP = [
   {
     token: 'useDialogApi',
     kind: 'host',
-    note: 'useDialog 的编程式弹窗 API —— 宿主代码，不在配置里',
+    // A19：dialog 场景的产物**就是** useDialog 调用，故它是「前门一步可达」的产物形态，
+    // 不是「非 AI 生成目标（D 档）」。reach 标注给读者看，不受 kind 的默认归并。
+    reachOverride: 'front-door:scene(dialog)',
+    note: 'useDialog 的编程式弹窗 API —— dialog 场景产物直接调用它（useDialog() / dialog({...})）',
   },
   {
     token: 'hostOrchestration',

@@ -22,12 +22,32 @@
  * 退出码：0 = 齐备；1 = 缺入口或接线漂移。
  */
 import { readFileSync, existsSync } from 'node:fs'
+import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const failures = []
 const fail = (msg) => failures.push(msg)
+
+/**
+ * G4：所有「字符串存在性」判据都跑在**剥掉注释**的文本上。
+ *
+ * 否则两件事会同时发生：
+ *   · 「必须有」的判据能被注释喂饱（把实现挪进注释 → 仍然绿，假通过）；
+ *   · 「必须没有」的判据（下面的「不许有 <style> 块」）会被一句注释触发假失败。
+ * 详见 scripts/lib/source-text.mjs 的头注。
+ */
+const codeOf = (text, file) => stripCommentsFor(text, file)
+
+// 非空证明：剥注释工具本身坏了，本守卫就会静默失效 —— 先验它。
+{
+  const bad = selfProofSourceText()
+  if (bad) {
+    console.error(`❌ check-header-parity 依赖的剥注释工具自证失败：${bad}`)
+    process.exit(1)
+  }
+}
 const read = (rel) => {
   const abs = join(ROOT, rel)
   if (!existsSync(abs)) {
@@ -45,7 +65,7 @@ const EUI_HEADER = 'es-eui/src/App.vue'
 const SHARED_CSS = 'docs/theme/docs-chrome.css'
 
 /* ── 1. 三站顶栏都有入口 ─────────────────────────────────────────── */
-const main = read(MAIN_HEADER)
+const main = codeOf(read(MAIN_HEADER), MAIN_HEADER)
 if (!/class="search-btn"/.test(main)) {
   fail(`${MAIN_HEADER}：顶栏没有 .search-btn —— 主站搜索入口被删掉了`)
 }
@@ -54,7 +74,7 @@ for (const [header, label] of [
   [PC_HEADER, 'es-pc'],
   [EUI_HEADER, 'es-eui'],
 ]) {
-  const src = read(header)
+  const src = codeOf(read(header), header)
   if (!/<DocSearch\s*\/>/.test(src)) {
     fail(`${header}：顶栏没有渲染 <DocSearch /> —— ${label} 又回到「没有搜索」的状态`)
   }
@@ -64,14 +84,16 @@ for (const [header, label] of [
 }
 
 /* ── 2. 词表来自路由表，不是手写清单 ─────────────────────────────── */
-const pc = read(PC_SEARCH)
-const eui = read(EUI_SEARCH)
+const pc = codeOf(read(PC_SEARCH), PC_SEARCH)
+const eui = codeOf(read(EUI_SEARCH), EUI_SEARCH)
 
 if (pc) {
   if (!/router\.getRoutes\(\)/.test(pc)) {
     fail(`${PC_SEARCH}：词表没有从 router.getRoutes() 取 —— 手写清单会随新增页面静默过期`)
   }
-  if (!/meta[\s\S]{0,40}title/.test(pc)) {
+  // 窗口开到 80：真实写法是 `(r.meta as Record<string, unknown> | undefined)?.title`，
+  // 从 meta 到 title 约 44 字符。旧窗口 40 匹配不到 —— 而它此前是**靠文档注释**通过的。
+  if (!/meta[\s\S]{0,80}title/.test(pc)) {
     fail(`${PC_SEARCH}：没有读路由的 meta.title —— 搜索词表应直接来自路由表`)
   }
 }
@@ -93,13 +115,13 @@ for (const [rel, src] of [
   for (const cls of ['es-search-trigger', 'es-search-overlay', 'es-search-panel', 'es-search-item', 'es-search-empty']) {
     if (!src.includes(cls)) fail(`${rel}：缺少共享类名 .${cls}（面板结构与另一站分叉了）`)
   }
-  // 4. 外观只允许在共享主题里
+  // 4. 外观只允许在共享主题里（在剥注释文本上判断：注释里提到 <style> 不算违规）
   if (/<style[\s>]/.test(src)) {
     fail(`${rel}：出现了 <style> 块 —— 搜索外观必须只在 ${SHARED_CSS} 里维护一份`)
   }
 }
 
-const css = read(SHARED_CSS)
+const css = codeOf(read(SHARED_CSS), SHARED_CSS)
 for (const cls of ['.es-search-trigger', '.es-search-overlay', '.es-search-panel', '.es-search-item', '.es-search-empty']) {
   if (css && !css.includes(cls)) fail(`${SHARED_CSS}：缺少 ${cls} —— 组件引用了共享外观，主题里却没有`)
 }

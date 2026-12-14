@@ -1,21 +1,27 @@
-# pre-commit hook: lock-sync guard
+# pre-commit hook: lock-sync guard + 快速本地门禁
 #
-# When any packages/<name>/package.json is staged, the root package-lock.json
-# MUST also be staged. Otherwise CI's `npm ci` will fail with
-# "Missing: <pkg>@<version> from lock file" because `npm ci` requires strict
-# package.json ↔ package-lock.json equality (unlike `npm install` which
-# silently updates the lock on its own).
+# 两件事：
 #
-# This hook caught the exact failure that triggered its creation: a vue3
-# version bump 1.4.0 → 1.4.1 was committed without re-running `npm install`,
-# so the lock still referenced 1.4.0 and every CI run died at `npm ci`.
+#   A. **lock-sync**：任何 packages/<name>/package.json 被 staged 时，根
+#      package-lock.json 必须一起 staged。否则 CI 的 `npm ci` 会以
+#      "Missing: <pkg>@<version> from lock file" 失败（`npm ci` 要求
+#      package.json 与 lock 严格相等，`npm install` 则会自己改 lock）。
+#      这个钩子抓的就是当初真实发生的事故：vue3 版本 1.4.0 → 1.4.1 提交了却
+#      没重跑 `npm install`，lock 还指 1.4.0，每次 CI 都死在 `npm ci`。
 #
-# Escape hatch: `git commit --no-verify` skips this. Use sparingly — usually
-# only when you're intentionally committing a half-state on a feature branch
-# that you'll fix up before opening a PR.
+#   B. **快速门禁（WP-G12）**：只对**本次改动**跑 eslint 与受影响包的 tsc。
+#      此前本地提交什么都不跑，而一次性跑 159 步一致性链要 100+ 秒且需要三站依赖，
+#      结果是大家直接 `--no-verify` 或干脆不装 hook —— 「门禁只在 CI 跑」于是
+#      退化成「本地永远绿灯，CI 才第一次发现」。
+#      这里刻意只跑两件便宜且高频的：lint（秒级）+ 改动包的 typecheck（十秒级）。
+#      完整守卫仍在 CI（159 步），这里不重复也不替代。
+#
+# Escape hatch: `git commit --no-verify` 跳过全部检查。用在你明确知道当前是半成品
+# 状态、且会在开 PR 前修好的 feature branch 上 —— 别用来绕过 lint 报错本身。
 
 STAGED=$(git diff --cached --name-only)
 
+# ─── A. lock-sync ────────────────────────────────────────────────────────
 # Match packages/<dirname>/package.json — exclude nested package.json (e.g.
 # packages/<x>/node_modules/<dep>/package.json, which should never be staged
 # anyway, but defensive grep).
@@ -44,3 +50,63 @@ if [ -n "$PKG_JSONS" ] && [ -z "$ROOT_LOCK" ]; then
   echo ""
   exit 1
 fi
+
+# ─── B. 快速门禁：lint + 受影响包的 typecheck ─────────────────────────────
+# 只在装了依赖时跑（新 clone 还没 npm ci 时不阻断提交 —— 那种情况下什么都没法验）。
+if [ ! -d node_modules ]; then
+  echo "ℹ️  pre-commit: 未安装依赖（无 node_modules），跳过 lint/typecheck。"
+  echo "    CI 仍会跑完整门禁；建议先 npm ci --legacy-peer-deps 再提交。"
+  exit 0
+fi
+
+# 只对**本次改动的、且仍在磁盘上的** ts/vue/js/mjs 跑 eslint。
+# 删除的文件不能喂给 eslint（它会报 "No files matching"），所以要过滤存在性。
+LINT_FILES=$(echo "$STAGED" \
+  | grep -E '\.(ts|vue|js|mjs)$' \
+  | grep -vE '^(es-plus-docs|es-pc|es-eui)/' \
+  || true)
+if [ -n "$LINT_FILES" ]; then
+  EXISTING=""
+  for f in $LINT_FILES; do
+    [ -f "$f" ] && EXISTING="$EXISTING $f"
+  done
+  if [ -n "$EXISTING" ]; then
+    echo "🔍 pre-commit: eslint $(echo "$EXISTING" | wc -w | tr -d ' ') 个改动文件"
+    if ! npx --no-install eslint $EXISTING 2>&1; then
+      echo ""
+      echo "❌ pre-commit lint failed（上面的文件有 error）。"
+      echo "   CI 的 lint job 用同一套配置（0 error 门禁），本地先修掉能省一轮往返。"
+      echo "   自动修：npx eslint --fix <文件>"
+      echo ""
+      exit 1
+    fi
+  fi
+fi
+
+# 受影响包的 typecheck：从改动的 packages/<name>/... 路径推出包名。
+# 只跑改到的包（多数提交只碰一两个包），单包 tsc 是十秒级。
+PKGS=$(echo "$STAGED" \
+  | grep -E '^packages/[^/]+/' \
+  | sed -E 's#^packages/([^/]+)/.*#\1#' \
+  | sort -u \
+  | grep -vE '^(es-plus-legacy)$' \
+  || true)
+
+if [ -n "$PKGS" ]; then
+  echo "🔍 pre-commit: typecheck 受影响包：$(echo $PKGS | tr '\n' ' ')"
+  for pkg in $PKGS; do
+    # 没有 typecheck 脚本的包（如纯模板包）跳过，不让钩子变成猜谜游戏
+    if ! node -e "process.exit(require('./packages/$pkg/package.json').scripts?.typecheck ? 0 : 1)" 2>/dev/null; then
+      continue
+    fi
+    if ! npm run typecheck --workspace "@es-plus/$pkg" --silent 2>&1; then
+      echo ""
+      echo "❌ pre-commit typecheck failed: @es-plus/$pkg"
+      echo "   CI 的 typecheck 矩阵会以同样方式变红。"
+      echo ""
+      exit 1
+    fi
+  done
+fi
+
+exit 0

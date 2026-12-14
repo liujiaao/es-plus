@@ -1895,6 +1895,36 @@ export function firstConvergedTurn(scores) {
  * @param {Array<{ firstTurn: number|null }>} rows
  * @param {number} k
  */
+/**
+ * A26：**schema 自修复**的独立聚合（与语义收敛分开）。
+ *
+ * 两者是不同故障：
+ *   · schemaRepairs > 0 ⟹ 模型首稿**格式/结构**不合法，我们自动重试到可解析；
+ *   · semanticTurns > 0 ⟹ 配置合法但**需求理解**不对，需要用户追加更正。
+ * 共用一个「≤K 轮」的说法会让报告无法回答「到底是模型不会写 JSON，还是没听懂需求」。
+ *
+ * @param {Array<{schemaRepairs?:number, schemaRepairCalls?:number}>} rows
+ */
+export function summarizeSchemaRepair(rows) {
+  const all = Array.isArray(rows) ? rows : []
+  const measured = all.filter((r) => typeof r?.schemaRepairs === 'number')
+  const total = measured.length
+  if (!total) {
+    return { total: 0, firstTry: 0, repaired: 0, meanRepairs: null, extraCalls: 0, rateFirstTry: null }
+  }
+  const firstTry = measured.filter((r) => (r.schemaRepairs ?? 0) === 0).length
+  const repaired = total - firstTry
+  const sumRepairs = measured.reduce((a, r) => a + (r.schemaRepairs ?? 0), 0)
+  return {
+    total,
+    firstTry,
+    repaired,
+    meanRepairs: sumRepairs / total,
+    extraCalls: sumRepairs,
+    rateFirstTry: firstTry / total,
+  }
+}
+
 export function summarizeConvergence(rows, k) {
   const total = Array.isArray(rows) ? rows.length : 0
   if (!total) return { rateAtK: null, meanTurnsToConverge: null, converged: 0, total: 0, turn0: 0, scripted: 0, withinK: 0 }

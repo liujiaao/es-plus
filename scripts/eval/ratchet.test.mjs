@@ -30,6 +30,8 @@ import {
   checkCorpusSize,
   checkConvergenceSample,
   compareToBaseline,
+  quantizeRate,
+  noiseTolerance,
   guardAntiDelete,
   deriveMinApplicable,
   applicableCountsFromCases,
@@ -43,6 +45,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..', '..')
 const CASES_DIR = join(ROOT, '__tests__', 'golden', 'cases')
 const BASELINE_FILE = join(ROOT, '__tests__', 'golden', 'accuracy-baseline.json')
+
+/** 与 RULER_VERSION 同形即可：本组用例只关心「双方一致」，不关心具体串。 */
+const RULER_VERSION_FOR_TEST = 'label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-disjoint-v1'
 
 let failures = 0
 function check(cond, msg) {
@@ -476,48 +481,45 @@ function checkFails(result, substr, label) {
   check(/const gateRate = def95\.rate \?\? 0/.test(metricsSrc), '门禁数字必须来自 def95.rate（run-metrics 是唯一实现）')
   check(!/const gateRate =/.test(src), 'eval-llm.mjs 不得自行再算 gateRate —— 必须来自 computeCrudMetrics（否则双真源）')
   check(/const gateMetric = 'definition95'/.test(src), '产物必须记下门禁指标名 gateMetric')
+  // 门禁归因单源（A2 改造）：`passed` / `gate.reasons` / exit code 都由 `gateReasons` 派生。
+  // 判据从「passed: 一长串 &&」搬到「往 gateReasons 里 push」，但**不变量不变**：
+  // 六条腿必须全部在 gateReasons 里出现，且 passed 只能由它派生（不许再算第二份布尔）。
+  // 行尾归一：仓库 blob 是 LF，但 Windows 工作区 autocrlf 会把源码读成 CRLF，
+  // 跨行正则会因此假红（本仓多处守卫踩过同一个坑）。
+  const gateBlock = (src.replace(/\r\n/g, '\n').match(/const gateReasons = \[\][\s\S]*?\n\n/) ?? [''])[0]
+  check(gateBlock.length > 0, 'eval-llm.mjs 必须有 gateReasons 归因块（passed 的唯一来源）')
+  for (const [label, re] of [
+    ['准确率门禁', /gateRate >= TARGET_ACCURACY/],
+    ['回归防线', /guards\.ok/],
+    ['前门腿', /frontDoorStats\.ok/],
+    ['AN-13 编译门', /compileRate !== 1/],
+    ['AN-18 片段腿', /fragmentStats\.ok/],
+    ['P12 PRD 门禁', /prdSummary\.gateOk/],
+  ]) {
+    check(re.test(gateBlock), `${label}必须进入 gateReasons（否则红了也没人知道为什么）`)
+  }
   check(
-    /passed:\s*gateRate >= TARGET_ACCURACY &&\s*guards\.ok &&\s*frontDoorStats\.ok &&\s*compileRate === 1 &&\s*fragmentStats\.ok &&\s*prdSummary\.gateOk,/.test(src),
-    'passed 必须 = 门禁 ∧ 回归防线（另允许布尔守卫：前门腿 / AN-13 编译门 / AN-18 片段腿 / P12 PRD 门禁；准确率数字只能来自 gateRate）'
+    /passed:\s*gateReasons\.length === 0,/.test(src),
+    'passed 必须由 gateReasons 派生（六条腿一处判定，不能再写第二份布尔表达式）'
   )
-  // AN-13：编译门是**确定性缺陷**守卫（产物编译不过 ≠ 准确率口径），必须真的进 passed，
-  // 否则「compileRate 100%」又退回成一句没人执行的宣称。
   check(
-    /passed:[\s\S]{0,220}?&&\s*compileRate === 1\b/.test(src),
-    'AN-13：编译门（compileRate === 1）必须进入 passed'
-  )
-  // AN-18：片段腿（独立分母）同样必须是**布尔守卫**进 passed，且 exit code 与 passed 同源 ——
-  // 否则「片段门禁化」只落在报告里，夜间照样绿。
-  check(
-    /passed:[\s\S]{0,220}?fragmentStats\.ok &&\s*prdSummary\.gateOk,/.test(src),
-    'AN-18：片段腿（fragmentStats.ok）必须进入 passed'
-  )
-  check(
-    /if \(\s*gateRate < TARGET_ACCURACY[\s\S]{0,220}?!fragmentStats\.ok\s*\|\|\s*!prdSummary\.gateOk\s*\)/.test(src),
-    'AN-18：片段腿红时必须让 exit code 红（与 passed 同源）'
+    /record\.gate\.passed = record\.passed/.test(src) && /record\.gate\.reasons = gateReasons/.test(src),
+    '产物里的 gate.passed / gate.reasons 必须与 passed 同源（落盘才能复现「为什么没过」）'
   )
   check(
     /import \{ summarizeFragmentLeg \} from '\.\/eval\/fragment-leg\.mjs'/.test(src),
     'AN-18：片段腿判据必须来自纯函数模块 eval/fragment-leg.mjs（可离线单测）'
   )
-  // P12：PRD 腿有自己的门禁（完整 ∧ 编译零失败 ∧ membership ≥ 地板），同样必须真的
-  // 进 passed 与 exit code —— 否则「第一英里已上闸」只是一句报告里的宣称。
-  check(
-    /passed:[\s\S]{0,280}?prdSummary\.gateOk,/.test(src),
-    'P12：PRD 门禁（prdSummary.gateOk）必须进入 passed'
-  )
-  check(
-    /if \(\s*gateRate < TARGET_ACCURACY[\s\S]{0,280}?!prdSummary\.gateOk\s*\)/.test(src),
-    'P12：PRD 门禁红时必须让 exit code 红（与 passed 同源）'
-  )
   check(/const pct = gateRate \* 100/.test(src), '徽章数字必须与门禁同源（gateRate）')
   // 准确率门禁只有 gateRate 一个数字来源；其余 disjunct 允许**布尔守卫**（回归防线 / 前门腿），
   // 因为它们是「确定性缺陷」而不是第二个准确率口径 —— 混进 core/scoped/full 才是红盲（AI-33②）。
   // 判据块允许换行排版（AN-18 加入片段腿后更长了），但主判据必须是 gateRate。
-  const exitLine = (src.match(/if \(\s*gateRate < TARGET_ACCURACY[\s\S]*?\)\s*\{/) ?? [''])[0]
+  // exit code 与 passed 同源（A2 改造后：`if (!record.passed)`）。
+  // 允许的两种写法都在这里钉死，别退回「各写一份布尔表达式」。
+  const exitLine = (src.match(/if \(\s*!record\.passed\s*\)\s*\{/) ?? [''])[0]
   check(
-    /if \(\s*gateRate < TARGET_ACCURACY/.test(exitLine),
-    'exit code 必须以 gateRate < TARGET_ACCURACY 为主判据'
+    exitLine.length > 0,
+    'exit code 必须与 passed 同源（`if (!record.passed)`）—— 主判据 gateRate 经由 gateReasons 进入 passed'
   )
   check(
     !/coreRate|exactHeldout|exactScoped|exactFull|exactIntent/.test(exitLine),
@@ -590,6 +592,81 @@ function checkFails(result, substr, label) {
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
+}
+
+// ── A25：舍入归一 + 噪声容差（2026-12-12 真实重跑证明 tol=0 会误报）────────
+//
+// 实测：同模型/同语料/同尺子/同 prompt，两次全量跑批的 definition95 是
+// 95.570% vs 95.070%（差 0.50pp）。n=203 时二项标准差 ≈1.44pp、95% 带 ±2.83pp，
+// 那 0.50pp 是纯抽样噪声 —— 但 tol=0 把它报成「退步」。
+// 另一处更隐蔽：基线存 4 位小数（0.5271），本次计算值是未舍入的 0.52709…
+// → 「52.7% < 52.7%」这种看起来像 bug 的假回归。
+{
+  const base = { definition95: 0.9557, coreRate: 0.5271, byDimension: {}, rulerVersion: RULER_VERSION_FOR_TEST }
+  // ① 量化：未舍入值只要四舍五入后等于基线，就不算退步
+  check(
+    compareToBaseline({ definition95: 0.9557, coreRate: 0.52709, byDimension: {} }, base, { rulerVersion: RULER_VERSION_FOR_TEST }).ok,
+    'A25：0.52709 与基线 0.5271 量化后相等 —— 不得报「52.7% < 52.7%」的假回归'
+  )
+  check(quantizeRate(0.52709) === 0.5271, 'quantizeRate 应把 0.52709 归一到 0.5271')
+
+  // ② 噪声带：0.50pp（n=203）必须放过
+  check(
+    compareToBaseline(
+      { definition95: 0.9507, definition95N: 203, coreRate: 0.5271, byDimension: {} },
+      { definition95: 0.9557, coreRate: 0.5271, byDimension: {} },
+      { rulerVersion: RULER_VERSION_FOR_TEST },
+    ).ok,
+    'A25：n=203 时 0.50pp 在二项 95% 带内（±2.83pp），必须放过'
+  )
+  // 噪声容差本身可核对
+  check(noiseTolerance(0.9557, 203) > 0.02, 'noiseTolerance(0.9557,203) 应 ≈2.8pp')
+  // 理论值 1.96·SD(0.85,36) ≈ 11.7pp，但被 TOL_CAP=10pp 截断 —— 上限的作用是
+  // 不让小样本拿到荒唐容差（n=3 时 1.96·SD 可达 40pp，那等于关掉棘轮）。
+  check(noiseTolerance(0.85, 36) === 0.1, 'noiseTolerance(0.85,36) 应被 TOL_CAP 截到 10pp')
+
+  // ③ 但真实灾难性退步必须红：columns 85% → 70%（n=36，差 15pp > 11.7pp 带）
+  const catastrophic = compareToBaseline(
+    { definition95: 0.9557, coreRate: 0.5271, byDimension: { columns: 0.7 }, byDimensionN: { columns: 36 } },
+    { definition95: 0.9557, coreRate: 0.5271, byDimension: { columns: 0.85 } },
+    { rulerVersion: RULER_VERSION_FOR_TEST },
+  )
+  checkFails(catastrophic, '维度 columns 退步', 'A25：灾难性退步（15pp）必须仍然红 —— 容差只吸收噪声')
+
+  // ④ 容差有上限：极小便携样本不该让棘轮失效
+  check(noiseTolerance(0.5, 3) <= 0.1, 'noiseTolerance 必须有上限（n=3 时 1.96·SD 会荒唐大）')
+}
+
+// ── A30：模型身份不同 ⟹ 拒绝比较（不是退步，是换了被测对象）───────────────
+{
+  const base = { definition95: 0.9557, coreRate: 0.5271, byDimension: {}, model: 'model-a', rulerVersion: RULER_VERSION_FOR_TEST }
+  const cross = compareToBaseline(
+    { definition95: 0.95, coreRate: 0.5, byDimension: {} },
+    base,
+    { rulerVersion: RULER_VERSION_FOR_TEST, model: 'model-b' },
+  )
+  check(!cross.ok, 'A30：跨模型比较必须拒绝（硬失败）')
+  checkFails(cross, '模型身份不同', 'A30：拒绝比较的消息要说明「不是同一个量」')
+  // 同模型照常比较
+  check(
+    compareToBaseline(
+      { definition95: 0.9557, coreRate: 0.5271, byDimension: {} },
+      base,
+      { rulerVersion: RULER_VERSION_FOR_TEST, model: 'model-a' },
+    ).ok,
+    'A30：同模型时应正常比较'
+  )
+  // 基线没记 model：只警告，不恒红（旧基线升级当天不该炸）
+  const legacy = compareToBaseline(
+    { definition95: 0.9557, coreRate: 0.5271, byDimension: {} },
+    { definition95: 0.9557, coreRate: 0.5271, byDimension: {}, rulerVersion: RULER_VERSION_FOR_TEST },
+    { rulerVersion: RULER_VERSION_FOR_TEST, model: 'model-a' },
+  )
+  check(legacy.ok, 'A30：基线未记录 model 时应降级为警告而非红')
+  check(
+    legacy.warnings.some((w) => /model/.test(w)),
+    'A30：基线缺 model 时必须说明「无法证明是同一被测模型」',
+  )
 }
 
 if (failures) {

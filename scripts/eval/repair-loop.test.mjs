@@ -528,6 +528,61 @@ const TRUNCATED = { text: '{"name":"Order", "fields":[{"prop":"a"', stopReason: 
   check(threw, 'extractJson：无 JSON 必须抛（供环区分「非 JSON」）')
 }
 
+// ── A26：onAttempts 报告「为拿到合法 config 花了几轮」 ────────────────────
+// 这个回调是「schema 自修复」与「语义收敛」两个指标分家的基础：
+// 若它不报真实轮次，聚合出来的 schemaRepair 就是编的。
+{
+  // 首轮即合法：repairs=0
+  const seen = []
+  await driveToValidConfig({
+    call: scripted([JSON.stringify({ ok: true })]),
+    messages: [{ role: 'user', content: 'nl' }],
+    validate,
+    pushAssistant,
+    pushUserCorrection,
+    onAttempts: (stats) => seen.push(stats),
+  })
+  check(seen.length === 1, 'A26：成功路径必须回调 onAttempts 恰好一次')
+  check(seen[0]?.repairs === 0, `A26：首轮即合法时 repairs 应为 0（实际 ${seen[0]?.repairs}）`)
+  check(seen[0]?.ok === true, 'A26：成功时 ok 必须为 true')
+}
+
+{
+  // 首轮非 JSON、第二轮合法 ⟹ repairs=1（真实多花了一轮）
+  const seen = []
+  await driveToValidConfig({
+    call: scripted(['not json at all', JSON.stringify({ ok: true })]),
+    messages: [{ role: 'user', content: 'nl' }],
+    validate,
+    pushAssistant,
+    pushUserCorrection,
+    onAttempts: (stats) => seen.push(stats),
+  })
+  check(seen[0]?.repairs === 1, `A26：一次修复后成功，repairs 应为 1（实际 ${seen[0]?.repairs}）`)
+  check(seen[0]?.calls === 2, `A26：应记录两次物理调用（实际 ${seen[0]?.calls}）`)
+}
+
+{
+  // 一直不合法：失败路径也必须回调（否则失败行没有自修复读数）
+  const seen = []
+  try {
+    await driveToValidConfig({
+      call: scripted(['{"ok":false}', '{"ok":false}', '{"ok":false}']),
+      messages: [{ role: 'user', content: 'nl' }],
+      validate,
+      pushAssistant,
+      pushUserCorrection,
+      maxRepairs: 3,
+      onAttempts: (stats) => seen.push(stats),
+    })
+  } catch {
+    /* 预期抛错 */
+  }
+  check(seen.length === 1, 'A26：失败路径也必须回调 onAttempts（恰好一次）')
+  check(seen[0]?.ok === false, 'A26：失败时 ok 必须为 false')
+  check(seen[0]?.repairs >= 1, 'A26：失败行至少经历过一次真产出轮次')
+}
+
 if (failures) {
   console.error(`\nmeta-eval FAILED: ${failures} 处断言未过`)
   process.exit(1)

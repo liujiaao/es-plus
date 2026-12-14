@@ -22,6 +22,12 @@ export const SITE_CHECKS = Object.freeze([
   'check:dark-mode',
   'sites:check',
   'check:readme',
+  // 读者面 API 漂移（D15/S1）：不得教已废弃的 es-plus-ui import、不得给 <es-form> 挂
+  // @confirm/@reset —— 这两类都不会让测试变红，只会让新用户第一次粘贴就失败。
+  'check:reader-api',
+  // 文档数字 ↔ 可计算事实（G10）：工具数 / tools/list 体积 / 契约类型数 / 语料规模。
+  // check:readme 只绑了 5 类数字，其余（「19 个工具收缩到 13 个」「~345 KB」）此前无守卫。
+  'check:doc-numbers',
   'check:site-claims',
   'check:changelog',
   'check:page-meta',

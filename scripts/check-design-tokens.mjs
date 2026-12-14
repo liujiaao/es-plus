@@ -10,9 +10,19 @@
  * ## 口径（先 warn，后收紧）
  *
  * 存量已经很大，一次全红没有意义。所以：
- *   · 首次运行 `--update` 把「每个文件当前的违规条数」写进基线；
+ *   · 首次运行 `--bless --reason=…` 把「每个文件当前的违规条数」写进基线；
  *   · 之后只判**回归**：某个文件的违规数变多，或新文件带着违规进来 → 红；
- *   · 违规变少不会自动改基线（避免基线在本地被悄悄放宽），要显式 `--update`。
+ *   · 违规变少不会自动改基线（避免基线在本地被悄悄放宽），要显式 bless。
+ *
+ * ## 为什么是 `--bless` 而不是 `--update`（WP-G2）
+ *
+ * `--update` 的问题不是命名，而是**它只需要一条命令就能把新增违规洗进基线**，
+ * 且不留任何痕迹：reviewer 在新基线里看到的是「一串数字」，看不出这批新增是谁、
+ * 为什么、什么时候被接受的。现在改成：必须带 `--reason="…"`（≥8 字），理由与日期
+ * 一起写进基线文件；CI 里禁用（基线只能由人在本地推进）。
+ *
+ * 另外补了**扫描面下限**：三站源码扫不到文件时（目录改名 / 权限）本守卫会判红，
+ * 而不是「0 个文件 = 无违规 = ✅」。
  *
  * 计数三类（与审计原文一致）：
  *   A. `font-size` 字面量（白名单：> 48px —— 装饰性大标题，如 404 / hero 大字）；
@@ -24,16 +34,25 @@
  *
  * 用法：
  *   node scripts/check-design-tokens.mjs            # 校验（CI）
- *   node scripts/check-design-tokens.mjs --update   # 重写基线
+ *   node scripts/check-design-tokens.mjs --bless --reason="…"   # 推进基线（CI 禁用）
  */
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { dirname, join, relative, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import {
+  isBless,
+  blessNote,
+  withBlessMeta,
+  rejectLegacyUpdateFlag,
+  createSkipCounter,
+  requireFloor,
+} from './lib/guard-hardening.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const BASELINE = join(__dirname, 'design-tokens-baseline.json')
-const UPDATE = process.argv.includes('--update')
+rejectLegacyUpdateFlag()
+const UPDATE = isBless()
 
 const SITE_ROOTS = ['es-plus-docs/src', 'es-pc/src', 'es-eui/src']
 const STYLE_EXT = new Set(['.css', '.scss', '.vue'])
@@ -43,6 +62,11 @@ const SKIP = [
   /(^|\/)design-tokens\.css$/,
   /(^|\/)docs-(a11y|chrome|content|footer|layout|notfound)\.css$/,
   /element-theme\.generated\.scss$/,
+  // 代码高亮主题：与主站同一份（docs/theme/hljs-theme.scss → scripts/sync-highlight.mjs 分发）。
+  // 它必须用固定的 GitHub/One Dark token 色，不能走设计令牌 ——
+  // 那些颜色是「代码语法的公认配色」，替换成品牌令牌会让代码块读起来别扭。
+  // 主站那份在 index.scss 里已计入基线；这两份是它的派生副本，不该重复计新增。
+  /\/styles\/hljs-theme\.scss$/,
   /raw-sources\.generated\.js$/,
   /(^|\/)brand\//,
 ]
@@ -97,14 +121,18 @@ function countViolations(text) {
 
 const counts = {}
 const samples = {}
+const skips = createSkipCounter({ maxRatio: 0.1, label: '设计令牌扫描' })
 for (const root of SITE_ROOTS) {
   for (const abs of walk(join(ROOT, root))) {
     const r = rel(abs)
     if (isSkipped(r)) continue
+    skips.visit()
     let src
     try {
       src = readFileSync(abs, 'utf8')
     } catch {
+      // 少量读不了（权限 / 临时文件）可容忍；超过一成说明路径已经坏了 —— 见 skips.check()
+      skips.add(r)
       continue
     }
     const hits = countViolations(styleText(abs, src))
@@ -114,16 +142,30 @@ for (const root of SITE_ROOTS) {
   }
 }
 
+// 扫描面下限 + 跳过率：三站源码合计数千个文件，访问数低于 300 只可能是目录改名或
+// 权限问题 —— 那种情况下「无违规」不构成任何证据。空集通过是最危险的绿灯。
+const floorErr = requireFloor(skips.visited, 300, ' 样式文件（三站源码）')
+const skipErr = skips.check()
+if (floorErr || skipErr) {
+  console.error('❌ 设计令牌守卫无法证明任何事：')
+  for (const e of [floorErr, skipErr].filter(Boolean)) console.error('   - ' + e)
+  process.exit(1)
+}
+
 if (UPDATE) {
+  // 理由**先取**再写盘：blessNote() 在缺 `--reason` 时会 exit(1)，
+  // 若放在 writeFileSync 之后，一次「忘了写理由」的调用就已经把基线改掉了。
+  const reason = blessNote()
   const ordered = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)))
-  writeFileSync(BASELINE, JSON.stringify(ordered, null, 2) + '\n')
+  writeFileSync(BASELINE, JSON.stringify(withBlessMeta(ordered, reason), null, 2) + '\n')
   const total = Object.values(ordered).reduce((n, v) => n + v, 0)
   console.log(`✅ 已写入基线 scripts/design-tokens-baseline.json：${Object.keys(ordered).length} 个文件 / ${total} 处`)
+  console.log(`   理由已落盘：${reason}`)
   process.exit(0)
 }
 
 if (!existsSync(BASELINE)) {
-  console.error('❌ 缺少 scripts/design-tokens-baseline.json —— 先运行 node scripts/check-design-tokens.mjs --update')
+  console.error('❌ 缺少 scripts/design-tokens-baseline.json —— 先运行 node scripts/check-design-tokens.mjs --bless --reason="初始化基线"')
   process.exit(1)
 }
 const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'))
@@ -143,13 +185,13 @@ if (regressions.length) {
     console.error(`   - ${r.file}：${r.was} → ${r.now}（例：${r.samples.join(' / ')}）`)
   }
   console.error('\n修法：换成 var(--es-text-*) / var(--es-space-*) / 令牌色；确属装饰性大字（>48px）可保留。')
-  console.error('若确认新增是有意的，运行 node scripts/check-design-tokens.mjs --update 并说明理由。')
+  console.error('若确认新增是有意的，运行 node scripts/check-design-tokens.mjs --bless --reason="为什么可接受"')
   process.exit(1)
 }
 
 const improved = Object.entries(baseline).filter(([f, n]) => (counts[f] ?? 0) < n)
 console.log(
   `✅ 设计令牌无回归（存量基线 ${baseTotal} 处 / ${Object.keys(baseline).length} 个文件；当前 ${total} 处${
-    improved.length ? `；${improved.length} 个文件已减少，可运行 --update 收紧基线` : ''
+    improved.length ? `；${improved.length} 个文件已减少，可运行 --bless 收紧基线` : ''
   }）`
 )

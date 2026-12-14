@@ -1,6 +1,6 @@
 import { test, describe, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { createRelay, __resetRateLimit, parseList } from '../src/relay.js'
+import { createRelay, __resetRateLimit, __resetDailyQuota, parseList, signToken } from '../src/relay.js'
 
 /**
  * 中继的判据全在这里。它跑在**每个访客**的请求路径上，且手里握着唯一一把上游 key ——
@@ -29,7 +29,12 @@ function makeRelay(env = ENV, upstream) {
       return (upstream ?? (() => new Response('{"choices":[]}', { status: 200 })))(url, init)
     },
   })
-  return { handle: (req, e, h) => relay(req, { ...env, ...e }, h), calls }
+  // 生产调用方必须传可信 IP（Workers 的 cf-connecting-ip / EdgeOne 的 context.clientIp）。
+  // 测试默认给一个稳定 IP，让用例聚焦在被测判据上；需要验 IP 行为的用例自己覆盖 hints。
+  return {
+    handle: (req, e, h) => relay(req, { ...env, ...e }, { clientIp: '9.9.9.9', ...(h ?? {}) }),
+    calls,
+  }
 }
 
 const post = (body, headers = {}) =>
@@ -44,7 +49,10 @@ const validBody = {
   messages: [{ role: 'user', content: 'hi' }],
 }
 
-beforeEach(() => __resetRateLimit())
+beforeEach(() => {
+  __resetRateLimit()
+  __resetDailyQuota()
+})
 
 describe('CORS 白名单', () => {
   test('允许的 origin 预检得到 204 + 回显 origin', async () => {
@@ -207,6 +215,116 @@ describe('止损开关', () => {
     assert.equal(res.status, 429)
     assert.match(await res.text(), /quota/)
     assert.equal(res.headers.get('access-control-allow-origin'), ORIGIN)
+  })
+})
+
+// ─── 2026-12 审计（A2/A3）：Origin 可伪造、IP 缺失退化成共享桶、没有总量上限 ───
+//
+// 这三条都不是「理论风险」：`Origin` 只是一个请求头，任何脚本都能带；`x-forwarded-for`
+// 同理。能真正降低伤害的只有「要求可信 IP」「按 IP 记总量」「把调用收进受限签发口」。
+
+describe('反滥用：可信 IP / 日配额 / token', () => {
+  test('拿不到可信 IP ⇒ 429（不再退化成全站共享的 unknown 桶）', async () => {
+    const { handle } = makeRelay()
+    const res = await handle(post(validBody), null, { clientIp: '' })
+    assert.equal(res.status, 429)
+    assert.match(await res.text(), /client_ip_required/)
+  })
+
+  test('显式关闭 REQUIRE_CLIENT_IP=false 时退回旧行为（部署方自担风险）', async () => {
+    const { handle } = makeRelay({ ...ENV, REQUIRE_CLIENT_IP: 'false' })
+    assert.equal((await handle(post(validBody), null, { clientIp: '' })).status, 200)
+  })
+
+  test('伪造 Origin 想绕过白名单 ⇒ 依然 403（白名单按值比对，不猜来源）', async () => {
+    const { handle } = makeRelay()
+    for (const origin of ['https://evil.example', 'null', 'https://liujiaao.github.io.evil.example']) {
+      const res = await handle(post(validBody, { origin }))
+      assert.equal(res.status, 403, `origin=${origin} 不应被放行`)
+    }
+  })
+
+  test('日配额：跨路径、跨 Origin 的总量上限（DAILY_PER_IP）', async () => {
+    const { handle } = makeRelay({ ...ENV, RATE_LIMIT: '100', DAILY_PER_IP: '2' })
+    assert.equal((await handle(post(validBody))).status, 200)
+    assert.equal((await handle(post(validBody))).status, 200)
+    const res = await handle(post(validBody))
+    assert.equal(res.status, 429)
+    assert.match(await res.text(), /daily_quota_exceeded/)
+    // 换一个 IP 不吃别人的配额
+    assert.equal((await handle(post(validBody), null, { clientIp: '8.8.8.8' })).status, 200)
+  })
+
+  test('未开 REQUIRE_TOKEN 时 /token 明确回答 token_not_required（而不是 500）', async () => {
+    const { handle } = makeRelay()
+    const res = await handle(
+      new Request('https://relay.example/token', { method: 'POST', headers: { origin: ORIGIN } }),
+    )
+    assert.equal(res.status, 400)
+    assert.match(await res.text(), /token_not_required/)
+  })
+
+  test('开启 token 后：无 token ⇒ 401；领到 token ⇒ 可调用；换 Origin ⇒ 401', async () => {
+    const SECRET = 'test-secret-please-rotate'
+    const env = { ...ENV, REQUIRE_TOKEN: 'true', RELAY_TOKEN_SECRET: SECRET }
+    const { handle } = makeRelay(env)
+
+    // /token 本身也要 Origin 白名单 + 可信 IP
+    const noOrigin = await handle(
+      new Request('https://relay.example/token', { method: 'POST' }),
+      null,
+      { clientIp: '7.7.7.7' },
+    )
+    assert.equal(noOrigin.status, 403)
+
+    const minted = await handle(
+      new Request('https://relay.example/token', { method: 'POST', headers: { origin: ORIGIN } }),
+      null,
+      { clientIp: '7.7.7.7' },
+    )
+    assert.equal(minted.status, 200)
+    const { token, expiresInMs } = await minted.json()
+    assert.ok(token && token.includes('.'))
+    assert.equal(expiresInMs, 300_000)
+
+    // 没带 token
+    assert.equal((await handle(post(validBody), null, { clientIp: '7.7.7.7' })).status, 401)
+
+    // 带对了
+    assert.equal(
+      (await handle(post(validBody, { 'x-es-plus-token': token }), null, { clientIp: '7.7.7.7' })).status,
+      200,
+    )
+
+    // 换个 Origin 用同一个 token ⇒ 401（token 绑定签发时的 Origin）
+    assert.equal(
+      (await handle(post(validBody, { 'x-es-plus-token': token, origin: 'https://other.example' }), null, {
+        clientIp: '7.7.7.7',
+      })).status,
+      403,
+    )
+  })
+
+  test('token 过期 / 签名被改 ⇒ 401（fail closed）', async () => {
+    const SECRET = 'test-secret-please-rotate'
+    const env = { ...ENV, REQUIRE_TOKEN: 'true', RELAY_TOKEN_SECRET: SECRET }
+    const { handle } = makeRelay(env)
+
+    const expired = await signToken(SECRET, { origin: ORIGIN, ttlMs: -1000 })
+    assert.equal((await handle(post(validBody, { 'x-es-plus-token': expired }))).status, 401)
+
+    const good = await signToken(SECRET, { origin: ORIGIN })
+    const tampered = `${good.split('.')[0]}.AAAA`
+    assert.equal((await handle(post(validBody, { 'x-es-plus-token': tampered }))).status, 401)
+    // 用另一个 secret 签的 token 也不行
+    const wrongSecret = await signToken('another-secret', { origin: ORIGIN })
+    assert.equal((await handle(post(validBody, { 'x-es-plus-token': wrongSecret }))).status, 401)
+  })
+
+  test('/token 未配 secret 时不假装可用：tokenRequired 判定要求 secret 非空', async () => {
+    const { handle } = makeRelay({ ...ENV, REQUIRE_TOKEN: 'true' })
+    // 没配 secret ⇒ 视为未开启，/v1 不需要 token（避免「开了却永远 500」）
+    assert.equal((await handle(post(validBody))).status, 200)
   })
 })
 

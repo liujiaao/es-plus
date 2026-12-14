@@ -82,7 +82,17 @@ export async function buildAll() {
   const { origin, base } = readSiteBase()
   const siteRoot = `${origin}${base}`
   /** 页面地址：hash 路由的可打开形式，与 gen-sitemap.mjs 的口径一致 */
-  const pageUrl = (route) => `${siteRoot}/#${route}`
+  /**
+ * 站点页（/quickstart、/cases …）的地址。
+ *
+ * 2026-12（S18）从 `#/route` 改成**路径式**：那些页现在有静态外壳
+ * （`scripts/gen-site-shells.mjs` 生成 `<route>/index.html`），于是
+ * `https://…/quickstart/` 是真实的 200 页面，而 `…#/quickstart` 只是个 fragment ——
+ * 后者对不执行 JS 的抓取器/AI 工具来说等于「整个站只有首页」。
+ *
+ * 与 sitemap 同口径：sitemap 用的是 `articleUrl`（路径式），这里以前不一致。
+ */
+const pageUrl = (route) => `${siteRoot}${route === '/' ? '/' : `${route}/`}`
   /**
    * 文章页的规范地址：构建期有静态 HTML（scripts/gen-prerender.mjs），
    * 所以是路径式且带结尾斜杠 —— 与 canonical、JSON-LD、sitemap 同一口径。

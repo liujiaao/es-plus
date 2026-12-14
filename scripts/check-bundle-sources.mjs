@@ -674,6 +674,8 @@ const ANTD_TAG_GROUPS = {
   checkbox: 'Checkbox',
   'checkbox-group': 'Checkbox',
   col: 'Col',
+  collapse: 'Collapse',
+  'collapse-panel': 'Collapse',
   'config-provider': 'ConfigProvider',
   descriptions: 'Descriptions',
   'descriptions-item': 'Descriptions',

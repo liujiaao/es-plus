@@ -53,6 +53,17 @@ export const DOC_SOURCES = {
   },
   'es-pc': {
     guide: 'es-pc/src/views/Guide.vue',
+    // 组件总览（S9）：DOC_NAV 的 key 是 'components'，这里必须同名
+    components: 'es-pc/src/views/ComponentsIndex.vue',
+    // 上线检查清单：正文由主站 markdown 单源生成（gen-subsite-docs.mjs），
+    // 「最后更新」取页面源文件（模板）即可 —— 内容的真源时间由主站那篇 md 决定。
+    'go-live-checklist': 'es-pc/src/views/GuideChecklist.vue',
+    // S23 生态与对比：正文来自主站 markdown 单源，日期取页面模板源文件
+    'faq': 'es-pc/src/views/GuideFaq.vue',
+    'comparison': 'es-pc/src/views/GuideComparison.vue',
+    'benchmark': 'es-pc/src/views/GuideBenchmark.vue',
+    'roadmap': 'es-pc/src/views/GuideRoadmap.vue',
+    'vue2-eol': 'es-pc/src/views/GuideVue2Eol.vue',
     'es-form': 'es-pc/src/views/EsForm.vue',
     'es-table': 'es-pc/src/views/EsTable.vue',
     'es-dialog': 'es-pc/src/views/EsDialog.vue',
@@ -65,6 +76,14 @@ export const DOC_SOURCES = {
   },
   'es-eui': {
     '/guide': 'es-eui/src/views/guide/introduction.vue',
+    '/components': 'es-eui/src/views/components-index.vue',
+    '/guide/go-live-checklist': 'es-eui/src/views/guide/go-live-checklist.vue',
+    // S23 生态与对比：正文来自主站 markdown 单源，日期取页面模板源文件
+    '/guide/faq': 'es-eui/src/views/guide/faq.vue',
+    '/guide/comparison': 'es-eui/src/views/guide/comparison.vue',
+    '/guide/benchmark': 'es-eui/src/views/guide/benchmark.vue',
+    '/guide/roadmap': 'es-eui/src/views/guide/roadmap.vue',
+    '/guide/vue2-eol': 'es-eui/src/views/guide/vue2-eol.vue',
     '/guide/installation': 'es-eui/src/views/guide/installation.vue',
     '/guide/quickstart': 'es-eui/src/views/guide/quickstart.vue',
     '/guide/configuration': 'es-eui/src/views/guide/configuration.vue',

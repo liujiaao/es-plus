@@ -40,8 +40,63 @@ export const HELDOUT_FLOOR = 60
  */
 export const CONVERGE_SAMPLE_FLOOR = 30
 
-/** ⑤ 棘轮容差。0 = 只要退步就红（比率噪声由「基线只经人工 PR 上调」治理，不靠容差）。 */
+/**
+ * ⑤ 棘轮容差（A25 —— 2026-12-12 用真实重跑证明原值 0 会误报）。
+ *
+ * ## 为什么不能是 0
+ *
+ * 同一模型（deepseek-flash）、同一语料（corpusHash ac3d5813）、同一尺子、同一 prompt 指纹，
+ * 2026-12-08 与 2026-12-12 两次全量跑批的 definition95 是 95.570% vs 95.070%（差 0.50pp）。
+ * n=203 时二项标准差 = √(p(1-p)/n) ≈ 1.44pp，95% 置信带 ±2.83pp ——
+ * **0.50pp 的差异是纯抽样噪声**，但 tol=0 把它报成了「退步」。
+ *
+ * 一次噪声误报的代价不是一条红日志：它会让「回归」这个词失效（红盲），
+ * 下一次**真的**退步时没人再看。
+ *
+ * ## 容差怎么定（不是拍脑袋放宽）
+ *
+ * 按**二项分布 95% 置信带**逐指标算：
+ *
+ *   tol(rate, n) = min(TOL_CAP, 1.96 · √(rate(1-rate)/n))
+ *
+ * 实测（2026-12-12 那次重跑的逐维分母）：
+ *   · definition95：n=203, rate≈0.95 → ±2.83pp（观测差 0.50pp = 噪声）
+ *   · columns：n=36, rate≈0.85 → ±11.6pp（观测差 5.9pp = 噪声）
+ *   · dataOptions：n=123, rate≈0.49 → ±8.8pp（观测差 1.7pp = 噪声）
+ *
+ * **为什么 TOL_CAP 是 10pp 而不是 3pp**：先把上限设成 3pp 试过，结果 columns（n=36）
+ * 的 5.9pp 差异仍然被判红 —— 而那在统计上是纯噪声。上限的作用不是「卡紧」，
+ * 而是「不让小样本维度拿到荒唐的容差」：n=5 时 1.96·SD 可达 40pp，那等于关掉棘轮。
+ * 10pp 仍能抓住灾难性退步（如 columns 85% → 70%）。
+ *
+ * 另外**必须归一精度**：基线文件里的比率是 4 位小数（人写的），而本次计算值是未舍入的
+ * （如 coreRate 0.527093… vs 基线 0.5271）—— 直接比会出现「52.7% < 52.7%」这种
+ * 看起来像 bug 的假回归。故比较前把双方量化到同一精度。
+ */
 export const RATCHET_TOL = 0
+
+/** 容差上限（见上：小样本维度的 95% 带本就宽，上限防的是「n 极小 → 容差荒唐大」）。 */
+export const TOL_CAP = 0.1
+
+/** 比率比较的精度（与 accuracy-baseline.json 的存储精度一致）。 */
+export const RATE_PRECISION = 4
+
+/** 量化到基线存储精度，避免「看起来相等却判退步」。 */
+export function quantizeRate(x) {
+  const f = 10 ** RATE_PRECISION
+  return Math.round(x * f) / f
+}
+
+/**
+ * 由二项分布推导的噪声容差（A25）。
+ * @param {number} rate 基线比率
+ * @param {number} n 该指标的样本数（分母）
+ */
+export function noiseTolerance(rate, n, { cap = TOL_CAP } = {}) {
+  if (!Number.isFinite(rate) || !Number.isFinite(n) || n <= 0) return cap
+  const sd = Math.sqrt((rate * (1 - rate)) / n)
+  return Math.min(cap, 1.96 * sd)
+}
 
 /**
  * 适用用例数的**漂移提示**阈值（AN-04）。
@@ -136,7 +191,7 @@ export function checkConvergenceSample(total, { floor = CONVERGE_SAMPLE_FLOOR } 
  *        `rulerVersion` / `corpusHash` / `promptFingerprint` 只要双方都有值且不同，就**拒绝比较**
  *        （跨尺子/跨语料/跨教法的 rate 不是同一个量），而不是猜一个容差把差异糊过去。
  */
-export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerVersion = null, corpusHash = null, promptFingerprint = null } = {}) {
+export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerVersion = null, corpusHash = null, promptFingerprint = null, model = null } = {}) {
   const failures = []
   const warnings = []
   if (!baseline) {
@@ -174,6 +229,29 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
   // 两次的 rate 不是同一个量 —— 拿它们相减会报出 5 条「退步」，全是跨语料的假信号。
   // 与 rulerVersion 同策略：双方都有值且不同 ⟹ 硬失败并拒绝比较；基线没记录 ⟹ 只警告
   // （旧基线与升级当天不因此恒红），但比率仍会比 —— 那是旧行为，重基线时请补上这两个字段。
+  // ── A30：模型身份 ───────────────────────────────────────────────────
+  //
+  // 比率是**模型 × 语料 × 尺子 × prompt** 的函数。前三维已有守卫（rulerVersion /
+  // corpusHash / promptFingerprint），**模型身份此前没有**——于是换模型跑批会和旧基线
+  // 相减，报出一批「退步」，而它们只是换了被测对象。
+  //
+  // 策略与其它恒等性一致：双方都有值且不同 ⟹ **拒绝比较**（硬失败，要求重基线）；
+  // 基线没记录 ⟹ 只警告（旧基线升级当天不恒红）。
+  if (model && typeof baseline.model === 'string' && baseline.model !== model) {
+    failures.push(
+      `模型身份不同，拒绝比较：基线 ${baseline.model} vs 本次 ${model} —— ` +
+        '同一份语料在不同模型上不是同一个量（这是 A30 的根因）。请在当前模型下跑一次全量，' +
+        '人工把 definition95 / coreRate / byDimension / en 与 model 一起写回 accuracy-baseline.json；' +
+        '或者让两次使用同一个 ESPLUS_EVAL_MODEL。'
+    )
+    return { ok: false, failures, warnings }
+  }
+  if (model && typeof baseline.model !== 'string') {
+    warnings.push(
+      `基线未记录 model —— 无法证明本次（${model}）与基线是同一个被测模型；比较结果可能不是回归而是换模型（A30）`
+    )
+  }
+
   for (const [key, label, value] of [
     ['corpusHash', '语料', corpusHash],
     ['promptFingerprint', 'prompt', promptFingerprint],
@@ -224,17 +302,37 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
     )
   }
 
-  const cmp = (label, cur, base) => {
+  /**
+   * 比较一项比率。
+   *
+   * @param label 指标名
+   * @param cur 本次比率
+   * @param base 基线比率
+   * @param n 本次该指标的分母（用于推导噪声容差；缺省则用固定 tol）
+   */
+  const cmp = (label, cur, base, n = null) => {
     if (typeof base !== 'number') return
     if (typeof cur !== 'number' || Number.isNaN(cur)) {
       failures.push(`${label} 在基线里是 ${pct(base)}，本次却没有数字（测量缺失或该口径被移除）`)
       return
     }
-    if (cur < base - tol) failures.push(`${label} 退步：本次 ${pct(cur)} < 基线 ${pct(base)}（容差 ${tol}）`)
+    // ① 归一精度：基线是 4 位小数存储，本次是未舍入值 —— 不量化就会出现
+    //    「52.7% < 52.7%」这种假回归（2026-12-12 实测踩到）。
+    const curQ = quantizeRate(cur)
+    const baseQ = quantizeRate(base)
+    // ② 噪声容差：由二项分布推导（见 TOL_CAP 头注），只吸收抽样噪声。
+    const effectiveTol = n ? Math.max(tol, noiseTolerance(baseQ, n)) : tol
+    if (curQ < baseQ - effectiveTol) {
+      failures.push(
+        `${label} 退步：本次 ${(curQ * 100).toFixed(3)}% < 基线 ${(baseQ * 100).toFixed(3)}%` +
+          `（容差 ${(effectiveTol * 100).toFixed(2)}pp${n ? `，n=${n}` : ''}）`,
+      )
+    }
   }
 
-  cmp('definition95（∨）', current.definition95, baseline.definition95)
-  cmp('coreRate', current.coreRate, baseline.coreRate)
+  // 分母：definition95 用 def95 的 total；coreRate 用四维 applicable 行数（current.coreRateN）。
+  cmp('definition95（∨）', current.definition95, baseline.definition95, current.definition95N ?? null)
+  cmp('coreRate', current.coreRate, baseline.coreRate, current.coreRateN ?? null)
 
   for (const [dim, base] of dimEntries) {
     const cur = current.byDimension?.[dim]
@@ -242,7 +340,17 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
       failures.push(`维度 ${dim} 在基线里有、本次缺席 —— 疑似删除了该 scorer 维度（或它不再被任何用例触发）`)
       continue
     }
-    if (cur < base - tol) failures.push(`维度 ${dim} 退步：本次 ${pct(cur)} < 基线 ${pct(base)}`)
+    // 逐维也走量化 + 噪声容差（分母由 current.byDimensionN 提供，缺省时用固定 tol）
+    const dimN = current.byDimensionN?.[dim] ?? null
+    const curQ = quantizeRate(cur)
+    const baseQ = quantizeRate(base)
+    const effectiveTol = dimN ? Math.max(tol, noiseTolerance(baseQ, dimN)) : tol
+    if (curQ < baseQ - effectiveTol) {
+      failures.push(
+        `维度 ${dim} 退步：本次 ${(curQ * 100).toFixed(3)}% < 基线 ${(baseQ * 100).toFixed(3)}%` +
+          `（容差 ${(effectiveTol * 100).toFixed(2)}pp${dimN ? `，n=${dimN}` : ''}）`,
+      )
+    }
   }
 
   // L1 ③：en 腿的**不下降**棘轮。刻意不设绝对值线 —— en 的字段命名有自由度

@@ -197,12 +197,27 @@ check('三站 public/product/ 与单源逐字节一致，且没有孤儿文件',
   }
 })
 
-check('三站 src/product/shots.json 与单源逐字节一致', () => {
+check('src/product/shots.json 清单：只有消费方持有，且与单源一致', () => {
+  // G6：**清单**（shots.json）与**图片**（public/product）的分发范围不同 ——
+  //   · 图片三站都要（页面按 URL 引用）；
+  //   · 清单只有主站的 ProductShots.vue 会 import。
+  // 此前三站各发一份清单，另两站的是死副本（被 check-sync-consumption 抓到）。
+  // 现在这里反向断言：消费方必须有且一致，非消费方**不得**持有 ——
+  // 「多一份没人用的数据」和「少一份」都算错，前者正是这次被抓住的形态。
   const source = readBinary(join(ROOT, MANIFEST))
+  const consumers = ['es-plus-docs']
   for (const site of SITES) {
     const copy = join(ROOT, site, 'src/product/shots.json')
-    assert.ok(existsSync(copy), `${site}/src/product/shots.json 缺失 —— 运行 npm run product:sync`)
-    assert.ok(sameBinary(source, readBinary(copy)), `${site}/src/product/shots.json 与单源不一致`)
+    if (consumers.includes(site)) {
+      assert.ok(existsSync(copy), `${site}/src/product/shots.json 缺失 —— 运行 npm run product:sync`)
+      assert.ok(sameBinary(source, readBinary(copy)), `${site}/src/product/shots.json 与单源不一致`)
+    } else {
+      assert.ok(
+        !existsSync(copy),
+        `${site}/src/product/shots.json 是死副本（该站没有读清单的页面）—— ` +
+          `不要手工删：manifest 的分发目标在 sync-product.mjs 的 MANIFEST_TARGETS 里`,
+      )
+    }
   }
 })
 

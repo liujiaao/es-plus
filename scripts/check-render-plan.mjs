@@ -8,7 +8,7 @@
  *   1. **键集**：账本键集 == `StructuredCrudConfigSchema.shape` 的键集。新增顶层键却
  *      没登记 plan → 直接红（编译期 `satisfies` 只约束 shared 的类型，这里约束运行时/Zod）。
  *   2. **快照**：账本内容（每键各 mode 的 disposition + evidence + reason）与
- *      `scripts/render-plan.baseline.json` 逐项一致。改契约必须显式 `--update`，
+ *      `scripts/render-plan.baseline.json` 逐项一致。改契约必须显式 `--bless --reason=…`，
  *      让 diff 在评审里可见，而不是悄悄漂移。
  *   3. **行为**：对每个键构造一份最小合法配置，真跑两个 mode：
  *      - `emit`/`derive` 的键 → 产物里必须出现登记的证据 token（防「登记了但没发射」）；
@@ -18,7 +18,7 @@
  *
  * 用法：
  *   node scripts/check-render-plan.mjs            # 校验
- *   node scripts/check-render-plan.mjs --update   # 重写快照（评审时单独提交）
+ *   node scripts/check-render-plan.mjs --bless --reason="…"   # 重写快照（评审时单独提交；CI 禁用）
  * 退出码：0 = 一致；1 = 有漂移/漏发射/静默丢弃。
  */
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -26,11 +26,13 @@ import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
+import { isBless, blessNote, withBlessMeta, rejectLegacyUpdateFlag } from './lib/guard-hardening.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const BASELINE = join(__dirname, 'render-plan.baseline.json')
-const UPDATE = process.argv.includes('--update')
+rejectLegacyUpdateFlag()
+const UPDATE = isBless()
 
 let failed = false
 const fail = (msg) => {
@@ -126,16 +128,18 @@ async function main() {
   // 2) 快照
   const snapshot = snapshotOf(contract)
   if (UPDATE) {
-    writeFileSync(BASELINE, `${JSON.stringify(snapshot, null, 2)}\n`)
-    console.log(`📝 已重写 ${BASELINE}`)
+    // 理由先取（缺 --reason 时 exit(1)），避免「忘记写理由」也把快照改掉。
+    const reason = blessNote()
+    writeFileSync(BASELINE, `${JSON.stringify(withBlessMeta(snapshot, reason), null, 2)}\n`)
+    console.log(`📝 已重写 ${BASELINE}（理由：${reason}）`)
   } else if (!existsSync(BASELINE)) {
-    fail(`缺少快照 ${BASELINE} —— 首次运行请加 --update 生成并提交`)
+    fail(`缺少快照 ${BASELINE} —— 首次运行请加 --bless --reason="初始化快照" 生成并提交`)
   } else {
     const expected = JSON.parse(readFileSync(BASELINE, 'utf8'))
     const expKeys = Object.keys(expected).sort()
     for (const k of expKeys) {
       if (!snapshot[k]) {
-        fail(`快照里的键 "${k}" 已从账本删除（若确认删除，请 --update）`)
+        fail(`快照里的键 "${k}" 已从账本删除（若确认删除，请 --bless --reason="…"）`)
         continue
       }
       const a = JSON.stringify(expected[k])
@@ -143,7 +147,7 @@ async function main() {
       if (a !== b) fail(`键 "${k}" 的账本与快照不一致\n     快照: ${a}\n     现状: ${b}`)
     }
     for (const k of planKeys) {
-      if (!expected[k]) fail(`账本新增键 "${k}" 未进快照（确认后 --update）`)
+      if (!expected[k]) fail(`账本新增键 "${k}" 未进快照（确认后 --bless --reason="…"）`)
     }
   }
 
