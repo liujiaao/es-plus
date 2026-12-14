@@ -636,6 +636,112 @@ export const docsData: Record<string, any> = {
       slots: 'EsCrudPage 不提供插槽：工具栏用 schema.toolbarBtns、操作列用 operationColumn、弹窗内容用 dialogs[].render —— 扩展点全是配置，不是插槽。'
     }
   },
+  'es-dialog': {
+    title: 'EsDialog 弹窗',
+    description:
+      '声明式弹窗组件：v-model:visible 控制开关，默认插槽放内容，configBtn / footer 插槽给底部按钮；与 useDialog() 共用同一套底座能力（dialog / drawer、beforeClose 闸门、全屏、拖拽、缓存）。',
+    features: [
+      { name: '声明式 + 命令式同源', desc: '<es-dialog> 与 useDialog() 走同一条底座路径，能力一致', icon: 'CopyDocument' },
+      { name: '弹窗 / 抽屉一体', desc: "type='drawer' 换底座，render / configBtn / beforeClose 全部照旧", icon: 'Monitor' },
+      { name: '关闭前拦截', desc: 'beforeClose(done)：X、遮罩、ESC 统一经此闸门，避免误关丢输入', icon: 'Lock' },
+      { name: '可访问性就位', desc: '自绘图标按钮带 role/aria-label 与 Enter/Space 键盘操作', icon: 'Edit' }
+    ],
+    examples: [
+      {
+        group: '声明式',
+        key: 'declarative',
+        title: '声明式：v-model:visible + 默认插槽 + beforeClose',
+        description:
+          '默认插槽里直接放 EsForm；底部按钮走 configBtn；表单有内容时关闭会二次确认。点「切抽屉」看同一份配置换底座。命令式的 dialog({...}) 用法见「进阶 · useDialog」页。',
+        component: getComponent('dialog/14-declarative'),
+        code: code('dialog/14-declarative')
+      }
+    ],
+    api: {
+      props: [
+        { name: 'visible', type: 'boolean', default: 'false', desc: '显隐（v-model:visible）；打开/关闭受控于宿主' },
+        { name: 'title', type: 'string', default: "''", desc: '标题文本；自定义头部请用 renderHeader（或 antdv 的 title 插槽）' },
+        { name: 'type', type: "'dialog' | 'drawer'", default: "'dialog'", desc: '底座形态；drawer 复用弹窗全部能力，仅换底座' },
+        { name: 'direction', type: "'rtl' | 'ltr' | 'ttb' | 'btt'", default: "'rtl'", desc: '抽屉弹出方向（type=drawer 时生效）；ttb/btt 时 width 作用为高度' },
+        { name: 'width', type: 'string | number', default: '-', desc: '弹窗宽度（抽屉为 size）' },
+        { name: 'showClose', type: 'boolean', default: 'true', desc: '是否显示关闭入口；false 同时隐藏自绘 X 与原生 X' },
+        { name: 'configBtn', type: 'BtnConfig[]', default: '[]', desc: '底部按钮配置（纯 JSON 形状）；提供 footer 插槽时该插槽优先' },
+        { name: 'beforeClose', type: '(done: () => void) => void', default: '-', desc: '关闭前拦截：调用 done() 才真正关闭（X / 遮罩 / ESC 统一经过）' },
+        { name: 'renderHeader', type: 'Function', default: '-', desc: '自定义头部渲染函数（替代 title）' },
+        { name: 'renderFooter', type: 'Function', default: '-', desc: '自定义底部渲染函数' },
+        { name: 'render', type: 'Function', default: '-', desc: 'JSX 渲染内容（替代默认插槽）' },
+        { name: 'loading', type: 'boolean', default: 'false', desc: '内容区 loading 遮罩' },
+        { name: 'fullscreen', type: 'boolean', default: 'false', desc: '全屏打开（dialog 专有）' },
+        { name: 'isDraggable', type: 'boolean', default: 'false', desc: '标题栏可拖拽（dialog 专有）' },
+        { name: 'maxHeight', type: 'string | number', default: '-', desc: '内容区最大高度，超出滚动' },
+        { name: 'isHiddenFooter', type: 'boolean', default: 'false', desc: '隐藏整个底部（覆盖 configBtn 与 footer 插槽）' },
+        { name: 'hiddenFullBtn', type: 'boolean', default: 'false', desc: '隐藏全屏切换图标' },
+        { name: 'appendTo', type: 'string | HTMLElement', default: '-', desc: '挂载目标（选择器或元素）；给了即启用 teleport' }
+      ],
+      events: [
+        { name: 'update:visible', params: '(val: boolean)', desc: '显隐变化（v-model:visible 的事件面）' },
+        { name: 'open', params: '-', desc: '弹窗打开时触发（含声明式 false→true 切换）' },
+        { name: 'closed', params: '(val: boolean)', desc: '关闭完成时触发；载荷为 false（仅 true→false 转换时派发，避免 v-model 二次回写重复触发）' }
+      ],
+      slots: [
+        { name: 'default', params: '-', desc: '弹窗主体内容（声明式用法放 EsForm / 任意内容；render prop 存在时该插槽不渲染）' },
+        { name: 'footer', params: '-', desc: '底部按钮区；提供后覆盖 configBtn / renderFooter' }
+      ],
+      methods: [
+        { name: 'close', params: '-', desc: '走关闭闸门关闭（触发 beforeClose）；暴露给外部 ref 调用' },
+        { name: 'closed', params: '-', desc: 'close 的历史别名，行为完全一致' },
+        { name: 'toggleFullscreen', params: '-', desc: '切换全屏/还原' },
+        { name: 'doClose', params: '-', desc: '绕过 beforeClose 强制关闭（仅用于程序化兜底）' }
+      ]
+    },
+    since: { vue3: '1.4.0', vue2: '0.9.0', antdv: '1.0.0' },
+    reviewed: '2026-12-14',
+    theme: {
+      inherit: 'Element Plus el-dialog / el-drawer 的主题变量（--el-*）与宿主主题',
+      note: '本组件不自建 --es-* 主题变量：底色、圆角、阴影、标题栏样式都来自底层 el-dialog / el-drawer，标题栏按钮复用宿主主题的 primary / hover 色。需要改皮肤时覆盖底层 --el-* 变量或宿主主题即可，组件只负责布局（内容区 max-height 滚动、标题栏按钮位置）。',
+      vars: []
+    },
+    a11y: [
+      {
+        text: '自绘的全屏/关闭图标按钮带 role="button" + tabindex="0"：读屏能识别为按钮并进入 Tab 序列（el-icon 渲染成 <i>，原生不可聚焦）',
+        evidence: {
+          file: 'packages/vue3/src/components/es-dialog/src/component.vue',
+          contains: 'role="button"'
+        }
+      },
+      {
+        text: '两个图标按钮都有可读名称（:aria-label 绑定内置文案 fullscreen / close，随 locale 变化），不会只读出一串无意义图形',
+        evidence: {
+          file: 'packages/vue3/src/components/es-dialog/src/component.vue',
+          contains: ':aria-label'
+        }
+      },
+      {
+        text: '图标按钮支持 Enter / Space 键盘激活（@keydown.enter.prevent / @keydown.space.prevent），不依赖鼠标',
+        evidence: {
+          file: 'packages/vue3/src/components/es-dialog/src/component.vue',
+          contains: '@keydown.enter.prevent'
+        }
+      },
+      {
+        text: '关闭前闸门 beforeClose 对 X / 遮罩 / ESC 统一生效：误关会丢表单时，宿主可以在这里拦下来确认',
+        evidence: {
+          file: 'packages/vue3/src/components/es-dialog/src/component.vue',
+          contains: 'beforeClose'
+        }
+      }
+    ],
+    related: [
+      { key: 'es-form', why: '弹窗主体最常放的就是 EsForm：校验通过才提交，失败保持弹窗打开' },
+      { key: 'es-crud-page', why: 'EsCrudPage 的 dialogs 底层就是本组件（含 beforeClose / 缓存 / 全屏）' },
+      { key: 'es-table', why: '弹窗里需要选表 / 看明细时放 EsTable；选行可用 useDialog + 回填' }
+    ],
+    notes: {
+      events: '事件只有三个：update:visible（v-model 事件面）、open（打开）、closed（关闭完成，载荷 false）。关闭前拦截用 beforeClose，不要监听 closed 做拦截 —— 那时已经关完了。',
+      slots: '头部不自带插槽：自定义头部用 renderHeader prop（antdv 版另有 title 插槽，跨端代码请用 renderHeader）。默认插槽与 render prop 二选一，render 存在时默认插槽不渲染。',
+      methods: '四个方法：close / closed（别名）/ toggleFullscreen / doClose。声明式（模板 ref）与命令式（useDialog 返回句柄）暴露同一组方法。'
+    }
+  },
   'es-error-boundary': {
     title: 'EsErrorBoundary 错误边界',
     description:

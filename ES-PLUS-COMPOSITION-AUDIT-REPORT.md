@@ -149,6 +149,12 @@
 
 ### 6.1 阶段 P0：止血与地基（2 周，不引入新架构）
 
+> **进度（2026-12-14）**：**P0-1 已完成** —— `why-es-plus` 假 schema 修正、入门 CRUD 示例迁新契约、
+> 主站补 `<EsDialog>` 组件页 + 新增声明式示例 `dialog/14-declarative`、新增
+> `check:prose-schema` / `check:crud-demo-contract`（链 183 → **185 步**）、强化 component-catalog
+> 的 docsData slug 校验。验证：一致性链 **185/185**、Playwright **21/21**、es-pc 构建通过。
+> **P0-2（组件契约补齐）与 P0-3（`useComposition`）待执行。**
+
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；
 - `crud-page.md` 首个示例迁到新契约（`toolbarBtns/operationColumn/dialogs`），旧模式移附录标 deprecated；

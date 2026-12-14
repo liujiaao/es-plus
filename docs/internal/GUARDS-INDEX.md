@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **165** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 90 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **167** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 91 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -237,6 +237,8 @@
 - `check:declarative-demo`（`scripts/check-declarative-demo.mjs`）：**声明式联动示例守卫（F2「零回调联动」）。**
 - `check:code-fence`（`scripts/check-code-fence.mjs`）：**代码块渲染守卫 —— 渲染级断言，不是源码文本比对。** — 背景（P0-1）： 主站的 markdown 渲染器让 markdown-it 的 `highlight` 回调返回了**整块**
 - `check:code-block`（`scripts/check-code-block.mjs`）：**代码块契约守卫（路线图 1.6「代码块统一」）。**
+- `check:prose-schema`（`scripts/check-prose-schema.mjs`）：**文档 CrudPageSchema 示例守卫（P0-1 · 组合审计 D-01/D-02）。** — 2026-12-14 组合能力审计发现：`why-es-plus` 用一份**不存在的** `CrudPageSchema` （`api` / `fields` / `tableColumn` / `queryField` / `dialog` / `actions:['create']`）
+- `check:crud-demo-contract`（`scripts/check-crud-demo-contract.mjs`）：**入门 CRUD 示例契约守卫（P0-1 · 组合审计 D-01）。**
 
 ## 页面质量 / 可访问性 / 演示
 

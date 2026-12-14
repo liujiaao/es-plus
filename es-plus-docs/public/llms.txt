@@ -38,6 +38,7 @@
 - [EsForm 高级表单](https://main.esplus-ai.com/md/components/es-form.md): 基于 Element Plus 的增强型表单组件，支持配置化、联动化、抽象化设计，让表单开发更高效。
 - [EsTable 高级表格](https://main.esplus-ai.com/md/components/es-table.md): 基于 Element Plus 的增强型表格组件，支持配置化列定义、自动分页、数据联动等高级功能。
 - [EsCrudPage：schema 驱动整页](https://main.esplus-ai.com/md/components/es-crud-page.md): Schema 驱动的一站式 CRUD 页面组件，支持多弹窗架构、按钮-弹窗声明绑定、自定义渲染、权限控制。
+- [EsDialog 弹窗](https://main.esplus-ai.com/md/components/es-dialog.md): 声明式弹窗组件：v-model:visible 控制开关，默认插槽放内容，configBtn / footer 插槽给底部按钮；与 useDialog() 共用同一套底座能力（dialog / drawer、beforeClose 闸门、全屏、拖拽、缓存）。
 - [EsErrorBoundary 错误边界](https://main.esplus-ai.com/md/components/es-error-boundary.md): 组件级错误围栏：子树在渲染 / 生命周期 / 侦听器里出错时只降级这一块，通过 error 事件上报、reset() 原地恢复 —— 一个坏组件不会拖垮整页。
 - [SvgIcon 图标](https://main.esplus-ai.com/md/components/svg-icon.md): 统一的图标出口：雪碧图符号按 currentColor 着色、尺寸随字号，也能直接吃 http(s) 外部图片 —— 业务里不必再各写一套 <svg><use>。
 

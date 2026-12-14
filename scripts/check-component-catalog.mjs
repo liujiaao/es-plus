@@ -131,6 +131,14 @@ for (const site of CATALOG_SITES) {
 
   // C. docsPath 必须真实可达
   const paths = routePaths(ROUTERS[site])
+  // 主站是参数路由 /components/:name —— 只有路由存在并不够：docsData 里没有该 key 时页面是空壳。
+  // （2026-12-14 组合审计 D-03：components.json 指向 /components/es-dialog，但 docsData 无 es-dialog）
+  const DOC_DATA_SRC = readFileSync(join(ROOT, 'es-plus-docs/src/views/component-doc.data.ts'), 'utf8').replace(/\r\n/g, '\n')
+  const docsBody = DOC_DATA_SRC.slice(DOC_DATA_SRC.indexOf('export const docsData'))
+  const docKeys = new Set([...docsBody.matchAll(/^ {2}'([a-z][a-z0-9-]*)': \{$/gm)].map((m) => m[1]))
+  if (docKeys.size < 5) {
+    fail(`主站 component-doc.data.ts 只解析出 ${docKeys.size} 个组件页（预期 ≥5）—— 解析失败不能当成全通过`)
+  }
   for (const item of parsed.components) {
     const p = item.docsPath
     if (!p) {
@@ -145,6 +153,10 @@ for (const site of CATALOG_SITES) {
       }
       if (!p.startsWith('/components/') || !slug) {
         fail(`主站 ${item.id} 的 docsPath「${p}」应为 /components/<slug> 形态`)
+      } else if (!docKeys.has(slug)) {
+        fail(
+          `主站 ${item.id} 的文档路径「${p}」指向的组件页 '${slug}' 不在 component-doc.data.ts 的 docsData 里 —— 卡片点进去是空壳`,
+        )
       }
     } else if (!paths.has(p)) {
       fail(`${site} 路由表里没有 ${item.id} 的文档路径「${p}」—— 卡片点进去会 404`)

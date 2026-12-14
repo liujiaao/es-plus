@@ -491,14 +491,48 @@ function openEdit(row) {
 
 ```typescript
 const schema: CrudPageSchema = {
-  api: { list: '/api/users', create: '/api/users', update: '/api/users/:id', delete: '/api/users/:id' },
-  fields: [
-    { prop: 'name', label: '姓名', formtype: 'Input', tableColumn: true, queryField: true },
-    { prop: 'status', label: '状态', formtype: 'Select', dataOptions: [...], tableColumn: true, queryField: true },
-    // ...
+  formItems: [
+    { prop: 'name', label: '姓名', formtype: 'Input' },
+    { prop: 'status', label: '状态', formtype: 'Select',
+      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
   ],
-  actions: ['create', 'edit', 'delete'],
-  dialog: { width: '600px' },
+  columns: [
+    { prop: 'name', label: '姓名' },
+    { prop: 'status', label: '状态' },
+    { prop: 'createTime', label: '创建时间' },
+  ],
+  tableOptions: {
+    border: true,
+    // 取数：httpRequest 接你的接口（返回 { data, total }），configTableOut 映射字段
+    httpRequest: async (params) => request('/api/users', params),
+    configTableOut: { tableData: 'data', total: 'total', current: 'pageIndex', pageSize: 'pageSize' },
+  },
+  toolbarBtns: [{ name: '新增', type: 'primary', dialogKey: 'add' }],
+  operationColumn: {
+    label: '操作',
+    btns: [
+      { name: '编辑', type: 'primary', dialogKey: 'edit' },
+      { name: '删除', type: 'danger', key: 'delete', confirm: '确定删除该用户吗？' },
+    ],
+  },
+  dialogs: {
+    add: {
+      title: '新增用户',
+      formItems: [
+        { prop: 'name', label: '姓名', formtype: 'Input' },
+        { prop: 'status', label: '状态', formtype: 'Select',
+          dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+      ],
+    },
+    edit: {
+      title: '编辑用户',
+      formItems: [
+        { prop: 'name', label: '姓名', formtype: 'Input' },
+        { prop: 'status', label: '状态', formtype: 'Select',
+          dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+      ],
+    },
+  },
 }
 ```
 
@@ -506,7 +540,7 @@ const schema: CrudPageSchema = {
 <es-crud-page :schema="schema" />
 ```
 
-适合**真正只想出页面、不在乎细节定制**的场景（数据中台、内部系统、原型 demo）。复杂场景退回到 EsForm + EsTable + useDialog 组合，更细颗粒度的控制力。
+新契约显式声明按钮面（`toolbarBtns` / `operationColumn`）与弹窗表（`dialogs`）；旧版 `actions` + `dialogFormItems` 仍被兼容，但已标记废弃。适合**真正只想出页面、不在乎细节定制**的场景（数据中台、内部系统、原型 demo）。复杂场景退回到 EsForm + EsTable + useDialog 组合，更细颗粒度的控制力。
 
 ### 5.5 类型系统：11 个核心接口 + 跨框架复用
 

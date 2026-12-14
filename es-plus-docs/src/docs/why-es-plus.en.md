@@ -487,14 +487,48 @@ If your page is the standard "query + table + dialog" CRUD template, you can ski
 
 ```typescript
 const schema: CrudPageSchema = {
-  api: { list: '/api/users', create: '/api/users', update: '/api/users/:id', delete: '/api/users/:id' },
-  fields: [
-    { prop: 'name', label: 'Name', formtype: 'Input', tableColumn: true, queryField: true },
-    { prop: 'status', label: 'Status', formtype: 'Select', dataOptions: [...], tableColumn: true, queryField: true },
-    // ...
+  formItems: [
+    { prop: 'name', label: 'Name', formtype: 'Input' },
+    { prop: 'status', label: 'Status', formtype: 'Select',
+      dataOptions: [{ label: 'Active', value: 1 }, { label: 'Disabled', value: 0 }] },
   ],
-  actions: ['create', 'edit', 'delete'],
-  dialog: { width: '600px' },
+  columns: [
+    { prop: 'name', label: 'Name' },
+    { prop: 'status', label: 'Status' },
+    { prop: 'createTime', label: 'Created at' },
+  ],
+  tableOptions: {
+    border: true,
+    // Loading: wire httpRequest to your API (returns { data, total }); configTableOut maps the fields
+    httpRequest: async (params) => request('/api/users', params),
+    configTableOut: { tableData: 'data', total: 'total', current: 'pageIndex', pageSize: 'pageSize' },
+  },
+  toolbarBtns: [{ name: 'Add', type: 'primary', dialogKey: 'add' }],
+  operationColumn: {
+    label: 'Actions',
+    btns: [
+      { name: 'Edit', type: 'primary', dialogKey: 'edit' },
+      { name: 'Delete', type: 'danger', key: 'delete', confirm: 'Delete this user?' },
+    ],
+  },
+  dialogs: {
+    add: {
+      title: 'Add user',
+      formItems: [
+        { prop: 'name', label: 'Name', formtype: 'Input' },
+        { prop: 'status', label: 'Status', formtype: 'Select',
+          dataOptions: [{ label: 'Active', value: 1 }, { label: 'Disabled', value: 0 }] },
+      ],
+    },
+    edit: {
+      title: 'Edit user',
+      formItems: [
+        { prop: 'name', label: 'Name', formtype: 'Input' },
+        { prop: 'status', label: 'Status', formtype: 'Select',
+          dataOptions: [{ label: 'Active', value: 1 }, { label: 'Disabled', value: 0 }] },
+      ],
+    },
+  },
 }
 ```
 
@@ -502,7 +536,7 @@ const schema: CrudPageSchema = {
 <es-crud-page :schema="schema" />
 ```
 
-Best for cases where **you just want the page on screen and don't care about deep customization** (data platforms, internal tools, prototype demos). For complex cases, drop back to the EsForm + EsTable + useDialog combo for finer-grained control.
+The new contract declares the button surfaces (`toolbarBtns` / `operationColumn`) and dialogs (`dialogs`) explicitly; the legacy `actions` + `dialogFormItems` mode is still accepted but deprecated. Best for cases where **you just want the page on screen and don't care about deep customization** (data platforms, internal tools, prototype demos). For complex cases, drop back to the EsForm + EsTable + useDialog combo for finer-grained control.
 
 ### 5.5 Type System: 11 Core Interfaces + Cross-Framework Reuse
 

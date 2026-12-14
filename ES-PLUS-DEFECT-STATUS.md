@@ -324,3 +324,23 @@ turn-0 结构性 miss 所致，非退步（老语料子集约 96%）；en defini
 关键量化：324 示例中仅 81 个真组合（25%）；典型组合页手写胶水 50–125 行；三端 ≥8 类可观测漂移；
 主站↔es-pc 103 个同名示例对（79 对相似度 ≥0.90）；组合页 AI 评测覆盖为 0；树表参与组合 0 例；
 `why-es-plus` 的核心示例 schema 键**全部不存在**（头号卖点示例不可用，已在报告中列为 P0）。
+
+---
+
+## 组合能力 P0-1 落地（2026-12-14 · 第 80 轮）
+
+按审计报告的 P0 计划执行第一批（文档可执行性 + 入门契约）：
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| `why-es-plus` 假 schema | ✅ 已换真实 `CrudPageSchema`（根 `docs/` 单源 → `docs:sync` 同步站点镜像） | 浏览器断言：示例含 formItems / toolbarBtns / dialogs，不含 `api: { list` |
+| 首个 CRUD 示例 deprecated 契约 | ✅ `crud-page.md` 前两段 + 主站 / es-pc `Basic.vue` 迁到新契约 | 浏览器：Basic 示例「新增 → 表格出现新行 → 弹窗关闭」 |
+| 主站 `<EsDialog>` 空壳页 | ✅ 补齐 T3 六件套 + 新增声明式示例 `dialog/14-declarative` | 浏览器：四张 API 表 + 弹窗「空表单被校验拦截 / 填姓名后保存成功关闭」 |
+| 文档示例守卫 | ✅ 新增 `check:prose-schema` / `check:crud-demo-contract`（均精确注入反向验证过） | 一致性链 183 → **185 步** |
+| 组件目录守卫 | ✅ C 项增加 docsData slug 校验（空壳页从此判红） | `check:component-catalog` 绿 |
+
+**验证**：一致性链 **185/185**；Playwright 真实浏览器 **21/21**（截图 `.tmp-p0/shots/`）；
+es-pc 构建通过；生成物（sitemap / llms / feature-coverage / GUARDS-INDEX）按规则重生成，未手改。
+
+**下一步**：P0-2 组件契约补齐（类型化句柄 / `selection-change` / `EsForm` submit / slot 矩阵 / 三端 parity）
+→ P0-3 `useComposition`。每项落地前同样先核对源码再实施、配浏览器验证。

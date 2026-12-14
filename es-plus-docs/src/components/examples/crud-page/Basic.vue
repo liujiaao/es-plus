@@ -4,7 +4,7 @@
       ref="crudRef"
       :schema="schema"
       @dialog-open="handleDialogOpen"
-      @btn-click="handleBtnClick"
+      @dialog-confirm="handleDialogConfirm"
       @delete="handleDelete"
     />
   </div>
@@ -25,6 +25,15 @@ const allData = Array.from({ length: 46 }, (_, i) => ({
   status: i % 3 === 0 ? 0 : 1,
   createTime: `2024-0${(i % 9) + 1}-${String((i % 28) + 1).padStart(2, '0')}`
 }))
+
+// 新增/编辑共用一份弹窗表单（带必填校验；id 不放进表单，编辑时按打开行定位）
+const dialogFormItems = [
+  { prop: 'name', label: '姓名', formtype: 'Input',
+    formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
+  { prop: 'phone', label: '手机号', formtype: 'Input' },
+  { prop: 'status', label: '状态', formtype: 'Select',
+    dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
+]
 
 const schema = {
   formItems: [
@@ -53,15 +62,22 @@ const schema = {
     },
     configTableOut: { total: 'total', tableData: 'data', pageSize: 'pageSize', current: 'pageIndex' }
   },
-  dialogFormItems: [
-    { prop: 'name', label: '姓名', formtype: 'Input',
-      formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
-    { prop: 'phone', label: '手机号', formtype: 'Input' },
-    { prop: 'status', label: '状态', formtype: 'Select',
-      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
+  // 新契约（推荐）：按钮面与弹窗表显式声明，按钮通过 dialogKey 绑定弹窗
+  toolbarBtns: [
+    { name: '新增', type: 'primary', dialogKey: 'add' }
   ],
-  // actions 模式：工具栏/操作列/弹窗都由这一行推导，不需要手写按钮面
-  actions: ['add', 'edit', 'delete']
+  operationColumn: {
+    label: '操作',
+    width: 160,
+    btns: [
+      { name: '编辑', type: 'primary', dialogKey: 'edit' },
+      { name: '删除', type: 'danger', key: 'delete', confirm: '确定删除这条数据吗？' }
+    ]
+  },
+  dialogs: {
+    add: { title: '新增员工', width: '480px', formItems: dialogFormItems },
+    edit: { title: '编辑员工', width: '480px', formItems: dialogFormItems }
+  }
 }
 
 // 弹窗表单只包含 dialogFormItems 的字段（没有 id），编辑时靠打开弹窗的那一行定位
@@ -70,9 +86,9 @@ const handleDialogOpen = (key, row) => {
   if (key === 'edit') editingRow = row || null
 }
 
-// actions 模式下：add-confirm / edit-confirm 由组件在表单校验通过后发出，随后自动关闭并刷新
-const handleBtnClick = (key, data) => {
-  if (key === 'add-confirm') {
+// 校验通过后组件发出 dialog-confirm(key, data)；宿主在这里落数据，再主动 refresh
+const handleDialogConfirm = (dialogKey, data) => {
+  if (dialogKey === 'add') {
     allData.unshift({
       id: Math.max(0, ...allData.map((d) => d.id)) + 1,
       ...data,
@@ -80,10 +96,11 @@ const handleBtnClick = (key, data) => {
     })
     ElMessage.success(`已新增: ${data.name}`)
   }
-  if (key === 'edit-confirm' && editingRow) {
+  if (dialogKey === 'edit' && editingRow) {
     Object.assign(editingRow, data)
     ElMessage.success(`已保存: ${data.name}`)
   }
+  crudRef.value?.refresh?.()
 }
 
 // 删除由组件先做二次确认；刷新要自己发起

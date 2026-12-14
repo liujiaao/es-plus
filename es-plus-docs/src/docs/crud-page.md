@@ -18,11 +18,14 @@
 
 ```vue
 <template>
-  <es-crud-page :schema="schema" @dialog-confirm="handleConfirm" />
+  <es-crud-page ref="crudRef" :schema="schema" @dialog-confirm="handleConfirm" />
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { CrudPageSchema } from '@es-plus/vue3'
+
+const crudRef = ref()
 
 const schema: CrudPageSchema = {
   formItems: [
@@ -39,20 +42,51 @@ const schema: CrudPageSchema = {
     border: true,
     apiParams: { url: '/api/users' }
   },
-  actions: ['add', 'edit', 'delete'],
-  dialogFormItems: [
-    { prop: 'name', label: '姓名', formtype: 'Input',
-      formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
-    { prop: 'status', label: '状态', formtype: 'Select',
-      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
-  ]
+  // 按钮面与弹窗表显式声明：按钮通过 dialogKey 指向 dialogs 里的键
+  toolbarBtns: [
+    { name: '新增', type: 'primary', dialogKey: 'add' }
+  ],
+  operationColumn: {
+    label: '操作',
+    btns: [
+      { name: '编辑', type: 'primary', dialogKey: 'edit' },
+      { name: '删除', type: 'danger', key: 'delete', confirm: '确定删除该用户吗？' }
+    ]
+  },
+  dialogs: {
+    add: {
+      title: '新增用户',
+      width: '480px',
+      formItems: [
+        { prop: 'name', label: '姓名', formtype: 'Input',
+          formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
+        { prop: 'status', label: '状态', formtype: 'Select',
+          dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
+      ]
+    },
+    edit: {
+      title: '编辑用户',
+      width: '480px',
+      formItems: [
+        { prop: 'name', label: '姓名', formtype: 'Input',
+          formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
+        { prop: 'status', label: '状态', formtype: 'Select',
+          dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
+      ]
+    }
+  }
 }
 
+// 校验通过后组件发出 dialog-confirm(key, data)：落库后刷新当前页（保留页码）
 function handleConfirm(dialogKey: string, data: Record<string, unknown>) {
   console.log(`弹窗 ${dialogKey} 确认:`, data)
+  crudRef.value?.refresh?.()
 }
 </script>
 ```
+
+> 旧版 `actions` + `dialogFormItems` 的最小写法仍被兼容（见文末「向后兼容」），但**新代码请用上面的
+> `toolbarBtns` / `operationColumn` / `dialogs` 显式契约**：按钮到弹窗的绑定、按钮面分工与弹窗表都由你掌控。
 
 ### 零后端也能跑（复制即用）
 
@@ -62,66 +96,105 @@ function handleConfirm(dialogKey: string, data: Record<string, unknown>) {
 
 ```vue
 <template>
-  <es-crud-page :schema="schema" :http-request="fetchList" @dialog-confirm="handleConfirm" />
+  <es-crud-page
+    ref="crudRef"
+    :schema="schema"
+    @dialog-open="handleDialogOpen"
+    @dialog-confirm="handleConfirm"
+    @delete="handleDelete"
+  />
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import type { CrudPageSchema } from '@es-plus/vue3'
 import { ElMessage } from 'element-plus'
 
-// 内存数据源：真实项目里把 fetchList 换成你的接口即可
+// 内存数据源：真实项目里把 httpRequest 换成你的接口即可
 type Row = { id: number; name: string; status: number; createTime: string }
 const db = reactive<Row[]>([
   { id: 1, name: '张三', status: 1, createTime: '2024-01-01' },
-  { id: 2, name: '李四', status: 0, createTime: '2024-02-01' },
+  { id: 2, name: '李四', status: 0, createTime: '2024-02-01' }
 ])
+const crudRef = ref()
+
+// 新增/编辑弹窗共用的表单（带必填校验）
+const dialogFormItems = [
+  { prop: 'name', label: '姓名', formtype: 'Input',
+    formItemOptions: { rules: [{ required: true, message: '请输入姓名' }] } },
+  { prop: 'status', label: '状态', formtype: 'Select',
+    dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
+]
 
 const schema: CrudPageSchema = {
   formItems: [
     { prop: 'name', label: '姓名', formtype: 'Input' },
     { prop: 'status', label: '状态', formtype: 'Select',
-      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] }
   ],
   columns: [
     { prop: 'name', label: '姓名' },
     { prop: 'status', label: '状态' },
-    { prop: 'createTime', label: '创建时间' },
+    { prop: 'createTime', label: '创建时间' }
   ],
-  tableOptions: { border: true, rowkey: 'id' },
-  actions: ['add', 'edit', 'delete'],
-  dialogFormItems: [
-    { prop: 'name', label: '姓名', formtype: 'Input', required: true },
-    { prop: 'status', label: '状态', formtype: 'Select',
-      dataOptions: [{ label: '启用', value: 1 }, { label: '禁用', value: 0 }] },
+  tableOptions: {
+    border: true,
+    rowkey: 'id',
+    // 查询条件在 formParams 里；返回 { data, total }，configTableOut 负责字段映射
+    httpRequest: async ({ pageIndex, pageSize, formParams }: any) => {
+      const kw = String(formParams?.name ?? '')
+      const status = formParams?.status
+      const list = db.filter((r) =>
+        (!kw || r.name.includes(kw)) && (status === undefined || status === '' || r.status === status)
+      )
+      const start = (pageIndex - 1) * pageSize
+      return { data: list.slice(start, start + pageSize), total: list.length, pageIndex, pageSize }
+    },
+    configTableOut: { tableData: 'data', total: 'total', current: 'pageIndex', pageSize: 'pageSize' }
+  },
+  toolbarBtns: [
+    { name: '新增', type: 'primary', dialogKey: 'add' }
   ],
+  operationColumn: {
+    label: '操作',
+    btns: [
+      { name: '编辑', type: 'primary', dialogKey: 'edit' },
+      { name: '删除', type: 'danger', key: 'delete', confirm: '确定删除该员工吗？' }
+    ]
+  },
+  dialogs: {
+    add: { title: '新增员工', width: '460px', formItems: dialogFormItems },
+    edit: { title: '编辑员工', width: '460px', formItems: dialogFormItems }
+  }
 }
 
-// 约定：返回 { data: 行数组, total: 总数 }（纯数组也认）
-async function fetchList(params: Record<string, unknown> = {}) {
-  const kw = String(params.name ?? '')
-  const status = params.status
-  const pageIndex = Number(params.pageIndex ?? 1)
-  const pageSize = Number(params.pageSize ?? 10)
-  const list = db.filter((r) =>
-    (!kw || r.name.includes(kw)) && (status === undefined || status === '' || r.status === status),
-  )
-  const start = (pageIndex - 1) * pageSize
-  return { data: list.slice(start, start + pageSize), total: list.length }
+// 编辑时靠「打开弹窗的那一行」定位（弹窗表单不含 id）
+let editingRow: Row | null = null
+const handleDialogOpen = (key: string, row?: Row) => {
+  if (key === 'edit') editingRow = row || null
 }
 
-function handleConfirm(dialogKey: string, data: Record<string, unknown>) {
-  if (dialogKey === 'add' || dialogKey === 'edit') {
-    const row = data as unknown as Row
-    if (row.id) Object.assign(db.find((r) => r.id === row.id) ?? {}, row)
-    else db.push({ ...row, id: Math.max(0, ...db.map((r) => r.id)) + 1 })
+const handleConfirm = (dialogKey: string, data: Record<string, unknown>) => {
+  if (dialogKey === 'add') {
+    db.push({
+      ...(data as Row),
+      id: Math.max(0, ...db.map((r) => r.id)) + 1,
+      createTime: new Date().toISOString().slice(0, 10)
+    })
+    ElMessage.success('已新增（内存数据源，刷新即还原）')
+  }
+  if (dialogKey === 'edit' && editingRow) {
+    Object.assign(editingRow, data)
     ElMessage.success('已保存（内存数据源，刷新即还原）')
-    return
   }
-  if (dialogKey === 'delete') {
-    const idx = db.findIndex((r) => r.id === (data as unknown as Row).id)
-    if (idx >= 0) db.splice(idx, 1)
-  }
+  crudRef.value?.refresh?.()
+}
+
+const handleDelete = (row: Row) => {
+  const index = db.findIndex((r) => r.id === row.id)
+  if (index > -1) db.splice(index, 1)
+  crudRef.value?.refresh?.()
+  ElMessage.warning('已删除（内存数据源，刷新即还原）')
 }
 </script>
 ```

@@ -208,6 +208,8 @@ export const GUARD_GROUPS = Object.freeze([
       'check:declarative-demo',
       'check:code-fence',
       'check:code-block',
+      'check:prose-schema',
+      'check:crud-demo-contract',
     ],
   },
   {
