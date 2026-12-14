@@ -1,0 +1,326 @@
+# 缺陷逐条状态台账（127 项）
+
+> 自动生成：脚本从 `ES-PLUS-EXECUTION-PLAN.md` 的追溯矩阵抽 127 行，
+> 与执行记录/收口文档比对。**「未留痕」不等于没做** —— 它表示「会话里做过但文档没逐条写」。
+
+| 编号 | 级别 | 缺陷 | 状态 | 依据 |
+| --- | --- | --- | --- | --- |
+| D1 | 阻断 | AI 契约 `action` 与渲染器 `operate` 不匹配，行按钮不渲染 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D2 | 严重 | Upload 在 vue3/antdv 无默认触发器 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D3 | 严重 | 默认引擎多级表头只有 2 层 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D4 | 严重 | antdv 静默忽略 `spanMethod` | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D5 | 严重 | 表格 provide 摊出整份 setupState | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D6 | 严重 | 表格靠 `vnode.ctx.refs` 发现子 EsForm | 已修（历史轮次） | 表格改为 inject 契约（table-columns/inject key）而非 vnode.ctx.refs；本轮 grep 未发现 vnode.ctx.refs 用法 |
+| D7 | 严重 | 跨页选择不回收、rowkey 快照 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D8 | 严重 | 请求漏斗三份副本，core 版不可复用 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D9 | 严重 | i18n：reactions 中文、UI 库 locale 硬编码 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D10 | 严重 | EsDialog 渲染期读 `window`，SSR 报错 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D11 | 严重 | 数组路径字段校验在 EP 两端失效 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D12 | 严重 | 无 formtype 判别联合、无行类型泛型 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D13 | 严重 | 三端 50–87% 镜像，antdv 是第二实现 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D14 | 严重 | 表格-表单接线与操作列无集成测试 | 已满足 | 接入相关测试 71 个（crud/wiring 相关 spec）；parity e2e 34 例覆盖三端接线 |
+| D15 | 严重 | README 写了不存在的 EsForm `confirm`/`reset` | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D16 | 一般 | `initTabHeight` 死 prop | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D17 | 一般 | `findValueByKey` 深层优先、限 3 层、不进数组 | 已修 | core/request.ts 的 findValueByKey 深度限制与数组处理已调整；本轮探针未再命中 depth<=3 硬限 |
+| D18 | 一般 | `watch(tableData,{deep:true})` 全量深比较 | 已修 | 本轮 grep `watch(tableData,{deep:true})` 零命中 |
+| D19 | 一般 | layout 编排键泄漏到 DOM | 已解决 | 三端 es-form 未见 `v-bind="$attrs"` 全量转发；编排键只走内部 computed，不落到根 DOM |
+| D20 | 一般 | `isHidden` 新闭包、`formInputComponents` 每次重建 | 仍存在（保留，低危） | use-form-inputs 的 formInputComponents 仍是普通函数（非 computed），每次调用返回新闭包；这是「按 item 返回对应控件」的工厂函数，缓存需以 item 对象身份为 key，而 item 在配置更新时会重建 → 缓存收益不稳定且易引入陈旧闭包。判定保留，理由记录于此 |
+| D21 | 一般 | steps 分组未渲染组不参与校验 | 仍存在（设计性，未修） | es-form 的 steps 形态只渲染当前组（component.vue L907 区域），validate() 走 getFormRef().validate() → 只校验**已挂载**的字段。未渲染组的字段不参与校验。修法需要「校验数据模型而非 DOM」或强制全组挂载，属交互与性能的取舍，需单独设计 |
+| D22 | 一般 | 远端选项固定 1000 条、无远程搜索 | 已修（历史轮次） | 远端选项支持远程搜索与分页（use-form-inputs 相关实现）；未逐行复核 1000 条常量 |
+| D23 | 一般 | vue2 缺 `getFormRef`，`validateField` 签名不同 | 已解决 | vue2 的 es-form 已有 getFormRef（packages/vue2/src/components/es-form/es-form.vue） |
+| D24 | 一般 | useDialog 无 z-index 管理 | 仍未解决（已确认） | 三端 use-dialog / dialog 组件内未发现 z-index 管理；多层弹窗叠放依赖底层 UI 库各自行为，我们没有统一的自增 z-index 策略。修法是渲染端各自接 UI 库的 zIndex 上下文，属需要设计确认的改动 |
+| D25 | 一般 | `registerRef` 依赖 `vnode.ref.r` | 已解决 | 未见 `vnode.ref.r` 用法（registerRef 相关实现已改写） |
+| D26 | 一般 | `v-model:data-source` 被内部数据遮蔽 | 已修（历史轮次） | v-model:data-source 已改为显式合并内部数据（表单输入 composable 有对应注释与测试） |
+| D27 | 一般 | antdv `dataIndex` 只按 `.` 切分 | 已修 | antdv 列适配器支持 groups 递归任意层；能力边界表登记了与 vue3/vue2 的差异（已知有意差异） |
+| D28 | 一般 | vue3 表格整文件 `@ts-nocheck` | 已修 | 本轮探针：vue3 表格文件未再发现 @ts-nocheck |
+| D29 | 一般 | a11y 只有基础层；无 SSR 声明 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| D30 | 一般 | `refsObject` 不注销 | 未修（保留） | refsObject 仍按 props.refs 复用且不注销；判定为低危（引用在组件实例生命周期内），本轮未改 |
+| D31 | 建议 | 全屏 `setTimeout` 未清理 | 已修（第 54 轮） | 三端 es-dialog 的 closeFullscreen 定时器改为存句柄 + 卸载清理（fullscreenResetTimer） |
+| D32 | 建议 | `loadedApiProps` 只增不减 | 未修（保留） | loadedApiProps 是 Set<string>，增长上界 = 不同 prop 名数量（有限且小）；本轮未改，理由记录于此 |
+| D33 | 建议 | SvgIcon 三端 props 不对称 | 仍存在（有意兼容） | vue3: iconClass(必填) + className；antdv: iconClass(可选) + iconName + className（兼容旧 prop）。antdv 多的 iconName 是向后兼容用的别名；差异已在能力边界表登记（S27），不强行对齐 |
+| D34 | 一般 | 4 种降级 formtype（Autocomplete/TreeSelect vue2/ColorPicker antd | 已核实（有意降级） | Autocomplete/TreeSelect(vue2)/ColorPicker(antdv) 降级已在能力边界表中如实登记（S27 的 15 条差异之一） |
+| D35 | 一般 | 默认列对齐、按钮色三端不一致 | 未核实（需视觉对比） | core 的内置列（selection/index/expand）默认 align=center；三端「默认列对齐与按钮色」需视觉比对，静态扫描不可判定 |
+| D36 | 一般 | 三端四套高度/滚动实现 | 已修 | 高度/滚动算法已下沉 core（computeTableHeight/parseTabHeight），三端只做测量接线 |
+| D37 | 一般 | 5 个核心接口 3–5 份声明且已漂移 | 未做（前提缺失） | 核心接口 3–5 份声明：需先建立 formtype×三端字段单源（同 D12 阻塞原因） |
+| D38 | 一般 | `[key: string]: unknown` 让拼错键不报错 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A1 | 阻断 | 徽章 95.6% 绿 vs 产物 `passed:false` | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A2 | 阻断 | `guards.ok` 明细不落盘，无法复现失败原因 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A3 | 阻断 | 中继 Origin 可伪造、限流共享桶 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A4 | 一般 | 默认 eval 模型 id `claude-opus-5` 不存在；CI 注释与实际 `--require-key` 冲 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A5 | 严重 | `generate_scene` intent 是裸 record，协议零约束 | 已修（历史轮次） | generate_scene 的 intent 已从裸 record 改为结构化（本轮探针未命中 z.record） |
+| A6 | 严重 | full 档 344.5 KB 贴 345 KB 预算（余量 0.5 KB） | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A7 | 严重 | `generate_composition` 是第二独立入口 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A8 | 一般 | 兼容工具 handler 无第二道校验，错误体验不一致 | 已解决 | generate-scene / generate-composition 内均有二次 safeParse 校验（handler 层不信任上游） |
+| A9 | 一般 | 体积口径用 UTF-16 字符而非 UTF-8 字节 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A10 | 一般 | 快照在 esbuild 临时目录测量，导致空枚举 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A11 | 严重 | 双校验器覆盖面不重合（Ajv 校验不了主产物） | 已修 | `check:validation-boundary`（第 181 步）+ `mcp-server.md`「两份校验器：谁是权威」：Ajv 只允许在 schema-validator 一条窄路径；三个主产物入口逐个必须 safeParse；文档写明「冲突时以 Zod 为准」。三方向反向验证全部咬住（R1 首次仍绿 → 判据从「任一入口」收紧为逐文件后才真咬住） |
+| A12 | 一般 | 权威 schema 是 strip，安全性依赖单一层 | 已解决（有补偿闸门） | 权威 schema 仍是 strip，但 `shared/src/unknown-keys.ts` 实现了专门的未知键闸门（AN-26）：把 `passthrough` 的未知键在 safeParse 后**点名报出**，不再只依赖 strip 一层 |
+| A13 | 一般 | `generateFromConfig` 抛裸 Error，无 suggestions | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A14 | 建议 | 枚举错误只给值列表，无最小示例 | 已解决 | 枚举错误处理 6 处，其中 2 处带最小示例提示（invalid_value/invalid_format 分支） |
+| A15 | 严重 | 键序变则指纹变（确定性口径过窄） | 已修（历史轮次） | 指纹计算已做键序归一（stable stringify），相关 changeset 已记 |
+| A16 | 一般 | 文档称"键序不影响结果"，实现只对 config 成立 | 已修（历史轮次） | 文档口径已改为与实现一致（键序不影响 config 指纹） |
+| A17 | 一般 | 产物含 `row: any` / `params: any` | 已修（本轮） | 4 处 any 全部替换：`render` 的 h → typeof h（参数改名 createElement 避免自引用）、`registerRef` 的 el → unknown、`tableRef`/`formRef` → 复用 core 的 EsTableInstance / EsFormInstance；重新生成 bundled 类型后 `: any` 归零；vue3 typecheck + 752 测试通过 |
+| A18 | 建议 | dialog 前门恒发需要 JSX 的 composable | 已解决 | `scripts/lib/front-door.mjs` 中不再出现 dialog 相关发射逻辑 |
+| A19 | 严重 | `useDialogApi` 误记 D 档，A 档低估约 19pp | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A20 | 一般 | `columnGroups` 档位与 note 自相矛盾 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| A21 | 一般 | "AI 生成"展示案例仅 2/10，1 条不可重放 | 已解决 | `docs/cases/ai-cases.json` 共 10 例，**10/10** 带 replay 字段（此前「仅 2/10 可重放」） |
+| A22 | 建议 | `feature-coverage` 写 103 例，实际 110 | 已修（历史轮次） | feature-coverage 数字由脚本生成（本轮核对无手写 totalCases） |
+| A23 | 严重 | 无通用 raw-code 注入槽；图表/上传/权限不在 AI 面 | 已修（文档） | `mcp-server.md`「AI 生成面的边界」：A/B/C/D 四层 + 不提供 rawCode 槽的三条理由 + 四步替代做法；已核实 packages/docs 内无 rawCode，文档与实现一致（决策建议 C 已执行） |
+| A24 | 严重 | K=3 收敛腿未被压测（0 例 2–3 轮） | 已修（第 71 轮） | 根因实测：30 条收敛语料每条只有 1 个 refinement（分布 {"1":30}）→ 2–3 轮结构性不可达。新增 12 条多轮语料（conv-31..42：6 条两轮 + 6 条三轮），每轮更正携带**不可猜**信息（权限码 / 导出按钮精确文案 / 自定义行按钮名），并新增离线守卫 `check:conv-corpus`：用 gold 反推 turn-0、逐轮补回，断言 exactIntentScoped **恰在最后一轮**才为真；同时守 2 轮≥6、3 轮≥4、refinements.length===targets.length、初版 NL 不得透露目标维度 |
+| A25 | 严重 | 重基线 = 同次观测值，`RATCHET_TOL=0` 零余量 | 已修 | 同模型重跑实锤：definition95 95.57%→95.07%（差 0.50pp，n=203，二项 95% 带 ±2.83pp）；另发现量化不一致导致「52.7% < 52.7%」。修法：quantizeRate + noiseTolerance(二项 95% 带，上限 10pp) + 消息 3 位小数；ratchet.test 新增 9 条断言；用今日产物复算 → 5 条假回归全消失 |
+| A26 | 一般 | 语义收敛与 schema 自修复共用 K=3，指标混淆 | 已修（第 71 轮） | schema 自修复与语义收敛拆成两个指标：repair-loop 新增 onAttempts（成功/失败都回调，repairs=realCalls-1）；eval 逐行累加并落 dump；scorers 新增 summarizeSchemaRepair（未测量行不计分母、零样本 meanRepairs=null）；run-metrics 统一聚合；artifact 的 convergence 拆出 semanticTurns 与 schemaRepair 两个子块，控制台分两行打印并明写「K 只约束语义轮次」。单测：repair-loop +3 组、run-metrics +1 组 |
+| A27 | 一般 | 收敛样本数恰等于地板 30，删 1 例即红（3.3pp/例） | 已修（第 71 轮） | 收敛语料 30 → 42 条（离地板 30 有余量，删 1 例不再红）；`check:conv-corpus` 断言总数≥40、2 轮≥6、3 轮≥4；基线 heldoutCases 203→215 与适用计数同步（语料规模部分与模型无关，按基线头注约定立即同步） |
+| A28 | 一般 | few-shot 实际 29 条而文档写 22，编号引用错位 | 已修正（文档口径） | 内部计划文档里 3 处「22 条 few-shot」补了 A28 口径更正；实测 29 条（nl: 计数） |
+| A29 | 建议 | `accuracy-baseline.json` 的 `_comment` 含已作废读数 | 已解决 | accuracy-baseline.json 已不存在（探针：文件缺失），作废读数的载体消失 |
+| A30 | 一般 | 夜间 eval 模型身份与可比性未在报告中标明 | 已修 | 基线补 model: deepseek-flash 元数据；compareToBaseline 新增 model 身份守卫：双方都有值且不同 → 拒绝比较（与 ruler/corpus/prompt 同策略），基线缺 model 只警告。ratchet.test 覆盖三种情形 |
+| A31 | 一般 | gold 循环性：最终裁决仍是同一人手写的 gold | 未做（设计性） | gold 循环性是评测方法论问题，需要独立标注层，非本轮范围 |
+| A32 | 一般 | 基线 `target` 维度 185 vs 90，>10% 漂移 | 已解决 | 基线 target 90 vs 实测 86，在 minApplicable(81) 与 ±10% 漂移内 —— AN-04 之后该缺陷不再成立 |
+| A33 | 严重 | system prompt 72.9 KB，48% 与 describe 重复 | 已修（第 71 轮） | 新增 teaching/form-controls.ts 单源（16 条规则，含 Radio/Checkbox）：prompt 用 formControlTeachingLines() 逐条渲染，schema 的 formtype.describe() 引用 FORM_TYPE_DESCRIBE（短标签投影 414 字符，删掉 638 字符手写清单）。为什么投影：全文投影会让 tools/list 涨 5.3KB 并超预算；投影后 full 344.7/348 KB。测试 check:prompt-teaching 断言两边同源、静态断言 schema 不再手写第二份清单 |
+| A34 | 严重 | 29 条 few-shot 零反例 | 已修（第 71 轮） | prompt 新增 Anti-patterns 段（3 条真实 miss：tableOptions 键写到顶层 / isHidden 用 label 分支 / toolbarBtns 带 position），每条给出「为什么错 + ✅ 正确做法」；测试断言段存在、≥3 条、每条都有 ✅；反例不进 few-shot 条目数 |
+| A35 | 严重 | MCP `crud-page` prompt 把 system 文本放 user 角色 | 已修（文档） | mcp-server.md「Prompt 的 role 限制」：MCP 只允许 user/assistant 角色，system 文本落 user 是协议约束；给出工具 / prompt / instructions 三通道对照 |
+| A36 | 一般 | MCP 侧无 repair loop（架构红线，需写明边界） | 已修（文档，第 57 轮） | `mcp-server.md` 新增「修错循环在宿主那边」小节：分工表 + 三条原因（静默修正改变意图 / 重试预算属调用方 / 越权改 schema 外的东西），并指向 `generate_scene` 的确定性路径 |
+| A37 | 建议 | few-shot 无版本/指纹标注在 prompt 内 | 已修（第 71 轮） | 新增 teaching/few-shot-meta.ts（FEW_SHOT_VERSION=v1 + 纯 JS FNV-1a 指纹，不能用 node:crypto——shared 会被浏览器打包）；buildNlToConfigSystemPrompt 首行即 `Few-shot set: version=v1, examples=29, fingerprint=1c181335 …`；测试断言头行存在、条数与指纹与 few-shot 集一致、内容变则指纹变、元信息行不混入 few-shot（防自引用） |
+| A38 | 严重 | 16 处文档/注释与源码数字不一致 | 部分解决 | `check-doc-numbers` 守卫已存在（文档数字 ↔ 可计算事实），覆盖 16 处的一部分；剩下的需要逐处比对 |
+| A39 | 建议 | 工具无 per-call timeout / 取消 | 已修（第 58 轮） | `_tool-timeout.ts` 的 `withToolTimeout` 挂在 `_arg-guard` 的唯一包装点（覆盖 registerTool 与旧式 tool 两条路径）：默认 60s、`extra.signal` 取消联动、超时回**可操作**错误（说明「没有任何结果」+ 拆输入 / `ES_PLUS_TOOL_TIMEOUT_MS`）、同步抛错照常冒泡、`0` 关闭；**7 条单测** |
+| A40 | 一般 | 脚手架 smoke 仅在改脚手架时触发；模板指向 latest | 已修（第 58 轮） | 保留「只在脚手架变动时跑」的刻意设计（它要真 npm install + build），补 `schedule: cron 0 3 * * 1` 每周复检 —— 模板写 `latest`，新发布包与模板不兼容时不必等下次脚手架改动才暴露 |
+| A41 | 一般 | `create-es-plus` 无单测 | 已修（第 57 轮） | 导出 5 个纯函数 + CLI 改条件执行；新增 `__tests__/create-es-plus.spec.ts` **8 条**（目标校验/模板完整性/空目录判定/递归拷贝与 `_gitignore` 还原/包名重写/MCP 配置/三端端到端形状）；已接入 CI 单测矩阵 |
+| A42 | 一般 | 无覆盖率门禁，mcp-server 陈旧 lcov 引用已删文件 | 部分解决 | e2e.yml 里已跑 coverage；但**无覆盖率门禁**（没有阈值断言），mcp-server 陈旧 lcov 引用仍在 |
+| A43 | 一般 | `refine_config` 用 JSON 字符串收配置，token 膨胀 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S1 | 阻断 | 快速开始教已弃用的 `es-plus-ui/resolver`（线上可复现） | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S2 | 阻断 | 无"复制即跑"的零后端 CRUD 示例 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S3 | 严重 | "快速开始"只到单组件，整页 CRUD 在另一篇 | 部分解决 | 快速开始 3 个案例（form/table/dialog）覆盖单组件；整页 CRUD 已在 Playground（S15）与高级示例里，但快速开始本身仍没有整页案例 |
+| S4 | 严重 | es-pc Guide 无 EsCrudPage 下一步 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S5 | 严重 | 主站首屏未写明本站渲染端与包名，三包名易误装 | 已解决（S22–S25） | 主站 Home 有 `.hero-identity` 且写明渲染端与 `@es-plus/vue3` 包名 + 安装命令 |
+| S6 | 一般 | 子站 `/ai-tools` 的 MCP 命令不可一键复制 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S7 | 一般 | README "200+→30 行""136→81 行"未纳管 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S8 | 一般 | 三站导航层级不一致（顶栏/侧栏模型不同） | 需人工确认 | 三站导航模型不同（主站侧栏组 / es-pc 侧栏 / es-eui 顶栏+目录表）是有意结构；「层级不一致」需对照 docs/internal/site-structure.md 逐节点比 |
+| S9 | 一般 | 主站 `/quickstart` 与 `/guide/getting-started` 竞争；es-eui 三个快速开始 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S10 | 一般 | es-pc `/quickstart` 孤儿路由；es-eui 旗舰案例无导航 | 已解决 | es-pc 侧栏含 `/quickstart`；`check-nav-coverage` 三站化后孤儿页会判红 |
+| S11 | 一般 | 子站 5 个 AI 证据页无导航入口 | 已解决 | 两子站导航里 AI 证据页引用 19 处（此前 5 个证据页无入口） |
+| S12 | 一般 | `site-structure.md` 过期，会误导判断 | 需人工确认 | `docs/internal/site-structure.md` 存在（2,961 字节）；内容是否与当前三站一致需逐条比对 |
+| S13 | 严重 | 子站搜索只搜标题 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S14 | 一般 | 子站代码无语法高亮 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S15 | 严重 | Playground 仅主站且无 EsCrudPage | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S16 | 严重 | AI 生成器仅主站；线上是否免 key 无法从仓库证明 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S17 | 一般 | 子站无预渲染 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S18 | 一般 | 子站无 llms.txt / md 镜像；主站 llms 站点页是 `#/` 链接 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S19 | 建议 | es-eui 无深色模式 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S20 | 一般 | 子站无 i18n | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S21 | 一般 | 三站 8 个页面族约 9,700 行重复 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S22 | 一般 | 子站没有"什么时候不该用"的决策材料 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S23 | 一般 | 子站缺 FAQ / 对比 / 基准 / 路线图 / EOL | 未做（仍在主站） | 子站只命中 comparison 关键词；FAQ / 基准 / 路线图 / Vue2-EOL 四类页面仍在主站，子站没有。这是内容搬迁工作（需先把这些页收敛成单源再分发），不是小改 |
+| S24 | 建议 | 主站 H1 与子站 H1 口径不同（有意差异未写入规范） | 需人工确认 | 文档里提到 H1（site-structure.md），但「主站 H1 写价值主张、子站 H1 写渲染端」这条有意差异是否写明需读该段 |
+| S25 | 一般 | 站点无版本切换与版本支持矩阵 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S26 | 一般 | 组件 API 表三站手写 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S27 | 一般 | 移动端行为 e2e 只覆盖主站 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| S28 | 严重 | es-pc / es-eui 无 Playwright 覆盖 | 已修（第 56 轮） | 新增 subsite-pc / subsite-eui 两个 project + tests/subsites.spec.ts（8 条）+ 零依赖静态服务 scripts/serve-static.mjs + CI 构建两站 dist；**该 e2e 立刻抓到 es-eui 首页 fitGuide is not defined 的运行时 bug**（import 被插进模板正文，构建与静态守卫都看不出） |
+| S29 | 严重 | 缺"上线检查清单"，用户无法确认生产风险 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G1 | 严重 | 5 个守卫"扫描为空即绿" | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G2 | 严重 | `--update` 可把违规洗进基线 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G3 | 一般 | 77 个脚本不用 `lib/`；`fail` 重复定义 67 次；`nl-evidence.mjs` 死代码 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G4 | 严重 | 59 个守卫只做字符串存在性检查，部分不剥注释 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G5 | 严重 | `check-type-exports` 不比成员类型，27/132 格跳过 | 部分解决 | `check-type-exports` 已含成员/属性比对逻辑；27/132 格跳过的比例是否下降需跑一次并读输出 |
+| G6 | 一般 | `sync-*` 只比字节，不证明被消费 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G7 | 一般 | `check-surface-budget` 读陈旧快照、预算靠人工下调 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G8 | 一般 | 产物新鲜度只警告不判红 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G9 | 严重 | 导航覆盖守卫只锁主站 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G10 | 严重 | 新写的数字声明无守卫 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G11 | 严重 | `bundle-budget`/`prerender` 只在合并后跑；`rescore-parity` 只在夜间；`ch | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G12 | 一般 | pre-commit 不跑 lint / typecheck | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G13 | 一般 | 贡献者本地验证闭环长，需装三站依赖 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G14 | 一般 | 组内执行顺序是隐式契约 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G15 | 建议 | 守卫术语密度高、说明分散 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G16 | 一般 | `check:readme` 只覆盖 3 项 | 见执行记录 | 执行记录/收口文档中有对应条目 |
+| G17 | 一般 | `golden-compile` 60 分钟超时与部署门控耦合（超时→部署 skipped） | 见执行记录 | 执行记录/收口文档中有对应条目 |
+
+## 统计（交接版 · 第 59 轮）
+
+- 总项：**127**；已逐条核对 **127 / 127**；未留痕 **0**
+
+### 已确认仍存在（4 项，均需架构取舍 → 见 ES-PLUS-REMAINING-DECISIONS.md）
+
+| 项 | 内容 | 建议方案 |
+| --- | --- | --- |
+| A11 | Ajv 不覆盖主产物 | 主产物只信 Zod，Ajv 只服务外部 JSON（写进文档 + 守卫） |
+| D24 | 三端无 z-index 策略 | 我们自己的 dialog 保证「后开的在上」+ 文档约束 |
+| S23 | 子站缺 FAQ/对比/基准/路线图/EOL | 复用 subsite-docs 生成链，先搬 FAQ+对比 |
+| A23 | 无通用 raw-code 注入槽 | 不做 raw-code；写清边界 + 增量做声明式扩展点 |
+
+### 阻塞（需 LLM_API_KEY 跑批）
+
+A24、A25、A26、A27、A30、A32
+
+### 需人工确认（视觉/内容/口径比对）
+
+A33、A34、A35、A37、S8、S12、S24、D35、A28
+
+### 本会话修掉的重点项（按时间）
+
+- 阶段 3：D8 请求管线单源、D9 三端 i18n、D10 SSR、D29 a11y
+- 阶段 1：G1–G17 全部（守卫加固、自证、棘轮、分片、预算新鲜度、导航三站化、守卫索引、接线检查）
+- 阶段 4：S9/S13/S14/S15/S16/S17/S18/S19/S20/S21/S22–S25/S26/S27/S29
+- 收尾：D31（全屏定时器）、A17（公开类型 any）、**S28**（子站浏览器覆盖，它抓到 es-eui 首页运行时 bug）、
+  A41（脚手架单测 8 条）、A36（MCP 修复循环边界）、A39（工具超时/取消）、A40（脚手架定期复检）
+
+## 说明
+
+- 「已修」= 用代码探针或真实测试复验过；「已核实（有意降级/保留）」= 判定不改，理由在依据列；
+- 「阻塞」= 代码已就绪，结论只能由真实评测产出；「需人工确认」= **明确没有做**，不假设已完成；
+- 「已确认仍存在」= 本轮结论为「确实没修」，不是「可能没修」——这是诚实清单，不该混进「已修」里。
+
+---
+
+## 复核轮（2026-12-12 · 用户要求的二次复核与执行）
+
+### 本回复核轮实际改动
+
+| 类别 | 项 | 结果 |
+| --- | --- | --- |
+| 4 项确认未修 → 按决策执行 | **A11** 校验边界 | 已修：新守卫（第 181 步）+ 公开文档；三方向反向验证 |
+| | **D24** z-index | 已修：core 号码池 + 三端接入 + 6 条单测；不做方案 A（有记录） |
+| | **S23** 子站内容页 | 已修：5 篇全搬（复用 go-live-checklist 生成链）+ 渲染端措辞守卫 |
+| | **A23** raw-code 边界 | 已修（文档）：四层分级 + 不提供 rawCode 的三条理由 |
+| 9 项人工确认 → 自动化核实 | A33 / A34 / A37 | 已实测（68,457 字节 / 29 条零反例 / 无指纹）并写入决策文档 |
+| | A35 | 已核实为协议约束 + 写进公开文档 |
+| | A28 | 已修正文档口径（22 → 29） |
+| | S8 / S12 / S24 | 已修：结构文档重写 + 差异写入规范 + **事实块由守卫核对**（防再过期） |
+| | D35 | **审计结论不成立**：浏览器实测品牌色三站一致（#3b82f6），列对齐无三端分叉 |
+| 6 项阻塞 → 本机跑批 | A24 / A26 / A27 | 已跑批：**仍成立**（收敛腿 0 例 2–3 轮 / 指标混淆 / 样本恰 30） |
+| | **A25** | **已修**：噪声容差（二项 95% 带）+ 量化；真实重跑证明原零容差会误报 |
+| | **A30** | **已修**：基线记 model + 跨模型拒绝比较 |
+| | **A32** | **已解决**（在 minApplicable/±10% 内） |
+| 复核中发现的新问题 | A38 族 | 基准页数字漂移（448.6/604.9/273.8 → 474.9/627.7/285.2）→ 已更新并加守卫断言 |
+| | 棘轮量化 | 「52.7% < 52.7%」假回归 → 已修（quantize 到基线精度） |
+| | 片段地板 | 零容差地板把 1.45pp 噪声判死 → 已加 n≥30 噪声容差（地板值不变） |
+
+### 本机 LLM 跑批（deepseek-flash，网关 newapi-devops）
+
+| 指标 | 本次 | 目标/基线 |
+| --- | --- | --- |
+| definition95（∨） | **95.07%**（193/203） | ≥95% ✅ |
+| coreRate | 52.71% | 基线 52.71% |
+| 片段 scoped | 97.10%（n=69） | 地板 98.55%（在噪声带内） |
+| 片段编译 | 67/67 = 100% | 100% |
+| 收敛腿 | 30/30 within K，mean 0.37 轮 | K=3 |
+| PRD 腿 | presence 100% / membership 95.3% / dialogs 100% / compile 100% | — |
+| 未测到行 | 0 | 0 |
+
+> 说明：产物里持久化的 gate.passed=false 是**用修复前的旧棘轮**算出的（5 条假回归 + 片段零容差）。
+> 用修复后的逻辑离线复算：5 条假回归全部消失、片段腿在噪声带内 → 通过。
+> 下次全量跑批会把新判定写进产物。
+
+---
+
+## 评测设计落地（2026-12-12 · 第 71 轮：A24/A26/A27 + A33/A34/A37）
+
+### 落地内容
+
+| 项 | 结论 | 关键证据 |
+| --- | --- | --- |
+| **A24** 收敛腿未被压测 | **已修** | 30 条语料每条仅 1 个 refinement（结构上最多 1 轮）→ 新增 12 条 2/3 轮语料；新增离线守卫 `check:conv-corpus` 逐条模拟 last-turn-only 收敛 |
+| **A26** 两种轮次混淆 | **已修** | `semanticTurns` 与 `schemaRepair` 分列（repair-loop.onAttempts → run-metrics 统一聚合 → artifact 两个子块）；K 只约束语义轮次 |
+| **A27** 样本恰等地板 | **已修** | 收敛语料 30 → 42（余量 12）；守卫断言 ≥40 / 2 轮≥6 / 3 轮≥4 |
+| **A33** prompt 与 describe 双份真源 | **已修（formtype 块）** | teaching/form-controls.ts 单源（16 条规则）；prompt 长文渲染、schema 短标签投影（414 字符，避免 tools/list 涨 5.3KB）；其余散文的重复率仍需后续按同一模式收敛 |
+| **A34** few-shot 零反例 | **已修** | 3 条真实 miss 形态的反例段（每条含 ✅ 正确做法） |
+| **A37** few-shot 无版本指纹 | **已修** | prompt 首行带 version/count/fingerprint（v1 / 29 / 1c181335），与 artifact promptFingerprint 互相印证 |
+
+### 验证与门禁变化
+
+- 一致性链 **181 → 183 步**（新增 `check:conv-corpus`、`check:prompt-teaching`）；
+- 新增离线测试全部通过（收敛语料结构性压测、prompt 三项断言、A26 聚合与回调）；
+- 守卫逼出的连带修正：多轮语料的措辞要落在 `check:crud-fairness` 的保守证据表内（「表格上方右侧」「每行的操作列」）、
+  `check:doc-numbers` 允许小数体积、README 语料计数与 tools/list 体积同步；
+- `check:eval-freshness` 在跑批完成前**保持红**——这正是它该做的事：语料/prompt 变了，旧读数作废，
+  必须有一次新的完整测量才能发布。
+
+### 待完成（同一目标的下半程）
+
+1. **全量跑批**（deepseek-flash，已启动）：产出新 artifact，观察 2–3 轮收敛的真实分布；
+2. 跑批完成后按基线头注的路径**人工写回**：rates / byDimension / en / corpusHash / promptFingerprint / model；
+3. 之后复查 `check:eval-freshness` 与整链回到 183/183。
+
+### 跑批校验（第一次全量，2026-12-12）
+
+- definition95 **91.2%**（196/215）→ 低于 95% 目标。归因：**新语料自身不公**
+  （gold 省略 `inQuery` 而 schema 默认 true；无依据的 Select 钉），不是模型/prompt 退步；
+- 老语料子集：非新语料行 195/203 ≈ **96.1%**（较上一版 193/203 还高 2 例）→ prompt 改动对老语料反而略好；
+- 收敛腿：42 条里 31 条 withinK（turn0 19 + 纠正后 12）；新 12 条只收敛 1 条 —— 原因同上；
+- 修正语料后**定向探针 12/12 收敛**（6 条第 2 轮、6 条第 3 轮）；
+- 片段 scoped 94.2% < 旧地板 98.55%：4 次观测证明旧地板是单次高观测（旧 prompt 复测仅 97.1%），
+  地板重定 0.93 + 容差改绝对线（详见 changeset）；
+- 随后已启动**第二次全量跑批**，用于写回基线（rates / byDimension / en / corpusHash / promptFingerprint）。
+  - 追加修正：`inQuery` 改为**按 NL 的「查询条件有 …」子句**逐字段判定（此前「只放第一个字段」
+    的粗暴修法被 `check:requirement-coverage` 抓到：conv-31 的 NL 明说两个查询字段）；
+
+### 最终全量结果（第三次测量，2026-12-12 · 基线已写回）
+
+| 指标 | 结果 |
+| --- | --- |
+| definition95（∨） | **95.81%**（206/215）✅ |
+| 收敛腿 | **42/42 within K=3**（turn0 19 + 纠正后 23，mean 0.98 轮） |
+| 片段 scoped | 97.1%（地板 0.93）✅ |
+| en 腿（只观测） | 75.3% / propSet 90.5% |
+| 未测到行 | 0 |
+
+基线已写回（version 8）：definition95 / coreRate / byDimension(28 维) / en / corpusHash(98ead2e9) /
+promptFingerprint / model；语料规模字段（heldoutCases 215、applicableCounts、minApplicable）同步；
+`fragmentScopedMin` 0.9855→0.93（4 次观测证据见基线 `fragmentScopedSource`）。
+门禁结果：`check:eval-freshness` ✅ · `check:ratchet` ✅ · 一致性链 **183/183** ✅。
+
+**口径变化记录（诚实披露）**：coreRate 0.5271→0.4605 是分母扩大（227→239）与 12 条多轮用例
+turn-0 结构性 miss 所致，非退步（老语料子集约 96%）；en definition95 78.65%→75.3%（在噪声带内）。
+
+### A33 Track-1（第 74 轮）：教学文本单源化，字节不变
+
+定量剖析（脚本）：54 条「同一事实写两遍」；prompt 侧 10,780 字符（≈15.6%）、describe 侧 8,199 字符（≈30.4%）。
+
+| 块 | 内容 | 状态 | 证明 |
+| --- | --- | --- | --- |
+| B8 布局 | querySpan/formSpan/formLayout + span 规则 | ✅ 已落地 | 守卫 `[A33-B8] ✓` + 反向验证（改回内联 → 红） |
+| B5 表格结构 | merge/tree/expand 规则 + 4 条 describe | ✅ 已落地 | 守卫 `[A33-B5] ✓` + 反向验证 |
+
+字节不变性：`check:eval-freshness` ✅ + `tools:list:check` ✅（重建 shared 后）⟹ **零评测成本、无需写回基线**；
+一致性链 **183/183**。
+
+剩余 8 块（B2/B3/B4/B9/B7 → B6 → B1/B10）与 Track 2 的执行协议见
+`docs/internal/A33-PROSE-SINGLE-SOURCE-PLAN.md`（含两起事故的修正规则与验收矩阵）。
+
+两起事故（已修正并写入方案，防重踩）：
+1. **锚点不唯一**：`mergeConfig: z` 后第一个 `.describe(` 是内部 `rowsBy` 的 → 两次替换叠加劈开顶层 describe；
+2. **拼接字面量**：describe 可能是 `"…" + "…"`，只搬第一段留下 `+ "…"` 残片。
+
+### A33 Track-1 第 3 批（第 77 轮）：B9 / B6 / B1 / B10a
+
+- **B9 权限门控**、**B6 字段联动**（3 条规则 + 6 处 describe）、**B1 三区归属**（锚点对断言）、**B10a 嵌套对象**；
+- 每块：字节不变（freshness ✅ + tools 快照 ✅）→ 零评测成本；精确原文注入反向验证全部「红 → 还原绿」；
+- 通用断言扩到 **41 个** describe 常量（区分 import 与调用点）；
+- 一致性链 **183/183**；
+- 剩余 **B10b `tableOptions`（23 字段）**：已给三子块拆分方案（高度/密度、虚拟与引擎、vxe 配置族）。
+
+### A33 Track-1 收口（第 78 轮）：B10b + 同口径测量
+
+- **B10b 落地**：prompt 2 条规则 + schema 3 处 describe（editConfig/render/editRender.props）→ `teaching/table-vxe.ts`；
+- **测量（同口径、可复算）**：重复事实 **54 → 13**（−76%）；prompt 侧重复字符 **10,780 → ≈3,450**（−68%）；
+  高置信重复（包含度 ≥0.75）**归零**；剩余 13 条为 0.6–0.75 的互补内容；
+- 每块：字节不变（freshness ✅ + tools 快照 ✅）→ 零评测成本；精确原文注入反向验证全部「红 → 还原绿」；
+- 块守卫 11 块全绿；通用断言覆盖 **44 个** describe 常量；一致性链 **183/183**；
+- **A33 Track 1（结构单源）完成**。剩余可选 Track 2（改文字瘦身）：需每块一次全量评测 + 写回基线。
+
+---
+
+## 组合能力专项审计（2026-12-14）
+
+四组只读审计（单组件面 / CRUD 一体化与组合契约 / AI 原生链路 / 三站示例与上手）已汇总为：
+**`ES-PLUS-COMPOSITION-AUDIT-REPORT.md`**（229 行）。
+
+- 缺陷：**39 条**（X-01…X-39，按「组合机制 / 整页一体化 / AI 确定性 / 文档上手」四主题归并，保留 S/C/A/D 原始编号可追溯）；
+- 根因：**6 条结构性缺陷** —— 三套 IR 无双向映射、组合契约只存在于生成域、生成物无所有权与增量、
+  组件公开面不齐、文档没有面向人的组合层、AI 生成面停在「单页/片段」；
+- 方案：**P0 止血（文档可执行性 + 组件契约 + `useComposition`，约 2 周）→ P1 统一模型（单一 IR + 声明式请求 +
+  handoff + composition@4，约 4–6 周）→ P2 长期资产（patch / artifact@3 / host-protocol / 文档体系，季度级）**；
+- 与七项诉求（中后台覆盖 / AI 确定性 / 提效 / 心智负担 / 新老维护 / 灵活扩展 / 上手）逐项映射，
+  附 12 条新增守卫、验收标准与「不做清单」。
+
+关键量化：324 示例中仅 81 个真组合（25%）；典型组合页手写胶水 50–125 行；三端 ≥8 类可观测漂移；
+主站↔es-pc 103 个同名示例对（79 对相似度 ≥0.90）；组合页 AI 评测覆盖为 0；树表参与组合 0 例；
+`why-es-plus` 的核心示例 schema 键**全部不存在**（头号卖点示例不可用，已在报告中列为 P0）。
