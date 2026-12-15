@@ -149,6 +149,49 @@ const config = {
 
 ---
 
+### 托管分区：`handoff@1`（P1-3a）
+
+生成页落盘后宿主一定会手改。`handoff@1` 把页面分成 **managed 区**（生成器拥有，重生成整体重写）与
+**host 区**（宿主拥有，重生成逐字节保留）；两者都写在页面自己身上，不另发文件：
+
+- **host 区标记**（HTML 注释对，默认一块 `toolbar`）：
+  `<!-- <es-plus:region id="toolbar" kind="host" generator="preserve"> -->` … `<!-- </es-plus:region id="toolbar"> -->`；
+  生成器把它插在 schema wrapper 的 `<es-crud-page …>` 开标签之后 / SFC 整页的 `<template>` 之后。其余代码为 managed 区。
+- **元数据**：页面 `<script>` 内一行 `// __esPlusHandoff: {…}`（`es-plus.handoff@1`），记录逐文件分区
+  （`{id, kind, contentHash}`）、`claimed`、`ejected`；managed 哈希 = 去掉元数据与 region 块后的代码哈希。
+
+```ts
+import { generateFromConfig } from '@es-plus/shared'
+
+const first = generateFromConfig(config, { handoff: true }) // 注入 host 区 + 元数据；不传 = 与历史逐字节相同
+const next = generateFromConfig(newConfig, {
+  handoff: {
+    base: [
+      { path: 'schema.ts', code: first.code },
+      { path: 'Page.vue', code: first.wrapperCode! },
+    ],
+  },
+})
+// SFC 模式 base 直接传页面字符串：generateFromConfig(sfcConfig, { handoff: { base: first.code } })
+```
+
+- **重生成语义**：managed 区整体重写；base 的 host 区正文**逐字节保留**；无宿主编辑且配置未变 → 与当前产物
+  **逐字节相同**；配置变了也能带着宿主区正常重生成。
+- **冲突/错误**（`HandoffError`，`code` 机器可读、message 以 `[code]` 开头）：
+  - `region-modified`：base 的 managed 区被手改（页面或 `schema.ts`）→ 生成器拒绝覆盖；
+  - `ejected`：页面已被 `ejectPage` 接管 → 拒绝覆盖；
+  - `region-claimed`：`claimRegion` 声明了 managed 区 → 拒绝覆盖；
+  - `no-handoff-meta` / `invalid-base` / `region-not-found`。
+- **`claimRegion(code, regionId)`**：认领 host 区（写入 `claimed`，重生成保留）；声明 managed 区 → 后续重生成
+  `region-claimed`；未知区 `region-not-found`。
+- **`ejectPage(code, files?)`**：宿主接管整页（`ejected: true`，可选 `ejectedFiles`）→ 后续重生成 `ejected`。
+- **纯函数导出**：`inspectHandoff` / `extractHostRegions` / `regionFreeCode` / `insertHostRegion` /
+  `readHandoffMeta` / `writeHandoffMeta` / `handoffHash` / `HANDOFF_CONTRACT` 等（`@es-plus/shared`）；
+  `ArtifactFile.regions` 已预留（不参与旧产物 fingerprint）。**MCP 接线**（`generate_scene(..., { base })`、
+  `esplus_claim` / `esplus_eject` 工具、`ArtifactFile.regions` 填充）在 P1-3b。
+
+---
+
 ## 接后端：`defineCrudService`（三件套 + 错误三通道，P1-2）
 
 `httpRequest` / `apiParams` / `configTableOut` 三件套与三类失败（transport 抛错 / HTTP 非 2xx / 业务码非 0）

@@ -288,7 +288,20 @@
 > 与 `:ir` 同语义；i18n 开/关请求表逐字节相同。e2e：`actions-detail-parity.spec.ts`（审批→编辑→新增→删除 none，
 > wrapper vs `:ir` 写请求逐条、列表轨迹 `[1,2,3,4,4]`、最终数据/页面文本相等）。验证：shared **1089/1089**；
 > vue3 全量；antdv/vue2/MCP 全量；generated-typecheck 12 产物；一致性链 **185/185**。
-> **剩余（P1-2d / P1-1d / P1-3）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
+> **P1-3a 已完成（2026-12-15）** —— `handoff@1` 核心：新增 `packages/shared/src/handoff.ts`（`HANDOFF_CONTRACT='es-plus.handoff@1'`、
+> `HandoffError` + `code`、`applyHandoff`、`claimRegion`、`ejectPage`、`inspectHandoff`、`extractHostRegions`、
+> `regionFreeCode`、`insertHostRegion`、`read/writeHandoffMeta`、`handoffHash`）；`generateFromConfig(config, { handoff })`
+> 可选第二参：`true` 注入 `toolbar` host 区（HTML 注释对，插在 `<es-crud-page>` 开标签后 / SFC `<template>` 后）+
+> 页面内 `// __esPlusHandoff: {…}` 元数据；`{ base }` 重生成：校验 base 各文件 managed 区（手改 → `region-modified`；
+> eject → `ejected`；claim 的 managed 区 → `region-claimed`）、**逐字节保留** base 的 host 区正文、无编辑且配置未变 →
+> 与当前产物**逐字节相同**、配置变更也能带宿主区重生成。不传 handoff 时产物与历史逐字节相同；`ArtifactFile.regions`
+> 预留（不参与旧 fingerprint）。验证：`handoff.spec.ts` **13/13**（注入/无编辑等价/host 编辑保留/schema 与页面
+> managed 手改拒绝/eject/claim host·managed/缺元数据·缺文件/无 handoff 零变化/regions 不扰动指纹）；shared 全量见下；
+> `crud-page.md` 新增「托管分区：handoff@1」小节。
+> **剩余（P1-3b）**：`emitCrudScene` 在 handoff 模式把 `regions` 填入 `ArtifactFile.regions`；MCP `generate_scene`
+> 接 `base`/`handoff` 入参（`HandoffError` → `isError` 文本）；新增 `esplus_claim` / `esplus_eject` 工具
+> （profiles/工具快照/surface budget/feature-coverage/docs）；随后 P1-2d / P1-1d / P1-4。
+> **剩余（P1-2d / P1-1d / P1-4）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
 > 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；
 > `:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；随后 **P1-3 `handoff@1`**。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、

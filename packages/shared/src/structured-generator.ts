@@ -3,6 +3,12 @@ import type { StructuredCrudConfig, FieldConfig } from './structured-config.sche
 import { StructuredCrudConfigSchema } from './structured-config.schema.js'
 import { crudIrFromSchema } from './crud-ir-host.js'
 import { planActionRequests, type ActionRequestPlan } from './action-requests.js'
+import {
+  applyHandoff,
+  HANDOFF_CONTRACT,
+  type HandoffFile,
+  type HandoffFileMeta,
+} from './handoff.js'
 import type { CrudPageIR, CrudProjectionLoss } from '@es-plus/core'
 import { repairConfig } from './repair-config.js'
 import { collectUnknownKeys, formatUnknownKey, isExtensionKey } from './unknown-keys.js'
@@ -193,6 +199,29 @@ export interface StructuredGenerateResult {
   ir?: CrudPageIR
   /** schema → IR 读回损失（渲染/表单/按钮/弹窗逃生舱、旧版键、出处键等）。 */
   irLosses?: CrudProjectionLoss[]
+  /**
+   * P1-3a：`handoff@1` 分区结果（仅当调用方传 `{ handoff: true | { base } }` 时存在）。
+   * `files` 是逐文件分区清单（managed / host 区 + 内容哈希），与页面里的 `// __esPlusHandoff` 同源。
+   */
+  handoff?: {
+    contract: typeof HANDOFF_CONTRACT
+    files: HandoffFileMeta[]
+    /** 从 base 逐字节保留的 host 区 id。 */
+    preserved: string[]
+    claimed: string[]
+  }
+}
+
+/** `generateFromConfig` 的可选行为开关（第二参；不传 = 与历史逐字节相同）。 */
+export interface GenerateFromConfigOptions {
+  /**
+   * P1-3a：`handoff@1` 分区与重生成保留。
+   *   - `true`：在页面里注入 host 区（`toolbar`）与 handoff 元数据；
+   *   - `{ base }`：以宿主手里的上一版为 base 重生成 —— 校验 managed 区（手改 → `region-modified`；
+   *     eject → `ejected`；claim 的 managed 区 → `region-claimed`），并逐字节保留 base 的 host 区正文。
+   *     base 为页面字符串（SFC 模式）或完整文件数组（schema 模式：schema.ts + Page.vue）。
+   */
+  handoff?: boolean | { base?: string | readonly HandoffFile[] }
 }
 
 /**
@@ -671,7 +700,10 @@ export function findDialogButtonsWithoutDialog(config: StructuredCrudConfig): st
   return dead
 }
 
-export function generateFromConfig(rawConfig: StructuredCrudConfig): StructuredGenerateResult {
+export function generateFromConfig(
+  rawConfig: StructuredCrudConfig,
+  options?: GenerateFromConfigOptions,
+): StructuredGenerateResult {
   // AN-08：入口归一。AN-07 的 tableBtns 别名（label/action）与顶层
   // `rowkey → tableOptions.rowkey` 都在 `normalizeConfig` 里（单源），生成器不再各写一份。
   // 归一**只做有据可查的搬迁**；拼写错误不在这里猜（见 normalize-config.ts 头注）。
@@ -712,6 +744,42 @@ export function generateFromConfig(rawConfig: StructuredCrudConfig): StructuredG
     repairs: repaired.repairs,
   })
   const result = mode === 'sfc' ? generateSFC(config, plan, pageSource) : generateSchema(config, plan, pageSource)
+  // P1-3a：handoff@1 —— 在产物上注入 host 区 + handoff 元数据；带 base 时校验 managed 区并保留 base 的 host 区。
+  // 不传 options.handoff 时一个字节都不动（历史生成物 / check:scene-parity 保持）。
+  if (options?.handoff) {
+    const handoffOpt = options.handoff
+    const base = typeof handoffOpt === 'object' && handoffOpt !== null ? handoffOpt.base : undefined
+    const schemaPath = `schema.${config.typescript === false ? 'js' : 'ts'}`
+    const fresh: HandoffFile[] = result.wrapperCode
+      ? [
+          { path: schemaPath, code: result.code },
+          { path: 'Page.vue', code: result.wrapperCode },
+        ]
+      : [{ path: 'Page.vue', code: result.code }]
+    const baseInput: string | readonly HandoffFile[] | undefined =
+      typeof base === 'string' ? base : Array.isArray(base) ? (base as readonly HandoffFile[]) : undefined
+    const applied = applyHandoff({
+      freshFiles: fresh,
+      ...(baseInput !== undefined ? { base: baseInput } : {}),
+    })
+    if (result.wrapperCode) {
+      const nextSchema = applied.files.find((f) => f.path === schemaPath)
+      const nextPage = applied.files.find((f) => f.path === 'Page.vue')
+      if (!nextSchema || !nextPage) throw new Error('handoff 应用后缺少产物文件（schema/Page.vue）')
+      result.code = nextSchema.code
+      result.wrapperCode = nextPage.code
+    } else {
+      const nextPage = applied.files.find((f) => f.path === 'Page.vue')
+      if (!nextPage) throw new Error('handoff 应用后缺少 Page.vue')
+      result.code = nextPage.code
+    }
+    result.handoff = {
+      contract: HANDOFF_CONTRACT,
+      files: applied.meta.files,
+      preserved: applied.preserved,
+      claimed: applied.meta.claimed,
+    }
+  }
   // P1-1c：schema 模式附上 IR（与 pageSchema 同源读回 + wrapper 约定的写请求面）；投影失败不改生成物，
   // 但把原因写进 warnings（不静默）。
   if (mode === 'schema' && result.schema) {

@@ -9,7 +9,12 @@ export {
   getSchemasLoadFailure,
   type ValidationResult,
 } from './schema-validator.js'
-export { generateFromConfig, type StructuredCrudConfig, type StructuredGenerateResult } from './structured-generator.js'
+export {
+  generateFromConfig,
+  type GenerateFromConfigOptions,
+  type StructuredCrudConfig,
+  type StructuredGenerateResult,
+} from './structured-generator.js'
 // P1-1c：StructuredCrudConfig → CrudPageIR（:ir 运行时 / 生成器 IR 出口）
 export { crudIrFromConfig, type CrudIrFromConfigResult } from './crud-ir-from-config.js'
 export {
@@ -17,6 +22,36 @@ export {
   crudIrFromSchema,
   type CrudIrHostResult,
 } from './crud-ir-host.js'
+// P1-3a：handoff@1 —— 托管分区（managed / host）+ 重生成保留宿主区（MCP 接线在 P1-3b）
+export {
+  HANDOFF_CONTRACT,
+  HANDOFF_META_MARK,
+  HANDOFF_HOST_TOOLBAR,
+  HANDOFF_MANAGED_PAGE,
+  HANDOFF_MANAGED_SCHEMA,
+  HandoffError,
+  applyHandoff,
+  claimRegion,
+  ejectPage,
+  extractHostRegions,
+  handoffHash,
+  insertHostRegion,
+  inspectHandoff,
+  readHandoffMeta,
+  regionFreeCode,
+  writeHandoffMeta,
+  type ApplyHandoffInput,
+  type ApplyHandoffResult,
+  type ClaimRegionResult,
+  type EjectPageResult,
+  type HandoffErrorCode,
+  type HandoffFile,
+  type HandoffFileMeta,
+  type HandoffHostRegion,
+  type HandoffInspection,
+  type HandoffMeta,
+  type HandoffRegion,
+} from './handoff.js'
 // P1-2b：actionsDetail → 显式动作请求表（生成器 / IR 写请求面共用）
 export {
   normalizeActionRequest,

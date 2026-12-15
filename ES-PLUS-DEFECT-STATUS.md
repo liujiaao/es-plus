@@ -676,6 +676,29 @@ changeset；随后 P1-3 `handoff@1`。
 | 文档 | ✅ `crud-page.md` actionsDetail 小节更新为 P1-2c（三处生效面 / 自定义动作 / onSuccess / e2e 证据 / 预留字段仍未接线） | `llms:gen` 跟随 |
 | 全量 | ✅ shared 1089/1089；vue3/antdv/vue2/MCP 全量；generated-typecheck 12 产物；`check:render-plan` 绿；一致性链 **185/185** | — |
 
+---
+
+## 托管分区 P1-3a 落地（2026-12-15 · 第 94 轮）：`handoff@1` 契约 + 重生成保留宿主区
+
+> 本批范围：`handoff@1` 协议、纯函数、生成器 `generateFromConfig(config, { handoff })` 接线、`ArtifactFile.regions` 预留。
+> **MCP 接线（`generate_scene` 的 `base`/`handoff`、`esplus_claim`/`esplus_eject` 工具、信封 regions 填充）= P1-3b**。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 协议与标记 | ✅ `es-plus.handoff@1`：host 区 HTML 注释对（默认 `toolbar`）+ 页面 `<script>` 内 `// __esPlusHandoff: {…}`（逐文件 `{id,kind,contentHash}`、`claimed`、`ejected`）；managed 哈希剔除元数据与 region 块 | `handoff.spec` 注入用例 |
+| 生成器接线 | ✅ `generateFromConfig(config, { handoff: true })` 注入 host 区（wrapper：`<es-crud-page>` 开标签后；SFC：`<template>` 后）+ 元数据；不传 handoff 产物逐字节不变 | 默认生成断言无 region/meta |
+| 重生成保留 | ✅ `{ base }`：无编辑同配置 → **逐字节相同**；手改 host 区 → 逐字节保留、managed 按新配置重写；配置变更也能带宿主区重生成 | 3 个重生成用例（schema/SFC/配置变更） |
+| 冲突语义 | ✅ 手改 managed（页面或 schema.ts）→ `region-modified`；eject → `ejected`；claim managed → `region-claimed`；缺元数据 `no-handoff-meta`；缺文件 `invalid-base`；未知区 `region-not-found`；`HandoffError.code` 机器可读且 message 带 `[code]` | 5 个冲突用例 |
+| claim / eject | ✅ `claimRegion`（host 认领 → 重生成保留并携带 claimed；managed 接管 → 后续冲突；幂等）；`ejectPage`（`ejected`/`ejectedFiles`） | 3 个用例 |
+| 信封预留 | ✅ `ArtifactFile.regions?` 附加字段；不参与旧 `fingerprint`（无 regions 时信封逐字节不变） | 信封指纹用例 |
+| 文档 | ✅ `crud-page.md` 新增「托管分区：handoff@1（P1-3a）」小节（标记/元数据/API/语义/错误码/claim·eject/MCP 留 P1-3b） | `llms:gen` 跟随 |
+| 全量 | ✅ shared 新增 13/13；shared 全量；三端/MCP 不受影响；`check:scene-parity`/`check:artifact-envelope`/`check:render-plan` 绿；一致性链 **185/185** | — |
+
+**下一步（P1-3b）**：`emitCrudScene` 的 handoff 模式把分区写进 `ArtifactFile.regions`；`generate_scene` 接
+`base`/`handoff` 入参，`HandoffError` → `isError` 文本（`region-modified`/`ejected` 等）；新增
+`esplus_claim` / `esplus_eject` 工具（profiles / 工具快照 / surface budget / feature-coverage / 文档）；`check:scene-parity`
+保持默认路径逐字节不变。
+
 **剩余（P1-2d）**：`fragment` 对话框 `generate_dialog` / `useXxxDialog` 仍按 `open(title,row)` 的标题约定
 （`'新增'→POST`，属另一套公开签名，本批未动 —— 需单独评估 API 兼容与调用点）；`actionsDetail.confirm/visibleWhen/
 permissionValue` 仍未接线；随后 P1-1d（站点 `:ir` 示例/截图、MCP/CLI 暴露 IR）与 P1-3 `handoff@1`。

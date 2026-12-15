@@ -43,6 +43,7 @@
 import type { TargetFramework } from '../target.js'
 import { ARTIFACT_KINDS, type ArtifactKind, type SceneId, type SceneMode } from './registry.js'
 import type { IntentCapability } from './capability.js'
+import type { HandoffRegion } from '../handoff.js'
 
 /** 协议版本。任何破坏兼容的字段改动都必须换版本号。 */
 export const ARTIFACT_CONTRACT_VERSION = 'es-plus.artifact@2' as const
@@ -52,6 +53,12 @@ export interface ArtifactFile {
   path: string
   code: string
   language: 'vue' | 'typescript' | 'javascript' | 'tsx' | 'jsx'
+  /**
+   * P1-3a/P1-3b：`handoff@1` 分区清单（`es-plus.handoff@1`）。仅当页面按 handoff 模式生成时出现；
+   * 普通产物没有该字段（历史信封逐字节不变）。内容与页面里的 `// __esPlusHandoff` 元数据同源。
+   * 不参与 `fingerprint`（指纹仍按 path/code/language 计算；P2-1 的 artifact@3 再纳入 regionHashes）。
+   */
+  regions?: readonly HandoffRegion[]
 }
 
 /**
