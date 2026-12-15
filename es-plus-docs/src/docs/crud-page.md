@@ -98,6 +98,53 @@ const ir: CrudPageIR = {
 
 ---
 
+## 接后端：`defineCrudService`（三件套 + 错误三通道，P1-2）
+
+`httpRequest` / `apiParams` / `configTableOut` 三件套与三类失败（transport 抛错 / HTTP 非 2xx / 业务码非 0）
+收敛成**一份声明**。业务代码只写 transport，不再手拼 `formParams` / `pageIndex` / `pageSize`：
+
+```ts
+import { defineCrudService } from '@es-plus/vue3'
+
+const service = defineCrudService({
+  baseUrl: import.meta.env.VITE_API ?? '/api',
+  resource: '/users',                 // list=/users；create=/users；update/remove=/users/:rowkey
+  rowkey: 'id',
+  response: { total: 'total', tableData: 'list', pageSize: 'pageSize', current: 'pageIndex' },
+  // transport 只收规范化请求：列表的查询模型/分页/排序已归并进 query
+  transport: async ({ url, method, query, data }) => {
+    const qs = query && Object.keys(query).length ? `?${new URLSearchParams(query as any)}` : ''
+    const res = await fetch(`${url}${qs}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    })
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
+    return res.json()
+  },
+  // 三类失败统一归一为 CrudServiceError（kind: transport | http | business）；提示/上报只写这一处
+  onError: (err) => ElMessage.error(err.message),
+})
+
+// 全局：app.use(ESPlus, { httpRequest: service.httpRequest })
+// 页面 schema：tableOptions: { ...service.tableOptions }（= apiParams + configTableOut）
+// 或 <es-crud-page :http-request="service.httpRequest" :schema="schema" />
+// :ir 的 data：list: service.requestSpec('list')；write: { add/edit/delete: service.requestSpec(...) }
+```
+
+- **transport 契约**：`({ url, method, query?, data?, headers? }) => Promise<data>` —— 与 axios/fetch 一一对应；
+  列表的 `{ formParams, pageIndex, pageSize }` 与 wrapper 的 `{ params: {...} }` 两种形状都会被归并成
+  `query`（不会把 `formParams` 原样丢给后端）。
+- **错误三通道收敛**：transport 抛错（无 status）→ `kind:'transport'`；带 `status` / `response.status` /
+  fetch 的 `{ ok:false, status }` → `kind:'http'` + `status`；业务信封 `{ code: 非0 }` 或
+  `{ success:false }` → `kind:'business'` + `code`。三者都：调一次 `onError(CrudServiceError)` → 仍 reject，
+  继续交给表格既有的 `requestError` + `request-error` + Promise 拒绝展示链（不另造通道）。
+- **同源产物**：`apiParams`、`configTableOut`、`tableOptions`、`httpRequest`、`urlOf(action,row)`、
+  `requestSpec(action, opts?)`（add/edit/delete/list/自定义端点的 `RequestSpec`，可直接作
+  `CrudPageIR.data.list/write`）。`:ir` 示例见 `packages/vue3/__tests__/define-crud-service.spec.ts`。
+
+---
+
 ## 基础用法
 
 ### 最小配置

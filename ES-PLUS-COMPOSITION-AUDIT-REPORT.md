@@ -260,8 +260,19 @@
 > 模板取不到 `handleDialogOpen` 与 TS `dialogRows` 索引问题，已补暴露与 `Record<string, any>`（12 份产物类型探针全绿）。
 > 验证：core **66/66**、shared 新增 **9/9** 且全量 **1070/1070**（根 cwd）、vue3 **767/767**、antdv **802/802**、
 > vue2 **470/470**、MCP **444/444**（`page-actions` rowkey 断言随兜底形态更新）；三端构建；一致性链 **185/185**。
-> **剩余（P1-1d/P1-2）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（`generate_crud` 输出或工具参数，受 KB
-> 预算约束）；随后进入 **P1-2**（声明式 `RequestSpec` 进 `actionsDetail` + `defineCrudService`）。
+> **P1-2a 已完成（2026-12-15）** —— `defineCrudService`（接后端三件套 + 错误三通道收敛）：`transport`
+> 只收规范化请求 `{url, method, query?, data?}`（core 表的 `{formParams,pageIndex,pageSize}` 与 wrapper 的
+> `{params:{...}}` 两种形状都归并进 query → 业务零 `formParams` 手工拼装）；同源返回 `httpRequest` /
+> `apiParams` / `configTableOut` / `tableOptions` / `endpoints` / `urlOf` / `requestSpec`（可直接作
+> `CrudPageIR.data`）；三类失败（transport 抛错 / HTTP status / 业务码非 0）归一为 `CrudServiceError` →
+> `onError` 一次 → 仍 reject（继续走表格既有 `requestError` + `request-error` + Promise 拒绝链，不另造通道）。
+> 验证：core 新增 **16/16**；vue3 真实页面集成 **2/2**（三件套路径：transport 请求只含四键、无 formParams 透传；
+> `:ir` + `service.requestSpec` 新增/编辑/删除全走 transport 并自动 refresh）；`usage.md`/`crud-page.md` 新增
+> 「接后端：defineCrudService」章节（零 formParams 示例）。
+> **剩余（P1-1d/P1-2b）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；
+> **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
+> 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
+> `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

@@ -436,3 +436,17 @@ export type {
   ResolvedCrudRequest,
   ToCrudPageSchemaResult,
 } from './crud-ir.js'
+
+// ─── P1-2a：defineCrudService（接后端三件套 + 错误三通道收敛） ───
+export { CrudServiceError, defineCrudService } from './crud-service.js'
+export type {
+  CrudResponseMapping,
+  CrudService,
+  CrudServiceAction,
+  CrudServiceEndpoints,
+  CrudServiceErrorInit,
+  CrudServiceErrorKind,
+  CrudServiceOptions,
+  CrudServiceRequest,
+  CrudServiceTransport,
+} from './crud-service.js'

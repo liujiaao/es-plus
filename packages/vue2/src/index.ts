@@ -174,6 +174,19 @@ export { patchHtmlRowSpans } from '@es-plus/core'
 // P0-3：组合页运行时 SDK（纯函数、无 Vue 依赖；实现与类型在 @es-plus/core）。
 // Vue 2.7 可在 setup() 里传 ref 使用；生成的 vue2 组合页仍为 Options API 内联接线。
 export { useComposition } from '@es-plus/core'
+export { CrudServiceError, defineCrudService } from '@es-plus/core'
+export type {
+  CrudResponseMapping,
+  CrudService,
+  CrudServiceAction,
+  CrudServiceEndpoints,
+  CrudServiceErrorInit,
+  CrudServiceErrorKind,
+  CrudServiceOptions,
+  CrudServiceRequest,
+  CrudServiceTransport,
+} from '@es-plus/core'
+
 
 // ─── 类型导出（与 Vue 3 版本保持完全一致的类型契约） ───
 export type {

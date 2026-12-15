@@ -619,3 +619,20 @@ operationColumn/dialogs/actions/pagination/formLayout`，而写请求只在 wrap
 2. **P1-2**：声明式 `RequestSpec` 进 `actionsDetail`（`request/visibleWhen/confirm/permissionValue`）+ `defineCrudService`
    收敛 `httpRequest/apiParams/configTableOut` 三件套；删掉 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支；
    IR `data.write` 与 `actionsDetail` 同源。
+
+---
+
+## 请求服务 P1-2a 落地（2026-12-15 · 第 91 轮）：`defineCrudService`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 三件套收敛 | ✅ `defineCrudService` 同源产出 `httpRequest` / `apiParams` / `configTableOut` / `tableOptions` / `endpoints` / `urlOf` / `requestSpec`（core 导出，三端 + shared 再导出） | core 16/16；vue3 集成 2/2 |
+| 零 formParams 手工拼装 | ✅ transport 只收 `{url, method, query?, data?, headers?}`；列表 core 表 `{formParams,pageIndex,pageSize}` 与 wrapper `{params:{...}}` 都归并进 query；写请求 data 透传 | 集成测试断言 transport 请求只含四键、无 formParams/params 透传 |
+| 错误三通道收敛 | ✅ transport 抛错 / HTTP status（含 fetch `{ok:false,status}`）/ 业务信封（code 非成功码、success:false）→ `CrudServiceError{kind,status?,code?,raw}` → onError 一次（自身抛错不掩盖）→ 仍 reject | core 8 例错误测试 |
+| `:ir` 衔接 | ✅ `service.requestSpec('list'|'add'|'edit'|'delete'|自定义)` 直接作 `CrudPageIR.data`；集成测试新增/编辑/删除全走 transport + 写后 refresh | vue3 集成测试 2/2 |
+| 文档 | ✅ `usage.md` / `crud-page.md` 新增「接后端：defineCrudService」章节（transport 只写 fetch，零 formParams）；旧全局配置示例保留并加指向说明 | 文档跟随 |
+| 全量 | ✅ core 16/16；vue3 集成 2/2；`check:exports/api/parity/option-shape/readme/doc-drift/llms/surface-budget/tool-surface` 绿；一致性链 185/185 | — |
+
+**下一步（P1-2b）**：`actionsDetail` 进 `StructuredCrudConfig`（`request / visibleWhen / confirm / permissionValue`）→
+schema/sfc 生成器删约定分支（旧约定 deprecated 告警回退）、`approve` 在 schema/sfc/IR 一致生成、i18n 不影响
+method、`defineCrudService.requestSpec` 与 `actionsDetail` 同源；同步 render-plan / IR_ROUTES / AI 契约与文档。

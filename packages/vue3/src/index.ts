@@ -130,6 +130,19 @@ export type {
 export { patchHtmlRowSpans } from './utils/vxe-print-utils'
 // P0-3：组合页运行时 SDK（与生成器共用 channel 词表与校验；实现与类型在 @es-plus/core）
 export { useComposition } from '@es-plus/core'
+export { CrudServiceError, defineCrudService } from '@es-plus/core'
+export type {
+  CrudResponseMapping,
+  CrudService,
+  CrudServiceAction,
+  CrudServiceEndpoints,
+  CrudServiceErrorInit,
+  CrudServiceErrorKind,
+  CrudServiceOptions,
+  CrudServiceRequest,
+  CrudServiceTransport,
+} from '@es-plus/core'
+
 
 // 默认导出
 export default {

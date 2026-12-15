@@ -17,6 +17,19 @@ export {
   crudIrFromSchema,
   type CrudIrHostResult,
 } from './crud-ir-host.js'
+// P1-2a：defineCrudService 从 core 再导出（三件套 + 错误三通道收敛）
+export { CrudServiceError, defineCrudService } from '@es-plus/core'
+export type {
+  CrudResponseMapping,
+  CrudService,
+  CrudServiceAction,
+  CrudServiceEndpoints,
+  CrudServiceErrorInit,
+  CrudServiceErrorKind,
+  CrudServiceOptions,
+  CrudServiceRequest,
+  CrudServiceTransport,
+} from '@es-plus/core'
 // W4 回读闭环：生成物的出处（`__esPlusSource`）—— 构造 + 解压。`read_page` 工具与
 // 生成器共用同一份实现；浏览器端（站点内联预览）也可 import，无 node 依赖。
 export {
