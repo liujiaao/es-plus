@@ -484,3 +484,37 @@ vue2 目标保留当前 Options API 内联页（Vue 2.7 setup 可用 `useComposi
 **下一步（P0-3c）**：`FormTableDialog.vue` / `RowApproval.vue`（`es-plus-docs` + `es-pc`）接线区替换为
 `useComposition`；验收「示例里跨组件 `ref.value?.` grep = 0」；补 `useComposition` 文档/新示例、浏览器 e2e 与截图；
 最后回写审计报告与交付账本。
+
+---
+
+## 组合能力 P0-3c 落地（2026-12-15 · 第 87 轮）：`useComposition` 示例与文档
+
+**先核对源码后调整验收口径（重要判断）**：原验收点名 `FormTableDialog.vue` / `RowApproval.vue` 的接线区替换。
+核对发现这些示例（docs `advanced/FormTableDialog.vue`、`advanced/RowApproval.vue`；es-pc 同名页；es-eui
+`combination/RowApproval.vue`）是**原生组件示例**：直接 `<es-form>` / `<es-table>` / `useDialog()` 命令式弹窗。
+而 `useComposition` 的节点是 **`ARTIFACT_RUNTIME` 片段**：
+- 原生 `EsForm` 不派发 `query` / `reset`（只有 `submit` / `invalid`；query/rest 走内部 triggerEvent/click）；
+- 原生 `EsTable` 不派发 `row-action`（那是片段包装层的事件，原生命令是 `getSelectionRows/clearAllSelection/...`）；
+- 弹窗成功是 `open(title, row, onSuccess)` 的回调，不是片段 `onSuccess` 通道。
+
+把这两个示例改成片段会丢掉它们「原生组件怎么用」的教学目的（页面里也会多出三份纯包装代码）。故改为：
+新增**手写片段 + `useComposition`** 的专属示例与文档，验收口径落在「**组合页**跨组件读取」上。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 新示例 | ✅ `advanced/26-use-composition`（`examples/advanced/UseComposition.vue`）+ `components/composition-demo/` 三个手写片段（`FilterFormFragment` / `UsersTableFragment` / `EditDialogFragment`）；**不写 wires**，演示四类派生（query/reset→reload、row-action#edit→open、submit→save、onSuccess→refresh）；弹窗保存后自动刷新表格、页面事件 save 到宿主 | 浏览器 **9/9**（见下） |
+| 文档 | ✅ `usage.md` 新增「组合页：useComposition」章节（API/派生规则/显式 wires/错误在 setup 期/返回值）；`advanced-doc.data.ts` 的 linkage 页登记「组合与运行时」分组；`feature-coverage` 增 `advanced/26-use-composition`（D 档 `hostOrchestration`） | `feature-coverage` / `component-catalog` / `cases-links` 绿 |
+| 跨组件读取验收 | ✅ `UseComposition.vue` 中 `ref.value?.` = **0**；生成页 `Page.vue` 中 `ref.value?.` = **0**（P0-3b 后仅模板 ref 声明与内嵌 wires）。片段内部 `formRef.value?.validate()/resetFields()`（自己控制自己的表单）属片段内聚，保留并如实说明 | grep 证据 + 生成页样例计数 0 |
+| 浏览器验收 | ✅ **9/9**：初始 4 行 → 查「研发」剩 2 行（张三/王五）→ 重置回 4 行 → 行「编辑」弹窗标题 `编辑用户`、带出当前行「张三」→ 改「张三丰」保存 → 弹窗关闭且表格自动 refresh 显示新姓名 → 点「保存条件」页面事件 `save：{"keyword":""}` 到达宿主；无本站资源失败、无 JS 错误 | `.tmp-p03c/shots/use-composition.png`（gitignored） |
+| 门户/派生 | ✅ `llms` / `sitemap` / `raw-sources` / `code-block` / `code-fence` / `demo-residue` / `example-inline-style` / `token-references` / `doc-numbers` / `site-claims` / `reader-api` / `doc-drift` 全绿；一致性链 **185/185** | — |
+
+**P0 阶段完成情况**：P0-1（文档可执行性）、P0-2a（实例类型/dialog expose/selection-change 显式 emit）、
+P0-2b-1（`update:selection`）、P0-2b-2（EsForm 提交管道）、P0-2b-3（empty/title 槽）、P0-3a（运行时底座）、
+P0-3b（生成页切运行时）、P0-3c（示例与文档）全部落地并有自动化验收。
+
+**下一步（P1）**：
+1. **P1-1 单一 `CrudPageIR` + 双向投影**：`toCrudPageSchema` / `fromCrudPageSchema`（替换三套 IR 的漂移面）；
+2. **P1-2 声明式 `RequestSpec` + `defineCrudService`**（把 HTTP 语义从回调收进可校验配置）；
+3. **P1-3 `handoff@1`**（区域标记 / 认领 / 弹出）与三站单源；
+4. **P1-4 `composition@4`**：`component / slot / layout / guard` 节点 + `crud` 节点 + 组合评测腿（≥20 例）。
+每项仍按「先核对源码 → 设计最优方案 → 实现 → 单测/浏览器/e2e → 守卫与文档 → 全量门禁」执行。

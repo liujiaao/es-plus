@@ -42,4 +42,5 @@ type: 'advanced'
 - 虚拟表格行样式+事件 —— 虚拟模式 rowClassName（按数据上色）+ highlightCurrentRow 当前行 + @row-click / @row-dblclick 事件。
 - 虚拟表格完整CRUD —— 虚拟模式 EsForm+EsTable+useDialog 完整 CRUD 场景：查询筛选+新增编辑删除+批量操作。
 - 主表点选 → 从表重查 —— 点订单行 → 从表按订单号重查（嵌套信封用 configTableOut 声明映射）；编辑明细 → 主表金额与「已修改」标记回写。listenToCallBack 只做响应加工，不是跨组件信号。
+- 手写组合页：useComposition 运行时 —— 三个片段（查询表单 / 表格 / 编辑弹窗）+ 一次 useComposition：不写接线代码、不读跨组件 ref.value；派生接线与生成页同源（query/reset → reload、row-action#edit → open、submit → save、onSuccess → refresh），页面事件由宿主 emit 接收。
 - 全局请求：整页零请求代码 —— httpRequest 在站点入口 app.use(ESPlus, { httpRequest }) 配一次，查询表单 + 表格 + 分页只声明 apiParams：整份 schema 可 JSON 序列化，页面里没有一行请求代码。

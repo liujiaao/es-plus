@@ -612,6 +612,47 @@ dialog({
 })
 ```
 
+## 组合页：useComposition（手写页与生成页共用一条运行时）
+
+`generate_composition` 生成的 `Page.vue` 已经由 `useComposition` 驱动；手写组合页用同一个 API。
+三个片段（查询表单 / 表格 / 编辑弹窗）各自只按 `ARTIFACT_RUNTIME` 暴露通道，**接线由运行时派生** ——
+页面里不需要读 `ref.value?.`，也不需要写行按钮 `if (payload.key === ...)` 分支：
+
+```ts
+import { ref } from 'vue'
+import { useComposition } from '@es-plus/vue3'
+import FilterFormFragment from './FilterFormFragment.vue'
+import UsersTableFragment from './UsersTableFragment.vue'
+import EditDialogFragment from './EditDialogFragment.vue'
+
+const filterRef = ref(null)
+const usersRef = ref(null)
+const editRef = ref(null)
+
+const page = useComposition({
+  nodes: {
+    filter: { artifact: 'form', ref: filterRef },
+    users: { artifact: 'table', ref: usersRef, role: 'master', rowActions: ['edit'] },
+    edit: { artifact: 'dialog-component', ref: editRef, title: '编辑用户' },
+  },
+  emit: (event, payload) => console.log('page event', event, payload),
+})
+```
+
+模板只做绑定：`<filter-form-fragment ref="filterRef" @query="page.onQuery" @submit="page.onSubmit" @reset="page.onReset" />`、
+`<users-table-fragment ref="usersRef" @row-action="page.rowActionHandlers['users']" />`、`<edit-dialog-fragment ref="editRef" />`。
+
+- **省略 `wires` 时按生成器同一规则派生**：query/reset → 默认表格 `reload`；行按钮 key 命中弹窗 id → `open`，否则升级为页面事件 `row-action`；
+  submit → 页面事件 `save`；弹窗 `onSuccess` → 默认表格 `refresh`。默认表格 = `role: 'master'` 或唯一表。
+- **显式接线**同时支持字符串简写与完整对象：
+  `wires: [{ from: 'filter:query', to: 'users:reload' }, { from: 'users:row-action', when: { key: 'remove' }, to: 'page:emit:remove' }]`。
+  同一 `from` 上显式接线覆盖派生（不重复、不静默）。
+- **通道词表单源**：就是 `ARTIFACT_RUNTIME`。未知通道、不可调用目标（如 `form.model`）、缺 `ref` / `open` / `emit` 都在 setup 期抛错，
+  且文案与 `planComposition` 逐字一致（不会出现「生成时报错、手写时不报」）。
+- **返回值**：`onQuery / onSubmit / onReset`、`rowActionHandlers`、`open(id, options)`、`refresh / reload`、
+  `expose`（与生成页 `defineExpose` 同名同序）、`faces` / `wires` / `defaultTableId`。
+- 完整可运行示例见 **高级联动组合** 的「手写组合页：useComposition 运行时」（`/advanced/linkage#demo-use-composition`）。
+
 ## TypeScript 支持
 
 ES-Plus 使用 TypeScript 编写，提供完整的类型定义，无需额外安装 `@types` 包：

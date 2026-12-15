@@ -197,7 +197,26 @@
 > 内联断言、MCP to.model 断言、vue3 vitest `@es-plus/vue3 → src` 别名同步。
 > 验证：**vue3 组合页运行时 spec 6/6**（新运行时页上重跑全部接线行为）；shared **53/53**、parity **17/17**、
 > MCP 4 spec **39/39**；`check:composition-contract` **44 组/18 拒绝**全绿；一致性链 **185/185**。
-> **P0-3c（`FormTableDialog.vue` / `RowApproval.vue` 示例替换 + 文档 + 浏览器验收）待执行。**
+>
+> **P0-3c 已完成（2026-12-15）** —— `useComposition` 功能示例与文档。**先核对源码后调整了验收口径**：
+> 原验收点名 `FormTableDialog.vue` / `RowApproval.vue` 示例替换，但这两个（docs、es-pc、es-eui）是
+> **原生组件示例**（直接 `<es-form>/<es-table>/<useDialog>`）：`EsForm` 不派发 `query/reset`、`EsTable`
+> 不派发 `row-action`、弹窗成功是 `open(title,row,onSuccess)` 回调 —— 不是 `ARTIFACT_RUNTIME` 的片段节点，
+> 无法直接用 `useComposition` 接线；改成片段会丢掉它们「原生组件怎么用」的教学目的。故改为：
+> 新增**手写片段 + `useComposition`** 专属示例 `advanced/26-use-composition`（`UseComposition.vue` +
+> `composition-demo/` 下三个手写片段：FilterForm / UsersTable / EditDialog），演示零 wires 派生
+> （query/reset→reload、row-action#edit→open、submit→save、onSuccess→refresh）；`usage.md` 新增
+> 「组合页：useComposition」章节；**验收口径**：组合页（生成页与手写示例）跨组件 `ref.value?.` = 0
+> （片段内部对自身表单实例的 `formRef.value?.validate()` 属于片段内聚，保留）。
+> 验证：文档站浏览器 **9/9**（查询过滤 4→2 行、重置回 4 行、行编辑开窗带出当前行、保存后自动 refresh 显示
+> 新姓名、页面事件 save 到达宿主；无本站失败/JS 错；截图 `.tmp-p03c/shots/use-composition.png`）；
+> `check:feature-coverage` / `demo-residue` / `example-inline-style` / `token-references` /
+> `component-catalog` / `cases-links` / `code-block` / `code-fence` / `raw-sources` / `doc-numbers` /
+> `site-claims` / `reader-api` / `doc-drift` / `llms` / `sitemap` 全绿；一致性链 **185/185**。
+>
+> **P0（P0-1 / P0-2a / P0-2b-1/2/3 / P0-3a/b/c）全部完成。** 下一阶段：**P1**（单一 `CrudPageIR` + 双向投影、
+> 声明式 `RequestSpec` + `defineCrudService`、`handoff@1`、`composition@4`）→ **P2**（patch@1、artifact@3、
+> host-protocol@1、recipes/双路线/三站单源/DevTools）。
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；
