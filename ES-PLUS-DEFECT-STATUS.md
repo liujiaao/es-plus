@@ -465,3 +465,22 @@ antdv 的 a-table）把内建空态硬编码在 `#empty` / `#emptyText` 里 → 
 vue2 目标保留当前 Options API 内联页（Vue 2.7 setup 可用 `useComposition`，但生成的 Options API 页不切）。
 **P0-3c**：`FormTableDialog.vue` / `RowApproval.vue`（docs + es-pc）接线区替换为 `useComposition`，示例跨组件
 `ref.value?.` 归零 + 浏览器验收 + 文档/新示例。
+
+---
+
+## 组合能力 P0-3b 落地（2026-12-15 · 第 86 轮）：生成页切到 `useComposition`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| vue3/antdv `Page.vue` | ✅ 运行时组合页：只 import 组件 + 声明 refs + `defineEmits`/`defineExpose`（绑 `page.expose.*`）+ 内嵌 `nodes` 描述符（artifact/ref/open/role/rowActions/title）与**完整 wires JSON**；模板绑 `page.rowActionHandlers['id']` / `page.onQuery|onSubmit|onReset` | 生成样例人工核对；`check:composition-contract` 三类 target SFC 编译绿 |
+| 运行时校验闭环 | ✅ 页面内嵌 wires 在 setup 期由 `useComposition` 按 `ARTIFACT_RUNTIME` 再校验（显式 wire 覆盖派生 + 行按钮 key 校验由描述符 `rowActions` 提供）；缺 emit 会在页面 setup 抛错 | `check:composition-contract` 断言内嵌 wires === 结果 wires；核心错误文案 parity 17/17（P0-3a） |
+| vue2 | ✅ 保留 Options API 内联页（`$refs`）；守卫按 target 分流，旧断言仅用于 vue2 | shared spec「vue2：Options API 页面」通过 |
+| 契约守卫适配 | ✅ `check-composition-contract` 新增 `extractEmbeddedWires`（括号配对+跳字符串）逐字比对；runtime 页导入/节点表/emit/expose 绑定断言；`defineExpose` 解析兼容 `name: page.expose.name` | 44 组组合 / 18 例结构化拒绝全绿 |
+| 测试适配 | ✅ shared `scene-composition.spec` 14 处旧内联断言 → 运行时页断言（节点描述符 + 内嵌 wires + 模板绑定 + defineExpose）；MCP to.model 断言改查内嵌 JSON；vue3 vitest 加 `@es-plus/vue3 → src` 别名 | shared **53/53** + parity **17/17** + page-source；MCP **39/39**；vue3 runtime spec **6/6** |
+| 全量门禁 | ✅ 一致性链 **185/185**；`check:composition`/`composition-gallery`/`artifact-envelope`/`artifact-runtime`/`doc-drift`/`parity` 绿；core/shared/vue3/antdv 构建通过 | — |
+
+**注**：`.vue2` 目标的手写页可在 Vue 2.7 `setup()` 里使用 `useComposition`；生成页仍内联（Options API）。
+
+**下一步（P0-3c）**：`FormTableDialog.vue` / `RowApproval.vue`（`es-plus-docs` + `es-pc`）接线区替换为
+`useComposition`；验收「示例里跨组件 `ref.value?.` grep = 0」；补 `useComposition` 文档/新示例、浏览器 e2e 与截图；
+最后回写审计报告与交付账本。

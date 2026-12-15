@@ -43,6 +43,38 @@ function plan(nodes: any[], extra: Partial<CompositionPlan> = {}): CompositionPl
   return { nodes, ...extra } as CompositionPlan
 }
 
+/**
+ * 取出运行时组合页内嵌的 wires（JSON 数组）—— 与生成页同一份（P0-3b）。
+ * 逐字符括号配对并跳过字符串字面量；页面里 wires 是 JSON.stringify 产物。
+ */
+function pageWires(code: string): any[] {
+  const m = /\bwires:\s*\[/.exec(code)
+  if (!m) throw new Error('Page.vue 没有 wires: [...]')
+  const start = m.index + m[0].length - 1
+  let depth = 0
+  let inStr: string | null = null
+  let esc = false
+  for (let i = start; i < code.length; i++) {
+    const ch = code[i]
+    if (inStr) {
+      if (esc) esc = false
+      else if (ch === '\\') esc = true
+      else if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch
+      continue
+    }
+    if (ch === '[') depth++
+    else if (ch === ']') {
+      depth--
+      if (depth === 0) return JSON.parse(code.slice(start, i + 1))
+    }
+  }
+  throw new Error('Page.vue 的 wires 无法解析')
+}
+
 describe('composition — 接线派生', () => {
   it('table + form + dialog：四类接线全部按契约派生', () => {
     const a = planComposition(plan([table(), form(), dialog()]))
@@ -137,20 +169,33 @@ describe('composition — 产物', () => {
     expect(page.code).toContain("import Users from './users.vue'")
     expect(page.code).toContain("import Filter from './filter.vue'")
     expect(page.code).toContain("import Edit from './edit.vue'")
-    // 行动作 → 用注册表标题开窗，并带成功回调（@3：成功回调内联到目标表，多表也分得清）
-    expect(page.code).toContain("if (payload.key === 'edit') {")
+    // P0-3b：vue3 页面走 useComposition —— 节点描述符 + 内嵌 wires（不再内联 open/onSuccess/ref.value）
+    expect(page.code).toContain("import { useComposition } from '@es-plus/vue3'")
+    expect(page.code).toContain('const page = useComposition({')
+    expect(page.code).toContain("'users': { artifact: 'table', ref: usersRef, rowActions: [\"edit\",\"remove\"] }")
+    expect(page.code).toContain("'edit': { artifact: 'dialog-component', ref: editRef, title: '编辑' }")
+    expect(page.code).toContain("'filter': { artifact: 'form', ref: filterRef }")
+    expect(page.code).toContain('@query="page.onQuery" @submit="page.onSubmit" @reset="page.onReset"')
+    expect(page.code).toContain("@row-action=\"page.rowActionHandlers['users']\"")
     expect(page.code).toContain(
-      "editRef.value?.open('编辑', payload.row, (data) => { usersRef.value?.refresh?.() })",
+      'defineExpose({ refresh: page.expose.refresh, reload: page.expose.reload, open: page.expose.open })',
     )
-    // 未匹配的行动作升级为页面事件
-    expect(page.code).toContain("emit('row-action', payload)")
-    // 查询 → 表格重载（新搜索回第 1 页）；提交 → 页面 save；重置 → 表格重载
-    expect(page.code).toContain('usersRef.value?.reload?.(model)')
-    expect(page.code).toContain("emit('save', model)")
-    expect(page.code).toContain('function onReset() {')
-    expect(page.code).toContain('usersRef.value?.reload?.()')
-    expect(page.code).toContain('@reset="onReset"')
-    expect(page.code).toContain('defineExpose({ refresh, reload, open })')
+    const wires = pageWires(page.code)
+    expect(wires).toEqual(result.wires)
+    expect(wires).toContainEqual({
+      from: { node: 'users', channel: 'row-action' },
+      to: { node: 'edit', channel: 'open' },
+      when: { rowAction: 'edit' },
+    })
+    expect(wires).toContainEqual({
+      from: { node: 'users', channel: 'row-action' },
+      to: { page: 'emit', event: 'row-action' },
+      when: { rowAction: 'remove' },
+    })
+    expect(wires).toContainEqual({ from: { node: 'filter', channel: 'query' }, to: { node: 'users', channel: 'reload' } })
+    expect(wires).toContainEqual({ from: { node: 'filter', channel: 'submit' }, to: { page: 'emit', event: 'save' } })
+    expect(wires).toContainEqual({ from: { node: 'filter', channel: 'reset' }, to: { node: 'users', channel: 'reload' } })
+    expect(wires).toContainEqual({ from: { node: 'edit', channel: 'onSuccess' }, to: { node: 'users', channel: 'refresh' } })
   })
 
   it('弹窗节点 id 与表格撞名时不会产生重复声明（id=table 回归）', () => {
@@ -162,7 +207,7 @@ describe('composition — 产物', () => {
     // 表格 ref 由节点 id 派生，弹窗用表格的旧名字也不会撞。
     expect(page.code).toContain('const usersRef = ref(null)')
     expect(page.code).toContain('const tableRef = ref(null)')
-    expect(page.code).toContain("tableRef.value?.open(options.title || 'table', options.row ?? {}")
+    expect(page.code).toContain("'table': { artifact: 'dialog-component', ref: tableRef, title: 'table' }")
   })
 
   it('弹窗标题优先取节点 intent.defaultTitle（与单独发射同一真源）', () => {
@@ -174,15 +219,15 @@ describe('composition — 产物', () => {
     expect(page.code).not.toContain("'编辑'")
   })
 
-  it('页面 open() 吃选项对象、返回是否命中，并在表格刷新后调用宿主 onSuccess', () => {
+  it('页面 open 走运行时 expose（选项对象 / 返回值 / 宿主 onSuccess 由 useComposition 实现）', () => {
     const page = emitComposition(plan([table(), dialog()])).page!
-    expect(page.code).toContain(
-      'function open(id: string, options: { title?: string; row?: any; onSuccess?: (data: any) => void } = {}): boolean {',
-    )
-    expect(page.code).toContain("options.row ?? {}")
-    expect(page.code).toContain('options.onSuccess?.(data)')
-    expect(page.code).toContain('return true')
-    expect(page.code).toContain('return false')
+    // 页面只暴露运行时给的 open；options 语义由 core 的 useComposition 单测锁定。
+    expect(page.code).toContain('open: page.expose.open')
+    expect(page.code).toContain("'edit': { artifact: 'dialog-component', ref: editRef, title: '编辑' }")
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'edit', channel: 'onSuccess' },
+      to: { node: 'users', channel: 'refresh' },
+    })
   })
 
   it('composable 弹窗：按返回值解构 open，带标题回落，无表格时成功升级为页面事件', () => {
@@ -192,11 +237,13 @@ describe('composition — 产物', () => {
     const page = result.page!
     expect(page.code).toContain("import { useAddDialog } from './add.tsx'")
     expect(page.code).toContain('const { open: openAdd } = useAddDialog()')
-    expect(page.code).toContain(
-      "openAdd(options.title || '新增', options.row ?? {}, (data) => { emit('success', { id: 'add', data }); options.onSuccess?.(data) })",
-    )
+    expect(page.code).toContain("'add': { artifact: 'dialog-composable', open: openAdd, title: '新增' }")
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'add', channel: 'onSuccess' },
+      to: { page: 'emit', event: 'success' },
+    })
     expect(page.code).toContain("defineEmits(['success'])")
-    expect(page.code).toContain('defineExpose({ open })')
+    expect(page.code).toContain('defineExpose({ open: page.expose.open })')
   })
 
   it('vue2：Options API 页面与 $refs 调用，不生成 script setup', () => {
@@ -278,9 +325,14 @@ describe('composition@3 — 多弹窗 / 多表 / 显式接线 / behavior', () =>
         dialog('view', { defaultTitle: '查看用户' }),
       ]),
     ).page!
-    expect(page.code).toContain("if (id === 'edit') {")
-    expect(page.code).toContain("if (id === 'view') {")
+    expect(page.code).toContain("'edit': { artifact: 'dialog-component', ref: editRef, title: '编辑' }")
+    expect(page.code).toContain("'view': { artifact: 'dialog-component', ref: viewRef, title: '查看用户' }")
     expect(page.code).toContain("'查看用户'")
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'users', channel: 'row-action' },
+      to: { node: 'view', channel: 'open' },
+      when: { rowAction: 'view' },
+    })
   })
 
   it('master-detail：显式接线把主表行数据传给明细表 reload(row)', () => {
@@ -312,13 +364,18 @@ describe('composition@3 — 多弹窗 / 多表 / 显式接线 / behavior', () =>
       'itemsReload',
     ])
     const page = emitComposition(p).page!
-    // 多表：行按钮处理器按表派生，模板不再共用 onRowAction
-    expect(page.code).toContain('function onRowActionOrders(payload: { key: string; row: any }) {')
-    expect(page.code).toContain('itemsRef.value?.reload?.(payload.row)')
-    expect(page.code).toContain('@row-action="onRowActionOrders"')
-    // master 别名 refresh/reload 指向 master 表
-    expect(page.code).toContain('return ordersRef.value?.refresh?.(model)')
-    expect(page.code).toContain('function itemsReload(model?: Record<string, unknown>) {')
+    // 多表：行按钮处理器按表 id → page.rowActionHandlers；只给真有行接线的表绑监听
+    expect(page.code).toContain("@row-action=\"page.rowActionHandlers['orders']\"")
+    expect(page.code).not.toContain("page.rowActionHandlers['items']")
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'orders', channel: 'row-action' },
+      to: { node: 'items', channel: 'reload' },
+      when: { rowAction: 'view' },
+    })
+    // master 别名 refresh/reload + 每表一对暴露面（与 faces.expose 同序）
+    expect(page.code).toContain(
+      'defineExpose({ refresh: page.expose.refresh, reload: page.expose.reload, ordersRefresh: page.expose.ordersRefresh, ordersReload: page.expose.ordersReload, itemsRefresh: page.expose.itemsRefresh, itemsReload: page.expose.itemsReload })',
+    )
   })
 
   it('角色：多表页面里 form 查询/重置默认落到 role=master 的表', () => {
@@ -357,7 +414,11 @@ describe('composition@3 — 多弹窗 / 多表 / 显式接线 / behavior', () =>
         wires: [{ from: { node: 'filter', channel: 'query' }, to: { node: 'archive', channel: 'reload' } }],
       }),
     ).page!
-    expect(page.code).toContain('archiveRef.value?.reload?.(model)')
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'filter', channel: 'query' },
+      to: { node: 'archive', channel: 'reload' },
+    })
+    expect(page.code).toContain("'archive': { artifact: 'table', ref: archiveRef, rowActions: [] }")
   })
 
   it('behavior=ui-only：只装配 UI 接线，数据通道全部升级为页面事件', () => {
@@ -374,13 +435,16 @@ describe('composition@3 — 多弹窗 / 多表 / 显式接线 / behavior', () =>
     ])
     expect(a.faces.emit).toEqual(['row-action', 'query', 'save', 'reset', 'success'])
     const page = emitComposition(p).page!
-    // 行按钮 → 弹窗仍是 UI 接线
-    expect(page.code).toContain("editRef.value?.open('编辑', payload.row")
-    // 数据通道不再调用表格（页面暴露的 refresh/reload 仍在，但事件处理器不派生数据接线）
-    expect(page.code).toContain(
-      "function onQuery(model: Record<string, unknown>) {\n  emit('query', model)",
-    )
-    expect(page.code).toContain("function onReset() {\n  emit('reset')")
+    // 行按钮 → 弹窗仍是 UI 接线；数据通道全部升级为页面事件（没有指向表格的 reload/refresh）
+    const wires = pageWires(page.code)
+    expect(wires).toContainEqual({
+      from: { node: 'users', channel: 'row-action' },
+      to: { node: 'edit', channel: 'open' },
+      when: { rowAction: 'edit' },
+    })
+    expect(wires).toContainEqual({ from: { node: 'filter', channel: 'query' }, to: { page: 'emit', event: 'query' } })
+    expect(wires).toContainEqual({ from: { node: 'filter', channel: 'reset' }, to: { page: 'emit', event: 'reset' } })
+    expect(wires.some((w) => 'node' in w.to && w.to.node === 'users')).toBe(false)
   })
 
   it('信封带 behavior / roles，且指纹对它们敏感', () => {
@@ -475,7 +539,10 @@ describe('composition@3 复核 — 可调用性 / 幽灵事件 / 死分支', () 
     expect(a.faces.emit).toEqual(['saved'])
     const page = emitComposition(p).page!
     expect(page.code).toContain("defineEmits(['saved'])")
-    expect(page.code).toContain("emit('saved', model)")
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'filter', channel: 'submit' },
+      to: { page: 'emit', event: 'saved' },
+    })
     expect(page.code).not.toContain("emit('save',")
   })
 
@@ -486,7 +553,10 @@ describe('composition@3 复核 — 可调用性 / 幽灵事件 / 死分支', () 
     const page = emitComposition(p).page!
     expect(page.code).toContain('const filterRef = ref(null)')
     expect(page.code).toContain('ref="filterRef"')
-    expect(page.code).toContain('filterRef.value?.resetFields?.()')
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'edit', channel: 'onSuccess' },
+      to: { node: 'filter', channel: 'resetFields' },
+    })
 
     const vue2 = emitComposition(
       plan([form(), dialog('edit')], {
@@ -509,8 +579,13 @@ describe('composition@3 复核 — 可调用性 / 幽灵事件 / 死分支', () 
       ],
     })
     const page = emitComposition(p).page!
-    expect(page.code).toContain("if (payload.key === 'dismiss') {")
-    expect(page.code).toContain('editRef.value?.close?.()')
+    const wires = pageWires(page.code)
+    expect(wires).toContainEqual({
+      from: { node: 'users', channel: 'row-action' },
+      to: { node: 'edit', channel: 'close' },
+      when: { rowAction: 'dismiss' },
+    })
+    expect(wires.some((w) => 'node' in w.to && w.to.channel === 'open')).toBe(false)
     expect(page.code).not.toContain("editRef.value?.open('编辑', payload.row")
   })
 
@@ -634,8 +709,13 @@ describe('composition@3 复核 — 主从参数映射与 behavior 改名', () =>
       },
     ])
     const page = emitComposition(p).page!
-    expect(page.code).toContain("itemsRef.value?.reload?.({ 'orderId': payload.row?.id })")
-    expect(page.code).not.toContain('reload(payload.row)')
+    expect(pageWires(page.code)).toContainEqual({
+      from: { node: 'orders', channel: 'row-action' },
+      to: { node: 'items', channel: 'reload', model: { orderId: '$row.id' } },
+      when: { rowAction: 'view' },
+    })
+    // 映射由运行时按内嵌 wires 执行，页面不再内联 payload.row?.id
+    expect(page.code).not.toContain('payload.row')
     // 信封里保留映射声明（宿主可据此重建请求）
     expect(emitComposition(p).envelope!.wires[0].to).toEqual({
       node: 'items',
@@ -652,7 +732,11 @@ describe('composition@3 复核 — 主从参数映射与 behavior 改名', () =>
         when: { rowAction: 'view' },
       },
     ])
-    expect(emitComposition(p).page!.code).toContain('itemsRef.value?.reload?.(payload.row)')
+    expect(pageWires(emitComposition(p).page!.code)).toContainEqual({
+      from: { node: 'orders', channel: 'row-action' },
+      to: { node: 'items', channel: 'reload' },
+      when: { rowAction: 'view' },
+    })
   })
 
   it('to.model 只接受 row-action 源 + reload 目标 + 单层 $row.<字段>', () => {
@@ -679,11 +763,10 @@ describe('composition@3 复核 — 主从参数映射与 behavior 改名', () =>
     const r = emitComposition(plan([table('orders'), table('items', { rowButtons: [] })]))
     expect(r.isError).toBeFalsy()
     const code = r.page!.code
-    // 主表有行按钮 → 处理器存在且模板绑定。
-    expect(code).toContain('@row-action="onRowActionOrders"')
-    // 明细表没有任何行按钮接线 → 既不绑定监听，也不发射处理器（否则 Vue 运行期告警）。
-    expect(code).not.toContain('@row-action="onRowActionItems"')
-    expect(code).not.toContain('onRowActionItems')
+    // 主表有行按钮 → 模板绑定到 rowActionHandlers['orders']。
+    expect(code).toContain("@row-action=\"page.rowActionHandlers['orders']\"")
+    // 明细表没有任何行按钮接线 → 不绑定监听（否则 Vue 运行期告警）。
+    expect(code).not.toContain("page.rowActionHandlers['items']")
   })
 
   it('多表且无 master 时明确告警：派生数据接线已升级为页面事件', () => {

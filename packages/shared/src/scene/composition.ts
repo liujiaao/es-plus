@@ -402,6 +402,12 @@ interface EmittedNode {
    * 与片段自己 `open()` 的默认参数同一个真源；未声明时才回落 `dialogTitleFor(id)`。
    */
   titleDefault?: string
+  /**
+   * 行按钮 key（`key ?? name`，来自节点 intent.rowButtons）。
+   * 运行时组合页把它写进节点描述符：useComposition 用与 planComposition 同一套规则校验
+   * row-action 分支真的指向已声明按钮（不能只信内嵌 wires 里自说自话的 key）。
+   */
+  rowActions?: readonly string[]
 }
 
 function emitNodes(analysis: CompositionAnalysis, plan: CompositionPlan): EmittedNode[] {
@@ -437,6 +443,12 @@ function emitNodes(analysis: CompositionAnalysis, plan: CompositionPlan): Emitte
           ? String((intent as { composableName?: string }).composableName || 'useFormDialog')
           : undefined,
       titleDefault: info.scene === 'dialog' && typeof defaultTitle === 'string' ? defaultTitle : undefined,
+      rowActions:
+        info.scene === 'table'
+          ? ((intent as { rowButtons?: { key?: string; name?: string }[] }).rowButtons ?? []).map((b) =>
+              String(b.key ?? b.name),
+            )
+          : undefined,
     })
   }
   return out
@@ -527,6 +539,107 @@ function openCall(
   return `${callee}(${titleArg}, ${opts.rowExpr}${success ? `, ${success}` : ''})`
 }
 
+/**
+ * 运行时组合页（vue3 / antdv，P0-3b）。
+ *
+ * 与旧内联页的差别：页面不再内联 `ref.value?.reload` / `onSuccess` 闭包 / `to.model` 映射，
+ * 而是把**分析后的 nodes 描述符 + wires** 原样交给 `useComposition`（与手写页同一条实现）：
+ *
+ *   - 生成的 `Page.vue` 只负责：import 节点组件、声明 refs、`defineEmits` / `defineExpose`、
+ *     把 `@row-action` / `@query` / `@submit` / `@reset` 绑到运行时返回的处理器；
+ *   - 接线（含派生与显式覆盖）仍由 `planComposition` 算出并**内嵌进页面**，运行时用同一份
+ *     `ARTIFACT_RUNTIME` 再校验一遍（非法通道在页面 setup 期就会炸，而不是静默失效）；
+ *   - 弹窗标题 `intent.defaultTitle ?? dialogTitleFor(id)` 写进节点 `title`，与节点片段
+ *     自己的默认标题同源。
+ *
+ * vue2 目标不走这里：生成页是 Options API（`$refs`），没有 composable；手写 Vue 2.7 仍可
+ * 在 `setup()` 里使用 `useComposition`。
+ */
+function runtimePageCode(
+  analysis: CompositionAnalysis,
+  nodes: EmittedNode[],
+  wires: readonly CompositionWire[],
+  sourceLine = '',
+): string {
+  const ts = analysis.typescript
+  const dialogs = nodes.filter((n) => n.scene === 'dialog')
+  const componentNodes = nodes.filter((n) => !n.composableName)
+  const rowsOf = (nodeId: string): CompositionWire[] =>
+    wires.filter((w) => w.from.node === nodeId && w.from.channel === 'row-action')
+  const runtimePackage = analysis.target === 'antdv' ? '@es-plus/adapter-antdv' : '@es-plus/vue3'
+
+  const lines: string[] = []
+  lines.push(ts ? '<script setup lang="ts">' : '<script setup>')
+  if (sourceLine) lines.push(sourceLine)
+  if (componentNodes.length > 0) lines.push("import { ref } from 'vue'")
+  lines.push(`import { useComposition } from '${runtimePackage}'`)
+  for (const n of nodes) {
+    if (n.composableName) lines.push(`import { ${n.composableName} } from './${n.renamed.path}'`)
+    else lines.push(`import ${n.componentName} from './${n.renamed.path}'`)
+  }
+  lines.push('')
+  if (analysis.faces.emit.length > 0) {
+    lines.push(`const emit = defineEmits([${analysis.faces.emit.map((e) => q(e)).join(', ')}])`)
+    lines.push('')
+  }
+  for (const n of componentNodes) lines.push(`const ${refVar(n)} = ref(null)`)
+  for (const dialog of dialogs) {
+    if (dialog.composableName) lines.push(`const { open: ${composableOpenVar(dialog)} } = ${dialog.composableName}()`)
+  }
+  if (componentNodes.length > 0 || dialogs.some((d) => d.composableName)) lines.push('')
+
+  lines.push('const page = useComposition({')
+  lines.push(`  behavior: ${q(analysis.behavior)},`)
+  lines.push('  nodes: {')
+  for (const n of nodes) {
+    const fields: string[] = [`artifact: ${q(n.artifact)}`]
+    if (n.composableName) fields.push(`open: ${composableOpenVar(n)}`)
+    else fields.push(`ref: ${refVar(n)}`)
+    const role = analysis.roles[n.id]
+    if (role) fields.push(`role: ${q(role)}`)
+    if (n.scene === 'table') fields.push(`rowActions: ${JSON.stringify(n.rowActions ?? [])}`)
+    if (n.scene === 'dialog') fields.push(`title: ${q(n.titleDefault ?? dialogTitleFor(n.id))}`)
+    lines.push(`    ${q(n.id)}: { ${fields.join(', ')} },`)
+  }
+  lines.push('  },')
+  const wiresJson = JSON.stringify(wires, null, 2).split('\n')
+  wiresJson.forEach((line, idx) => {
+    lines.push(idx === 0 ? `  wires: ${line}` : `  ${line}`)
+  })
+  lines[lines.length - 1] = `${lines[lines.length - 1]},`
+  if (analysis.faces.emit.length > 0) lines.push('  emit,')
+  lines.push('})')
+  if (analysis.faces.expose.length > 0) {
+    lines.push('')
+    lines.push(
+      `defineExpose({ ${analysis.faces.expose.map((name) => `${name}: page.expose.${name}`).join(', ')} })`,
+    )
+  }
+  lines.push('</script>')
+  lines.push('')
+  lines.push('<template>')
+  lines.push('  <div class="es-composed-page">')
+  for (const n of componentNodes) {
+    if (n.scene === 'table') {
+      const hasRow = rowsOf(n.id).length > 0
+      lines.push(
+        `    <${n.componentName} ref="${refVar(n)}"${
+          hasRow ? ` @row-action="page.rowActionHandlers[${q(n.id)}]"` : ''
+        } />`,
+      )
+    } else if (n.scene === 'form') {
+      lines.push(
+        `    <${n.componentName} ref="${refVar(n)}" @query="page.onQuery" @submit="page.onSubmit" @reset="page.onReset" />`,
+      )
+    } else {
+      lines.push(`    <${n.componentName} ref="${refVar(n)}" />`)
+    }
+  }
+  lines.push('  </div>')
+  lines.push('</template>')
+  return lines.join('\n')
+}
+
 function pageCode(
   analysis: CompositionAnalysis,
   nodes: EmittedNode[],
@@ -534,6 +647,8 @@ function pageCode(
   /** 出处注释行（`es-plus.composition-source@1`）。为空串则不发（兼容旧调用）。 */
   sourceLine = '',
 ): string {
+  // P0-3b：vue3 / antdv 页面走运行时组合页（useComposition）；vue2 仍是 Options API 内联页。
+  if (analysis.target !== 'vue2') return runtimePageCode(analysis, nodes, wires, sourceLine)
   const vue2 = analysis.target === 'vue2'
   const ts = analysis.typescript
   const tables = nodes.filter((n) => n.scene === 'table')

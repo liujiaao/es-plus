@@ -2,9 +2,17 @@ import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { resolve } from 'path'
+import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
   plugins: [vue(), vueJsx()],
+  resolve: {
+    alias: {
+      // 生成的组合页执行 `import { useComposition } from '@es-plus/vue3'`：测试解析到源码，
+      // 不依赖 vue3 自己的 dist 是否先构建（CI 的 unit job 只预构建 core + shared）。
+      '@es-plus/vue3': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+    },
+  },
   test: {
     environment: 'happy-dom',
     globals: true,

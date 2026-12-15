@@ -177,6 +177,46 @@ function quotedList(code, head) {
 }
 
 /**
+ * 从运行时组合页里取出内嵌的 `wires: [...]`（JSON 数组）—— 括号配对 + 跳过字符串字面量。
+ *
+ * 不直接用正则贪婪匹配：wires 里含 `]`（字符串）与多层嵌套，正则会误截或漏截；
+ * 该页面的 wires 是 `JSON.stringify` 产物（双引号字符串），故可逐字符扫描后 JSON.parse。
+ */
+function extractEmbeddedWires(code) {
+  const m = /\bwires:\s*\[/.exec(code)
+  if (!m) return null
+  const start = m.index + m[0].length - 1
+  let depth = 0
+  let inStr = null
+  let escaped = false
+  for (let i = start; i < code.length; i++) {
+    const ch = code[i]
+    if (inStr) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === inStr) inStr = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      inStr = ch
+      continue
+    }
+    if (ch === '[') depth++
+    else if (ch === ']') {
+      depth--
+      if (depth === 0) {
+        try {
+          return JSON.parse(code.slice(start, i + 1))
+        } catch {
+          return null
+        }
+      }
+    }
+  }
+  return null
+}
+
+/**
  * 节点 id → 页面里模板 ref 的变量名。
  *
  * 与 `composition.ts` 的 `pascalOf` + `refVar` 同一套规则。守卫**必须**自己算一遍而
@@ -270,17 +310,18 @@ async function checkPlan(file, plan, mod, expectArtifacts) {
     }
   }
 
-  // ①d 主从参数映射：声明了 to.model 就只映射声明的行字段，不得回退整行透传。
-  for (const wire of wires) {
-    if ('node' in wire.to && wire.to.model) {
-      for (const [param, path] of Object.entries(wire.to.model)) {
-        const field = path.replace(/^\$row\./, '')
-        const expected =
-          envelope.target === 'vue2'
-            ? `'${param}': (payload.row || {}).${field}`
-            : `'${param}': payload.row?.${field}`
-        if (!page.code.includes(expected)) {
-          fail(`${file}: to.model 没有按声明生成 ${expected}`)
+  // ①d 主从参数映射：vue2 内联页在页面代码里按 to.model 映射；vue3/antdv 运行时页把接线
+  // 原样交给 useComposition —— 由 ③c 的「内嵌 wires === 结果 wires」保证 to.model 未被改写
+  // （页面里不再生成 payload.row?.field 代码）。
+  if (envelope.target === 'vue2') {
+    for (const wire of wires) {
+      if ('node' in wire.to && wire.to.model) {
+        for (const [param, path] of Object.entries(wire.to.model)) {
+          const field = path.replace(/^\$row\./, '')
+          const expected = `'${param}': (payload.row || {}).${field}`
+          if (!page.code.includes(expected)) {
+            fail(`${file}: to.model 没有按声明生成 ${expected}`)
+          }
         }
       }
     }
@@ -328,9 +369,10 @@ async function checkPlan(file, plan, mod, expectArtifacts) {
     if (JSON.stringify([...emitted].sort()) !== JSON.stringify([...faces.emit].sort())) {
       fail(`${file}: defineEmits ${JSON.stringify(emitted)} ≠ faces.emit ${JSON.stringify(faces.emit)}`)
     }
-    const exposedNames = [...page.code.matchAll(/defineExpose\(\{([^}]*)\}\)/g)].flatMap((m) =>
+    const exposedEntries = [...page.code.matchAll(/defineExpose\(\{([^}]*)\}\)/g)].flatMap((m) =>
       m[1].split(',').map((s) => s.trim()).filter(Boolean),
     )
+    const exposedNames = exposedEntries.map((s) => s.split(':')[0].trim())
     if (JSON.stringify([...exposedNames].sort()) !== JSON.stringify([...faces.expose].sort())) {
       fail(`${file}: defineExpose ${JSON.stringify(exposedNames)} ≠ faces.expose ${JSON.stringify(faces.expose)}`)
     }
@@ -359,6 +401,45 @@ async function checkPlan(file, plan, mod, expectArtifacts) {
       fail(`${file}: 接线目标 ${wire.to.node}.${wire.to.channel} 缺少 const ${rv} = ref(null)`)
     }
   }
+  // ③c 运行时组合页（vue3 / antdv，P0-3b）：页面必须走 useComposition，并把分析后的
+  // nodes 与 wires **原样内嵌** —— 页面不再内联 open/onSuccess/to.model 代码；运行时用
+  // 同一份 ARTIFACT_RUNTIME 校验（非法通道在页面 setup 期抛错）。内嵌 wires 与结果逐字
+  // 相等同时锁住了 ①d（to.model）与成功接线两条断言。
+  if (envelope.target !== 'vue2') {
+    const runtimePkg = envelope.target === 'antdv' ? '@es-plus/adapter-antdv' : '@es-plus/vue3'
+    if (!page.code.includes(`import { useComposition } from '${runtimePkg}'`)) {
+      fail(`${file}: 运行时组合页没有从 '${runtimePkg}' 导入 useComposition`)
+    }
+    if (!page.code.includes('const page = useComposition(')) {
+      fail(`${file}: 运行时组合页缺少 const page = useComposition(...)`)
+    }
+    const embedded = extractEmbeddedWires(page.code)
+    if (embedded === null) {
+      fail(`${file}: Page.vue 缺少可解析的 wires: [...]（运行时组合页必须内嵌分析后的接线）`)
+    } else if (JSON.stringify(embedded) !== JSON.stringify(wires)) {
+      fail(`${file}: Page.vue 内嵌 wires 与结果不一致（生成页与信封必须同源）`)
+    }
+    for (const node of plan.nodes) {
+      const artifact = artifactOfNode.get(node.id)
+      if (!page.code.includes(`'${node.id}': { artifact: '${artifact}'`)) {
+        fail(`${file}: Page.vue 的 useComposition 节点表缺少 '${node.id}'（artifact=${artifact}）`)
+      }
+    }
+    if (faces.emit.length && !/^\s*emit,\s*$/m.test(page.code)) {
+      fail(`${file}: 页面声明了页面事件 ${JSON.stringify(faces.emit)}，但 useComposition 调用没有传 emit`)
+    }
+    const runtimeExposed = [...page.code.matchAll(/defineExpose\(\{([^}]*)\}\)/g)].flatMap((m) =>
+      m[1].split(',').map((s) => s.trim()).filter(Boolean),
+    )
+    for (const entry of runtimeExposed) {
+      const [name, ...rest] = entry.split(':')
+      const value = rest.join(':').trim()
+      if (value !== `page.expose.${name.trim()}`) {
+        fail(`${file}: defineExpose 的 ${name.trim()} 必须绑定 page.expose.${name.trim()}（实际 ${value}）`)
+      }
+    }
+  }
+
   for (const f of nodeFiles) {
     if (!page.code.includes(`from './${f.path}'`)) {
       fail(`${file}: Page.vue 没有导入节点文件 ${f.path}`)
@@ -372,26 +453,25 @@ async function checkPlan(file, plan, mod, expectArtifacts) {
       fail(`${file}: Page.vue 缺少弹窗标题字面量 '${title}'（应与 intent.defaultTitle / DIALOG_TITLES 同源）`)
     }
   }
-  // 成功接线必须真的落在页面代码里：@3 不再有 onTableSuccess 中枢，成功回调是
-  // 内联在 open(...) 的第三个参数（多表才能分清刷哪张）；升级为页面事件时则必须
-  // 真的派发声明过的 event 名。
-  for (const wire of wires.filter((w) => w.from.channel === 'onSuccess')) {
-    if ('node' in wire.to) {
-      const call = isVue2
-        ? `this.$refs.${refOf(wire.to.node)}.${wire.to.channel}()`
-        : `${refOf(wire.to.node)}.value?.${wire.to.channel}?.()`
-      if (!page.code.includes(call)) {
-        fail(`${file}: 有成功接线 ${wire.from.node} → ${wire.to.node}.${wire.to.channel}，但页面没有内联调用 ${call}`)
-      }
-    } else {
-      const emitCall = isVue2
-        ? `this.$emit('${wire.to.event}', { id: '${wire.from.node}', data })`
-        : `emit('${wire.to.event}', { id: '${wire.from.node}', data })`
-      if (!page.code.includes(emitCall)) {
-        fail(`${file}: 成功接线升级为页面事件 "${wire.to.event}"，但页面没有派发「${emitCall}」`)
+  // 成功接线必须真的落在页面代码里：vue2 内联页把 onSuccess 内联在 open(...) 的第三个
+  // 参数（或页面事件）；vue3/antdv 运行时页把接线原样交给 useComposition —— 由 ③c 的
+  // 「内嵌 wires === 结果 wires」断言保证成功接线没有被改写。
+  if (envelope.target === 'vue2') {
+    for (const wire of wires.filter((w) => w.from.channel === 'onSuccess')) {
+      if ('node' in wire.to) {
+        const call = `this.$refs.${refOf(wire.to.node)}.${wire.to.channel}()`
+        if (!page.code.includes(call)) {
+          fail(`${file}: 有成功接线 ${wire.from.node} → ${wire.to.node}.${wire.to.channel}，但页面没有内联调用 ${call}`)
+        }
+      } else {
+        const emitCall = `this.$emit('${wire.to.event}', { id: '${wire.from.node}', data })`
+        if (!page.code.includes(emitCall)) {
+          fail(`${file}: 成功接线升级为页面事件 "${wire.to.event}"，但页面没有派发「${emitCall}」`)
+        }
       }
     }
   }
+
   // ⑦ 编译见证
   await compilePage(envelope.target, page.code, file)
 

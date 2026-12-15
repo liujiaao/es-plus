@@ -178,7 +178,10 @@ describe("generate_composition — 组合页入口", () => {
       ],
     });
     expect(result.isError, result.content[0].text).toBeFalsy();
-    expect(result.content[0].text).toContain("itemsRef.value?.reload?.({ 'userId': payload.row?.id })");
+    // P0-3b：to.model 原样写进运行时组合页的内嵌 wires（页面不再内联 payload.row?.id）
+    expect(result.content[0].text).toContain('"userId": "$row.id"');
+    expect(result.content[0].text).toContain('const page = useComposition({');
+    expect(result.content[0].text).toContain("'users': { artifact: 'table', ref: usersRef, role: 'master'");
     // 默认档位名与 HTTP 请求边界都要如实出现在正文里（不再叫 crud-requests）。
     const plain = await call(tool, {
       nodes: [

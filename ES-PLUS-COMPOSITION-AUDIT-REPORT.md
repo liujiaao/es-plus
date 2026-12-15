@@ -188,8 +188,16 @@
 > composable 弹窗、setup 期拒绝分支），三端再导出；shared 改用 core 单源（公开 import 路径不变）。
 > 验证：core 单测 **15/15**、shared parity **17/17**（6 组组合 wires/faces 逐字相同 + 11 组错误文案各字相同）、
 > 既有 shared 53/53 与 `check:composition-contract`（44 组/18 拒绝）全绿；一致性链 **185/185**。
-> **P0-3b（生成页 `Page.vue` 切到 `useComposition` + 契约守卫/envelope/runtime spec 适配）与
-> P0-3c（`FormTableDialog.vue`/`RowApproval.vue` 示例替换 + 文档）待执行。**
+>
+> **P0-3b 已完成（2026-12-15）** —— `emitComposition` 的 **vue3 / antdv `Page.vue` 改由 `useComposition` 驱动**：
+> 页面只 import 组件/声明 refs/`defineEmits`/`defineExpose`，并把节点描述符（artifact/ref/open/role/
+> rowActions/title）与**分析后的完整 wires（JSON）**内嵌交给运行时；`@row-action`/`@query`/`@submit`/
+> `@reset` 绑到 `page.*`。vue2 保留 Options API 内联页。`check-composition-contract` 改为解析内嵌 wires
+> 并断言与结果逐字相等 + 运行时页形态（导入/节点表/emit/expose/标题/ref）；`scene-composition.spec` 14 处旧
+> 内联断言、MCP to.model 断言、vue3 vitest `@es-plus/vue3 → src` 别名同步。
+> 验证：**vue3 组合页运行时 spec 6/6**（新运行时页上重跑全部接线行为）；shared **53/53**、parity **17/17**、
+> MCP 4 spec **39/39**；`check:composition-contract` **44 组/18 拒绝**全绿；一致性链 **185/185**。
+> **P0-3c（`FormTableDialog.vue` / `RowApproval.vue` 示例替换 + 文档 + 浏览器验收）待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；
