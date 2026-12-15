@@ -1020,6 +1020,13 @@ function fieldFromFormItem(
   // labelKey：派生键 field.<prop> 折回省略
   if (typeof item.labelKey === 'string') {
     if (item.labelKey !== `field.${field.prop}`) field.labelKey = item.labelKey
+    else {
+      losses.push({
+        path: `${path}.labelKey`,
+        kind: 'normalized',
+        detail: '派生 labelKey（field.<prop>）来自 i18n：IR 不携带 i18n 选项，读回时省略（生成侧保留 i18n 配置即可）',
+      })
+    }
   } else if (item.labelKey !== undefined) {
     losses.push({ path: `${path}.labelKey`, kind: 'not-expressible', detail: 'labelKey 不是字符串' })
   }
@@ -1183,6 +1190,13 @@ function fieldFromColumn(
   }
   if (typeof col.labelKey === 'string') {
     if (col.labelKey !== `field.${field.prop}`) field.labelKey = col.labelKey
+    else {
+      losses.push({
+        path: `${path}.labelKey`,
+        kind: 'normalized',
+        detail: '派生 labelKey（field.<prop>）来自 i18n：IR 不携带 i18n 选项，读回时省略（生成侧保留 i18n 配置即可）',
+      })
+    }
   } else if (col.labelKey !== undefined) {
     losses.push({ path: `${path}.labelKey`, kind: 'not-expressible', detail: 'labelKey 不是字符串' })
   }

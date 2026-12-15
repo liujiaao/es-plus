@@ -1,6 +1,8 @@
 import { SPECIAL_BTN_KEYS, OPERATION_COLUMN_PROP_SFC, OPERATION_COLUMN_PROP_CRUD_PAGE, CRUD_PAGE_BTN_CLICK_KEYS } from './contract.js'
 import type { StructuredCrudConfig, FieldConfig } from './structured-config.schema.js'
 import { StructuredCrudConfigSchema } from './structured-config.schema.js'
+import { crudIrFromSchema } from './crud-ir-host.js'
+import type { CrudPageIR, CrudProjectionLoss } from '@es-plus/core'
 import { repairConfig } from './repair-config.js'
 import { collectUnknownKeys, formatUnknownKey, isExtensionKey } from './unknown-keys.js'
 import {
@@ -180,6 +182,16 @@ export interface StructuredGenerateResult {
    * 只有 `generateFromConfig` 会挂上它 —— 内部两个 `generateXxx` 是无配置事实的纯发射器。
    */
   preflight?: PreflightReport
+  /**
+   * P1-1c：schema 模式附带的 `CrudPageIR`（可直接喂 `<es-crud-page :ir>`）。
+   *
+   * 由已产出的 `pageSchema` 读回（`fromCrudPageSchema`）+ 按 wrapper 约定构造的写请求面，
+   * 与 `mode:'schema'` 生成物同源；读不回/逃生舱逐条进 `irLosses`（不静默）。旧版
+   * `dialogFormItems` 模式不保证 `:ir` 等价（`irLosses` 会点名该键）。
+   */
+  ir?: CrudPageIR
+  /** schema → IR 读回损失（渲染/表单/按钮/弹窗逃生舱、旧版键、出处键等）。 */
+  irLosses?: CrudProjectionLoss[]
 }
 
 /**
@@ -699,6 +711,20 @@ export function generateFromConfig(rawConfig: StructuredCrudConfig): StructuredG
     repairs: repaired.repairs,
   })
   const result = mode === 'sfc' ? generateSFC(config, plan, pageSource) : generateSchema(config, plan, pageSource)
+  // P1-1c：schema 模式附上 IR（与 pageSchema 同源读回 + wrapper 约定的写请求面）；投影失败不改生成物，
+  // 但把原因写进 warnings（不静默）。
+  if (mode === 'schema' && result.schema) {
+    try {
+      const projected = crudIrFromSchema(result.schema as Record<string, unknown>, config)
+      result.ir = projected.ir
+      result.irLosses = projected.losses
+    } catch (irErr) {
+      result.warnings = [
+        ...(result.warnings || []),
+        `CrudPageIR 投影失败（生成物不受影响）：${(irErr as Error).message}`,
+      ]
+    }
+  }
   // AN-15：前置清单与本文件是**同一份 config 的两种视图** —— 生成什么由上面的 result 决定，
   // 要让它在宿主里真的工作还需要什么，由 buildPreflight 按同一 config 判定（permission /
   // labelKey / apiParams / JSX 都从生成器实际读取的键推出，不另写一份启发式）。
@@ -1771,6 +1797,7 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
   lines.push(`    :schema="pageSchema"`)
   lines.push(`    :http-request="fetchData"`)
   if (hasDelete) lines.push(`    @delete="handleDelete"`)
+  lines.push(`    @dialog-open="handleDialogOpen"`)
   lines.push(`    @btn-click="handleBtnClick"`)
   lines.push(`  >`)
   if (renderFields.length > 0) {
@@ -1813,6 +1840,14 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
   const indent = isVue2 ? '    ' : ''
   const body: string[] = []
   body.push(`${indent}const crudRef = ref(null)`)
+  // P1-1c：弹窗表单可能不含 rowkey 字段（如 edit 弹窗只放业务字段）；@dialog-open 捕获打开时的行，
+  // 写请求 URL 的 rowkey 先取 data[rowkey]，缺失时回落到该行 —— 否则生成物会 PUT /api/x/undefined。
+  body.push(`${indent}const dialogRows${ts ? ': Record<string, any>' : ''} = {}`)
+  body.push(``)
+  body.push(`${indent}function handleDialogOpen(key${ts ? ': string' : ''}, row${ts ? ': any' : ''}) {`)
+  body.push(`${indent}  if (row) dialogRows[key] = row`)
+  body.push(`${indent}  else delete dialogRows[key]`)
+  body.push(`${indent}}`)
   body.push(``)
   body.push(`${indent}async function fetchData(params${ts ? ': any' : ''}) {`)
   body.push(`${indent}  const res = await httpRequest({`)
@@ -1852,7 +1887,8 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
   }
   if (config.actions.includes('edit')) {
     body.push(`${indent}  if (key === '${CRUD_PAGE_BTN_CLICK_KEYS.EDIT_CONFIRM}') {`)
-    body.push(`${indent}    httpRequest({ url: \`${qBt(config.apiUrl)}/\${data${qMember(tOpts.rowkey || 'id')}}\`, method: 'PUT', data }).then(() => {`)
+    body.push(`${indent}    const rowId = (data || {})${qMember(tOpts.rowkey || 'id')} ?? (dialogRows.edit || {})${qMember(tOpts.rowkey || 'id')}`)
+    body.push(`${indent}    httpRequest({ url: \`${qBt(config.apiUrl)}/\${rowId}\`, method: 'PUT', data }).then(() => {`)
     body.push(`${indent}      ElMessage.success('编辑成功')`)
     body.push(`${indent}      ${isVue2 ? 'crudRef.value && crudRef.value.refresh && crudRef.value.refresh()' : 'crudRef.value?.refresh()'}`)
     body.push(`${indent}    }).catch(() => {`)
@@ -1886,7 +1922,7 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
     // 只能解析 setup() 的返回值 —— 不 return 就取不到，`:schema="pageSchema"` 会静默
     // 变成 undefined（页面空表、无任何报错）。vue-tsc 把它报成
     // `TS2339: Property 'pageSchema' does not exist on type 'CreateComponentPublicInstance…'`。
-    const exposed = ['crudRef', 'fetchData', 'handleBtnClick', 'pageSchema']
+    const exposed = ['crudRef', 'fetchData', 'handleDialogOpen', 'handleBtnClick', 'pageSchema']
     if (hasDelete) exposed.splice(2, 0, 'handleDelete')
     lines.push(``)
     lines.push(`    return { ${exposed.join(', ')} }`)
@@ -1927,6 +1963,7 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
   lines.push(`    :http-request="fetchData"`)
   if (hasDelete) lines.push(`    @delete="handleDelete"`)
   lines.push(`    @dialog-confirm="handleDialogConfirm"`)
+  lines.push(`    @dialog-open="handleDialogOpen"`)
   lines.push(`    @btn-click="handleBtnClick"`)
   lines.push(`  >`)
   if (renderFields.length > 0) {
@@ -1971,6 +2008,14 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
   const body: string[] = []
 
   body.push(`${indent}const crudRef = ref(null)`)
+  // P1-1c：弹窗表单可能不含 rowkey 字段（如 edit 弹窗只放业务字段）；@dialog-open 捕获打开时的行，
+  // 写请求 URL 的 rowkey 先取 data[rowkey]，缺失时回落到该行 —— 否则生成物会 PUT /api/x/undefined。
+  body.push(`${indent}const dialogRows = {}`)
+  body.push(``)
+  body.push(`${indent}function handleDialogOpen(key${ts ? ': string' : ''}, row${ts ? ': any' : ''}) {`)
+  body.push(`${indent}  if (row) dialogRows[key] = row`)
+  body.push(`${indent}  else delete dialogRows[key]`)
+  body.push(`${indent}}`)
   body.push(``)
 
   // fetchData
@@ -2012,8 +2057,12 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
     // 其余自定义 key（如 `approve`）保持 PUT，沿用既有约定；宿主可在 `onConfirm` 里覆盖。
     if (key === 'view') continue
     const method = key === 'add' ? 'POST' : 'PUT'
-    const url = key === 'add' ? `${q(config.apiUrl)}` : `\`${qBt(config.apiUrl)}/\${data${qMember(tOpts.rowkey || 'id')}}\``
+    const rowkey = tOpts.rowkey || 'id'
+    const url = key === 'add' ? `${q(config.apiUrl)}` : `\`${qBt(config.apiUrl)}/\${rowId}\``
     body.push(`${indent}  if (dialogKey === ${q(key)}) {`)
+    if (key !== 'add') {
+      body.push(`${indent}    const rowId = (data || {})${qMember(rowkey)} ?? (dialogRows[dialogKey] || {})${qMember(rowkey)}`)
+    }
     body.push(`${indent}    httpRequest({ url: ${url}, method: '${method}', data }).then(() => {`)
     body.push(`${indent}      ElMessage.success('操作成功')`)
     body.push(`${indent}      ${refreshExpr}`)
@@ -2057,7 +2106,7 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
   // Vue 2: 闭合 setup() 并把所有顶层声明 return 出去
   if (isVue2) {
     // AN-14：同 buildSchemaWrapper —— pageSchema 必须经 setup() 返回才进得了模板作用域。
-    const exposed = ['crudRef', 'fetchData', 'handleDialogConfirm', 'handleBtnClick', 'pageSchema']
+    const exposed = ['crudRef', 'fetchData', 'handleDialogConfirm', 'handleDialogOpen', 'handleBtnClick', 'pageSchema']
     if (hasDelete) exposed.splice(2, 0, 'handleDelete')
     lines.push(``)
     lines.push(`    return { ${exposed.join(', ')} }`)

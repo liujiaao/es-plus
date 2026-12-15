@@ -66,6 +66,40 @@ const KEY_PROBES = {
   mergeConfig: { mergeConfig: { rowsBy: ['name'] } },
 }
 
+/**
+ * P1-1c：每个顶层键在 **IR 投影**（StructuredCrudConfig → CrudPageIR）里的落点。
+ *
+ * 三列对账：schema 模式（既有）、sfc 模式（既有）、IR（本表）。新增顶层键只登记前两列 =
+ * 漏登记即红（键集必须与 RENDER_PLAN_CONTRACT 相等）。
+ *   - where:'ir'   → token 必须出现在 `crudIrFromConfig(config).ir`，且 schemaToken（缺省同 token）
+ *                    必须出现在同一次 `generateFromConfig` 的 pageSchema 里（IR × schema 同源）；
+ *   - where:'loss' → token 出现在 IR 读回 losses（如 i18n 派生 labelKey / 显式 columns / expandConfig）；
+ *   - where:'warning' → token 出现在 schema 模式告警（如 permissions 在 schema 模式不派生按钮权限）；
+ *   - where:'meta' → 纯生成选项（name / mode / target / typescript），IR 不携带，不产生证据。
+ */
+const IR_ROUTES = {
+  name: { where: 'meta' },
+  apiUrl: { where: 'ir', token: '/api/demo', schemaToken: '/api/demo' },
+  fields: { where: 'ir', token: '"fields":[', schemaToken: '"formItems":[' },
+  actions: { where: 'ir', token: '"actions":["add"', schemaToken: '"actions":["add"' },
+  tableOptions: { where: 'ir', token: '"stripe":false', schemaToken: '"stripe":false' },
+  pagination: { where: 'ir', token: '"pageSize":20', schemaToken: '"pageSize":20' },
+  mode: { where: 'meta' },
+  target: { where: 'meta' },
+  typescript: { where: 'meta' },
+  permissions: { where: 'warning', token: 'permissions' },
+  i18n: { where: 'loss', token: 'i18n' },
+  formLayout: { where: 'ir', token: '"labelWidth":"100px"', schemaToken: '"labelWidth":"100px"' },
+  toolbarBtns: { where: 'ir', token: '"actionType":"import"', schemaToken: '"actionType":"import"' },
+  tableBtns: { where: 'ir', token: '"actionType":"export"', schemaToken: '"actionType":"export"' },
+  operationColumn: { where: 'ir', token: '"operationColumn":{"label":"操作"', schemaToken: '"operationColumn":{"label":"操作"' },
+  dialogs: { where: 'ir', token: '"dialogs":{"add":{"title":"新增"', schemaToken: '"dialogs":{"add":{"title":"新增"' },
+  columns: { where: 'loss', token: 'columns[' },
+  expandConfig: { where: 'loss', token: 'expand' },
+  treeConfig: { where: 'ir', token: '"treeConfig":{"childrenField":"children"', schemaToken: '"treeConfig":{"childrenField":"children"' },
+  mergeConfig: { where: 'ir', token: '"mergeConfig":{"rowsBy":["name"]', schemaToken: '"mergeConfig":{"rowsBy":["name"]' },
+}
+
 const field = (prop) => ({ prop, label: prop, formtype: 'Input' })
 const base = (extra = {}) => ({
   name: 'Demo',
@@ -151,6 +185,52 @@ async function main() {
     }
   }
 
+  // 2b) IR 路由对账（P1-1c）：IR_ROUTES 的键集必须与账本一致；每个非 meta 键在 IR/schema/loss/告警里
+  // 必须有登记的证据 token —— 生成器新增顶层键却漏登记 IR 落点，或 IR 投影悄悄丢键，都会红。
+  {
+    const routeKeys = Object.keys(IR_ROUTES).sort()
+    for (const k of planKeys) {
+      if (!routeKeys.includes(k)) fail(`顶层键 "${k}" 未登记 IR 路由（IR_ROUTES）—— 生成器加了键，IR 投影必须说明它落在哪`)
+    }
+    for (const k of routeKeys) {
+      if (!planKeys.includes(k)) fail(`IR_ROUTES 登记了不存在的顶层键 "${k}"`)
+    }
+    for (const key of planKeys) {
+      const route = IR_ROUTES[key]
+      if (!route || route.where === 'meta') continue
+      const config = base({ ...(KEY_PROBES[key] || {}), mode: 'schema' })
+      let projection
+      try {
+        projection = shared.crudIrFromConfig(config)
+      } catch (err) {
+        fail(`键 "${key}" 的 crudIrFromConfig 抛错：${err.message}`)
+        continue
+      }
+      const haystack =
+        route.where === 'ir'
+          ? JSON.stringify(projection.ir)
+          : route.where === 'loss'
+            ? projection.losses.map((l) => `${l.path} ${l.detail}`).join('\n')
+            : projection.warnings.join('\n')
+      if (!haystack.includes(route.token)) {
+        fail(
+          `键 "${key}" 的 IR 路由（${route.where}）找不到证据 token ${JSON.stringify(route.token)} —— ` +
+            `IR 丢了这个键，或 IR_ROUTES 登记不对`,
+        )
+      }
+      if (route.schemaToken !== undefined) {
+        const generated = shared.generateFromConfig(config)
+        const schemaJson = JSON.stringify(generated.schema ?? {})
+        if (!schemaJson.includes(route.schemaToken)) {
+          fail(
+            `键 "${key}" 的 IR 与 schema 投影不一致：schema 里找不到 ${JSON.stringify(route.schemaToken)} ` +
+              `（IR 有、生成物没有 = 两套投影漂移）`,
+          )
+        }
+      }
+    }
+  }
+
   // 3) 行为探针
   const modes = ['schema', 'sfc']
   for (const key of planKeys) {
@@ -227,6 +307,7 @@ function finish() {
   }
   console.log('✅ RenderPlan：键集与 StructuredCrudConfig 一致，快照未漂移，emit/derive 有产物证据，downgrade 有告警')
   console.log('   （operationColumn:false 在 sfc 真的抑制操作列）')
+  console.log('   （IR 路由：每个顶层键在 IR/schema/loss/告警里的落点已对账；漏登记即红）')
 }
 
 main().catch((e) => {

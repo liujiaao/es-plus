@@ -10,6 +10,13 @@ export {
   type ValidationResult,
 } from './schema-validator.js'
 export { generateFromConfig, type StructuredCrudConfig, type StructuredGenerateResult } from './structured-generator.js'
+// P1-1c：StructuredCrudConfig → CrudPageIR（:ir 运行时 / 生成器 IR 出口）
+export { crudIrFromConfig, type CrudIrFromConfigResult } from './crud-ir-from-config.js'
+export {
+  buildCrudHostFromConfig,
+  crudIrFromSchema,
+  type CrudIrHostResult,
+} from './crud-ir-host.js'
 // W4 回读闭环：生成物的出处（`__esPlusSource`）—— 构造 + 解压。`read_page` 工具与
 // 生成器共用同一份实现；浏览器端（站点内联预览）也可 import，无 node 依赖。
 export {

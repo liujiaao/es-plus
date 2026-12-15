@@ -247,9 +247,21 @@
 > EsForm+useDialog + 内存后端）、antdv **2/2**、vue2 **3/3**；既有 CRUD 测试无回归（vue3 82/82、antdv 51/51、vue2 9/9）；
 > 三端构建通过；`check:threeway`/`site-api-drift`/`component-api`/`doc-drift`/`reader-api`/`exports`/`api`/`parity`/
 > `option-shape`/`surface-budget`/`tool-surface`/`llms`/`sitemap` 全绿；一致性链 **185/185**。
-> **P1-1c（待执行）**：`render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）；`ir→schema` 与 `mode:'schema'`
-> 生成物在 e2e 下按钮/列/弹窗/请求次数逐项等价（生成 wrapper + 同一内存后端）；`generate_crud`/`generateFromConfig`
-> 直接产出 IR；文档示例与截图。
+> **P1-1c 已完成（2026-12-15）** —— IR × 两个投影对账 + `:ir` 与生成物 e2e 等价 + 生成器 IR 出口：
+> `generateFromConfig(mode:'schema')` 附带 `ir`/`irLosses`（IR 由同一次生成的 `pageSchema` 读回，写请求按 wrapper
+> 约定构造）；新增 `crudIrFromConfig`/`buildCrudHostFromConfig`/`crudIrFromSchema`；`fromCrudPageSchema` 对派生
+> `labelKey` 记 normalized loss（i18n 不静默丢）。**e2e 暴露并修复的两个生成物缺陷**：① wrapper 的 edit 写请求
+> 用 `data[rowkey]`，弹窗表单不含 rowkey 时会 `PUT /api/x/undefined` → 监听 `@dialog-open` 捕获行做回落；
+> ② 组件 legacy 确认分支在宿主监听 `btn-click`/`dialog-confirm` 时仍自行 refresh → wrapper 写后刷两次列表
+> （请求次数与 `:ir` 不一致）→ 有宿主监听时不再自动 refresh。`check:render-plan` 新增 `IR_ROUTES` 路由表
+> （键集与顶层配置键一致、漏登记即红；非 meta 键在 ir/loss/warning 有证据、ir 路由 token 同时在生成 schema 里；
+> 反向验证：移除 `mergeConfig` 路由 → 红 → 还原 → 绿）。新增 `ir-vs-schema-parity.spec.ts`：同一后端跑
+> 查询→新增→编辑→删除，列/按钮/弹窗标题、写请求逐条、列表次数轨迹 `[1,2,3,4,5]`、最终数据逐项一致。 另：`check:generated-typecheck` 抓到 vue2 wrapper
+> 模板取不到 `handleDialogOpen` 与 TS `dialogRows` 索引问题，已补暴露与 `Record<string, any>`（12 份产物类型探针全绿）。
+> 验证：core **66/66**、shared 新增 **9/9** 且全量 **1070/1070**（根 cwd）、vue3 **767/767**、antdv **802/802**、
+> vue2 **470/470**、MCP **444/444**（`page-actions` rowkey 断言随兜底形态更新）；三端构建；一致性链 **185/185**。
+> **剩余（P1-1d/P1-2）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（`generate_crud` 输出或工具参数，受 KB
+> 预算约束）；随后进入 **P1-2**（声明式 `RequestSpec` 进 `actionsDetail` + `defineCrudService`）。
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

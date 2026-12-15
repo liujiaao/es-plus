@@ -312,11 +312,17 @@ describe('crud@4 — toCrudPageSchema（与生成器同一套映射）', () => {
     })
   })
 
-  it('i18n 选项为 label 派生 labelKey（读回时折回省略）', () => {
+  it('i18n 选项为 label 派生 labelKey（读回时折回省略，并记 normalized loss）', () => {
     const r = toCrudPageSchema(canonicalIR(), { i18n: true }).schema as any
     expect(r.formItems[0].labelKey).toBe('field.keyword')
     expect(r.columns[0].labelKey).toBe('field.name')
     expect(r.dialogs.add.formItems[0].labelKey).toBe('field.name')
+    // IR 不携带 i18n 选项：派生 labelKey 读回时省略，必须记 loss（不静默丢 i18n）
+    const back = fromCrudPageSchema(r, { host: toCrudPageSchema(canonicalIR()).host })
+    expect(back.ir!.fields.every((f) => f.labelKey === undefined)).toBe(true)
+    const i18nLosses = back.losses.filter((l) => l.detail.includes('i18n'))
+    expect(i18nLosses.length).toBeGreaterThan(0)
+    expect(i18nLosses.every((l) => l.kind === 'normalized' && l.path.endsWith('.labelKey'))).toBe(true)
   })
 
   it('不修改入参，重复投影结果稳定', () => {

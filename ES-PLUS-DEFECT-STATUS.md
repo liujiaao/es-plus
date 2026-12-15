@@ -591,3 +591,31 @@ operationColumn/dialogs/actions/pagination/formLayout`，而写请求只在 wrap
    按钮/列/弹窗/请求次数（浏览器或生成 wrapper 的真实挂载）；
 3. `generate_crud` / `generateFromConfig` 输出 IR（schema 模式由 IR 投影，或至少附 `ir` 字段供 `:ir` 使用）；
 4. 文档示例（`:ir` 可运行 demo）与截图；`generate_crud` 文档/feature-coverage 同步。
+
+---
+
+## 统一模型 P1-1c 落地（2026-12-15 · 第 90 轮）：IR × 两个投影对账 + `:ir` 与生成物 e2e 等价
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 生成器 IR 出口 | ✅ `generateFromConfig(mode:'schema')` 附带 `ir`/`irLosses`（由同一次 `pageSchema` 读回 + wrapper 约定写请求：add POST apiUrl、非 view 弹窗 PUT apiUrl/:rowkey、delete DELETE 无 body）；新增 `crudIrFromConfig`/`buildCrudHostFromConfig`/`crudIrFromSchema` | shared 新增 9/9；`to(ir).schema` 与生成 schema 语义相等 |
+| e2e 等价 | ✅ vue3 `ir-vs-schema-parity.spec.ts`：同一 config → 真实 wrapper SFC（动态 import）+ `schema.ts` 与 `:ir`，同一内存后端跑查询→新增→编辑→删除；列头/工具栏/行按钮/弹窗标题/回填、写请求逐条（method/url/data）、列表次数轨迹 `[1,2,3,4,5]`、最终数据全部逐项相等 | vue3 89/89（含 parity 1/1） |
+| 生成物缺陷修复 ① | ✅ wrapper（新/旧）edit PUT：`@dialog-open` 捕获打开行 → `data[rowkey] ?? dialogRows[dialogKey][rowkey]`；修复弹窗表单不含 rowkey 时的 `PUT /api/x/undefined` | wrapper 文本断言 + parity 的 PUT `/api/users/1` | 另：`check:generated-typecheck` 抓到 vue2 wrapper 模板取不到 `handleDialogOpen`（setup 返回值漏暴露）与 TS 下 `dialogRows = {}` 索引错误 → 已补 `handleDialogOpen` 暴露 + `Record<string, any>`；12 份产物类型探针全绿 |
+| 生成物缺陷修复 ② | ✅ 组件 legacy 确认分支：宿主监听 `btn-click`/`dialog-confirm` 时不再自行 `refresh()`（wrapper 写后不再刷两次列表；无宿主监听保持原自动刷新） | parity 列表轨迹一致；既有 CRUD 测试全绿 |
+| IR 路由对账 | ✅ `check:render-plan` 新增 `IR_ROUTES`：键集必须等于顶层配置键（漏登记即红）；非 meta 键在 ir/loss/warning 中有登记 token；ir 路由 token 同时在生成 schema 中出现；反向验证（删 `mergeConfig` 路由 → 红 → 还原 → 绿） | `check:render-plan` 绿 + 反向验证记录 |
+| i18n 不静默 | ✅ `fromCrudPageSchema` 对派生 `labelKey` 记 normalized loss（IR 不携带 i18n）；i18n 键的 IR 路由 = loss | core `crud-ir.spec` 66/66 |
+| 文档 | ✅ `crud-page.md` 新增「生成器直接产出 IR」小节（API/写约定/覆盖范围/wrapper 两处修复/对账与 e2e） | 文档跟随 |
+| 全量 | ✅ core 66/66；shared 1070/1070（根 cwd）；vue3 767/767；antdv 802/802；vue2 470/470；MCP 444/444；三端构建；一致性链 185/185 | — |
+
+**环境/记录说明**：`a7-schemas-dir` / `a19-a20-capability-ledger` 两个 shared 测试依赖**仓库根 cwd**
+（在 `packages/shared` 下运行会读不到 `docs/ai/` 与 `packages/shared/src`）；已用
+`npx vitest run --root packages/shared` 验证 1070/1070 通过，且与本批改动无关（未改相关文件）。
+本批在改 wrapper 文本后，MCP `page-actions` 中「rowkey 进入 PUT」的旧断言 `data.orderNo` 更新为兜底表达式
+（语义不变：仍是同一个 rowkey）。
+
+**下一步**：
+1. **P1-1d（收尾，可选并入 P1-2）**：站点 `:ir` 可运行示例 + 截图；MCP/CLI 暴露 IR（受 KB 预算约束，优先
+   `generate_crud_from_config` 附 IR 或工具参数，需先量 surface budget）；
+2. **P1-2**：声明式 `RequestSpec` 进 `actionsDetail`（`request/visibleWhen/confirm/permissionValue`）+ `defineCrudService`
+   收敛 `httpRequest/apiParams/configTableOut` 三件套；删掉 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支；
+   IR `data.write` 与 `actionsDetail` 同源。

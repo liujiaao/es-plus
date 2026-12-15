@@ -174,7 +174,7 @@ describe("AN-06③ 顶层 rowkey 进入组合配置", () => {
     expect(res.isError).toBeFalsy();
     const text = res.content[0].text as string;
     expect(schemaSection(text)).toContain('"rowkey": "orderNo"');
-    expect(wrapperSection(text)).toContain("data.orderNo");
+    expect(wrapperSection(text)).toContain("(data || {}).orderNo ?? (dialogRows[dialogKey] || {}).orderNo");
   });
 
   it("tableOptions 与顶层 rowkey 冲突时取顶层并告警（不静默二选一）", async () => {

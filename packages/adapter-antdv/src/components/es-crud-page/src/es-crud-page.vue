@@ -719,7 +719,9 @@ async function validateAndConfirm(
       const legacyKey = key === 'add' ? 'add-confirm' : key === 'edit' ? 'edit-confirm' : `${key}-confirm`
       emit('btn-click', legacyKey, formData)
       close()
-      refresh()
+      // P1-1c：宿主监听 btn-click / dialog-confirm 时由宿主负责写与刷新（generated wrapper 两者都挂）；
+      // 组件这里再 refresh 会多打一次列表请求（生成物与 :ir 的请求次数对不上）。
+      if (!hasHostListener('btn-click') && !hasHostListener('dialog-confirm')) refresh()
     }
 
     emit('dialog-confirm', key, formData)

@@ -80,6 +80,29 @@ const ir: CrudPageIR = {
   `CrudPageProps`。`bindCrudIrSchema` / `runCrudIrWrite` / `toCrudPageSchema` / `fromCrudPageSchema` /
   `resolveCrudRequest` 均从 `@es-plus/core` 导出，宿主可自行复用同一套装配。
 
+### 生成器直接产出 IR（P1-1c）
+
+- `generateFromConfig({ ...config, mode: 'schema' })` 的返回在 schema 模式附带 `ir` 与 `irLosses`：IR 由**同一次**
+  生成的 `pageSchema` 读回，写请求按 wrapper 约定构造；`mode:'sfc'` 不附带（SFC 的模板不是数据）。
+- 只要 IR：`import { crudIrFromConfig } from '@es-plus/shared'` → `{ ir, host, losses, warnings }`
+  （与 `generateFromConfig` 的 `ir` 同一份；`host` 是列表/写请求规格）。
+- **写请求约定与生成的 wrapper 对齐**：`add` → `POST apiUrl`（`body:'form'`）；其余非 `view` 弹窗 →
+  `PUT apiUrl/:rowkey`（`body:'form'`）；`delete` → `DELETE apiUrl/:rowkey`（无 body）；`view` 与
+  `hasCustomRender` 弹窗不发写请求；行/工具栏的其它按钮不产生请求（wrapper 的 `handleBtnClick` 只处理
+  export/import）。
+- **覆盖范围**：多弹窗模式与默认 CRUD。旧版 `dialogFormItems` 模式不保证 `:ir` 等价 —— `irLosses` 会点名
+  `dialogFormItems`（IR 不承载旧版弹窗字段），需要 `:ir` 等价时请迁移到 `dialogs`。
+- **生成物 wrapper 的两处修复（P1-1c）**：
+  - `@dialog-open` 捕获打开弹窗时的行；`edit` 弹窗表单不含 rowkey 字段时，PUT URL 的 rowkey 从该行回落
+    （此前生成物会 `PUT /api/users/undefined`）；
+  - 宿主监听 `btn-click` / `dialog-confirm` 时组件不再自行 `refresh()`（此前 wrapper 写后会刷两次列表；
+    现在生成物与 `:ir` 的列表请求次数逐项一致）。
+- **对账**：`check:render-plan` 增加 **IR 路由表**（`IR_ROUTES`，键集必须与顶层配置键一致，漏登记即红）；
+  每个非 meta 键在 `ir` / `loss` / `warning` 里必须有登记的证据 token，且 `ir` 路由的 token 必须同时出现在
+  同一次生成的 `pageSchema` 里（IR × schema 同源）。e2e 等价见
+  `packages/vue3/__tests__/ir-vs-schema-parity.spec.ts`：同一内存后端下走完查询→新增→编辑→删除，
+  列/按钮/弹窗标题、写请求逐条（method/url/data）、列表次数轨迹与最终数据逐项一致。
+
 ---
 
 ## 基础用法
