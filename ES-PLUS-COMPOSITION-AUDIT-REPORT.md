@@ -180,7 +180,16 @@
 > llms 生成物同步。
 > 验证：vue3 **94/94**、antdv **20/20**、vue2 **57/57**（含既有 dialog/table 回归）；**真实浏览器 e2e 29/29**
 > （vue3 8 + antdv 13 + vue2 8；含 empty/title 槽用例）；文档站浏览器 **5/5**；一致性链 **185/185**。
-> **P0-3（`useComposition`）待执行。**
+>
+> **P0-3a 已完成（2026-12-15）** —— `useComposition` 运行时组合 SDK 底座：把 `ARTIFACT_RUNTIME` 与
+> 组合接线校验/派生下移到 `@es-plus/core`（`artifact-runtime.ts` / `composition-wiring.ts`），
+> `planComposition` 与运行时共用 `deriveCompositionWiring`（错误文案逐字一致）；`composition-runtime.ts`
+> 实现纯函数 `useComposition`（显式/派生 wires、字符串简写、`when.key`、to.model、多表 expose、ui-only、
+> composable 弹窗、setup 期拒绝分支），三端再导出；shared 改用 core 单源（公开 import 路径不变）。
+> 验证：core 单测 **15/15**、shared parity **17/17**（6 组组合 wires/faces 逐字相同 + 11 组错误文案各字相同）、
+> 既有 shared 53/53 与 `check:composition-contract`（44 组/18 拒绝）全绿；一致性链 **185/185**。
+> **P0-3b（生成页 `Page.vue` 切到 `useComposition` + 契约守卫/envelope/runtime spec 适配）与
+> P0-3c（`FormTableDialog.vue`/`RowApproval.vue` 示例替换 + 文档）待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

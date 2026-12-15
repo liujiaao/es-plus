@@ -1,6 +1,13 @@
 import { defineConfig } from 'vitest/config'
+import { fileURLToPath } from 'node:url'
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      // 单测直接吃 core 源码：shared src 新增 `@es-plus/core` 依赖后，测试不依赖 core 构建产物
+      '@es-plus/core': fileURLToPath(new URL('../core/src/index.ts', import.meta.url)),
+    },
+  },
   test: {
     globals: true,
     coverage: {

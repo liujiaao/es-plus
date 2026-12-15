@@ -442,3 +442,26 @@ antdv 的 a-table）把内建空态硬编码在 `#empty` / `#emptyText` 里 → 
 **下一步**：P0-3 `useComposition`（core 纯函数接线 + vue3 包装；channel 复用 `ARTIFACT_RUNTIME`；未知 channel
 在 setup 抛错；`emitComposition` 生成的 `Page.vue` 改用它；验收：3 节点复现生成器 4 条派生接线、错误与
 `planComposition` 一致、示例跨组件 `ref.value?.` 归零、e2e）。
+
+---
+
+## 组合能力 P0-3a 落地（2026-12-15 · 第 85 轮）：`useComposition` 运行时底座
+
+**架构决定（核对源码后）**：`@es-plus/vue3` 只依赖零依赖的 `@es-plus/core`；`@es-plus/shared` 带生成器重依赖
+（ajv/esbuild/zod）。要让渲染器与生成器读**同一张** `ARTIFACT_RUNTIME`、用**同一份**校验（错误文案才能逐字一致），
+运行时契约只能下移到 core；`@es-plus/shared` 反向依赖 core（构建顺序 core → shared 不变，CI 已如此）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 契约/校验单源下移 | ✅ `core/artifact-runtime.ts`（`ARTIFACT_RUNTIME`/`runtimeOf`）+ `core/composition-wiring.ts`（`CompositionWire`/`CompositionFaces`/`CompositionBehavior`/`deriveCompositionWiring`/`validateCompositionDescriptors`，逐字保留原错误文案）；shared `runtime.ts` 再导出、`planComposition` 改调 core；公开 import 路径与导出名不变 | shared `scene-composition.spec.ts` 53/53；`check:composition-contract` 44 组/18 拒绝全绿 |
+| `useComposition`（core 纯函数） | ✅ `core/composition-runtime.ts`：nodes 描述符 / `{artifact+ref\|open}` / `artifacts` 简写；wires 完整对象 / 字符串简写（`filter:query`、`users:reload`、`page:emit:event`）/ `when.key`；省略 wires 按生成器规则派生；to.model、多表 expose、ui-only、composable 弹窗；setup 期拒绝未知节点/非法通道/非 invokable/未声明行按钮 key/缺 ref-open/缺 emit/多表单 | core 单测 **15/15**（三节点 7 条派生接线 + 处理器 + 全拒绝分支） |
+| 生成器 ↔ 运行时同一性 | ✅ 6 组组合 wires/faces 与 `planComposition` 逐字相同；11 组非法接线两边错误文案逐字相同 | shared parity **17/17** |
+| 三端导出 | ✅ `@es-plus/vue3` / `@es-plus/adapter-antdv` / `@es-plus/vue2` 再导出（Vue 2.7 ref 带 `__v_isRef`，可在 setup 用；生成的 vue2 页仍内联，P0-3b 处理） | `check:exports` 三端一致；五端构建通过 |
+| 依赖/构建 | ✅ shared 增 `@es-plus/core` 依赖（lockfile 更新）；shared vitest 加 `@es-plus/core → core/src` 别名 | `check:deps` 绿 |
+| 全量门禁 | ✅ 一致性链 **185/185**；`check:composition` / `composition-gallery` / `artifact-envelope` / `artifact-runtime` / `parity` / `doc-drift` / `surface-budget` / `tool-surface` / `typecheck-leg` 全绿 | — |
+
+**下一步（P0-3b）**：`emitComposition` 的 vue3/antdv `Page.vue` 改为 `useComposition`（跑面更小、手写/生成共用一条实现）；
+`check-composition-contract` 的页面断言、Vue3 runtime spec、`composition-gallery` 重新生成、envelope/指纹不回归；
+vue2 目标保留当前 Options API 内联页（Vue 2.7 setup 可用 `useComposition`，但生成的 Options API 页不切）。
+**P0-3c**：`FormTableDialog.vue` / `RowApproval.vue`（docs + es-pc）接线区替换为 `useComposition`，示例跨组件
+`ref.value?.` 归零 + 浏览器验收 + 文档/新示例。

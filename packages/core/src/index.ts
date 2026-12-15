@@ -355,3 +355,43 @@ export {
 } from './compat.js'
 // 行点击 vs 行内交互控件的边界（三端共用；见 dom-interactive.ts 头注）
 export { isInteractiveEventTarget } from './dom-interactive.js'
+
+// ─── 产物运行时契约 + 组合接线 / 运行时（P0-3：与 shared 生成器单源）───────
+export { ARTIFACT_RUNTIME, RUNTIME_ARTIFACT_KINDS, runtimeOf } from './artifact-runtime.js'
+export type {
+  ArtifactRuntimeContract,
+  ArtifactSuccessContract,
+  RuntimeArtifactKind,
+  SuccessKind,
+} from './artifact-runtime.js'
+export {
+  COMPOSITION_BEHAVIORS,
+  COMPOSITION_NODE_ID_RE,
+  COMPOSITION_ROLE_RE,
+  camelOf,
+  deriveCompositionWiring,
+  pascalOf,
+  validateCompositionDescriptors,
+} from './composition-wiring.js'
+export type {
+  CompositionBehavior,
+  CompositionFaces,
+  CompositionNodeDescriptor,
+  CompositionWiringInput,
+  CompositionWiringResult,
+  CompositionWire,
+} from './composition-wiring.js'
+export { useComposition, compositionChannelsOf } from './composition-runtime.js'
+export type {
+  CompositionDialogComponentNode,
+  CompositionDialogComposableNode,
+  CompositionFormNode,
+  CompositionOpenOptions,
+  CompositionRefLike,
+  CompositionRowActionPayload,
+  CompositionRuntimeNode,
+  CompositionRuntimeResult,
+  CompositionRuntimeWireInput,
+  CompositionTableNode,
+  UseCompositionOptions,
+} from './composition-runtime.js'

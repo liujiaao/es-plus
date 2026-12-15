@@ -128,6 +128,8 @@ export type {
 
 // vxe-table 打印辅助（spanMethod + 动态合并场景）
 export { patchHtmlRowSpans } from './utils/vxe-print-utils'
+// P0-3：组合页运行时 SDK（与生成器共用 channel 词表与校验；实现与类型在 @es-plus/core）
+export { useComposition } from '@es-plus/core'
 
 // 默认导出
 export default {
