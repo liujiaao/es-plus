@@ -1283,3 +1283,21 @@ describe('EsTable — selection-change 显式 emit（2026-12-14）', () => {
     expect(wrapper.emitted('update:selection')).toHaveLength(1)
   })
 })
+
+describe('EsTable — empty 插槽（P0-2b-3）', () => {
+  it('不传 empty → 内建空态；传 empty → 替换内建空态', async () => {
+    const fallback = mountTable({ dataSource: [], columns: defaultColumns })
+    await nextTick()
+    expect(fallback.find('.es-empty').exists()).toBe(true)
+
+    const custom = mount(EsTable, {
+      props: { dataSource: [], columns: defaultColumns },
+      slots: { empty: '<div class="my-empty">自定义空态</div>' },
+      global: { components: globalComponents },
+    })
+    await nextTick()
+    expect(custom.find('.my-empty').exists()).toBe(true)
+    expect(custom.find('.my-empty').text()).toBe('自定义空态')
+    expect(custom.find('.es-empty').exists()).toBe(false)
+  })
+})

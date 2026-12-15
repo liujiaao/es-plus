@@ -32,7 +32,7 @@
         </template>
         <template v-else>
           <div>
-            <span class="dialog-title">{{ props.title }}</span>
+            <span class="dialog-title"><slot name="title">{{ props.title }}</slot></span>
           </div>
           <div class="btns">
             <!-- 图标按钮：可见内容只有一个图标，读屏拿不到名字；补 role/aria-label 与

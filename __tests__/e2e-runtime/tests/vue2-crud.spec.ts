@@ -116,3 +116,16 @@ test('删除：点行「删除」→ 后端删除 → refresh → 列表 -1', as
   await expect(rows(page)).toHaveCount(1)
   expect((await backendCalls(page)).remove).toBe(1)
 })
+
+/**
+ * dialog title 插槽（P0-2b-3）：vue2 原先只有 renderHeader，无 title 槽；现在与 antdv 同形，
+ * 不传回退 title prop。
+ */
+test('dialog title 插槽（vue2）：自定义标题替换默认标题', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#btn-open-title-dialog').click()
+  const title = page.locator('.fixture-dialog-title')
+  await expect(title).toBeVisible()
+  await expect(title).toHaveText('自定义标题槽')
+  await expect(page.getByText('默认标题')).toHaveCount(0)
+})

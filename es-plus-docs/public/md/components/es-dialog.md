@@ -19,7 +19,7 @@ type: 'component'
 
 ## 示例
 
-- 声明式：v-model:visible + 默认插槽 + beforeClose —— 默认插槽里直接放 EsForm；底部按钮走 configBtn；表单有内容时关闭会二次确认。点「切抽屉」看同一份配置换底座。命令式的 dialog({...}) 用法见「进阶 · useDialog」页。
+- 声明式：v-model:visible + 默认插槽 + beforeClose —— 默认插槽里直接放 EsForm；标题走 #title 插槽（不传回退 title）；底部按钮走 configBtn；表单有内容时关闭会二次确认。点「切抽屉」看同一份配置换底座。命令式的 dialog({...}) 用法见「进阶 · useDialog」页。
 
 ## API
 
@@ -28,7 +28,7 @@ type: 'component'
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | visible | boolean | false | 显隐（v-model:visible）；打开/关闭受控于宿主 |
-| title | string | '' | 标题文本；自定义头部请用 renderHeader（或 antdv 的 title 插槽） |
+| title | string | '' | 标题文本；自定义头部请用 renderHeader，或 title 插槽（三端同形；不传回退到本字段） |
 | type | 'dialog' \| 'drawer' | 'dialog' | 底座形态；drawer 复用弹窗全部能力，仅换底座 |
 | direction | 'rtl' \| 'ltr' \| 'ttb' \| 'btt' | 'rtl' | 抽屉弹出方向（type=drawer 时生效）；ttb/btt 时 width 作用为高度 |
 | width | string \| number | - | 弹窗宽度（抽屉为 size） |
@@ -58,6 +58,7 @@ type: 'component'
 
 | 名称 | 参数 | 说明 |
 | --- | --- | --- |
+| title | - | 自定义标题内容（未提供 renderHeader 时生效）。不传时回退 props.title 文本；三端同形 |
 | default | - | 弹窗主体内容（声明式用法放 EsForm / 任意内容；render prop 存在时该插槽不渲染） |
 | footer | - | 底部按钮区；提供后覆盖 configBtn / renderFooter |
 

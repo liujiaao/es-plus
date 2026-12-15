@@ -173,7 +173,14 @@
 > `form/24-submit`（docsData + feature-coverage + llms）。
 > 验证：vue3 33/33、antdv 25/25、vue2 30/30；**真实浏览器 e2e 12/12**（三端 form-behavior 含 submit 用例）；
 > 文档站浏览器验收 **9/9**（新示例空必填→invalid + 错误文案，填好→submit 含 model）；一致性链 **185/185**。
-> **P0-2b-3（slot 矩阵）与 P0-3 待执行。**
+>
+> **P0-2b-3 已完成（2026-12-15）** —— slot 矩阵补齐：`EsTable` `empty` 槽（vlue3/vue2 的 el-table、antdv 的 a-table
+> 默认分支原先硬编码空态；vxe / 虚拟引擎本就经 parent-slots 消费 → 现三引擎语义一致）、`EsDialog` `title` 槽
+> （antdv 已有，vue3/vue2 补齐；`renderHeader` 仍优先）；docsData Slots 表、声明式弹窗示例（标题随表单联动）、
+> llms 生成物同步。
+> 验证：vue3 **94/94**、antdv **20/20**、vue2 **57/57**（含既有 dialog/table 回归）；**真实浏览器 e2e 29/29**
+> （vue3 8 + antdv 13 + vue2 8；含 empty/title 槽用例）；文档站浏览器 **5/5**；一致性链 **185/185**。
+> **P0-3（`useComposition`）待执行。**
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

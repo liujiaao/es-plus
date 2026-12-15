@@ -39,7 +39,7 @@
         />
         <template v-else>
           <div class="dialog-header">
-            <span class="dialog-title">{{ title }}</span>
+            <span class="dialog-title"><slot name="title">{{ title }}</slot></span>
             <div class="btns">
               <!-- 图标按钮：可见内容只有一个 <i>，读屏拿不到名字；补 role/aria-label 与
                    Enter / Space 键盘操作（原生 <i> 不进 Tab 序列，键盘用户此前无法全屏/关闭）。 -->

@@ -85,9 +85,12 @@
                  没有语义角色；用 emptyText 插槽原样输出同一段文案，外挂 role="status"，
                  读屏在「请求回来但没数据」时才会播报（视觉逐像素不变） -->
             <template #emptyText>
-              <div class="es-table__empty" role="status">
-                {{ tableOptions.emptyText || builtinEmptyText }}
-              </div>
+              <!-- 宿主提供 #empty 时替换内建空态（vxe 分支经 parent-slots 同样消费） -->
+              <slot name="empty">
+                <div class="es-table__empty" role="status">
+                  {{ tableOptions.emptyText || builtinEmptyText }}
+                </div>
+              </slot>
             </template>
             <!-- 展开行 -->
             <template v-if="expandEnabled" #expandedRowRender="{ record }">

@@ -544,3 +544,15 @@ test('查询插槽 + 固定高度：表格紧贴插槽且高度按实测表头�
     layout!.componentH - 2,
   )
 })
+
+/**
+ * empty 插槽（P0-2b-3）：a-table 分支原先 #emptyText 硬编码，宿主无法替换；现在 #empty 覆盖内建空态。
+ */
+test('empty 插槽：宿主提供 #empty 时替换内建空态', async ({ page }) => {
+  await page.goto('/?lib=antdv&empty=1&emptySlot=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#empty-slot-table .fixture-empty-custom')).toBeVisible()
+  await expect(page.locator('#empty-slot-table .fixture-empty-custom')).toHaveText('自定义空态内容')
+  await expect(page.locator('#empty-slot-table .es-table__empty')).toHaveCount(0)
+  await expect(page.locator('#empty-slot-table .es-empty')).toHaveCount(0)
+})

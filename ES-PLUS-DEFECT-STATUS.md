@@ -416,3 +416,29 @@ es-pc 构建通过；生成物（sitemap / llms / feature-coverage / GUARDS-INDE
 3. 组件页示例按分组标签渲染 → 新示例在「上传与按钮」组，浏览器验收需先切组（否则误判「示例没渲染」）。
 
 **下一步**：P0-2b-3 slot 矩阵（`es-table` 的 `empty` 槽、`es-dialog` 的 `title` 槽跨端统一）→ P0-3 `useComposition`。
+
+---
+
+## 组合能力 P0-2b-3 落地（2026-12-15 · 第 84 轮）：slot 矩阵
+
+**先核对源码（关键发现）**：`es-table` 的 vxe 引擎（vue3 + antdv + vue2）与 vue3 虚拟引擎**早已**通过
+`parent-slots` 消费宿主的 `#empty`（`namedParentSlots['empty']`），只有**默认引擎**（vue3/vue2 的 el-table、
+antdv 的 a-table）把内建空态硬编码在 `#empty` / `#emptyText` 里 → 原先「传了 #empty 在默认引擎被静默忽略」。
+`es-dialog` 的 `title` 槽只有 antdv 有，vue3/vue2 只能 `renderHeader` 整块替换（会丢掉内置全屏/关闭按钮）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| `EsTable` `empty` 槽（三端） | ✅ 默认引擎空态外包 `<slot name="empty">` 回退；vue3 `defineSlots` 补 `empty?: () => any`；vxe/虚拟引擎维持既有 parent-slots 消费 → **传了用它、不传用内建** 三引擎一致 | `es-table.spec`（vue3）empty 槽；e2e `?empty=1&emptySlot=1`（vue3/antdv） |
+| `EsDialog` `title` 槽（三端同形） | ✅ vue3/vue2 补 `<slot name="title">{{ title }}</slot>`；antdv 已有；`renderHeader` 仍优先、内置全屏/关闭按钮保留 | `es-dialog-slots.spec`（vue3/antdv）；vue2 真实 Element UI e2e |
+| 文档/示例 | ✅ docsData Slots 表补 `empty` / `title`；`title` prop 说明改「title 插槽三端同形」；声明式弹窗示例加 `#title`（标题随表单姓名联动）；llms（es-table.md / es-dialog.md）重生成 | `check:component-api` / `check:llms` 绿；文档站浏览器 **5/5** |
+| 单测 | ✅ vue3 **94/94**（含新增 3 例）；antdv **20/20**（新增 2 例，真实 a-modal + document.body）；vue2 **57/57**（既有 dialog/table 回归） | 各包针对性 suite |
+| 真实浏览器 e2e | ✅ **29/29**：`table-vue3` 8/8 + `table-antdv` 13/13（新增 empty 槽替换内建空态）；`vue2-crud` 8/8（新增 title 槽替换默认标题） | 三 fixture 逐个启动运行 |
+| 全量门禁 | ✅ 一致性链 **185/185**；三端构建通过；相关守卫全绿 | — |
+
+**环境教训**：同时启动 3 个 Vite fixture 服务会让共享 `.vite` 预构建缓存损坏（`vue.js` 缺 `createApp` 导出，
+所有 e2e 一启动就 `__fixtureReady` 超时）→ 清 `node_modules/.vite` 后**逐个**启服务、等预构建完成再跑。
+浏览器验收里示例未配 placeholder 的输入框按 `.el-input__inner` 定位。
+
+**下一步**：P0-3 `useComposition`（core 纯函数接线 + vue3 包装；channel 复用 `ARTIFACT_RUNTIME`；未知 channel
+在 setup 抛错；`emitComposition` 生成的 `Page.vue` 改用它；验收：3 节点复现生成器 4 条派生接线、错误与
+`planComposition` 一致、示例跨组件 `ref.value?.` 归零、e2e）。

@@ -74,6 +74,8 @@
             @selection-change="handleTableSelectionChange"
           >
             <template #empty>
+              <!-- 宿主提供 #empty 时替换内建空态；不传则回退下面的默认空态（vxe 分支经 parent-slots 消费） -->
+              <slot name="empty">
               <div class="es-empty es-empty-normal" role="status">
                 <div class="es-empty-image">
                   <svg
@@ -105,6 +107,7 @@
                 </div>
                 <div class="es-empty-description">{{ tableOptions.emptyText || builtinEmptyText }}</div>
               </div>
+              </slot>
             </template>
 
             <column-item

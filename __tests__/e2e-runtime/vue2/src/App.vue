@@ -3,6 +3,13 @@
     <!-- F2 触发按钮：令下一次列表请求失败一次，再走 EsCrudPage.refresh() -->
     <button data-test="fail-refresh" style="margin-bottom: 12px" @click="triggerFailRefresh">强制失败刷新</button>
     <es-crud-page ref="crud" :schema="schema" :http-request="backend.httpRequest" />
+
+    <!-- P0-2b-3：dialog title 插槽（不传回退 title prop） -->
+    <button id="btn-open-title-dialog" type="button" style="margin-bottom: 12px" @click="titleDialogVisible = true">打开标题槽弹窗</button>
+    <es-dialog :visible.sync="titleDialogVisible" title="默认标题">
+      <template #title><span class="fixture-dialog-title">自定义标题槽</span></template>
+      <p class="fixture-dialog-body">标题槽示例</p>
+    </es-dialog>
   </div>
 </template>
 
@@ -28,6 +35,7 @@ export default {
     return {
       backend,
       schema: makeSchema(backend),
+      titleDialogVisible: false,
     }
   },
   created() {

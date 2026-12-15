@@ -171,3 +171,15 @@ test('选择事件：显式 emit 单次触发，回调内 getSelectionRows() 已
   )
   expect(keyEvents).toEqual([[1], [1, 2]])
 })
+
+/**
+ * empty 插槽（P0-2b-3）：默认引擎分支原先硬编码空态，宿主无法替换；现在 #empty 覆盖内建空态。
+ * （vxe / 虚拟引擎此前就已通过 parent-slots 消费 empty，这里补的是默认 el-table 分支。）
+ */
+test('empty 插槽：宿主提供 #empty 时替换内建空态', async ({ page }) => {
+  await page.goto('/?empty=1&emptySlot=1')
+  await page.waitForFunction(() => (window as unknown as Record<string, unknown>).__fixtureReady === true)
+  await expect(page.locator('#empty-slot-table .fixture-empty-custom')).toBeVisible()
+  await expect(page.locator('#empty-slot-table .fixture-empty-custom')).toHaveText('自定义空态内容')
+  await expect(page.locator('#empty-slot-table .es-empty')).toHaveCount(0)
+})

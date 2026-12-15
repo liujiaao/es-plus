@@ -13,6 +13,12 @@
       @open="log = 'open：弹窗已打开'"
       @closed="onClosed"
     >
+      <!-- 标题槽：不传时回退 title prop；这里让标题随表单内容联动，演示插槽的响应式 -->
+      <template #title>
+        <span class="example-dialog-declarative__title">
+          声明式弹窗<em v-if="model.name"> · {{ model.name }}</em>
+        </span>
+      </template>
       <es-form ref="formRef" :model="model" :form-item-list="formItems" />
     </es-dialog>
 
@@ -108,5 +114,13 @@ const onClosed = () => {
   margin: 0;
   color: var(--es-text-secondary);
   font-size: var(--es-text-sm);
+}
+.example-dialog-declarative__title {
+  font-weight: 600;
+}
+.example-dialog-declarative__title em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--es-brand-strong);
 }
 </style>

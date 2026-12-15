@@ -405,6 +405,7 @@ export const docsData: Record<string, any> = {
       ],
       slots: [
         { name: 'default', params: '-', desc: '表格上方自定义区域（headerBar）。最常用的是把 <es-form> 嵌进来做查询区——配合按钮 triggerEvent 即可自动联动' },
+        { name: 'empty', params: '-', desc: '自定义空态内容（无数据时渲染）。不传时回退内建空态（图标 + tableOptions.emptyText 文案）；默认引擎、vxe 与虚拟引擎均生效' },
         { name: '<你的插槽名>', params: '{ row, column, $index }', desc: '列作用域插槽：列配置写 scopedSlots: { customRender: "你的插槽名" } 即可接到它；也可改用列上的 render 函数' }
       ]
     },
@@ -657,7 +658,7 @@ export const docsData: Record<string, any> = {
         key: 'declarative',
         title: '声明式：v-model:visible + 默认插槽 + beforeClose',
         description:
-          '默认插槽里直接放 EsForm；底部按钮走 configBtn；表单有内容时关闭会二次确认。点「切抽屉」看同一份配置换底座。命令式的 dialog({...}) 用法见「进阶 · useDialog」页。',
+          '默认插槽里直接放 EsForm；标题走 #title 插槽（不传回退 title）；底部按钮走 configBtn；表单有内容时关闭会二次确认。点「切抽屉」看同一份配置换底座。命令式的 dialog({...}) 用法见「进阶 · useDialog」页。',
         component: getComponent('dialog/14-declarative'),
         code: code('dialog/14-declarative')
       }
@@ -665,7 +666,7 @@ export const docsData: Record<string, any> = {
     api: {
       props: [
         { name: 'visible', type: 'boolean', default: 'false', desc: '显隐（v-model:visible）；打开/关闭受控于宿主' },
-        { name: 'title', type: 'string', default: "''", desc: '标题文本；自定义头部请用 renderHeader（或 antdv 的 title 插槽）' },
+        { name: 'title', type: 'string', default: "''", desc: '标题文本；自定义头部请用 renderHeader，或 title 插槽（三端同形；不传回退到本字段）' },
         { name: 'type', type: "'dialog' | 'drawer'", default: "'dialog'", desc: '底座形态；drawer 复用弹窗全部能力，仅换底座' },
         { name: 'direction', type: "'rtl' | 'ltr' | 'ttb' | 'btt'", default: "'rtl'", desc: '抽屉弹出方向（type=drawer 时生效）；ttb/btt 时 width 作用为高度' },
         { name: 'width', type: 'string | number', default: '-', desc: '弹窗宽度（抽屉为 size）' },
@@ -689,6 +690,7 @@ export const docsData: Record<string, any> = {
         { name: 'closed', params: '(val: boolean)', desc: '关闭完成时触发；载荷为 false（仅 true→false 转换时派发，避免 v-model 二次回写重复触发）' }
       ],
       slots: [
+        { name: 'title', params: '-', desc: '自定义标题内容（未提供 renderHeader 时生效）。不传时回退 props.title 文本；三端同形' },
         { name: 'default', params: '-', desc: '弹窗主体内容（声明式用法放 EsForm / 任意内容；render prop 存在时该插槽不渲染）' },
         { name: 'footer', params: '-', desc: '底部按钮区；提供后覆盖 configBtn / renderFooter' }
       ],

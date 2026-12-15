@@ -29,9 +29,18 @@
 
     <!-- 空态 + 固定高度：模拟「查询表单 + 初始化无数据的表格」。
          回归点：表格必须从顶部紧贴插槽区、撑满到分页前，而不是被 space-between 推到底部。 -->
-    <div v-if="withEmpty" id="empty-table" class="fixture__table">
+    <div v-if="withEmpty && !withEmptySlot" id="empty-table" class="fixture__table">
       <es-table :columns="columns" :options="emptyOptions" :data-source="[]">
         <div class="fixture-empty-header" style="height: 60px">筛选区</div>
+      </es-table>
+    </div>
+
+    <!-- P0-2b-3：empty 插槽 —— 宿主提供 #empty 时替换内建空态（默认引擎；vxe/虚拟引擎经 parent-slots 同样消费） -->
+    <div v-if="withEmpty && withEmptySlot" id="empty-slot-table" class="fixture__table">
+      <es-table :columns="columns" :options="emptyOptions" :data-source="[]">
+        <template #empty>
+          <div class="fixture-empty-custom">自定义空态内容</div>
+        </template>
       </es-table>
     </div>
   </div>
@@ -49,6 +58,8 @@ const lateRowkey = params.get('lateRowkey') === '1'
 const withLocalPagination = params.get('local') !== '0'
 const withVxe = params.get('vxe') === '1'
 const withEmpty = params.get('empty') === '1'
+// P0-2b-3：自定义 empty 插槽（?emptySlot=1）
+const withEmptySlot = params.get('emptySlot') === '1'
 
 // D7：用 ref 而不是常量，才能模拟「宿主删掉一条后刷新」。
 const rows = ref(makeRows(rowCount))

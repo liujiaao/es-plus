@@ -66,6 +66,8 @@
               @filter-change="handleColumnFilterChange"
             >
               <template #empty>
+                <!-- 宿主提供 #empty 时替换内建空态；不传则回退下面的默认空态 -->
+                <slot name="empty">
                 <!-- role="status"：请求回来但没数据是一次状态变化，读屏要播报；
                      装饰 SVG 已无 title，读屏只读 description 一行 -->
                 <div class="es-empty es-empty-normal" role="status">
@@ -82,6 +84,7 @@
                   </div>
                   <div class="es-empty-description">{{ tableOptions.emptyText || builtinEmptyText }}</div>
                 </div>
+                </slot>
               </template>
               <column-item v-for="(cols, index) in elTableColumns" :key="cols.prop || cols.key || cols.type || index" :cols="{ ...cols, columnIndex: index }">
                 <template v-if="cols.scopedSlots && cols.scopedSlots.customRender" #[cols.scopedSlots.customRender]="{ scope }">
@@ -250,6 +253,11 @@ const emit = defineEmits<{
 
 const slots = defineSlots<{
   default?: () => any
+  /**
+   * 自定义空态（无数据时渲染）。不传时回退内建空态（图标 + tableOptions.emptyText 文案）。
+   * 默认引擎（el-table）与 vxe / 虚拟引擎都消费它（后两者经 parent-slots 透传）。
+   */
+  empty?: () => any
 }>()
 
 // D9：locale 不再写死 `zhCn`。宿主 `app.use(ElementPlus, { locale })` 时尊重宿主，

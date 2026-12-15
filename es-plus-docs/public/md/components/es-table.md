@@ -196,6 +196,7 @@ type: 'component'
 | 名称 | 参数 | 说明 |
 | --- | --- | --- |
 | default | - | 表格上方自定义区域（headerBar）。最常用的是把 <es-form> 嵌进来做查询区——配合按钮 triggerEvent 即可自动联动 |
+| empty | - | 自定义空态内容（无数据时渲染）。不传时回退内建空态（图标 + tableOptions.emptyText 文案）；默认引擎、vxe 与虚拟引擎均生效 |
 | <你的插槽名> | { row, column, $index } | 列作用域插槽：列配置写 scopedSlots: { customRender: "你的插槽名" } 即可接到它；也可改用列上的 render 函数 |
 
 
