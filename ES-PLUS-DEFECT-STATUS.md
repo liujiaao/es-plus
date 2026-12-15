@@ -694,10 +694,27 @@ changeset；随后 P1-3 `handoff@1`。
 | 文档 | ✅ `crud-page.md` 新增「托管分区：handoff@1（P1-3a）」小节（标记/元数据/API/语义/错误码/claim·eject/MCP 留 P1-3b） | `llms:gen` 跟随 |
 | 全量 | ✅ shared 新增 13/13；shared 全量；三端/MCP 不受影响；`check:scene-parity`/`check:artifact-envelope`/`check:render-plan` 绿；一致性链 **185/185** | — |
 
-**下一步（P1-3b）**：`emitCrudScene` 的 handoff 模式把分区写进 `ArtifactFile.regions`；`generate_scene` 接
-`base`/`handoff` 入参，`HandoffError` → `isError` 文本（`region-modified`/`ejected` 等）；新增
-`esplus_claim` / `esplus_eject` 工具（profiles / 工具快照 / surface budget / feature-coverage / 文档）；`check:scene-parity`
-保持默认路径逐字节不变。
+---
+
+## handoff MCP 接线 P1-3b 落地（2026-12-15 · 第 95 轮）：`generate_scene` base/handoff + `esplus_claim`/`esplus_eject`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 发射层 | ✅ `ScenePlan.handoff`（enabled/base）；`emitCrudScene` 接 handoff/base；`HandoffError` → `isError` 文本（含 `region-modified`/`ejected` 等错误码与处理建议、不产出信封）；非 crud 场景传 handoff → `isError`；默认路径文本/信封逐字节不变 | shared `handoff-scene.spec` **7/7**；`check:scene-parity`/`check:artifact-envelope` 绿 |
+| 信封 | ✅ handoff 模式 `files[].regions` 填充（schema.ts managed；Page.vue managed+host；SFC 单文件）；非 handoff 产物不带 `regions` 键；fingerprint 仍按 path/code/language | shared 用例；信封指纹断言 |
+| MCP `generate_scene` | ✅ 新入参 `handoff?: boolean` / `base?: string \| {path,code}[]`；成功带 `structuredContent.files[].regions`；冲突 `isError` 无信封；**工具描述保持不变**（PRD prompt 取 generate_scene 描述 + generate_crud 形状；为不使已发布测量失效，说明放字段 describe/文档，待下次全量测量再补描述） | MCP `handoff-tools.spec` **5/5**；`check:eval-freshness` 绿 |
+| 新工具 | ✅ `esplus_claim({ pageRef, regionId })`（host 认领 / managed 接管；幂等；`region-not-found`、`no-handoff-meta`）；`esplus_eject({ pageRef, files? })`（`ejected`/`ejectedFiles`）；两者只改 handoff 元数据并返回更新后的整页源码 | MCP 5/5（含 eject 后 base → `ejected`、claim managed → `region-claimed`） |
+| 工具面 | ✅ 注册两工具（两个 profile）；full 19→**21**、front-door 13→**15**；`tools-list.snapshot` 刷新；`check:tool-surface` FULL_TOOLS 登记；`check:surface-budget` 重定线 front-door 26→27（实测 26.2）/ full 349→352（实测 350.8），理由入注释；MCP 测试名单/计数（arg-guard / front-door-profile / real-sdk-registration / tool-surface）同步 | `check:tool-surface`/`check:surface-budget` 绿；MCP **449/449** |
+| 文档 | ✅ why-es-plus 中/英（21 tools / 工具表 +2）、mcp-server 中/英（工具表 +2、handoff 小节、计数）、mcp-server README、AI-NATIVE-ARCHITECTURE（工具手册 full 21/front-door 15、矩阵 #20/#21、§4.2 handoff 条目、文件地图、预算文案）、crud-page handoff 小节（P1-3b 接线）、server.json/cli-flags 工具数、README 中/英数字（350.8 KB / 26.2 KB）；`docs:sync` + `llms:gen` | `check:doc-drift`/`check:doc-numbers`/`check:tools-surface` 绿 |
+| 全量 | ✅ shared（含 7 新用例）；MCP 449/449；默认路径三端/MCP 不受影响；一致性链 **185/185** | — |
+
+**派生修复/取舍**：`generate_scene` 描述原本追加了 handoff 说明 → `check:eval-freshness` 报 PRD prompt 指纹变化
+（已发布测量 `definition95 95.8%` 失效）；按「不动 LLM eval 基线」的约束撤回描述改动，手写参数说明放字段
+`.describe()` 与文档，形状新增 `handoff`/`base` 不影响 PRD prompt（它取 `generate_crud` 的形状与
+`generate_scene` 的描述），eval freshness 恢复。
+
+**后续（P1-3c）**：`ai-workflows` 页纳入 handoff 链（`WORKFLOW_TOOLS` 增补 + 新工作流 + 重生成三站副本）；
+如需把 handoff 说明写进 `generate_scene` 描述，需与下一次全量 eval 测量同批进行。
 
 **剩余（P1-2d）**：`fragment` 对话框 `generate_dialog` / `useXxxDialog` 仍按 `open(title,row)` 的标题约定
 （`'新增'→POST`，属另一套公开签名，本批未动 —— 需单独评估 API 兼容与调用点）；`actionsDetail.confirm/visibleWhen/

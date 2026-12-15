@@ -350,7 +350,7 @@ mcp-server-es-plus --help        # 用法说明
 
 ## MCP Tools（可调用工具）
 
-配置完成后，AI 工具会自动发现并使用以下 **19 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
+配置完成后，AI 工具会自动发现并使用以下 **21 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
 
 | 工具 | 定位 | front-door |
 |------|------|:----------:|
@@ -367,6 +367,8 @@ mcp-server-es-plus --help        # 用法说明
 | `validate_intent` | **生成前校验**：能力报告（accepted/degraded/unsupported/missing）+ 逐字段问题（面归属、重复 prop、缺 formtype、label 不在规格里） | ✅ |
 | `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码 | ✅ |
 | `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异 | ✅ |
+| `esplus_claim` | **handoff@1 宿主区认领**：认领 host 区（重生成保留）或声明 managed 区接管（后续重生成冲突） | ✅ |
+| `esplus_eject` | **handoff@1 整页接管**：eject 后以该页为 base 重生成返回 `ejected` 冲突，不覆盖 | ✅ |
 | `list_form_types` | 列出全部 `formtype` 及其渲染器 | ✅ |
 | `get_component_api` | 组件 API / 类型文档 | ✅ |
 | `scaffold_page` | 最小页面脚手架 | ✅ |
@@ -374,13 +376,21 @@ mcp-server-es-plus --help        # 用法说明
 | `generate_crud_from_config` | **ADVANCED**：已持有类型化配置时的直通生成 | ⛔ |
 | `generate_crud_schema` | **LEGACY FALLBACK**：正则 → CrudPageSchema + 包装 SFC | ⛔ |
 
-> profile 是**工具面**的开关，不是能力差异：被隐藏的兼容入口与三个单面片段，产物都能由 `generate_scene` 的对应 `scene` 逐字节复现（同一组发射器，`check-scene-parity` 断言）；高级/legacy 三个则只在 `full` 档可见。隐藏它们是为了让宿主在前门与旧入口之间没有选择歧义，同时把每轮必读的 `tools/list` 从约 345 KB 压到约 23 KB。提示词、resources 与工具描述会按同一份 profile 同步调整。
+> profile 是**工具面**的开关，不是能力差异：被隐藏的兼容入口与三个单面片段，产物都能由 `generate_scene` 的对应 `scene` 逐字节复现（同一组发射器，`check-scene-parity` 断言）；高级/legacy 三个则只在 `full` 档可见。隐藏它们是为了让宿主在前门与旧入口之间没有选择歧义，同时把每轮必读的 `tools/list` 从约 350.8 KB 压到约 26.2 KB。提示词、resources 与工具描述会按同一份 profile 同步调整。
 
 ### generate_scene（前门 / 场景路由器 / SCENE ROUTER）
 
 **功能**：按「用户要建什么」而不是「记得哪个工具名」来生成。入参是 `{ scene, intent }`：`scene` 取 `crud` / `table` / `form` / `dialog`，`intent` 是该场景的意图表 —— `scene: 'crud'` 时与 `generate_crud` 的入参完全相同（`name` / `apiUrl` / `surfaces` / 可选旋钮），片段场景则与 `generate_table` / `generate_form` / `generate_dialog` 的入参相同。路由与发射由确定性代码完成，产物与对应旧工具**逐字节相同**，因此可以在 `full` 档的旧入口与 `front-door` 档的场景入口之间无感切换。
 
 **何时使用**：当你想显式命名产物类别（页面 / 独立表格 / 独立表单 / 弹窗）时。多个片段要装进**同一张页面**时用 `generate_composition`；普通列表/表格页面用 `scene: 'crud'`（`full` 档的 `generate_crud` 是同一条路径的兼容别名，`front-door` 档不注册）。
+
+**handoff@1（P1-3b）**：`scene: 'crud'` 可传 `handoff: true` 在 `Page.vue` 注入 `toolbar` host 区与 `// __esPlusHandoff` 元数据；传 `base`（SFC 页面字符串，或 schema 模式 `[{path,code}]`）重生成时**逐字节保留宿主区**、重写 managed 区。managed 手改 → `isError`（文本含 `region-modified`）；eject 后的页面 → `isError`（`ejected`）；claim 的 managed 区 → `region-claimed`；无编辑且意图不变 → 文本与信封逐字节相同。信封 `files[].regions` 记录逐文件分区与哈希；配套 `esplus_claim` / `esplus_eject`。
+
+### esplus_claim / esplus_eject（handoff@1 宿主侧）
+
+- `esplus_claim({ pageRef, regionId })`：`pageRef` 是带 `// __esPlusHandoff` 元数据的整页源码。认领 host 区（如 `toolbar`）→ 记录 `claimed`，重生成继续逐字节保留；声明 managed 区（`page` / `schema`）→ 记录接管，后续 base 重生成返回 `region-claimed`；幂等；未知区 `region-not-found`、无元数据 `no-handoff-meta`。返回更新后的整页源码。
+- `esplus_eject({ pageRef, files? })`：接管整页（`ejected: true`，可选 `ejectedFiles`）→ 后续 base 重生成返回 `ejected` 冲突、不覆盖。返回更新后的整页源码。
+- 两者都不生成代码，只改页面里的 handoff 元数据；宿主保存返回的源码后再交给 `generate_scene({ scene:'crud', base })`。
 
 ### generate_composition（组合页 / PAGE COMPOSER）
 
@@ -957,4 +967,4 @@ MCP Server 生成的是标准 @es-plus/vue3 配置代码。如果需要调整风
 | 1.1.0 | 新增 `generate_crud_from_config` 工具，支持多弹窗配置生成 |
 | 1.0.0 | 初始发布：5 Tools + 8 Resources + 2 Prompts |
 
-> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 19 / `front-door` 13）。
+> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 21 / `front-door` 15）。

@@ -156,7 +156,7 @@ const config = {
 
 ---
 
-### 托管分区：`handoff@1`（P1-3a）
+### 托管分区：`handoff@1`（P1-3a 契约 + P1-3b MCP 接线）
 
 生成页落盘后宿主一定会手改。`handoff@1` 把页面分成 **managed 区**（生成器拥有，重生成整体重写）与
 **host 区**（宿主拥有，重生成逐字节保留）；两者都写在页面自己身上，不另发文件：
@@ -194,8 +194,14 @@ const next = generateFromConfig(newConfig, {
 - **`ejectPage(code, files?)`**：宿主接管整页（`ejected: true`，可选 `ejectedFiles`）→ 后续重生成 `ejected`。
 - **纯函数导出**：`inspectHandoff` / `extractHostRegions` / `regionFreeCode` / `insertHostRegion` /
   `readHandoffMeta` / `writeHandoffMeta` / `handoffHash` / `HANDOFF_CONTRACT` 等（`@es-plus/shared`）；
-  `ArtifactFile.regions` 已预留（不参与旧产物 fingerprint）。**MCP 接线**（`generate_scene(..., { base })`、
-  `esplus_claim` / `esplus_eject` 工具、`ArtifactFile.regions` 填充）在 P1-3b。
+  `ArtifactFile.regions` 已预留（不参与旧产物 fingerprint）。
+- **MCP 接线（P1-3b）**：`generate_scene({ scene:'crud', handoff:true })` 产出带 host 区/元数据的页面，信封
+  `files[].regions` 给出逐文件分区与哈希；`generate_scene({ scene:'crud', base })` 重生成（`base` 为 SFC 页面
+  字符串，或 schema 模式 `[{path,code}]`）—— 宿主区逐字节保留、managed 区重写；`region-modified` / `ejected` /
+  `region-claimed` 等以 `isError`（文本含错误码）返回、**不产出信封**；非 `crud` 场景传 handoff 也会明确报错。
+  配套工具 `esplus_claim({ pageRef, regionId })`（认领 host 区 / 声明 managed 区接管）与
+  `esplus_eject({ pageRef, files? })`（接管整页），均接收 `handoff@1` 整页源码并返回更新后的整页源码；
+  页面缺 handoff 元数据 → `no-handoff-meta`（不猜测）。
 
 ---
 

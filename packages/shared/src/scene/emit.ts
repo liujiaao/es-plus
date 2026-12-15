@@ -24,6 +24,7 @@ import {
 } from './artifact.js'
 import { assessIntent, SCENE_INTENT_KEYS } from './capability.js'
 import { validateIntentPlan } from './intent-validation.js'
+import { HandoffError, type HandoffFile } from '../handoff.js'
 
 /**
  * 场景发射层 —— **唯一**把意图表落到既有发射器的确定性代码。
@@ -74,12 +75,22 @@ export interface CrudIntent extends Omit<ComposeCrudInput, 'query' | 'table' | '
   rowkey?: string
 }
 
+/**
+ * P1-3b：`handoff@1` 选项（仅 scene='crud'）。
+ *   - `enabled`：注入 host 区 + 元数据（缺省 true）；
+ *   - `base`：以宿主手里的上一版重生成（SFC 页面字符串，或 schema 模式文件数组）；隐含 enabled。
+ */
+export interface SceneHandoffOptions {
+  enabled?: boolean
+  base?: string | readonly HandoffFile[]
+}
+
 /** 场景计划：单节点落地。多节点 composition 在 P4 之后才开放。 */
 export type ScenePlan =
-  | { scene: 'crud'; intent: CrudIntent }
-  | { scene: 'table'; intent: TableBlockInput }
-  | { scene: 'form'; intent: FormBlockInput }
-  | { scene: 'dialog'; intent: DialogBlockInput }
+  | { scene: 'crud'; intent: CrudIntent; handoff?: SceneHandoffOptions }
+  | { scene: 'table'; intent: TableBlockInput; handoff?: SceneHandoffOptions }
+  | { scene: 'form'; intent: FormBlockInput; handoff?: SceneHandoffOptions }
+  | { scene: 'dialog'; intent: DialogBlockInput; handoff?: SceneHandoffOptions }
 
 /** 发射结果：`isError` 为真时正文说明「什么都没生成」。 */
 export interface SceneEmitResult {
@@ -160,7 +171,20 @@ function formatGeneratedCrud(result: StructuredGenerateResult, allWarnings: stri
 }
 
 /** `scene: 'crud'` —— 有表走组合+整页生成器；无表发独立片段。 */
-export function emitCrudScene(intent: CrudIntent): SceneArtifactResult {
+function formatHandoffError(err: HandoffError): string {
+  return [
+    'Error: handoff@1 重生成被拒绝 —— 生成器没有覆盖任何文件。',
+    '',
+    `  ${err.message}`,
+    '',
+    `code: ${err.code}`,
+    '处理：region-modified → 还原托管区（或先 eject 再自行维护）；ejected → 页面已由宿主接管，请直接维护；',
+    'region-claimed → 该托管区已被 claim 为宿主所有，请 eject 后自行维护；no-handoff-meta → 先用 handoff 生成；',
+    "invalid-base → base 需传完整文件（schema 模式：schema.ts + Page.vue；SFC：页面字符串）。",
+  ].join('\n')
+}
+
+export function emitCrudScene(intent: CrudIntent, handoff?: SceneHandoffOptions): SceneArtifactResult {
   const s = intent.surfaces ?? {}
   const query: any[] = Array.isArray(s.query) ? s.query : []
   const table: any[] = Array.isArray(s.table) ? s.table : []
@@ -198,7 +222,19 @@ export function emitCrudScene(intent: CrudIntent): SceneArtifactResult {
       return { text: formatValidationError(prepared.validation), isError: true }
     }
     const finalConfig = prepared.config as typeof config
-    const result = generateFromConfig(finalConfig as any)
+    let result
+    try {
+      const handoffOn = handoff !== undefined && (handoff.base !== undefined || handoff.enabled !== false)
+      result = generateFromConfig(
+        finalConfig as any,
+        handoffOn
+          ? { handoff: handoff!.base !== undefined ? { base: handoff!.base } : true }
+          : undefined,
+      )
+    } catch (err) {
+      if (err instanceof HandoffError) return { text: formatHandoffError(err), isError: true }
+      throw err
+    }
     const allWarnings = [
       ...prepared.changes.map((c) => `自动归一/修复：${c}`),
       ...composeWarnings,
@@ -224,16 +260,38 @@ export function emitCrudScene(intent: CrudIntent): SceneArtifactResult {
         target: intent.target ?? DEFAULT_TARGET,
         mode: intent.mode ?? 'schema',
         // schema 模式是「schema 文件 + 包装 SFC」两件套；sfc 模式只有一份 SFC。
-        files: result.wrapperCode
-          ? [
+        // P1-3b：handoff 模式把分区写进 ArtifactFile.regions（非 handoff 产物不带该键 → 信封逐字节不变）。
+        files: (() => {
+          const regionsOf = (path: string) => result.handoff?.files.find((f) => f.path === path)?.regions
+          if (result.wrapperCode) {
+            const schemaPath = `schema.${config.typescript === false ? 'js' : 'ts'}`
+            const schemaRegions = regionsOf(schemaPath)
+            const pageRegions = regionsOf('Page.vue')
+            return [
               {
-                path: `schema.${config.typescript === false ? 'js' : 'ts'}`,
+                path: schemaPath,
                 code: result.code,
                 language: config.typescript === false ? 'javascript' : 'typescript',
+                ...(schemaRegions ? { regions: schemaRegions } : {}),
               },
-              { path: 'Page.vue', code: result.wrapperCode, language: 'vue' },
+              {
+                path: 'Page.vue',
+                code: result.wrapperCode,
+                language: 'vue',
+                ...(pageRegions ? { regions: pageRegions } : {}),
+              },
             ]
-          : [{ path: 'Page.vue', code: result.code, language: 'vue' }],
+          }
+          const pageRegions = regionsOf('Page.vue')
+          return [
+            {
+              path: 'Page.vue',
+              code: result.code,
+              language: 'vue',
+              ...(pageRegions ? { regions: pageRegions } : {}),
+            },
+          ]
+        })(),
         config,
         warnings: allWarnings,
       }),
@@ -502,9 +560,15 @@ function describeEmitFailure(scene: SceneId, intent: unknown, error: unknown): s
 }
 
 function emitSceneArtifactCore(plan: ScenePlan): SceneArtifactResult {
+  if (plan.handoff && plan.scene !== 'crud') {
+    return {
+      text: `Error: handoff@1 仅支持 scene='crud'（当前 scene='${plan.scene}'）—— 片段产物由宿主直接持有，不做分区重生成。`,
+      isError: true,
+    }
+  }
   switch (plan.scene) {
     case 'crud':
-      return emitCrudScene(plan.intent)
+      return emitCrudScene(plan.intent, plan.handoff)
     case 'table': {
       const r = generateTableBlock(plan.intent)
       return {

@@ -260,7 +260,7 @@ The AI calls the MCP server's `generate_scene` front door (scene `crud` / `table
 
 ## Tools Exposed by the Server
 
-The default `full` profile exposes **19 tools**. With `ESPLUS_MCP_PROFILE=front-door`, six heavyweight/compat/legacy entries are hidden and only the scene router, the page composer, and the deterministic support tools remain.
+The default `full` profile exposes **21 tools**. With `ESPLUS_MCP_PROFILE=front-door`, six heavyweight/compat/legacy entries are hidden and only the scene router, the page composer, and the deterministic support tools remain.
 
 | Tool | Purpose | front-door |
 |------|---------|:----------:|
@@ -277,6 +277,8 @@ The default `full` profile exposes **19 tools**. With `ESPLUS_MCP_PROFILE=front-
 | `validate_intent` | **Pre-flight judge** — capability report (accepted / degraded / unsupported / missing) plus per-field issues (surface membership, duplicate props, missing formtype, labels absent from the spec) | ✅ |
 | `coverage_report` | **Coverage classification** — per page of a structured inventory: L1 direct emit / L2 direct emit + extension points / L3 host code, derived from the P9 capability ledger | ✅ |
 | `read_page` | **Read-back loop** — losslessly recover the generator input from a previously generated page (`__esPlusSource`) and mechanically project it into `surfaces` the front door accepts; `lossy[]` names every place the artifact differs from that input | ✅ |
+| `esplus_claim` | **handoff@1 host claim** — claim a host region (preserved on regeneration) or declare a managed-region takeover (later regeneration conflicts) | ✅ |
+| `esplus_eject` | **handoff@1 eject** — after ejection, base regeneration returns an `ejected` conflict and never overwrites | ✅ |
 | `list_form_types` | List the 16 shared `formtype` values and their renderers | ✅ |
 | `get_component_api` | Component API and type docs | ✅ |
 | `scaffold_page` | Minimal page scaffold | ✅ |
@@ -284,7 +286,15 @@ The default `full` profile exposes **19 tools**. With `ESPLUS_MCP_PROFILE=front-
 | `generate_crud_from_config` | **ADVANCED** — generate from a STRUCTURED, typed config you already hold (persisted, diffed, or refined). Same deterministic generator as the front door. | ⛔ |
 | `generate_crud_schema` | **LEGACY FALLBACK** (no-LLM) — `CrudPageSchema` JSON + wrapper SFC from the same regex parser. | ⛔ |
 
-The profile only changes which tools are *listed*: the hidden compat entry and fragment tools are reproducible byte-for-byte through `generate_scene`'s matching scene (same emitters, asserted by `check-scene-parity`); the advanced/legacy three stay available in `full`. This cuts the host's per-turn `tools/list` payload from ~345 KB to ~23 KB. Prompts, resources and tool descriptions are adapted from the same profile, so the host is never told to call a tool that isn't registered.
+The profile only changes which tools are *listed*: the hidden compat entry and fragment tools are reproducible byte-for-byte through `generate_scene`'s matching scene (same emitters, asserted by `check-scene-parity`); the advanced/legacy three stay available in `full`. This cuts the host's per-turn `tools/list` payload from ~350.8 KB to ~26.2 KB. Prompts, resources and tool descriptions are adapted from the same profile, so the host is never told to call a tool that isn't registered.
+
+### handoff@1 (P1-3b): host regions + regenerate with `base`
+
+For `scene: 'crud'`, pass `handoff: true` to inject a `toolbar` host region and `// __esPlusHandoff` metadata into `Page.vue`; pass `base` (SFC page string, or `[{path,code}]` for schema mode) to regenerate while preserving host regions byte-for-byte and rewriting managed regions. Managed edits → `isError` (`region-modified`); ejected page → `isError` (`ejected`); claimed managed region → `region-claimed`; no edits + same intent → byte-identical text and envelope. `files[].regions` records per-file regions/hashes.
+
+- `esplus_claim({ pageRef, regionId })` — claim a host region (recorded in `claimed`, preserved on regeneration) or declare a managed region takeover; returns the updated full page source. Errors `region-not-found` / `no-handoff-meta`.
+- `esplus_eject({ pageRef, files? })` — eject the page (recorded `ejected` / `ejectedFiles`); later base regeneration returns an `ejected` conflict. Errors `no-handoff-meta`.
+
 
 ## Resources Exposed by the Server
 

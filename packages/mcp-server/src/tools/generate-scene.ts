@@ -47,6 +47,18 @@ const sceneShape = {
     .describe(
       "The scene's intent table. scene='crud': the page intent (name/apiUrl/surfaces/…). scene='table'|'form'|'dialog': that standalone artifact's intent (fields/…). Fill only the keys for the chosen scene; unknown keys are rejected with a did-you-mean.",
     ),
+  handoff: z
+    .boolean()
+    .optional()
+    .describe(
+      "P1-3b (scene='crud' only): inject handoff@1 managed/host regions (a 'toolbar' host region + // __esPlusHandoff metadata in Page.vue). Host edits inside host regions are preserved on regeneration; managed edits are rejected (region-modified).",
+    ),
+  base: z
+    .union([z.string(), z.array(z.object({ path: z.string().min(1), code: z.string() }))])
+    .optional()
+    .describe(
+      "P1-3b (scene='crud' only): previous page source for handoff@1 regeneration — SFC page string, or [{path,code}] for schema mode (schema.ts + Page.vue). Host regions are preserved byte-for-byte; managed edits -> isError with region-modified; ejected page -> isError with ejected. No host edits + same intent => byte-identical output.",
+    ),
 } as const;
 
 /**
@@ -114,7 +126,18 @@ export function registerGenerateScene(server: McpServer, profile: ToolProfile = 
         };
       }
 
-      const result = emitSceneArtifact({ scene, intent: parsed.data } as ScenePlan);
+      const handoff =
+        args.handoff === true || args.base !== undefined
+          ? {
+              enabled: args.handoff !== false,
+              ...(args.base !== undefined ? { base: args.base } : {}),
+            }
+          : undefined;
+      const result = emitSceneArtifact({
+        scene,
+        intent: parsed.data,
+        ...(handoff ? { handoff } : {}),
+      } as ScenePlan);
       return withEnvelope(result.text, result.envelope, result.isError);
     }
   );

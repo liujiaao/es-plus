@@ -73,7 +73,7 @@ MCP server **不调用模型、不写文件、不持有会话**。所有“理�
                                 │ MCP (stdio)
 ┌───────────────────────────────▼─────────────────────────────────────┐
 │ packages/mcp-server（无状态、无模型、纯函数）                         │
-│  · tools    19 个（full）/ 13 个（front-door）                       │
+│  · tools    21 个（full）/ 15 个（front-door）                       │
 │  · resources 9 族（conventions / types / examples / nl-to-config /   │
 │              surfaces / crud-page-schema / schemas /                │
 │              design-extraction / capabilities）                     │
@@ -172,7 +172,7 @@ surfaces
 
 ---
 
-## 4. 工具手册（full 19 / front-door 13）
+## 4. 工具手册（full 21 / front-door 15）
 
 ### 4.0 工具面 profile（AN-26）
 
@@ -180,13 +180,13 @@ surfaces
 
 | profile | 注册数 | 隐藏 |
 |---|---|---|
-| `full`（**默认**） | 19 | — |
-| `front-door` | 13 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
+| `full`（**默认**） | 21 | — |
+| `front-door` | 15 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
 
 - 隐藏标准不是「旧不旧」，而是 **`generate_scene` 能否逐字节复现**：四个 scene 复用同一组
   发射器，`check:scene-parity` 证明产物相同。被隐藏的 6 个工具的名称因此**不进入** front-door
   的任何描述/提示词/资源（`check:tool-surface` 反向断言），宿主不会拿到 tool not found。
-  收益是宿主每轮 `tools/list` 从 ~345 KB 降到 ~23 KB（`check:surface-budget` 守卫，预算 40 KB）。
+  收益是宿主每轮 `tools/list` 从 ~350.8 KB 降到 ~26.2 KB（`check:surface-budget` 守卫，预算 40 KB）。
 - 默认 `full` 是**刻意**的：§9.4 的废弃流程要求开关「默认关闭」，且存量宿主与本站文档仍在
   调 `generate_crud_from_config`；改默认会让它们在同一个小版本里静默失败。待 AN-25 收敛完成
   后再翻转默认值。
@@ -194,8 +194,8 @@ surfaces
   tool-not-found。
 - 守卫 `check:tool-surface`：唯一 `FRONT DOOR` 措辞、两档工具集合精确互补、解析器大小写/空白
   归一。`__tests__/tool-surface.spec.ts` 在进程内做同一组断言，防止守卫与测试分叉。
-- 守卫 `check:surface-budget`：读 `tools-list.snapshot.json` 的预算棘轮（front-door 总量 40 KB /
-  单工具 10 KB，full 总量 345 KB / 单工具 135 KB）；`tools:list:check` 先证明快照与源码一致。
+- 守卫 `check:surface-budget`：读 `tools-list.snapshot.json` 的预算棘轮（front-door 总量 27 KB /
+  单工具 10 KB，full 总量 352 KB / 单工具 136 KB）；`tools:list:check` 先证明快照与源码一致。
 
 ### 4.1 总览矩阵
 
@@ -220,6 +220,8 @@ surfaces
 | 17 | `validate_intent` | 抽取校验 | ✅ | 能力报告 + 逐字段 issue | 否 | 稳定（P13） |
 | 18 | `coverage_report` | 覆盖率分级 | ✅ | 逐页 L1/L2/L3 | 否 | 稳定（P13） |
 | 19 | `read_page` | 回读 | ✅ | 出处 config + `lossy[]` + surfaces 投影 | 否 | 稳定（W4） |
+| 20 | `esplus_claim` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `claimed`） | 否 | 稳定（P1-3b） |
+| 21 | `esplus_eject` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `ejected`） | 否 | 稳定（P1-3b） |
 
 > 只有**带场景产物的三个工具** —— `generate_scene`、`generate_crud`（compat adapter）、
 > `generate_composition` —— 在客户端支持 MCP 结构化输出时，会把产物信封挂到
@@ -414,6 +416,22 @@ surfaces
   `ok / missing / unverified`，`unverified`（标识符选项、spread 等）**不是通过**。
 - **边界**：不执行代码、不解析别名、不读网络；不传 `config` 时 permission / i18n /
   httpRequest 保守按 required。
+
+#### 15) `esplus_claim` / `esplus_eject`（handoff@1 宿主侧）
+
+- **定位**：`generate_scene({ scene:'crud', handoff:true })` 在 `Page.vue` 注入 host 区（默认 `toolbar`）与
+  `// __esPlusHandoff: {…}` 元数据（`es-plus.handoff@1`）；`esplus_claim` / `esplus_eject` 改的就是这份元数据，
+  返回**更新后的整页源码**（宿主保存后再作为 `generate_scene({ scene:'crud', base })` 的基础）。
+- **`esplus_claim({ pageRef, regionId })`**：host 区（如 `toolbar`）→ 记录 `claimed`，重生成继续逐字节保留；
+  managed 区（`page` / `schema`）→ 记录宿主接管，后续 base 重生成返回 `region-claimed` 冲突；幂等；
+  未知区 `region-not-found`、无元数据 `no-handoff-meta`（不猜测）。
+- **`esplus_eject({ pageRef, files? })`**：接管整页（`ejected: true`，可选 `ejectedFiles`）→ 后续 base 重生成返回
+  `ejected` 冲突、不覆盖。
+- **重生成**：`generate_scene({ scene:'crud', base })`（`base` = SFC 页面字符串或 schema 模式 `[{path,code}]`；
+  `handoff:true` 可只注入）；base 的 host 区正文**逐字节保留**，managed 区按新意图重写；managed 手改 →
+  `isError` + 文本含 `region-modified`；eject → `ejected`；claim managed → `region-claimed`；
+  无编辑且意图不变 → 文本与信封逐字节相同。信封 `files[].regions` 给出逐文件分区与哈希。
+
 
 ### 4.3 工具选择决策树
 
@@ -680,7 +698,7 @@ __tests__/golden/cases/
 | 路径 | 职责 |
 |---|---|
 | `src/index.ts` | server 创建、instructions |
-| `src/tools/index.ts` | 19 工具注册（full；front-door 13） |
+| `src/tools/index.ts` | 21 工具注册（full；front-door 15） |
 | `src/tools/generate-crud.ts` | 前门 + surfaces 形状 |
 | `src/tools/generate-from-config.ts` | 配置直通 + 语义告警 |
 | `src/tools/_fragment-shapes.ts` | 片段/前门字段形状 |

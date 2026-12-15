@@ -42,7 +42,9 @@ const BUDGETS = {
     // 2026-12（G7）：这里原本写 40（= 产品口径本身），而实测只有 21.1 → 白留 18.9 KB，
     // 意味着「涨到 40 才红」。余量棘轮（MAX_SLACK_KB）上线后被点出，按实测 + 余量重定线到 27。
     // 注意：27 是**回归线**，40 仍是产品口径 —— 回归线应当贴近实测，否则它守的不是回归。
-    total: 26,
+    // 2026-12（P1-3b）：新增 esplus_claim / esplus_eject 两个 handoff 工具 + generate_scene 的
+    // handoff/base 入参，实测 26.3 KB → 按实测重定线 26 → 27（余量 ~0.7 KB；棘轮照旧只许降）。
+    total: 27,
     // 单工具上限：当前最大的是 generate_composition 7.3 KB（它同时是前门的「怎么接线」手册）。
     perTool: 10,
   },
@@ -78,11 +80,12 @@ const BUDGETS = {
     // **三处各自内联同一份 `SurfaceFieldSchema`**；把它收敛成一份就能一次拿回 ~40 KB。
     // 在那之前这条线只能贴着实测值走。
     //
-    // 2026-12（P1-2b）：新增顶层 `actionsDetail`（动作声明式请求）进 `StructuredCrudConfigSchema`，
-    // 随 `configShape` 进入 `generate_crud_from_config` 的 inputSchema —— 实测 348.1 KB（此前 ~346，
-    // 余量 0.9 → 超出 0.1）。该键是写请求从「key/title 约定」变为数据的必要契约，属有意增长；
-    // 按实测值重定线 348 → 349（余量 ~0.9 KB，棘轮照旧只许降；欠账 A6 收敛后应大幅下调）。
-    total: 349,
+    // 2026-12（P1-3b）：新增 `esplus_claim` / `esplus_eject` 两个 handoff@1 宿主工具（前门与 full 都注册）
+    // 以及 `generate_scene` 的 `handoff`/`base` 入参 —— 实测 front-door 26.2 KB、full 350.8 KB。
+    // 按实测重定线：front-door 26 → 27、full 349 → 352（余量各 ~0.7 / ~1.1 KB；棘轮照旧只许降）。
+    // handoff 是「托管分区 + 重生成保留宿主区」的必要宿主闭环；欠账 A6（generate_crud 三面内联同一份
+    // SurfaceFieldSchema）收敛后应一次性大幅下调。
+    total: 352,
     perTool: 136, // 当前最大 generate_crud 133.1 KB（UTF-8 字节，shared 权威文案三面各内联一次）
   },
 }

@@ -269,15 +269,23 @@ AI 会自动调用 MCP Server 的 `generate_scene`（前门）工具。你只填
 
 ## 工具 (Tools)
 
-MCP Server 默认（`full` profile）暴露 **19 个工具**，AI 编码工具会根据你的描述自动选择调用。
+MCP Server 默认（`full` profile）暴露 **21 个工具**，AI 编码工具会根据你的描述自动选择调用。
 
 > **生成路径优先级**：`generate_scene` 是**前门 / 场景路由器**（先声明要建什么：crud / table / form / dialog，再填该场景的意图表；产物与对应旧工具逐字节相同）。`generate_composition` 是**组合页**（把多个独立片段装成一张能跑的 `Page.vue`，接线由运行时契约确定，也接受显式 `wires`）。`generate_crud` 是 `scene='crud'` 的**兼容入口（adapter）**，产物逐字节相同，保留旧工具名。`generate_crud_from_config` 是 **ADVANCED**（已持有类型化配置时直通，与前者共用同一生成器）。`generate_crud_schema` 是 **LEGACY FALLBACK**（无 LLM 的正则兜底，准确率受关键词表覆盖度限制）。
 >
-> 设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口（`generate_crud`、`generate_form` / `generate_table` / `generate_dialog`、1 个 ADVANCED 与 1 个 LEGACY），只留场景路由器、组合页与确定性支撑工具（共 13 个）。隐藏标准不是「旧不旧」，而是 **`generate_scene` 能否逐字节复现**：四个 scene 复用同一组发射器（`check-scene-parity` 守卫）。效果是宿主每轮的 `tools/list` 从 ~345 KB 降到 ~23 KB（`check:surface-budget` 守卫）。
+> 设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口（`generate_crud`、`generate_form` / `generate_table` / `generate_dialog`、1 个 ADVANCED 与 1 个 LEGACY），只留场景路由器、组合页与确定性支撑工具（共 15 个）。隐藏标准不是「旧不旧」，而是 **`generate_scene` 能否逐字节复现**：四个 scene 复用同一组发射器（`check-scene-parity` 守卫）。效果是宿主每轮的 `tools/list` 从 ~350.8 KB 降到 ~26.2 KB（`check:surface-budget` 守卫）。
 
 ### generate_scene（前门 / 场景路由器 / SCENE ROUTER）
 
 按「用户要建什么」而不是「记得哪个工具名」来生成：`{ scene, intent }`，`scene` 取 `crud` / `table` / `form` / `dialog`，`intent` 是该场景的意图表（crud 与 `generate_crud` 同形，片段与对应单面工具同形）。路由与发射是确定性代码，产物与旧工具逐字节相同 —— 两个入口可无感切换。
+
+### esplus_claim / esplus_eject（handoff@1 宿主侧）
+
+`generate_scene({ scene:'crud', handoff:true })` 在 `Page.vue` 注入 `toolbar` host 区与 `// __esPlusHandoff` 元数据；`generate_scene({ scene:'crud', base })` 重生成时逐字节保留宿主区、重写 managed 区（手改 managed → `region-modified`；eject → `ejected`；claim managed → `region-claimed`）。
+
+- `esplus_claim({ pageRef, regionId })`：认领 host 区（`claimed`，重生成保留）或声明 managed 区接管；返回更新后的整页源码。
+- `esplus_eject({ pageRef, files? })`：接管整页（`ejected`/`ejectedFiles`）；之后 base 重生成返回 `ejected` 冲突，不覆盖。
+
 
 ### generate_composition（组合页 / PAGE COMPOSER）
 

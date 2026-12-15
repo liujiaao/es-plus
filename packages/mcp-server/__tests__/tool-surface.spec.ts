@@ -25,6 +25,8 @@ const FULL_TOOLS = [
   "validate_intent",
   "coverage_report",
   "read_page",
+  "esplus_claim",
+  "esplus_eject",
   "get_component_api",
   "scaffold_page",
   "doctor_page",
@@ -45,7 +47,7 @@ describe("registerTools — full profile", () => {
   const tools = capture("full");
   const names = tools.map((t) => t.name);
 
-  it("注册全部 19 个工具且无重复", () => {
+  it("注册全部 21 个工具且无重复", () => {
     expect(names).toEqual(FULL_TOOLS);
     expect(new Set(names).size).toBe(names.length);
   });
@@ -85,7 +87,7 @@ describe("registerTools — front-door profile", () => {
   it("场景路由器、组合页与确定性支撑工具一个不少", () => {
     const kept = FULL_TOOLS.filter((n) => !FRONT_DOOR_HIDDEN.includes(n));
     expect(names).toEqual(kept);
-    expect(names).toHaveLength(13);
+    expect(names).toHaveLength(15);
   });
 });
 

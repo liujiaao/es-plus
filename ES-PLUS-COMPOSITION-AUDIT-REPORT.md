@@ -298,9 +298,21 @@
 > 预留（不参与旧 fingerprint）。验证：`handoff.spec.ts` **13/13**（注入/无编辑等价/host 编辑保留/schema 与页面
 > managed 手改拒绝/eject/claim host·managed/缺元数据·缺文件/无 handoff 零变化/regions 不扰动指纹）；shared 全量见下；
 > `crud-page.md` 新增「托管分区：handoff@1」小节。
-> **剩余（P1-3b）**：`emitCrudScene` 在 handoff 模式把 `regions` 填入 `ArtifactFile.regions`；MCP `generate_scene`
-> 接 `base`/`handoff` 入参（`HandoffError` → `isError` 文本）；新增 `esplus_claim` / `esplus_eject` 工具
-> （profiles/工具快照/surface budget/feature-coverage/docs）；随后 P1-2d / P1-1d / P1-4。
+> **P1-3b 已完成（2026-12-15）** —— MCP 接线：`emitCrudScene`/`emitSceneArtifact` 接 `handoff` 选项
+> （`handoff:true` 注入 host 区与元数据；`{ base }` 重生成保留宿主区；`HandoffError` → `isError` 文本含错误码，
+> 不产出信封）；信封 `files[].regions` 填充逐文件分区（非 handoff 产物不带该键）；`generate_scene` 新增
+> `handoff`/`base` 入参（工具描述不变以免 PRD prompt 指纹失效——说明放字段 describe/文档）；新增
+> `esplus_claim` / `esplus_eject` 工具（两个 profile 都注册）；工具面 full 19→**21**、front-door 13→**15**；
+> `tools-list.snapshot` 刷新；`check:surface-budget` 按实测重定线（front-door 26→27 / 实测 26.2；full 349→352 /
+> 实测 350.8，理由入注释）；`check:tool-surface` FULL_TOOLS 登记；文档（why-es-plus 中/英、mcp-server 中/英、
+> mcp-server README、AI-NATIVE 工具手册 full 21/front-door 15 + 矩阵 #20/#21 + §4.2 handoff 条目、crud-page、
+> server.json/cli-flags 工具数、README 数字）同步。验证：shared `handoff-scene.spec` **7/7**；MCP
+> `handoff-tools.spec` **5/5**（MCP 全量 **449/449**）；`check:scene-parity`/`check:artifact-envelope`/
+> `check:eval-freshness`/`check:tool-surface`/`check:surface-budget`/`check:doc-drift`/`check:doc-numbers` 绿；
+> 一致性链 **185/185**。
+> **剩余（P1-3c / P1-2d / P1-1d / P1-4）**：`ai-workflows` 页纳入 handoff 链（`esplus_claim`/`esplus_eject`
+> 演示工作流，需重生成 + 三站副本）；fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；
+> `actionsDetail.confirm/visibleWhen/permissionValue`；随后 **P1-4 `composition@4`**。
 > **剩余（P1-2d / P1-1d / P1-4）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
 > 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；
 > `:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；随后 **P1-3 `handoff@1`**。

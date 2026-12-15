@@ -18,6 +18,7 @@ import { registerRefineConfig } from "./refine-config.js";
 import { registerValidateIntent } from "./validate-intent.js";
 import { registerCoverageReport } from "./coverage-report.js";
 import { registerReadPage } from "./read-page.js";
+import { registerEsplusClaim, registerEsplusEject } from "./esplus-handoff.js";
 import { resolveToolProfile, type ToolProfile } from "../profile.js";
 import { withArgGuard } from "./_arg-guard.js";
 
@@ -94,6 +95,9 @@ export function registerTools(server: McpServer, profile: ToolProfile = resolveT
   // front-door 没有 generate_crud_from_config，而「回读 → 改 → 再生成」正是那一档
   // 最需要的闭环（工具同时返回 surfaces 投影，可直接喂 generate_scene）。
   registerReadPage(server, profile);
+  // P1-3b：handoff@1 宿主侧确定性动作（两个 profile 都注册 —— 改宿主区/接管页面与回读-再生成同一闭环）
+  registerEsplusClaim(server);
+  registerEsplusEject(server);
   registerGetComponentApi(server);
   registerScaffoldPage(server);
   registerDoctorPage(server);
