@@ -317,8 +317,21 @@
 > 单源 + 三站逐字节一致）；站点工作流/画廊页文案（12→15 次、11→14 工具）与 `docs/ai/ai-showcase.md` 同步；
 > 工作流生成器注释/读数更新。验证：`check:ai-workflows` 绿；`ai:check`/`llms`/`doc-*`/`feature-coverage` 绿；
 > 一致性链 **185/185**。
-> **剩余（P1-2d / P1-1d / P1-4）**：fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；
-> `actionsDetail.confirm/visibleWhen/permissionValue`；随后 **P1-4 `composition@4`**。
+> **P1-4a 已完成（2026-12-15）** —— `composition@4` 计划层：core 新增 `validateExpr`（与 `evalExpr` 同一套
+> JSONLogic 子集结构校验，生成期拒绝未知算子/错 arity/非 JSON 值）并导出 `ExprEvalError`；shared 新增
+> `scene/composition-v4.ts`（`COMPOSITION_V4_CONTRACT='es-plus.composition@4'`、`normalizeCompositionPlanV4`）：
+> 节点 `kind:'fragment'|'component'|'slot'`（旧 `{id,plan}` 形状继续接受并归一 + warning；component 归一
+> `<HostChart>`→`HostChart`、`manifest{exposes,emits}`、importFrom 拒绝 URL/盘符/`..`；slot 名 `default` 表示默认插槽）、
+> `layout`（stack/grid/tabs + regions；children 为节点 id 或 `@slot`；每个节点恰好放置一次；缺省自动 stack）、
+> wire `guard`（JSONLogic 子集，校验后保留；不满足不执行——运行时求值在 P1-4b）、component/slot/fragment 通道校验
+> 与 `when.rowAction` 死分支校验。验证：shared `composition-v4.spec` **10/10**（全量 **1119/1119**）；
+> `check:exports`/`check:api`/`check:readme`/`check:contract`/`check:doc-drift`/`check:render-plan` 绿；一致性链 **185/185**。
+> 本批**不改变既有生成物/工具面/prompt**（contract 仍 @3，发射器在 P1-4b 切换）。
+> **剩余（P1-4b / P1-4c / P1-2d / P1-1d）**：P1-4b = `emitComposition` 切 @4：component/slot 页面生成（三端）、
+> layout 渲染、guard 在生成页与 `useComposition` 运行时求值、`generate_composition` 工具形状/`composition-source`
+> 回读/provenance/三端编译守卫；P1-4c = 组合页 AI eval 腿（≥20 条）+ 逐通道「接上或升级为页面事件」守卫扩展 +
+> 进一致性链；fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；`actionsDetail.confirm/visibleWhen/
+> permissionValue`。
 > **剩余（P1-2d / P1-1d / P1-4）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
 > 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；
 > `:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；随后 **P1-3 `handoff@1`**。

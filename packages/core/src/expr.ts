@@ -235,6 +235,87 @@ function applyOp(op: ExprOp, args: unknown, model: ModelLike): unknown {
 }
 
 /**
+ * 结构校验一个表达式（不依赖 model）—— 与 `evalExpr` 同一套算子/arity/形态判据，但不求值。
+ *
+ * 用于「把 JSONLogic 守卫写进配置/组合计划」时在**生成期**就拒绝非法表达式（未知算子、错 arity、
+ * 非 JSON 值等），而不是等到运行时才抛 `ExprEvalError`。P1-4 的组合 wire guard 共用这一份。
+ * 通过即返回；不合法抛 `ExprEvalError`（带路径）。
+ */
+export function validateExpr(node: unknown, path = '$'): void {
+  if (node === null || typeof node !== 'object') {
+    if (typeof node === 'function' || typeof node === 'symbol' || typeof node === 'bigint' || typeof node === 'undefined') {
+      throw new ExprEvalError(`${path}: 表达式只能是 JSON 值（string/number/boolean/null/数组/对象）`)
+    }
+    return
+  }
+  if (Array.isArray(node)) {
+    node.forEach((n, i) => validateExpr(n, `${path}[${i}]`))
+    return
+  }
+  const obj = node as Record<string, unknown>
+  const keys = Object.keys(obj)
+  if (keys.length !== 1) {
+    throw new ExprEvalError(`${path}: 表达式节点必须恰好一个算子键，实际 [${keys.join(', ')}]`)
+  }
+  const op = keys[0]
+  if (!(EXPR_OPS as readonly string[]).includes(op)) {
+    throw new ExprEvalError(`${path}: 未知表达式算子 "${op}"`)
+  }
+  const args = obj[op]
+  const list = (min: number, max: number): unknown[] => {
+    if (!Array.isArray(args)) throw new ExprEvalError(`${path}.${op}: 需要数组操作数`)
+    if (args.length < min || args.length > max) {
+      throw new ExprEvalError(
+        `${path}.${op}: 操作数个数 ${args.length} 不在 ${min === max ? min : `${min}..${max === Infinity ? '∞' : max}`} 范围内`,
+      )
+    }
+    return args
+  }
+  switch (op as ExprOp) {
+    case 'var':
+      if (typeof args !== 'string' || args === '') {
+        throw new ExprEvalError(`${path}.var: 需要非空字符串路径（如 "row.status"）`)
+      }
+      return
+    case '==':
+    case '!=':
+    case '>':
+    case '>=':
+    case '<':
+    case '<=':
+    case 'in':
+    case 'nin': {
+      const a = list(2, 2)
+      validateExpr(a[0], `${path}.${op}[0]`)
+      validateExpr(a[1], `${path}.${op}[1]`)
+      return
+    }
+    case 'empty':
+    case 'notEmpty':
+    case 'truthy':
+    case 'falsy':
+    case 'not': {
+      const a = list(1, 1)
+      validateExpr(a[0], `${path}.${op}[0]`)
+      return
+    }
+    case 'and':
+    case 'or': {
+      const a = list(0, Infinity)
+      a.forEach((x, i) => validateExpr(x, `${path}.${op}[${i}]`))
+      return
+    }
+    case 'if': {
+      const a = list(2, 3)
+      a.forEach((x, i) => validateExpr(x, `${path}.if[${i}]`))
+      return
+    }
+    default:
+      throw new ExprEvalError(`${path}: 未处理的表达式算子 "${String(op)}"`)
+  }
+}
+
+/**
  * 判定一个值是否为**表达式节点**（用于与旧的 {field, op, value} 条件区分）。
  *
  * 判据：非空（非数组）对象、**不含字符串 `field` 键**（旧条件必有）、且至少含一个

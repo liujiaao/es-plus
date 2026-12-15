@@ -223,7 +223,7 @@ export {
 // 供宿主在代码侧静态求值（AI-07 联动将由它承载）。
 // `looseEqual` 亦在此透出：AI-07 的「仅在变更时写回」判定（收敛终止的前提）
 // 由渲染层在调用点完成，需与求值器同源的相等语义（严格 + 仅放宽 number↔string）。
-export { evalExpr, isHiddenExpr, isExprNode, EXPR_OPS, looseEqual } from './expr.js'
+export { evalExpr, validateExpr, ExprEvalError, isHiddenExpr, isExprNode, EXPR_OPS, looseEqual } from './expr.js'
 export type { FieldHiddenExpr, FieldHiddenExprNode, FieldHiddenExprOp } from './types.js'
 
 // ─── 字段联动规划器（AI-07：声明式 reactions，纯 JSON、无回调）────────

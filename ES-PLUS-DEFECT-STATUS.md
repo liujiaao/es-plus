@@ -728,6 +728,25 @@ changeset；随后 P1-3 `handoff@1`。
 | 文案 | ✅ 站点工作流/画廊页（docs/pc/eui 共 6 处）：「12 次真调用」→「15 次真调用…与 handoff」「11 个此前只有文档的工具」→「14 个」；`docs/ai/ai-showcase.md` 工作流行改为 15 个工具（含 handoff 链） | `ai:check`/`check:llms` 绿 |
 | 守卫 | ✅ `check:ai-workflows` / `ai:check` / `check:llms` / `check:doc-drift` / `check:doc-numbers` / `check:feature-coverage` / `check:prd` 绿；一致性链 **185/185** | — |
 
+---
+
+## 组合 v4 计划层 P1-4a 落地（2026-12-15 · 第 97 轮）：`composition@4` 节点种类 + `layout` + wire `guard`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| core 表达式校验 | ✅ `validateExpr(node, path?)`：不依赖 model 的结构校验（同一套 `EXPR_OPS`/arity；拒绝未知算子/错 arity/空 var/函数等非 JSON 值；带路径抛 `ExprEvalError`）；`ExprEvalError` 一并导出 | shared 用例直接断言合法/非法表达式 |
+| 节点种类 | ✅ `normalizeCompositionPlanV4`：`fragment`（scene+intent；旧 `{id,plan}` 接受并归一 + warning）、`component`（`<HostChart>`→`HostChart`、`importFrom` 拒绝 URL/盘符/`..`、`manifest{exposes,emits}` 缺省空）、`slot`（`default` = 默认插槽）；id/组件名/role 唯一、crud 节点拒绝、target 一致、vue2+composable 检查 | 10 例 |
+| `layout` | ✅ `stack | grid | tabs` + `regions[{id, children}]`；children = 节点 id 或 `@slot`（至多一次）；每个节点恰好放置一次；漏放/多放/未知节点/重复 region/非法 id 带路径报错；省略时自动默认 stack（warning）；`layoutExplicit` | layout 用例 |
+| wire `guard` | ✅ 可选 JSONLogic 子集；校验 + 可 JSON 序列化；归一结果原样保留；不满足不执行（运行时求值在 P1-4b）；`when.rowAction` 死分支校验 | guard / wire 用例 |
+| 通道校验 | ✅ component：`from` ∈ manifest.emits、`to` ∈ manifest.exposes；slot 无通道（端点报错）；fragment：按 `ARTIFACT_RUNTIME`（from ∈ emits ∪ success.name；to ∈ invokable）；`to.model` = `$row.<字段>`；未知键拒绝 | wire 用例 |
+| 边界 | ✅ 本批**不改任何生成物/工具面/prompt**：contract 仍 `es-plus.composition@3`，发射器切 @4 在 P1-4b；旧 @3 节点继续接受 | 默认路径守卫全绿 |
+| 全量 | ✅ shared **1119/1119**；`check:exports`/`api`/`readme`/`contract`/`doc-drift`/`render-plan` 绿；一致性链 **185/185** | — |
+
+**下一步（P1-4b）**：`emitComposition` 切 `es-plus.composition@4`：component/slot 页面生成（三端编译）、`layout` 渲染、
+wire `guard` 在生成页与 `useComposition` 运行时求值（复用 `validateExpr`/`evalExpr`）、`generate_composition` 工具形状、
+`composition-source` 回读、provenance 重建、三端编译守卫。
+**P1-4c**：组合页 AI eval 腿（≥20 条）+ 逐通道「接上或升级为页面事件」守卫扩展 + 进一致性链。
+
 **设计取舍**：claim/eject 的 `pageRef` 取**同一次真实 handoff 生成的 `Page.vue`**（不手造页面、分区哈希真实），生成器
 预调用一次取源码属确定性准备、不写入用户可见 steps；未新增「故意出错」步骤（`assertRecord` 要求全记录恰好 1 个预期
 失败步骤，保留 w1 的 `validate_config`）；工作流工具集与 front-door 公开面刻意分开（前门含 composition /
