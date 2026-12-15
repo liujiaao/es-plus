@@ -742,6 +742,21 @@ changeset；随后 P1-3 `handoff@1`。
 | 边界 | ✅ 本批**不改任何生成物/工具面/prompt**：contract 仍 `es-plus.composition@3`，发射器切 @4 在 P1-4b；旧 @3 节点继续接受 | 默认路径守卫全绿 |
 | 全量 | ✅ shared **1119/1119**；`check:exports`/`api`/`readme`/`contract`/`doc-drift`/`render-plan` 绿；一致性链 **185/185** | — |
 
+---
+
+## IR 暴露 P1-1d-1 落地（2026-12-15 · 第 98 轮）：`read_page({ ir: true })` 返回 `CrudPageIR`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 纯函数 | ✅ `buildReadPageResult` 对 schema/sfc 页面顺带投影 `ir`/`irLosses`/`irHost`（`crudIrFromConfig`，失败记 `irError` 不拖垮读回）；组合页不投影 | `read-page-tool.spec` |
+| MCP 参数 | ✅ `read_page` 新增可选 `ir?: boolean`（默认输出不变）；为 true 时追加 `## CrudPageIR（es-plus.crud@4）` JSON + 投影损失；组合页明确说明无单页 IR | tool 用例 2 例 |
+| 同源 | ✅ IR 由读回的 config 推算，与 `crudIrFromConfig(config).ir` / `generateFromConfig(config,{mode:'schema'}).ir` 同一份 | 断言 `data.list/write`、`fields` |
+| 工具面 | ✅ `tools-list.snapshot` 刷新；`check:tool-surface` / `check:surface-budget` 绿（front-door 26.8/27、full 351.3/352）；MCP 全量；`read_page` 不在 PRD prompt 指纹 → eval freshness 不受影响 | 守卫 |
+| 文档 | ✅ `crud-page.md`（`:ir` 小节）、`mcp-server.md` 工具表、`AI-NATIVE` 矩阵 #19；`llms:gen` | `check:doc-drift` / `doc-numbers` |
+| 全量 | ✅ 一致性链 **185/185** | — |
+
+**剩余（P1-1d-2）**：站点 `:ir` 可运行示例与截图；CLI 暴露 IR（CLI 现无 generate 命令，需新增 `ir` 子命令或随 CLI 重构）。
+
 **下一步（P1-4b）**：`emitComposition` 切 `es-plus.composition@4`：component/slot 页面生成（三端编译）、`layout` 渲染、
 wire `guard` 在生成页与 `useComposition` 运行时求值（复用 `validateExpr`/`evalExpr`）、`generate_composition` 工具形状、
 `composition-source` 回读、provenance 重建、三端编译守卫。

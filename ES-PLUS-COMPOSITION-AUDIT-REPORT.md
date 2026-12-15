@@ -327,7 +327,14 @@
 > 与 `when.rowAction` 死分支校验。验证：shared `composition-v4.spec` **10/10**（全量 **1119/1119**）；
 > `check:exports`/`check:api`/`check:readme`/`check:contract`/`check:doc-drift`/`check:render-plan` 绿；一致性链 **185/185**。
 > 本批**不改变既有生成物/工具面/prompt**（contract 仍 @3，发射器在 P1-4b 切换）。
-> **剩余（P1-4b / P1-4c / P1-2d / P1-1d）**：P1-4b = `emitComposition` 切 @4：component/slot 页面生成（三端）、
+> **P1-1d-1 已完成（2026-12-15）** —— MCP `read_page` 暴露 IR：新增可选参数 `ir: true`（默认输出不变）→
+> 在回读结果后追加 `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig(config).ir` / `generateFromConfig(...).ir`
+> 同一份；含 `data.list`/`data.write`/`fields`/`buttons`/`dialogs` 与 `losses[]`）；`buildReadPageResult` 对
+> schema/sfc 页面顺带投影 `ir`/`irLosses`/`irHost`（失败记 `irError`，不拖垮读回）；组合页无单页 IR（`ir:true`
+> 时明确说明）。工具面快照/预算与文档（crud-page、mcp-server、AI-NATIVE）同步。
+> 验证：`read-page-tool.spec` 新增 2 例（**8/8**）；`check:tool-surface`/`check:surface-budget`/`check:doc-drift` 绿；
+> 一致性链见下。**剩余（P1-1d-2）**：站点 `:ir` 可运行示例/截图；CLI 暴露 IR（CLI 无 generate 命令，需新增
+> `ir` 子命令或随 CLI 重构）；**剩余（P1-4b / P1-4c / P1-2d）**：P1-4b = `emitComposition` 切 @4：component/slot 页面生成（三端）、
 > layout 渲染、guard 在生成页与 `useComposition` 运行时求值、`generate_composition` 工具形状/`composition-source`
 > 回读/provenance/三端编译守卫；P1-4c = 组合页 AI eval 腿（≥20 条）+ 逐通道「接上或升级为页面事件」守卫扩展 +
 > 进一致性链；fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；`actionsDetail.confirm/visibleWhen/

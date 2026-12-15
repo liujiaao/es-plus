@@ -72,6 +72,14 @@ const ir: CrudPageIR = {
 - `CrudPageIR` 从 `@es-plus/core` 导入（渲染器包不重复导出该类型）；`schema` 与 `ir` 的类型见
   `CrudPageProps`。`bindCrudIrSchema` / `runCrudIrWrite` / `toCrudPageSchema` / `fromCrudPageSchema` /
   `resolveCrudRequest` 均从 `@es-plus/core` 导出，宿主可自行复用同一套装配。
+- **从上一轮生成物得到 IR（P1-1d）**：`read_page({ code, ir: true })` 在回读出处的同时返回
+  `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig(config).ir` / `generateFromConfig(config,{mode:'schema'}).ir`
+  同一份；含 `data.list`/`data.write`/`fields`/`buttons`/`dialogs` 与 `losses`）。默认（不传 `ir`）输出不变；
+  组合页没有单页 CRUD IR（会明确说明，请用 `compositionPlan` 重放）。
+- **从上一轮生成物得到 IR（P1-1d）**：`read_page({ code, ir: true })` 在回读出处的同时返回
+  `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig(config).ir` / `generateFromConfig(config,{mode:'schema'}).ir`
+  同一份；含 `data.list`/`data.write`/`fields`/`buttons`/`dialogs` 与 `losses`）。默认（不传 `ir`）输出不变；
+  组合页没有单页 CRUD IR（会明确说明，请用 `compositionPlan` 重放）。
 
 ### 生成器直接产出 IR（P1-1c）
 

@@ -366,7 +366,7 @@ mcp-server-es-plus --help        # 用法说明
 | `refine_config` | 对已 pin 的配置做一轮精修：校验 + 结构化 diff | ✅ |
 | `validate_intent` | **生成前校验**：能力报告（accepted/degraded/unsupported/missing）+ 逐字段问题（面归属、重复 prop、缺 formtype、label 不在规格里） | ✅ |
 | `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码 | ✅ |
-| `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异 | ✅ |
+| `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异；传 `ir:true` 另返回 `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig` 同源；组合页无单页 IR） | ✅ |
 | `esplus_claim` | **handoff@1 宿主区认领**：认领 host 区（重生成保留）或声明 managed 区接管（后续重生成冲突） | ✅ |
 | `esplus_eject` | **handoff@1 整页接管**：eject 后以该页为 base 重生成返回 `ejected` 冲突，不覆盖 | ✅ |
 | `list_form_types` | 列出全部 `formtype` 及其渲染器 | ✅ |

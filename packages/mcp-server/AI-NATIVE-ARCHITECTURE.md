@@ -219,7 +219,7 @@ surfaces
 | 16 | `doctor_page` | 工程 | ✅ | 入口体检报告 | 否 | 稳定 |
 | 17 | `validate_intent` | 抽取校验 | ✅ | 能力报告 + 逐字段 issue | 否 | 稳定（P13） |
 | 18 | `coverage_report` | 覆盖率分级 | ✅ | 逐页 L1/L2/L3 | 否 | 稳定（P13） |
-| 19 | `read_page` | 回读 | ✅ | 出处 config + `lossy[]` + surfaces 投影 | 否 | 稳定（W4） |
+| 19 | `read_page` | 回读 | ✅ | 出处 config + `lossy[]` + surfaces 投影（`ir:true` 另给 `CrudPageIR`） | 否 | 稳定（W4 / P1-1d） |
 | 20 | `esplus_claim` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `claimed`） | 否 | 稳定（P1-3b） |
 | 21 | `esplus_eject` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `ejected`） | 否 | 稳定（P1-3b） |
 

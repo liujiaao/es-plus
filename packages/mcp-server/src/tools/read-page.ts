@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { configToSurfaces, readCompositionSource, readPageSource } from "@es-plus/shared";
+import { configToSurfaces, crudIrFromConfig, readCompositionSource, readPageSource } from "@es-plus/shared";
 import { resolveToolProfile, type ToolProfile } from "../profile.js";
 
 // 回读层(W4)对 MCP 的暴露:从**上一轮生成物**里把出处(`__esPlusSource`)解压回配置。
@@ -39,6 +39,14 @@ export interface BuildReadPageResultResult {
   surfacesLossy?: unknown[];
   /** 组合产物专用：生成器当时收到的整份 plan（直接回灌 `generate_composition`）。 */
   compositionPlan?: Record<string, unknown>;
+  /**
+   * P1-1d：由读回的 config 推算的 `CrudPageIR`（`es-plus.crud@4`；与 `crudIrFromConfig(config).ir` 同一份）。
+   * 仅 `kind:'page'` 有；组合页没有单页 CRUD IR。投影失败（理论上不会）写 `irError`，不影响读回本身。
+   */
+  ir?: unknown;
+  irLosses?: unknown[];
+  irHost?: unknown;
+  irError?: string;
 }
 
 /**
@@ -67,6 +75,19 @@ export function buildReadPageResult(input: BuildReadPageResultInput): BuildReadP
   }
   const source = read.source;
   const projected = configToSurfaces(source.config);
+  // P1-1d：顺带把 IR 投影好（与 generateFromConfig(config,{mode:'schema'}).ir 同一份）；失败不拖垮读回。
+  let ir: unknown;
+  let irLosses: unknown[] | undefined;
+  let irHost: unknown;
+  let irError: string | undefined;
+  try {
+    const proj = crudIrFromConfig(source.config as any);
+    ir = proj.ir;
+    irLosses = proj.losses as unknown[];
+    irHost = proj.host;
+  } catch (err) {
+    irError = err instanceof Error ? err.message : String(err);
+  }
   return {
     ok: true,
     kind: "page",
@@ -77,13 +98,17 @@ export function buildReadPageResult(input: BuildReadPageResultInput): BuildReadP
     lossy: source.lossy,
     intent: projected.intent,
     surfacesLossy: projected.lossy,
+    ...(ir !== undefined ? { ir } : {}),
+    ...(irLosses !== undefined ? { irLosses } : {}),
+    ...(irHost !== undefined ? { irHost } : {}),
+    ...(irError !== undefined ? { irError } : {}),
   };
 }
 
 export function registerReadPage(server: McpServer, profile: ToolProfile = resolveToolProfile()) {
   server.tool(
     "read_page",
-    "Recover the generator input from a page es-plus produced. Pages carry their own provenance (`__esPlusSource` inside pageSchema, or a `// __esPlusSource:` comment in sfc mode), so this unzips the recorded input instead of re-inferring a config from the rendered output. It is NOT a claim that artifact and input are identical: every place they differ (dropped unknown keys, keys the mode ignores, non-JSON values, deterministic repairs) is listed in `lossy[]`. Pass the full source of `schema.ts` / `Page.vue` / a bare pageSchema JSON. Returns `config` (exactly what the generator was given, after normalization), `lossy[]`, and `intent` (a mechanical `surfaces` projection you can pass straight to `generate_scene` scene='crud', plus `surfacesLossy[]` for anything the projection itself cannot express, e.g. explicit `columns`). Edit the returned config for the next round, then regenerate. Pages generated before this feature (or hand-written ones) have no provenance: this tool errors with a hint instead of guessing. Composition pages (`generate_composition`) carry a different contract (`// __esPlusCompositionSource:`): for those this returns `kind:'composition'` and the full `plan` to replay verbatim — it does NOT project them to `surfaces`, because role/wire details would be lost.",
+    "Recover the generator input from a page es-plus produced. Pages carry their own provenance (`__esPlusSource` inside pageSchema, or a `// __esPlusSource:` comment in sfc mode), so this unzips the recorded input instead of re-inferring a config from the rendered output. It is NOT a claim that artifact and input are identical: every place they differ (dropped unknown keys, keys the mode ignores, non-JSON values, deterministic repairs) is listed in `lossy[]`. Pass the full source of `schema.ts` / `Page.vue` / a bare pageSchema JSON. Returns `config` (exactly what the generator was given, after normalization), `lossy[]`, and `intent` (a mechanical `surfaces` projection you can pass straight to `generate_scene` scene='crud', plus `surfacesLossy[]` for anything the projection itself cannot express, e.g. explicit `columns`). Edit the returned config for the next round, then regenerate. Pages generated before this feature (or hand-written ones) have no provenance: this tool errors with a hint instead of guessing. Composition pages (`generate_composition`) carry a different contract (`// __esPlusCompositionSource:`): for those this returns `kind:'composition'` and the full `plan` to replay verbatim — it does NOT project them to `surfaces`, because role/wire details would be lost. Pass `ir:true` to also return the page's `CrudPageIR` (`es-plus.crud@4`: data.list/write + fields + buttons + dialogs) computed from the recorded config — the same IR that `<es-crud-page :ir>` / `crudIrFromConfig` consumes; composition pages have no single-page CRUD IR.",
     {
       code: z
         .string()
@@ -93,8 +118,12 @@ export function registerReadPage(server: McpServer, profile: ToolProfile = resol
         .string()
         .optional()
         .describe("Name used in error messages (e.g. the file name). Defaults to \"page\"."),
+      ir: z
+        .boolean()
+        .optional()
+        .describe("P1-1d: also return CrudPageIR (es-plus.crud@4) computed from the recorded config — { contract, data: { list, write }, fields, buttons, dialogs, … }; same IR as crudIrFromConfig(config).ir / <es-crud-page :ir>. Schema/sfc pages only; composition pages have no single-page IR."),
     },
-    async ({ code, label }) => {
+    async ({ code, label, ir }) => {
       const result = buildReadPageResult({ code, label });
       if (!result.ok) {
         return {
@@ -112,6 +141,10 @@ export function registerReadPage(server: McpServer, profile: ToolProfile = resol
         out.push("`role` / `wires.model` / `when` 都表达不了，硬投影会得到一张不同的页面。");
         out.push("");
         out.push("要修改：改这份 plan，然后原样传给 `generate_composition`（重放逐字节相同）。");
+        if (ir === true) {
+          out.push("");
+          out.push("ℹ️ 组合页没有单页 `CrudPageIR`（`ir` 只适用于 CRUD 页面）；请用上面的 `compositionPlan` 重放。");
+        }
         out.push("");
         out.push("```json");
         out.push(JSON.stringify(result.compositionPlan, null, 2));
@@ -153,6 +186,33 @@ export function registerReadPage(server: McpServer, profile: ToolProfile = resol
       out.push("```json");
       out.push(JSON.stringify(result.intent, null, 2));
       out.push("```");
+
+      // P1-1d：按需返回 CrudPageIR（与 crudIrFromConfig(config).ir 同一份）。
+      if (ir === true) {
+        out.push("");
+        out.push("## CrudPageIR（es-plus.crud@4）");
+        out.push("");
+        if (result.irError) {
+          out.push(`⚠️ IR 投影失败（读回本身仍有效）：${result.irError}`);
+        } else if (!result.ir) {
+          out.push("（没有可投影的 CRUD 配置）");
+        } else {
+          out.push(
+            "由读回的 config 推算（与 `crudIrFromConfig(config).ir` / `generateFromConfig(config,{mode:'schema'}).ir` 同一份）：`data.list` / `data.write` 是写请求面，`fields` 带 inQuery/inTable/inForm 显式布尔；可直接喂 `<es-crud-page :ir>`。",
+          );
+          if (result.irLosses && result.irLosses.length) {
+            out.push("");
+            out.push(`投影损失 ${result.irLosses.length} 条（losses）：`);
+            for (const entry of result.irLosses as Array<{ path: string; kind: string; detail: string }>) {
+              out.push(`  - [${entry.kind}] ${entry.path} — ${entry.detail}`);
+            }
+          }
+          out.push("");
+          out.push("```json");
+          out.push(JSON.stringify(result.ir, null, 2));
+          out.push("```");
+        }
+      }
 
       return { content: [{ type: "text", text: out.join("\n") }] };
     },
