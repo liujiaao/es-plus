@@ -395,3 +395,39 @@ export type {
   CompositionTableNode,
   UseCompositionOptions,
 } from './composition-runtime.js'
+
+// ─── P1-1a：单一 CrudPageIR（es-plus.crud@4）+ 与 CrudPageSchema 的双向投影 ───
+export {
+  CRUD_PAGE_IR_CONTRACT,
+  validateCrudIR,
+  toCrudPageSchema,
+  fromCrudPageSchema,
+  resolveCrudRequest,
+} from './crud-ir.js'
+export type {
+  CrudActionName,
+  CrudApiParams,
+  CrudButtonSpec,
+  CrudDataOption,
+  CrudDialogButtonSpec,
+  CrudDialogSpec,
+  CrudFieldRule,
+  CrudFieldSpec,
+  CrudFormLayout,
+  CrudHostSpec,
+  CrudHttpMethod,
+  CrudOperationColumnSpec,
+  CrudPageIR,
+  CrudProjectionLoss,
+  CrudRequestBody,
+  CrudRequestContext,
+  CrudRequestOnSuccess,
+  CrudRowButtonSpec,
+  CrudTableButtonSpec,
+  FromCrudPageSchemaOptions,
+  FromCrudPageSchemaResult,
+  JsonValue,
+  RequestSpec,
+  ResolvedCrudRequest,
+  ToCrudPageSchemaResult,
+} from './crud-ir.js'

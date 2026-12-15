@@ -518,3 +518,39 @@ P0-3b（生成页切运行时）、P0-3c（示例与文档）全部落地并有�
 3. **P1-3 `handoff@1`**（区域标记 / 认领 / 弹出）与三站单源；
 4. **P1-4 `composition@4`**：`component / slot / layout / guard` 节点 + `crud` 节点 + 组合评测腿（≥20 例）。
 每项仍按「先核对源码 → 设计最优方案 → 实现 → 单测/浏览器/e2e → 守卫与文档 → 全量门禁」执行。
+
+---
+
+## 统一模型 P1-1a 落地（2026-12-15 · 第 88 轮）：单一 `CrudPageIR` + 双向投影
+
+**核对源码后的范围判断**：P1-1 原方案同时包含「IR ↔ schema 投影」「`<es-crud-page :ir>` 运行时」
+「render-plan 对账」「e2e 等价」。`generateSchema` 会发射 `formItems/columns/tableOptions/toolbarBtns/
+operationColumn/dialogs/actions/pagination/formLayout`，而写请求只在 wrapper SFC 里由宿主 `httpRequest`
+执行；运行时组件完全由 `props.schema` 驱动。故像 P0-3 一样拆两批：**P1-1a（本批）= 模型层**；
+**P1-1b = 运行时 `:ir` + 对账 + e2e**。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 单一 IR | ✅ `@es-plus/core` `crud-ir.ts`：`CrudPageIR`（`es-plus.crud@4`）/`CrudFieldSpec`（三面投影显式布尔）/`RequestSpec`/`CrudDialogSpec`/按钮/`CrudHostSpec`/`CrudProjectionLoss`；只收 JSON（函数/Date/Map 入口拒绝） | — |
+| 入口校验 | ✅ `validateCrudIR`：未知键、非 JSON、三面全 false、非法 prop 路径段、非法 HTTP 方法/`body` 映射/`onSuccess`、悬空 `dialogKey`、`inForm` 无弹窗承载、全局 `inForm` 与弹窗自有 `fields` 混用、`operationColumn=false`+行按钮、弹窗按钮 `action` 非 confirm/cancel → 全部 `CrudPageIR:` 抛错 | 校验 18 例 |
+| IR → schema | ✅ `toCrudPageSchema(ir)` 与 `buildFormItem`/`buildTableColumn`/schema 弹窗装配同一套规则（默认栅格 6/8/24、`attrs.clearable:true`、`required` 自动规则、`dataOptions` 列投影 label/value/tagType、`tableOptions`/`pagination` 默认、`apiParams.method` 非 GET 时写入、按钮面/弹窗/`actions` 显式才发）；返回 `{schema, host, losses}`，写请求放 `host` 不塞进渲染 schema | to 映射 + 默认值 + i18n + 稳定性 |
+| schema → IR | ✅ `fromCrudPageSchema(schema, { host? })`：读回字段三面、弹窗字段提升全局 `inForm`、按钮/弹窗/分页/表格选项/`actions`/`formLayout`；函数式逃生舱（`render`/`formatter`/`click`/`onConfirm`/自定义弹窗/列内 `btns`/动态 title/自定义按钮）、旧版键、`__esPlusSource`、无 host 的 `data.write` 逐条记 loss；缺 `columns`/`apiParams.url` → `ir:null` | 损失账本 5 例 + 往返 |
+| 规范形无损 | ✅ 默认值省略；字段序 = 查询 → 仅表格 → 仅弹窗；`from(to(ir).schema, {host})` 对规范形 **逐键相等且 losses=[]**；二次往返稳定；per-dialog fields / 仅弹窗字段 / 表格-only / 隐藏操作列 / 最小页均往返 | 往返 9 例 |
+| 请求解析 | ✅ `resolveCrudRequest(spec, {row?, form?})`：`:param` 从 row→form 取值并 URL 编码、取不到直接抛错；`body:'form'|'row'|映射`（`row.x`/`form.x` 单层，只带声明字段） | 4 例 |
+| 门禁 | ✅ core 新增 **48/48**、core 全量 **744/744**；core build；`check:exports`/`check:api`/`check:typecheck-leg`/`check:contract`/`contract:check`/`check:readme` 绿；一致性链 **185/185** | — |
+
+**设计决定（如实记录）**：
+- `data.write` 属宿主边界 —— `CrudPageSchema` 是渲染描述，不携带写请求；`host` 承担它。`from` 不传
+  `{ host }` 时 `data.write` 记 loss 并明确指出传 host 可恢复（不静默、不猜）。
+- 弹窗按钮只接受 `confirm/cancel`：schema 模式只给这两类挂 click；`custom`/缺省在 schema 模式本就是一按
+  无反应的死按钮（生成器对此已有告警），IR 没有 click 可承载 → 入口拒绝，读回时记 loss 并跳过。
+- 规范形要求 `dialogs[k].fields`（各自声明）与全局 `inForm`（所有弹窗继承）**二选一**；混用入口拒绝。
+- 字段 `required/rules` 等表单专属属性在 `inForm:false` 时会被 `to` 记为 dropped loss（IR 不再把它们
+  留在无表单面的字段上）；`from` 只在弹窗面重建它们。
+
+**下一步（P1-1b）**：
+1. `<es-crud-page :ir>`（vue3/antdv/vue2）：`ir` prop 走 `toCrudPageSchema` 的 `schema`，与 `:schema` 共用渲染路径；
+   在 `:ir` 模式内由 host 执行 `data.write`（`resolveCrudRequest` → `httpRequest` → `onSuccess` refresh/reload）；
+2. e2e 等价：同一 mock 后端下 `:ir` 与 `mode:'schema'` 生成物对比按钮/列/弹窗/请求次数；
+3. `render-plan` 升级：对账 `IR × 两个投影`（生成器每个顶层键在 IR/schema 里的归属；漏登记即红）；
+4. `generate_crud` / `generateFromConfig` 输出 IR（schema 模式由 IR 投影），`usage.md`/示例补 `:ir` 用法。

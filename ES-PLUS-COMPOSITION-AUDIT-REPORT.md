@@ -217,6 +217,23 @@
 > **P0（P0-1 / P0-2a / P0-2b-1/2/3 / P0-3a/b/c）全部完成。** 下一阶段：**P1**（单一 `CrudPageIR` + 双向投影、
 > 声明式 `RequestSpec` + `defineCrudService`、`handoff@1`、`composition@4`）→ **P2**（patch@1、artifact@3、
 > host-protocol@1、recipes/双路线/三站单源/DevTools）。
+>
+> **P1-1a 已完成（2026-12-15）** —— 单一 `CrudPageIR`（合同 `es-plus.crud@4`）+ 与 `CrudPageSchema` 双向投影落在
+> `@es-plus/core`（`crud-ir.ts`）：`validateCrudIR`（未知键 / 非 JSON 值 / 非法 HTTP 方法 / 悬空 `dialogKey` /
+> 弹窗按钮 `action` 非 confirm/cancel / 全局 `inForm` 与弹窗自有 `fields` 混用等**入口即抛错**）、
+> `toCrudPageSchema(ir)`（与生成器 `buildFormItem`/`buildTableColumn`/schema 弹窗装配同一套规则：默认栅格 6/8/24、
+> `attrs.clearable:true`、`required` 自动规则、`dataOptions` 列投影、`tableOptions`/`pagination` 默认值；返回
+> `{ schema, host, losses }`，写请求放 `host` 不塞进渲染 schema）、`fromCrudPageSchema(schema, { host? })`
+> （规范形 JSON 子集无损往返；`render`/`formatter`/`click`/`onConfirm`/旧版键/`__esPlusSource`/无 host 的
+> `data.write` 逐条记 loss；缺 `apiParams.url` 返回 `ir:null`）、`resolveCrudRequest`（`:param` 从 row→form 解析、
+> `body:'form'|'row'|映射`、取不到直接抛错）。
+> 规范形：默认值省略；字段顺序 = 查询面 → 仅表格 → 仅弹窗；弹窗字段一致且与查询面兼容则提升为全局 `inForm`。
+> 验证：core 新增 **48/48**（校验 18 例、to 映射、规范形往返/二次往返/显式默认规范化/per-dialog/仅弹窗/表格-only/
+> 隐藏操作列/最小页、损失账本、请求解析）；core 全量 **744/744**；`check:exports`/`check:api`/`check:typecheck-leg`/
+> `check:contract`/`contract:check`/`check:readme` 绿；一致性链 **185/185**。
+> **P1-1b（待执行）**：`<es-crud-page :ir>` 运行时（三端与 `:schema` 共用渲染路径 + host 写请求执行 + `onSuccess`）、
+> `render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）、`ir→schema` 与 `mode:'schema'` 生成物的 e2e
+> 按钮/列/弹窗/请求次数逐项等价、`generate_crud` 输出 IR 与文档/示例。
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；
