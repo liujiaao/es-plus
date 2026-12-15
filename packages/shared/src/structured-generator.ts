@@ -2,6 +2,7 @@ import { SPECIAL_BTN_KEYS, OPERATION_COLUMN_PROP_SFC, OPERATION_COLUMN_PROP_CRUD
 import type { StructuredCrudConfig, FieldConfig } from './structured-config.schema.js'
 import { StructuredCrudConfigSchema } from './structured-config.schema.js'
 import { crudIrFromSchema } from './crud-ir-host.js'
+import { planActionRequests } from './action-requests.js'
 import type { CrudPageIR, CrudProjectionLoss } from '@es-plus/core'
 import { repairConfig } from './repair-config.js'
 import { collectUnknownKeys, formatUnknownKey, isExtensionKey } from './unknown-keys.js'
@@ -793,6 +794,14 @@ export function generateFromConfig(rawConfig: StructuredCrudConfig): StructuredG
     // D1：列覆盖率 / `editRender` 没配 editConfig —— 与上面那条互补，不重复报同一问题。
     ...editCoverageWarnings(config),
     ...(mode === 'schema' ? schemaModePermissionWarnings(config) : []),
+    // P1-2b：actionsDetail 已进契约并驱动 IR 的 data.write；生成 wrapper / SFC 的显式请求表接线在
+    // P1-2c 完成（当前生成物仍走旧约定）—— 先如实告知，不静默假装已接线。
+    ...(config.actionsDetail === undefined
+      ? []
+      : [
+          'actionsDetail：IR 的 data.write 已按 request 生效；生成 wrapper / SFC 的显式请求表接线将在 P1-2c 完成（当前生成物仍沿用旧约定）。',
+          ...planActionRequests(config).warnings,
+        ]),
   ]
   if (extra.length) {
     return { ...result, preflight, warnings: [...extra, ...(result.warnings || [])] }

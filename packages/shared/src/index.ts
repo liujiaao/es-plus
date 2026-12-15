@@ -17,6 +17,12 @@ export {
   crudIrFromSchema,
   type CrudIrHostResult,
 } from './crud-ir-host.js'
+// P1-2b：actionsDetail → 显式动作请求表（生成器 / IR 写请求面共用）
+export {
+  normalizeActionRequest,
+  planActionRequests,
+  type ActionRequestPlan,
+} from './action-requests.js'
 // P1-2a：defineCrudService 从 core 再导出（三件套 + 错误三通道收敛）
 export { CrudServiceError, defineCrudService } from '@es-plus/core'
 export type {

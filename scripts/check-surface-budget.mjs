@@ -77,7 +77,12 @@ const BUDGETS = {
     // 欠账（A6，见 .changeset）：`generate_crud` 133.1 KB 来自 `surfaces.query/table/form`
     // **三处各自内联同一份 `SurfaceFieldSchema`**；把它收敛成一份就能一次拿回 ~40 KB。
     // 在那之前这条线只能贴着实测值走。
-    total: 348,
+    //
+    // 2026-12（P1-2b）：新增顶层 `actionsDetail`（动作声明式请求）进 `StructuredCrudConfigSchema`，
+    // 随 `configShape` 进入 `generate_crud_from_config` 的 inputSchema —— 实测 348.1 KB（此前 ~346，
+    // 余量 0.9 → 超出 0.1）。该键是写请求从「key/title 约定」变为数据的必要契约，属有意增长；
+    // 按实测值重定线 348 → 349（余量 ~0.9 KB，棘轮照旧只许降；欠账 A6 收敛后应大幅下调）。
+    total: 349,
     perTool: 136, // 当前最大 generate_crud 133.1 KB（UTF-8 字节，shared 权威文案三面各内联一次）
   },
 }

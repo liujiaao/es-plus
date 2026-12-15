@@ -19,6 +19,7 @@ import {
   type CrudProjectionLoss,
   type RequestSpec,
 } from '@es-plus/core'
+import { planActionRequests } from './action-requests.js'
 import type { StructuredCrudConfig } from './structured-config.schema.js'
 
 export interface CrudIrHostResult {
@@ -31,24 +32,17 @@ const trimSlash = (url: string): string => url.replace(/\/+$/, '')
 
 /** 按生成 wrapper 的既定写请求约定构造 list/write；与 `buildSchemaWrapperNew` 对齐。 */
 export function buildCrudHostFromConfig(config: StructuredCrudConfig): CrudHostSpec {
-  const apiUrl = trimSlash(config.apiUrl)
-  const rowkey = (config.tableOptions?.rowkey as string | undefined) || 'id'
-  const actions = new Set(config.actions)
+  // P1-2b：写请求面 = planActionRequests（与生成器共用同一份解析）——actionsDetail[key].request 优先，
+  // 缺省回退旧约定（add POST / 其它弹窗 PUT / delete DELETE）；自定义动作（approve 等）也进 write。
+  const plan = planActionRequests(config)
   const write: Record<string, RequestSpec> = {}
-
-  for (const [key, dialog] of Object.entries(config.dialogs ?? {})) {
-    // 与 wrapper 对齐：view 只读；hasCustomRender 由宿主实现（wrapper 不发请求）。
-    if (key === 'view' || dialog.hasCustomRender) continue
-    write[key] =
-      key === 'add'
-        ? { method: 'POST', url: apiUrl, body: 'form', onSuccess: 'refresh' }
-        : { method: 'PUT', url: `${apiUrl}/:${rowkey}`, body: 'form', onSuccess: 'refresh' }
+  for (const [key, spec] of Object.entries(plan.entries)) {
+    write[key] = {
+      ...spec,
+      ...(spec.body && typeof spec.body === 'object' ? { body: { ...spec.body } } : {}),
+    }
   }
-  // wrapper 只在 actions 含 delete 时绑定 @delete → handleDelete；行按钮 key=delete 才会触发它。
-  if (actions.has('delete')) {
-    write.delete = { method: 'DELETE', url: `${apiUrl}/:${rowkey}`, onSuccess: 'refresh' }
-  }
-  return { list: { method: 'GET', url: apiUrl }, write }
+  return { list: { method: 'GET', url: trimSlash(config.apiUrl) }, write }
 }
 
 /**

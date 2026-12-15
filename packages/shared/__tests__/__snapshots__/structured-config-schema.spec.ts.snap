@@ -173,6 +173,7 @@ exports[`StructuredCrudConfigSchema — rejects invalid input > rejects missing 
 exports[`StructuredCrudConfigSchema — surface listing > top-level keys are stable 1`] = `
 [
   "actions",
+  "actionsDetail",
   "apiUrl",
   "columns",
   "dialogs",

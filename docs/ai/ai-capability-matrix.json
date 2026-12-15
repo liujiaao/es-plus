@@ -505,6 +505,7 @@
     "surfaces": {
       "crud": [
         "actions",
+        "actionsDetail",
         "align",
         "apiParams",
         "apiUrl",

@@ -78,6 +78,14 @@ export const RENDER_PLAN_CONTRACT = {
     evidence: { schema: 'actions', sfc: 'queryBtns' },
     always: true,
   },
+  actionsDetail: {
+    // P1-2b：动作写请求的声明式表 —— 进生成 wrapper / SFC 的**显式请求表**与 IR `data.write`，
+    // 本身不落入 pageSchema / SFC 模板（与 typescript/i18n 同属生成期选项，故为 meta）；
+    // 其产物证据由 IR_ROUTES 与生成器测试断言（wrapper/SFC 里的 approve URL/method）。
+    schema: 'meta',
+    sfc: 'meta',
+    evidence: { schema: null, sfc: null },
+  },
   tableOptions: {
     schema: 'emit',
     sfc: 'emit',

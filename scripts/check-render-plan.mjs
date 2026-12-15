@@ -46,6 +46,11 @@ const KEY_PROBES = {
   apiUrl: {},
   fields: {},
   actions: {},
+  actionsDetail: {
+    actionsDetail: {
+      approve: { request: { method: 'POST', url: '/api/demo/:id/approve' } },
+    },
+  },
   tableOptions: { tableOptions: { stripe: false } },
   pagination: { pagination: { pageSize: 20 } },
   mode: {},
@@ -82,6 +87,8 @@ const IR_ROUTES = {
   apiUrl: { where: 'ir', token: '/api/demo', schemaToken: '/api/demo' },
   fields: { where: 'ir', token: '"fields":[', schemaToken: '"formItems":[' },
   actions: { where: 'ir', token: '"actions":["add"', schemaToken: '"actions":["add"' },
+  // P1-2b：actionsDetail 是生成期选项（不落 pageSchema）；IR 侧的写请求面必须读到它（approve → data.write）
+  actionsDetail: { where: 'ir', token: '"approve":{"method":"POST","url":"/api/demo/:id/approve"' },
   tableOptions: { where: 'ir', token: '"stripe":false', schemaToken: '"stripe":false' },
   pagination: { where: 'ir', token: '"pageSize":20', schemaToken: '"pageSize":20' },
   mode: { where: 'meta' },
@@ -170,7 +177,12 @@ async function main() {
     fail(`缺少快照 ${BASELINE} —— 首次运行请加 --bless --reason="初始化快照" 生成并提交`)
   } else {
     const expected = JSON.parse(readFileSync(BASELINE, 'utf8'))
-    const expKeys = Object.keys(expected).sort()
+    // `--bless` 会把 blessedReason / blessedAt（以及 blessedBy）写进基线（guard-hardening 的审计元数据）。
+    // 它们不是账本条目：比对前必须剔除 —— 否则 bless 之后的第一次 `check` 会把元数据当成「已删除的键」而误红。
+    const BLESS_META = new Set(['blessedReason', 'blessedAt', 'blessedBy'])
+    const expKeys = Object.keys(expected)
+      .filter((k) => !BLESS_META.has(k))
+      .sort()
     for (const k of expKeys) {
       if (!snapshot[k]) {
         fail(`快照里的键 "${k}" 已从账本删除（若确认删除，请 --bless --reason="…"）`)

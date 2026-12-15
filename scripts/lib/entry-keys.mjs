@@ -121,6 +121,7 @@ export const FRONT_DOOR_UNREACHABLE = {
   fields: '由 surfaces 的字段列表经 composeCrudConfig 派生，schema 侧是派生结果、无对应入参',
   dialogs: '由 surfaces.dialog 合成（罐头键 "add|edit|view" 或全参对象 {key,title,width,fullscreen,formItems} —— AI-21④ 已放宽）；schema 侧无同名顶层入参',
   columns: '**刻意不可达**（用户拍板）：Tier-3 逃生数组，留 generate_crud_from_config，前门不收',
+  actionsDetail: 'P1-2b 动作声明式写请求（request: RequestSpec + 预留 visibleWhen/confirm/permissionValue）—— 生成期选项；前门 generate_scene 走 surfaces 意图表不暴露该键，经 generate_crud_from_config 或 :ir data.write 接入（P1-2c 生成器接线后仍由 generate_crud_from_config / :ir 承载，前门不收）',
 }
 
 /**

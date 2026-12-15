@@ -269,7 +269,19 @@
 > 验证：core 新增 **16/16**；vue3 真实页面集成 **2/2**（三件套路径：transport 请求只含四键、无 formParams 透传；
 > `:ir` + `service.requestSpec` 新增/编辑/删除全走 transport 并自动 refresh）；`usage.md`/`crud-page.md` 新增
 > 「接后端：defineCrudService」章节（零 formParams 示例）。
-> **剩余（P1-1d/P1-2b）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；
+> **P1-2b 已完成（2026-12-15）** —— `actionsDetail` 进 `StructuredCrudConfig`（`request: RequestSpec` +
+> 预留 `visibleWhen/confirm/permissionValue`，Zod 校验 method/body 映射/onSuccess）；新增 `planActionRequests`
+> 解析器（显式 request 优先；无 actionsDetail 旧约定静默保留；已声明缺 key 回退 + deprecated 告警；自定义 approve
+> 进 entries/customKeys；预留字段逐条告警）；`buildCrudHostFromConfig` 改用该解析器 → **IR `data.write` 同源**
+> （含 approve 与显式覆盖；旧 `dialogFormItems` 的 add/edit/delete 也进写面）；render-plan/IR_ROUTES 登记
+> `actionsDetail` + `--bless`（顺带修复 `check:render-plan` 不剔除 bless 元数据导致 bless 后误红的守卫缺陷）；
+> MCP tools-list 快照刷新（`actionsDetail` 随 configShape 暴露）、surface budget 348→349（实测 348.1，理由入注释）；`actionsDetail`
+> 登记 `FRONT_DOOR_UNREACHABLE`（前门 surfaces 不暴露的生成期键，缺口清单写明原因）、ai-capability-matrix 重生成、
+> README 中/英 full tools/list 344.7→348.1 KB；
+> `crud-page.md` 新增 actionsDetail 小节。验证：shared **1080/1080**（含 action-requests 10 例）、MCP 444/444、
+> 一致性链 **185/185**。**生成 wrapper / SFC 显式请求表接线 = P1-2c（下一批）**：替换 `key==='add'?POST:PUT` 与
+> `title==='新增'?POST:PUT`、approve 三处一致生成、i18n 不变性测试、onSuccess 接线。
+> **剩余（P1-1d/P1-2c）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。

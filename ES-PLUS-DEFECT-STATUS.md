@@ -636,3 +636,27 @@ operationColumn/dialogs/actions/pagination/formLayout`，而写请求只在 wrap
 **下一步（P1-2b）**：`actionsDetail` 进 `StructuredCrudConfig`（`request / visibleWhen / confirm / permissionValue`）→
 schema/sfc 生成器删约定分支（旧约定 deprecated 告警回退）、`approve` 在 schema/sfc/IR 一致生成、i18n 不影响
 method、`defineCrudService.requestSpec` 与 `actionsDetail` 同源；同步 render-plan / IR_ROUTES / AI 契约与文档。
+
+---
+
+## 请求契约 P1-2b 落地（2026-12-15 · 第 92 轮）：`actionsDetail` 契约 + IR 写请求面同源
+
+> 本批范围：契约 + 解析器 + IR 写请求面（+ 守卫/快照/预算/文档）。**生成 wrapper / SFC 的显式请求表接线 = P1-2c**；
+> 当前生成物仍按旧约定（`generateFromConfig` 给出显式告警，不静默）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 配置契约 | ✅ `StructuredCrudConfigSchema` 新增顶层 `actionsDetail`（`Record<key, { request?: RequestSpec; visibleWhen?; confirm?; permissionValue? }>`）；`RequestSpec` 与 `CrudPageIR` 同形；Zod 拒绝非法 method / body 映射 / onSuccess；顶层键快照 +1 | shared `structured-config-schema.spec` 55/55；`action-requests.spec` 10/10 |
+| 解析器 | ✅ 新增 `packages/shared/src/action-requests.ts`：`planActionRequests(config)` → `{ entries, warnings, conventionKeys, customKeys }`；显式 request 优先；无 `actionsDetail` 旧约定静默保留；已声明但缺 key → 回退 + deprecated 告警；`view/export/import` request 不生成写请求（告警）；预留字段（confirm/visibleWhen/permissionValue）逐条告警；`patch-row` 生成物暂按 refresh（告警）；`normalizeActionRequest` 严格校验 | 10 例（含非法映射/预留字段/忽略动作/patch-row） |
+| IR 写请求面同源 | ✅ `buildCrudHostFromConfig` 改用 `planActionRequests`：`ir.data.write` 含自定义动作（approve）与显式覆盖；旧版 `dialogFormItems` 的 add/edit/delete 也进写面（与旧 wrapper 的 POST/PUT/DELETE 对齐）；`i18n` 开/关写请求一致 | `crud-ir-from-config` 更新后 10/10；`action-requests` 3 例 |
+| 对账 | ✅ `RENDER_PLAN_CONTRACT` 登记 `actionsDetail`（meta：生成期选项，不落 pageSchema/SFC 模板）；`IR_ROUTES` 登记 `actionsDetail` → IR `data.write.approve` 证据；`--bless` 基线更新（理由入盘） | `check:render-plan` 绿；反向校验（删路由→红）沿用既有测试 |
+| 守卫缺陷修复 | ✅ `check:render-plan` 原先未剔除 `blessedReason/blessedAt`：`--bless` 后第一次 `check` 会把审计元数据当「已删除的键」误红 → 比对前剔除 bless 元数据 | bless → check 连续两次绿 |
+| 工具面 | ✅ MCP `generate_crud_from_config` 的 inputSchema 随 `configShape` 自动暴露 `actionsDetail`；`tools-list.snapshot` 刷新；`check:surface-budget` 348 → 349 KB（实测 348.1，按实测重定线，理由入注释；棘轮仍只许降，欠账 A6 收敛后应大幅下调） | `check:tool-surface` / `surface-budget` 绿；MCP 444/444 |
+| 文档 | ✅ `crud-page.md` 新增「声明式写请求：actionsDetail（P1-2b 契约 + IR 生效）」小节（RequestSpec/旧约定回退/预留字段/当前生效面/与 `defineCrudService.requestSpec` 同源示例） | `llms:gen` 跟随 |
+| 前门/数字守卫 | ✅ `actionsDetail` 登记进 `FRONT_DOOR_UNREACHABLE`（前门 surfaces 不暴露该生成期键，写明原因）；`ai-capability-matrix` 重生成（41 令牌）；README 中/英 full tools/list 344.7 → 348.1 KB；`check:entry` / `check:doc-numbers` / `ai:matrix -- --check` 绿 | 一致性链 185/185 |
+| 全量 | ✅ core 无改动；shared **1080/1080**（根 cwd）；MCP **444/444**；`check:render-plan` / `surface-budget` / `tool-surface` / `schema*` / `contract` / `ai-cases` 绿；一致性链 **185/185** | — |
+
+**下一步（P1-2c）**：生成器显式请求表 —— schema 新/旧 wrapper 用 `ACTION_REQUESTS` 表 + 通用 `runAction` 取代
+`key==='add'?POST:PUT`；SFC 去掉 `title==='新增'?POST:PUT`（显式表 + 暴露 `handleAction`）；`approve` 自定义动作在
+schema/sfc/IR 三处一致生成（含 i18n 不变性测试）；`onSuccess` refresh/reload/none 接线；更新本文档生成物部分与
+changeset；随后 P1-3 `handoff@1`。

@@ -7,6 +7,14 @@
       "sfc": "queryBtns"
     }
   },
+  "actionsDetail": {
+    "schema": "meta",
+    "sfc": "meta",
+    "evidence": {
+      "schema": null,
+      "sfc": null
+    }
+  },
   "apiUrl": {
     "schema": "emit",
     "sfc": "emit",
@@ -163,5 +171,7 @@
       "schema": null,
       "sfc": null
     }
-  }
+  },
+  "blessedReason": "P1-2b: actionsDetail 顶层键登记（IR 写请求面；生成器接线 P1-2c）",
+  "blessedAt": "2026-12-15"
 }

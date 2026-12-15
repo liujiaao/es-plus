@@ -163,10 +163,14 @@ describe('crudIrFromConfig — 生成器 IR 出口（P1-1c）', () => {
     const paths = result.irLosses!.map((l) => l.path)
     expect(paths).toContain('dialogFormItems')
     expect(result.ir!.dialogs).toBeUndefined()
-    // wrapper 在旧模式下用 @btn-click 的 add-confirm/edit-confirm，而不是 dialogs —— 不在 IR 写请求里伪造
-    expect(result.ir!.data.write.delete).toBeTruthy()
-    expect(result.ir!.data.write.add).toBeUndefined()
-    expect(result.ir!.data.write.edit).toBeUndefined()
+    // P1-2b：旧版模式（dialogFormItems）的 add-confirm / edit-confirm / @delete 也按旧约定进写请求面
+    // （与旧 wrapper 的 POST/PUT/DELETE 对齐）；但弹窗字段本身不承载（ir.dialogs 缺失 + losses 点名）
+    expect(result.ir!.dialogs).toBeUndefined()
+    expect(result.ir!.data.write).toEqual({
+      add: { method: 'POST', url: '/api/legacy', body: 'form', onSuccess: 'refresh' },
+      edit: { method: 'PUT', url: '/api/legacy/:id', body: 'form', onSuccess: 'refresh' },
+      delete: { method: 'DELETE', url: '/api/legacy/:id', onSuccess: 'refresh' },
+    })
   })
 
   it('逃生舱（render/formatter）进 irLosses/警告；to(ir) 不再发射非法函数占位', () => {

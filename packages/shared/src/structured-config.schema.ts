@@ -782,6 +782,51 @@ export const SurfaceFieldSchema = FieldConfigSchema.omit({
   inForm: true,
 })
 
+/**
+ * P1-2b：声明式动作请求（与 `@es-plus/core` 的 `RequestSpec` 同形；`CrudPageIR.data.write` 与
+ * `actionsDetail` 共用）。`url` 可带 `:param`（由行/表单字段填充）；`body` 缺省 = 不发送请求体。
+ */
+const RequestSpecSchema = z
+  .object({
+    method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']),
+    url: z.string().min(1).describe('URL; :params from row/form'),
+    body: z
+      .union([z.literal('form'), z.literal('row'), z.record(z.string(), z.string())])
+      .optional()
+      .describe("'form'|'row'|{field:'row.x'|'form.x'}; omit = no body"),
+    onSuccess: z
+      .enum(['refresh', 'reload', 'patch-row', 'none'])
+      .optional()
+      .describe("'refresh'(default)|'reload'|'patch-row'|'none'"),
+  })
+  .superRefine((spec, ctx) => {
+    if (spec.body && typeof spec.body === 'object') {
+      for (const [field, expr] of Object.entries(spec.body)) {
+        if (!/^(row|form)\.[A-Za-z_$][\w$]*$/.test(expr)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['body', field],
+            message: `body.${field} 必须是 "row.<字段>" 或 "form.<字段>"（单层路径），实际 ${JSON.stringify(expr)}`,
+          })
+        }
+      }
+    }
+  })
+
+/**
+ * P1-2b：按动作 key 声明写请求与（预留）条件/确认/权限。
+ *
+ * `actionsDetail` 与 `CrudPageIR.data.write` 同源：**同一份 request** 既可用于 IR（`data.write[key]`），
+ * 也可用于生成器（schema wrapper / SFC 的显式请求表）。本批（P1-2b）`request` 生效；`visibleWhen` /
+ * `confirm` / `permissionValue` 已进契约但**尚未接线**（生成时给出显式告警、IR 记 loss，不静默）。
+ */
+const ActionDetailSchema = z.object({
+  request: RequestSpecSchema.optional(),
+  visibleWhen: HiddenConditionListSchema.optional().describe('Reserved (not wired yet); use button hidden.'),
+  confirm: z.union([z.string(), z.boolean()]).optional().describe('Reserved (not wired yet); put it on the button.'),
+  permissionValue: z.string().optional().describe('Reserved (not wired yet); put it on the button.'),
+})
+
 export const StructuredCrudConfigSchema = z.object({
   name: z.string().min(1).refine(
     (v) => !/[\\/]/.test(v) && v !== '.' && v !== '..' && !/^[A-Za-z]:/.test(v),
@@ -1079,6 +1124,12 @@ export const StructuredCrudConfigSchema = z.object({
   dialogs: z.record(z.string(), DialogConfigSchema).optional().describe(
     'Per-dialog configs keyed by dialog ID (add/edit/view/…). Declaring `dialogs` gives a dialog its own base keys (appearance/close behaviour, `configBtn`, `formItems`) and does NOT suppress button derivation — the toolbar and row-action buttons are still derived from `actions` unless `toolbarBtns`/`operationColumn` are declared explicitly (those two, never `dialogs`, hand the button surface over).'
   ),
+  actionsDetail: z
+    .record(z.string(), ActionDetailSchema)
+    .optional()
+    .describe(
+      'Per-action write requests keyed by action/dialog/button key (add/edit/delete/approve/…): RequestSpec { method, url, body?, onSuccess? }, same shape as CrudPageIR.data.write. Missing keys fall back to legacy conventions with a deprecation warning (no actionsDetail = legacy unchanged). confirm/visibleWhen/permissionValue: reserved (warned, not wired).'
+    ),
   columns: z.array(ColumnSchema).optional().describe(
     COLUMNS_DESCRIBE),
   expandConfig: z

@@ -98,6 +98,45 @@ const ir: CrudPageIR = {
 
 ---
 
+### 声明式写请求：`actionsDetail`（P1-2b 契约 + IR 生效）
+
+把「写」从 key/title 约定变成数据：`actionsDetail` 按动作 key（`add` / `edit` / `delete` / 自定义 `approve`…）
+声明 `RequestSpec`；同一份 request 既进 `CrudPageIR.data.write`，也用于生成器的显式请求表。
+
+```ts
+const config = {
+  // ...
+  actionsDetail: {
+    add: { request: { method: 'POST', url: '/api/orders' } },
+    edit: { request: { method: 'PUT', url: '/api/orders/:id', body: 'form', onSuccess: 'reload' } },
+    approve: {
+      request: { method: 'POST', url: '/api/orders/:id/approve', body: { id: 'row.id', note: 'form.note' } },
+    },
+    delete: { request: { method: 'DELETE', url: '/api/orders/:id' } },
+  },
+}
+// 或与 defineCrudService 同源：actionsDetail: { approve: { request: service.requestSpec('approve', { onSuccess: 'reload' }) } }
+```
+
+- **RequestSpec**（与 `CrudPageIR` / `defineCrudService.requestSpec` 同形）：`method`（GET/POST/PUT/PATCH/DELETE）、
+  `url`（可带 `:param`，从行或表单字段解析）、`body`（`'form'` / `'row'` / `{ 字段: 'row.x' | 'form.x' }`；缺省 = 不发送请求体）、
+  `onSuccess`（`'refresh'` 缺省 / `'reload'` / `'patch-row'` / `'none'`）。
+- **覆盖范围（P1-2b）**：`actionsDetail[key].request` 已驱动 **IR 写请求面**（`crudIrFromConfig` /
+  `generateFromConfig(mode:'schema').ir.data.write`，含自定义 `approve`；`i18n` 开关不影响 method/url）。
+  **生成 wrapper / SFC 的显式请求表接线在 P1-2c** —— 当前生成物仍按旧约定生成，`generateFromConfig` 会给出显式告警，
+  不静默假装已接线。
+- **旧约定保留（deprecated 回退）**：未声明 `actionsDetail` 的配置静默沿用旧约定（add → POST apiUrl；其它弹窗 →
+  PUT apiUrl/:rowkey；delete → DELETE apiUrl/:rowkey）；**一旦声明了 `actionsDetail`**，缺失的 key 回退旧约定并给出
+  `deprecated` 告警，建议显式声明 `request`。
+- **预留字段**：`confirm` / `visibleWhen` / `permissionValue` 已进契约但 P1-2b **尚未接线**（逐条告警，不生效；
+  请先放在按钮上）。`view` / `export` / `import` 的 `request` 不生成写请求（告警）；`onSuccess:'patch-row'` 在
+  生成物暂按 `refresh` 处理（`:ir` 支持就地合并，告警提示）。
+- 入口校验：非法 `method` / `body` 映射（必须是单层 `row.<字段>` / `form.<字段>`）/ `onSuccess` 被 Zod 拒绝；
+  `planActionRequests(config)`（`@es-plus/shared` 导出）给出规范化后的 `entries` / `warnings` / `customKeys`，
+  生成器与 IR 写请求面共用这一份解析（`@es-plus/shared`）。
+
+---
+
 ## 接后端：`defineCrudService`（三件套 + 错误三通道，P1-2）
 
 `httpRequest` / `apiParams` / `configTableOut` 三件套与三类失败（transport 抛错 / HTTP 非 2xx / 业务码非 0）
