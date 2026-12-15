@@ -18,7 +18,7 @@ ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份 JSON 
 | `/#/ai-gallery` | manifest 里的全部 AI 案例按能力簇列出，产物可下载 | 清单来自 `docs/cases/ai-cases.json`；新增案例不必改页面 |
 | `/#/ai-gallery/:id` | 单个案例的产物**真的能跑**：查询、分页、弹窗、批量、树表、行内编辑 | 16 条 Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`） |
 | `/#/ai-generated` | 一句话 → 采购申请审批页，产物未手改 | `check:generated-case` 逐条断言（reactions / permissionValue / 操作列 / dataOptions） |
-| `/#/ai-gallery/workflows` | 前门 12 个公开工具各被**真调用**一次，出参即页面证据 | `check:ai-workflows`（调用记录与页面逐项对账） |
+| `/#/ai-gallery/workflows` | 工作流覆盖的 15 个工具各被**真调用**一次（含 `generate_scene(handoff:true)` / `esplus_claim` / `esplus_eject` 的 handoff 链），出参即页面证据 | `check:ai-workflows`（调用记录与页面逐项对账） |
 | `/#/ai-gallery/composition` | 组合片段在三端渲染一致，切换渲染端只差包名 | `check:composition` + `check:composition-gallery` |
 | `/#/fragment-dashboard` | 片段工具（表单 / 表格 / 弹窗）拼进**非 CRUD** 页面，宿主自己搭布局 | `check:fragment-dashboard`（9 份产物重算逐字节 + 语法解析） |
 | `/#/native-vs-ai` | 同一场景三种写法的**实测**成本：原生 / 手写 es-plus / AI 产物 | `cases:metrics:check`（数字与源码同源，改示例即改数字） |

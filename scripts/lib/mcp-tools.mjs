@@ -38,12 +38,18 @@ const TOOL_MODULES = [
   ['generate_form', 'generate-form.ts', 'registerGenerateForm'],
   ['generate_table', 'generate-table.ts', 'registerGenerateTable'],
   ['generate_dialog', 'generate-dialog.ts', 'registerGenerateDialog'],
+  // P1-3c：handoff@1 链（前门 + 宿主侧 claim/eject）—— 工作流页演示「生成带宿主区的页面 → 认领/接管」。
+  ['generate_scene', 'generate-scene.ts', 'registerGenerateScene'],
+  ['esplus_claim', 'esplus-handoff.ts', 'registerEsplusClaim'],
+  ['esplus_eject', 'esplus-handoff.ts', 'registerEsplusEject'],
 ]
 
 /**
- * 工作流页承诺覆盖的工具集 = **前门公开面全部 12 个**（断言用；缺失/多余都该红）。
- * `generate_crud` 走 surfaces 路径，片段三件套来自各自独立工具 —— 这样「12 个工具全部
- * 至少有一次真调用」是页面上看得见的事实，而不是台账里的断言。
+ * 工作流页承诺覆盖的工具集 = **15 个**（断言用；缺失/多余都该红）：
+ *   原有 12 个（`generate_crud` + 片段三件套 + 确定性支撑）+ generate_scene（前门 handoff 链）
+ *   + esplus_claim / esplus_eject（handoff@1 宿主侧）。
+ * 注意它**不等于** front-door 档公开面：前门 15 个里的 generate_composition / validate_intent /
+ * coverage_report / read_page 另由各自页面与守卫覆盖；这里只约束工作流页真正演示到的工具。
  */
 export const WORKFLOW_TOOLS = TOOL_MODULES.map(([name]) => name)
 

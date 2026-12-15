@@ -310,8 +310,14 @@
 > `handoff-tools.spec` **5/5**（MCP 全量 **449/449**）；`check:scene-parity`/`check:artifact-envelope`/
 > `check:eval-freshness`/`check:tool-surface`/`check:surface-budget`/`check:doc-drift`/`check:doc-numbers` 绿；
 > 一致性链 **185/185**。
-> **剩余（P1-3c / P1-2d / P1-1d / P1-4）**：`ai-workflows` 页纳入 handoff 链（`esplus_claim`/`esplus_eject`
-> 演示工作流，需重生成 + 三站副本）；fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；
+> **P1-3c 已完成（2026-12-15）** —— AI 工作流页纳入 handoff 链：`WORKFLOW_TOOLS` 12 → **15**
+> （`generate_scene` + `esplus_claim` + `esplus_eject`），新增 **W5** 工作流（`generate_scene(handoff:true)` →
+> `esplus_claim(toolbar)` → `esplus_eject`；claim/eject 的 `pageRef` 是生成器预调用真实产出的 `Page.vue`
+> 源码，确定性冻结）；`ai-workflows` 页与三站副本重生成（**5 条工作流 / 15 次调用 / 零页面演示工具 14/14 覆盖**，
+> 单源 + 三站逐字节一致）；站点工作流/画廊页文案（12→15 次、11→14 工具）与 `docs/ai/ai-showcase.md` 同步；
+> 工作流生成器注释/读数更新。验证：`check:ai-workflows` 绿；`ai:check`/`llms`/`doc-*`/`feature-coverage` 绿；
+> 一致性链 **185/185**。
+> **剩余（P1-2d / P1-1d / P1-4）**：fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；
 > `actionsDetail.confirm/visibleWhen/permissionValue`；随后 **P1-4 `composition@4`**。
 > **剩余（P1-2d / P1-1d / P1-4）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
 > 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；

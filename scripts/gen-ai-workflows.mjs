@@ -4,7 +4,7 @@
  *
  * ## 它是什么
  *
- * 把「文档站说 AI 能做的事」从**散文**变成**可重放的调用记录**：四条工作流，共 12 次
+ * 把「文档站说 AI 能做的事」从**散文**变成**可重放的调用记录**：五条工作流，共 15 次
  * **真工具调用**，每次记录入参与出参。这些工具此前只有文案、没有页面：
  *
  *   · W1 `detect_project_target → generate_crud → validate_config → refine_config`
@@ -13,9 +13,11 @@
  *   · W3 `ingest_schema → list_form_types → get_component_api`（接管既有表单的入口）
  *   · W4 `generate_form → generate_table → generate_dialog`（片段拆装：三个独立 SFC/composable，
  *     字段词表与 generate_crud 相同，可各自嵌进非 CRUD 页面）
+ *   · W5 `generate_scene(handoff:true) → esplus_claim → esplus_eject`（handoff@1：注入 toolbar host 区与
+ *     元数据 → 认领宿主区 → 整页接管；claim/eject 的 pageRef 是上面真实生成的 Page.vue 源码）
  *
- * **前门公开面 12 个工具全部至少出现一次**（W1–W4 合计）：`generate_crud` 走 surfaces 路径
- * （现有 hero 页走 CLI 的 NL→config 路径，不是 MCP 路径），其余 11 个在此前没有任何页面演示。
+ * **工作流覆盖工具集 15 个全部至少出现一次**（W1–W5 合计）：`generate_crud` 走 surfaces 路径
+ * （现有 hero 页走 CLI 的 NL→config 路径，不是 MCP 路径），其余 14 个在此前没有任何页面演示。
  *
  * ## 为什么生成而不是页面里现场跑
  *
@@ -31,7 +33,7 @@
  *
  * 1. **新鲜度**：重算记录，与单源 + 三站副本逐字节比对（忽略行尾符差异，见 text-sync）。
  * 2. **确定性**：同一进程内连算两遍，两次 JSON 必须逐字节相同（防 Date/Set/路径泄漏）。
- * 3. **覆盖**：前门公开面 12 个工具全部出现；每步都有非空出参。
+ * 3. **覆盖**：工作流工具集 15 个（含 handoff 链）全部出现；每步都有非空出参。
  * 4. **预期失败**：恰好一步是「故意喂错配置」的 `validate_config`，且它确实报错 ——
  *    其余步骤必须成功。否则页面会把「工具坏了」展示成「工具在纠错」。
  * 5. **接线**：三站页面都 import 数据模块、路由都有 `/ai-gallery/workflows`、
@@ -185,6 +187,26 @@ const TS_INTERFACE = `interface Product {
 }`
 
 /** 片段三件套的字段：与 generate_crud 的 surfaces 同一份词表（这是「片段能拼回页」的前提）。 */
+/** W5 handoff@1 演示：小而完整的 CRUD 意图（产物带 host 区与元数据，claim/eject 直接消费它）。 */
+const HANDOFF_INTENT = {
+  name: 'OrderHandoff',
+  apiUrl: '/api/orders',
+  target: 'vue3',
+  mode: 'schema',
+  surfaces: {
+    query: [{ prop: 'no', label: '单号', formtype: 'Input' }],
+    table: [
+      { prop: 'no', label: '单号', formtype: 'Input' },
+      { prop: 'status', label: '状态', formtype: 'Input' },
+    ],
+    form: [
+      { prop: 'no', label: '单号', formtype: 'Input' },
+      { prop: 'status', label: '状态', formtype: 'Input' },
+    ],
+    dialog: ['add', 'edit'],
+  },
+}
+
 const FRAGMENT = {
   formFields: SURFACES.query,
   tableFields: SURFACES.table,
@@ -195,12 +217,13 @@ const FRAGMENT = {
  * 工作流定义。`jsonArgs` 列出**必须以 JSON 字符串传**的参数（工具签名如此），
  * 记录里仍存可读对象；重放时由同一函数编码，页面与调用不会各说各话。
  */
-function workflowPlan() {
+function workflowPlan(handoffPage) {
   return {
     tools: WORKFLOW_TOOLS,
     zeroCaseTools: ZERO_CASE_TOOLS,
     note:
-      'S3 工具工作流：四条链、12 次真 handler 调用。入参冻结在生成器里，出参是逐字节的真实返回；' +
+      'S3 工具工作流：五条链、15 次真 handler 调用。入参冻结在生成器里，出参是逐字节的真实返回；' +
+      'W5 的 claim/eject 以同一次 generate_scene(handoff:true) 产出的 Page.vue 源码为 pageRef（生成器预调用一次取源码，再冻结入参）；' +
       '`refine_config` 的 revised 是冻结输入（该工具不调模型）。check:ai-workflows 重算并逐字节比对。',
     workflows: [
       {
@@ -317,6 +340,30 @@ function workflowPlan() {
           },
         ],
       },
+      {
+        id: 'w5',
+        title: 'handoff：宿主区保留与接管',
+        oneLiner:
+          '生成带 toolbar host 区与 handoff 元数据的页面；esplus_claim 认领宿主区（重生成保留），esplus_eject 接管整页（之后 base 重生成返回 ejected 冲突、不覆盖）。',
+        tools: ['generate_scene', 'esplus_claim', 'esplus_eject'],
+        steps: [
+          {
+            tool: 'generate_scene',
+            note: 'scene=crud + handoff:true：Page.vue 注入 toolbar host 区与 // __esPlusHandoff 元数据；信封 files[].regions 给出逐文件分区与哈希。',
+            args: { scene: 'crud', intent: HANDOFF_INTENT, handoff: true },
+          },
+          {
+            tool: 'esplus_claim',
+            note: '认领 host 区 toolbar：claimed 记入 handoff 元数据，重生成时该区继续逐字节保留（pageRef = 上面生成的 Page.vue 源码）。',
+            args: { pageRef: handoffPage, regionId: 'toolbar' },
+          },
+          {
+            tool: 'esplus_eject',
+            note: '接管整页：ejected=true（ejectedFiles 记录文件）；之后以该页为 base 调 generate_scene 会返回 ejected 冲突，生成器不再覆盖。',
+            args: { pageRef: handoffPage, files: ['Page.vue', 'schema.ts'] },
+          },
+        ],
+      },
     ],
   }
 }
@@ -326,6 +373,19 @@ function wireArgs(step) {
   const out = { ...step.args }
   for (const key of step.jsonArgs ?? []) out[key] = JSON.stringify(step.args[key])
   return out
+}
+
+/** 从 generate_scene 文本里取某个标题下的代码围栏（W5 的 pageRef = 真实生成的 Page.vue）。 */
+function extractFenced(text, heading, lang) {
+  const h = text.indexOf(heading)
+  if (h < 0) return null
+  const open = '```' + lang + '\n'
+  const start = text.indexOf(open, h)
+  if (start < 0) return null
+  const from = start + open.length
+  const end = text.indexOf('\n```', from)
+  if (end < 0) return null
+  return text.slice(from, end)
 }
 
 function preview(text) {
@@ -342,7 +402,12 @@ async function buildRecord() {
     const names = new Set(caller.names)
     for (const t of WORKFLOW_TOOLS) if (!names.has(t)) fail(`工具 ${t} 未注册（front-door 档）`)
 
-    const plan = workflowPlan()
+    // P1-3c：先真跑一次 handoff 生成，取出 Page.vue 作为 W5 的 pageRef 冻结进计划（确定性；不入记录）。
+    const handoffProbe = await caller.call('generate_scene', { scene: 'crud', intent: HANDOFF_INTENT, handoff: true })
+    if (!handoffProbe.ok) fail('handoff fixture 生成失败：' + handoffProbe.text.slice(0, 200))
+    const handoffPage = extractFenced(handoffProbe.text, '## Wrapper SFC (Page.vue)', 'vue')
+    if (!handoffPage) fail('handoff fixture 里找不到 Page.vue 代码块')
+    const plan = workflowPlan(handoffPage)
     const workflows = []
     for (const wf of plan.workflows) {
       const steps = []
@@ -370,7 +435,7 @@ function render(record) {
   return (
     '/**\n' +
     ' * 由 `scripts/gen-ai-workflows.mjs` 生成，勿手改。\n' +
-    ' * 单源：三条工作流的 9 次真 handler 调用（入参冻结、出参逐字节）。\n' +
+    ' * 单源：五条工作流的 15 次真 handler 调用（入参冻结、出参逐字节）。\n' +
     ' * 守卫：`npm run check:ai-workflows`（新鲜度 / 确定性 / 覆盖 / 预期失败 / 接线）。\n' +
     ' */\n' +
     `export const AI_WORKFLOWS = ${JSON.stringify(record, null, 2)}\n`

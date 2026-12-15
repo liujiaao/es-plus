@@ -1,6 +1,6 @@
 /**
  * 由 `scripts/gen-ai-workflows.mjs` 生成，勿手改。
- * 单源：三条工作流的 9 次真 handler 调用（入参冻结、出参逐字节）。
+ * 单源：五条工作流的 15 次真 handler 调用（入参冻结、出参逐字节）。
  * 守卫：`npm run check:ai-workflows`（新鲜度 / 确定性 / 覆盖 / 预期失败 / 接线）。
  */
 export const AI_WORKFLOWS = {
@@ -16,7 +16,10 @@ export const AI_WORKFLOWS = {
     "get_component_api",
     "generate_form",
     "generate_table",
-    "generate_dialog"
+    "generate_dialog",
+    "generate_scene",
+    "esplus_claim",
+    "esplus_eject"
   ],
   "zeroCaseTools": [
     "detect_project_target",
@@ -29,9 +32,12 @@ export const AI_WORKFLOWS = {
     "get_component_api",
     "generate_form",
     "generate_table",
-    "generate_dialog"
+    "generate_dialog",
+    "generate_scene",
+    "esplus_claim",
+    "esplus_eject"
   ],
-  "note": "S3 工具工作流：四条链、12 次真 handler 调用。入参冻结在生成器里，出参是逐字节的真实返回；`refine_config` 的 revised 是冻结输入（该工具不调模型）。check:ai-workflows 重算并逐字节比对。",
+  "note": "S3 工具工作流：五条链、15 次真 handler 调用。入参冻结在生成器里，出参是逐字节的真实返回；W5 的 claim/eject 以同一次 generate_scene(handoff:true) 产出的 Page.vue 源码为 pageRef（生成器预调用一次取源码，再冻结入参）；`refine_config` 的 revised 是冻结输入（该工具不调模型）。check:ai-workflows 重算并逐字节比对。",
   "workflows": [
     {
       "id": "w1",
@@ -966,6 +972,103 @@ export const AI_WORKFLOWS = {
           "result": "Generated standalone <es-dialog> SFC (target=vue3):\n- 3 form field(s)\n- Default title: 新增订单 (used when open() is called without one)\n- Submit via httpRequest: /api/orders (POST on 新增, PUT otherwise)\n- Integration: open(title, row?, onSuccess?) (via defineExpose) — host refreshes its own table in onSuccess\n- No JSX plugin required (template + <es-dialog>)\n- TypeScript enabled\n- Target: Vue 3 + Element Plus (@es-plus/vue3)\n\n⚠️ Warnings (non-blocking — review and re-generate if any indicate a mapping mistake):\n  - mode=component：产物是自包含 <es-dialog> SFC（无需 JSX 插件）。前提是宿主已全局装配 es-plus（app.use(EsPlus)），否则模板里的 <es-dialog>/<es-form> 标签解析不到。\n\n---\n\n```vue\n<template>\n  <es-dialog\n    v-model:visible=\"visible\"\n    :title=\"title\"\n    width=\"560px\"\n    :config-btn=\"configBtn\"\n  >\n    <es-form\n      ref=\"formRef\"\n      :model=\"formData\"\n      :form-item-list=\"formItems\"\n      :layout-form-props=\"{ formLayProps: { labelWidth: '100px', isBtnHidden: true } }\"\n    />\n  </es-dialog>\n</template>\n\n<script setup lang=\"ts\">\nimport { computed, reactive, ref } from 'vue'\nimport { httpRequest } from '@es-plus/vue3'\n\ninterface DialogModel {\n  customer: string\n  amount: number | null\n  status: string | number | ''\n}\n\nconst DEFAULTS: DialogModel = { customer: '', amount: null, status: '' }\nconst formData = reactive<DialogModel>({ ...DEFAULTS })\nconst visible = ref(false)\nconst title = ref('')\nconst formRef = ref<{ validate: () => Promise<unknown> } | null>(null)\nlet successHandler: ((data: DialogModel) => void) | undefined\n\nconst formItems = [\n  {\n    \"prop\": \"customer\",\n    \"label\": \"客户\",\n    \"formtype\": \"Input\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    },\n    \"formItemOptions\": {\n      \"rules\": [\n        {\n          \"required\": true,\n          \"message\": \"请输入客户\",\n          \"trigger\": \"blur\"\n        }\n      ]\n    }\n  },\n  {\n    \"prop\": \"amount\",\n    \"label\": \"金额\",\n    \"formtype\": \"InputNumber\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  },\n  {\n    \"prop\": \"status\",\n    \"label\": \"状态\",\n    \"formtype\": \"Select\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    },\n    \"dataOptions\": [\n      {\n        \"label\": \"待发货\",\n        \"value\": 0,\n        \"tagType\": \"warning\"\n      },\n      {\n        \"label\": \"已发货\",\n        \"value\": 1,\n        \"tagType\": \"success\"\n      }\n    ]\n  }\n]\n\nfunction open(t: string = '新增订单', row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void) {\n  title.value = t\n  Object.assign(formData, DEFAULTS, row)\n  successHandler = onSuccess\n  visible.value = true\n}\n\nfunction close() {\n  visible.value = false\n}\n\nasync function handleConfirm() {\n  try {\n    await formRef.value?.validate()\n  } catch {\n    return // 校验未通过:静默中止,等用户修正\n  }\n  // TODO(es-plus): 宿主编排槽 —— 提交前后的额外业务逻辑写在这里\n  const method = title.value === '新增' ? 'POST' : 'PUT'\n  const url = title.value === '新增' ? '/api/orders' : `/api/orders/${formData.id}`\n  await httpRequest({ url, method, data: formData })\n  close()\n  successHandler?.(formData)\n}\n\ncon",
           "truncated": true,
           "bytes": 3547
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "handoff：宿主区保留与接管",
+      "oneLiner": "生成带 toolbar host 区与 handoff 元数据的页面；esplus_claim 认领宿主区（重生成保留），esplus_eject 接管整页（之后 base 重生成返回 ejected 冲突、不覆盖）。",
+      "tools": [
+        "generate_scene",
+        "esplus_claim",
+        "esplus_eject"
+      ],
+      "steps": [
+        {
+          "tool": "generate_scene",
+          "note": "scene=crud + handoff:true：Page.vue 注入 toolbar host 区与 // __esPlusHandoff 元数据；信封 files[].regions 给出逐文件分区与哈希。",
+          "expect": "ok",
+          "ok": true,
+          "args": {
+            "scene": "crud",
+            "intent": {
+              "name": "OrderHandoff",
+              "apiUrl": "/api/orders",
+              "target": "vue3",
+              "mode": "schema",
+              "surfaces": {
+                "query": [
+                  {
+                    "prop": "no",
+                    "label": "单号",
+                    "formtype": "Input"
+                  }
+                ],
+                "table": [
+                  {
+                    "prop": "no",
+                    "label": "单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Input"
+                  }
+                ],
+                "form": [
+                  {
+                    "prop": "no",
+                    "label": "单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Input"
+                  }
+                ],
+                "dialog": [
+                  "add",
+                  "edit"
+                ]
+              }
+            },
+            "handoff": true
+          },
+          "result": "Generated CrudPageSchema (structured mode, target=vue3):\n- 1 query fields, 2 table columns\n- 2 dialog(s) configured\n- Actions: add, edit\n- API: /api/orders\n- Mode: schema + wrapper SFC\n- Multi-dialog mode\n- TypeScript enabled\n- Target: Vue 3 + Element Plus (@es-plus/vue3)\n\n## Preflight — host prerequisites (not generated code)\n\nThese live in the host app entry / build config. A missing item does **not** break compilation;\nthe matching capability silently turns inert — except `permission`, which fails **closed** (a declared\n`permissionValue` is denied when no `permission()` is configured). Check every line marked required.\n\n- **[required]** **UI library — Element Plus (element-plus)**\n  - Why: es-plus renders `el-*` / `a-*` elements; without the UI library installed and registered they resolve to unknown elements — tables and forms render blank, with no compile error.\n  - Do: npm i element-plus; import ElementPlus from 'element-plus' + import 'element-plus/dist/index.css'; app.use(ElementPlus) (entry below).\n- **[required]** **es-plus plugin registration**\n  - Why: Registers <es-table> / <es-form> / <es-crud-page> and writes the global config singleton (httpRequest / permission / t). Without app.use(ESPlus, { … }) the generated template's components are unresolved.\n  - Do: app.use(ESPlus, { … }) — import ESPlus from '@es-plus/vue3' (entry below).\n- **[required]** **Global httpRequest**\n  - Why: The wrapper SFC calls the free function httpRequest() on mount and after delete/add/edit; this config's table fetches \"apiUrl\" through it. Unconfigured, it throws an explicit \"全局 httpRequest 未配置\" error — the page stays empty.\n  - Do: httpRequest: (params) => axios(params) — inside the plugin options (entry below).\n- [not needed] **Global permission()**\n  - Why: No permissionValue / permissions in this config — no gate is declared, so a missing permission() affects nothing.\n- [not needed] **Global t() (i18n)**\n  - Why: No labelKey / i18n in this config — labels come from `label`; t() is only consulted for labelKey.\n- [not needed] **JSX transform (dialog render)**\n  - Why: mode=schema wraps a JSON schema in a template-only SFC and dialogs are rendered at runtime by <es-crud-page> — no JSX syntax is emitted.\n\n### App entry — src/main.ts (copy once)\n\n```ts\n// src/main.ts — 应用入口：全局装配 es-plus（缺一则对应能力静默失效）\nimport { createApp } from 'vue'\nimport axios from 'axios'\nimport ElementPlus from 'element-plus'\nimport 'element-plus/dist/index.css'\nimport ESPlus from '@es-plus/vue3'\nimport '@es-plus/vue3/dist/style.css'\n\nconst app = createApp(App)\n\napp.use(ElementPlus)\napp.use(ESPlus, {\n  permission: (code) => userStore.permissions.includes(code), // 字段/列/按钮 permissionValue 的前提\n  t: (key) => i18n.global.t(key),                             // i18n labelKey 的前提（否则回落 label）\n  httpRequest: (params) => axios(params),                     // 远端 apiParams 取数的前提\n})\n\napp.mount('#app')\n```\n\n---\n\n## Schema (schema.ts)\n\n```typescript\nimport type { CrudPageSchema } from '@es-plus/vue3'\n\ne",
+          "truncated": true,
+          "bytes": 10157
+        },
+        {
+          "tool": "esplus_claim",
+          "note": "认领 host 区 toolbar：claimed 记入 handoff 元数据，重生成时该区继续逐字节保留（pageRef = 上面生成的 Page.vue 源码）。",
+          "expect": "ok",
+          "ok": true,
+          "args": {
+            "pageRef": "<template>\n  <es-crud-page\n    ref=\"crudRef\"\n    :schema=\"pageSchema\"\n    :http-request=\"fetchData\"\n    @dialog-confirm=\"handleDialogConfirm\"\n    @dialog-open=\"handleDialogOpen\"\n    @btn-click=\"handleBtnClick\"\n  >\n<!-- <es-plus:region id=\"toolbar\" kind=\"host\" generator=\"preserve\"> -->\n  <!-- host 区域：可在此添加自定义工具栏/操作区；重生成按原字节保留（managed 区手改会被拒绝） -->\n<!-- </es-plus:region id=\"toolbar\"> -->\n  </es-crud-page>\n</template>\n\n<script setup lang=\"ts\">\n// __esPlusHandoff: {\"contract\":\"es-plus.handoff@1\",\"generator\":\"es-plus\",\"files\":[{\"path\":\"schema.ts\",\"regions\":[{\"id\":\"schema\",\"kind\":\"managed\",\"contentHash\":\"c0e4b65983640fa5\"}]},{\"path\":\"Page.vue\",\"regions\":[{\"id\":\"page\",\"kind\":\"managed\",\"contentHash\":\"8870cf3dd5a4ff49\"},{\"id\":\"toolbar\",\"kind\":\"host\",\"contentHash\":\"1c56840995f48135\"}]}],\"claimed\":[],\"ejected\":false}\nimport { ref } from 'vue'\nimport { ElMessage } from 'element-plus'\nimport { httpRequest } from '@es-plus/vue3'\nimport { pageSchema } from './schema'\n\nconst crudRef = ref(null)\nconst dialogRows = {}\n\nfunction handleDialogOpen(key: string, row: any) {\n  if (row) dialogRows[key] = row\n  else delete dialogRows[key]\n}\n\nasync function fetchData(params: any) {\n  const res = await httpRequest({\n    url: '/api/orders',\n    method: 'GET',\n    params: { ...params.formParams, pageIndex: params.pageIndex, pageSize: params.pageSize }\n  })\n  return res\n}\n\n// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）\nconst ACTION_REQUESTS: Record<string, any> = {\n  'add': { method: 'POST', url: '/api/orders', body: 'form', onSuccess: 'refresh' },\n  'edit': { method: 'PUT', url: '/api/orders/:id', body: 'form', onSuccess: 'refresh' },\n}\n\nasync function runAction(key: string, row: any, form: any, successText: string = '操作成功', errorText: string = '操作失败') {\n  const req = ACTION_REQUESTS[key]\n  if (!req) return false\n  try {\n    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m: string, name: string) => {\n      let value = (row || {})[name]\n      if (value === undefined || value === null || value === '') value = (form || {})[name]\n      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')\n      return encodeURIComponent(String(value))\n    })\n    let data: any\n    if (req.body === 'form') data = form\n    else if (req.body === 'row') data = row\n    else if (req.body) {\n      data = {}\n      for (const [field, expr] of Object.entries(req.body)) {\n        const parts = String(expr).split('.')\n        const src = parts[0] === 'row' ? row : form\n        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)\n        data[field] = src[parts[1]]\n      }\n    }\n    const res = await httpRequest({ url, method: req.method, ...(data !== undefined ? { data } : {}) })\n    ElMessage.success(successText)\n    const mode = req.onSuccess || 'refresh'\n    if (mode === 'reload') {\n      const tableRef = crudRef.value?.tableRef\n      const table = tableRef?.value ?? tableRef\n      table?.httpRequestInstance?.()\n    } else if (mode === 'patch-row') {\n      const patch = form && Object.keys(form).length ? form : res && typeof res === 'object' ? res : {}\n      if (row && typeof row === 'object') Object.assign(row, patch)\n    } else if (mode !== 'none') {\n      crudRef.value?.refresh?.()\n    }\n    return true\n  } catch {\n    ElMessage.error(errorText)\n    return false\n  }\n}\n\nfunction handleDialogConfirm(dialogKey: string, data: any) {\n  if (dialogKey === 'add') {\n    runAction('add', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n  if (dialogKey === 'edit') {\n    runAction('edit', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n}\n\nfunction handleBtnClick(key: string, payload?: any) {\n}\n</script>",
+            "regionId": "toolbar"
+          },
+          "result": "✓ 已声明区域 \"toolbar\"（host 区，Page.vue）\n这是 **host 区**：以该页为 base 重生成会继续逐字节保留它的正文；可自由编辑该区内容。\n\n保存下面这份更新后的页面（handoff 元数据 claimed 已更新）：\n\n```vue\n<template>\n  <es-crud-page\n    ref=\"crudRef\"\n    :schema=\"pageSchema\"\n    :http-request=\"fetchData\"\n    @dialog-confirm=\"handleDialogConfirm\"\n    @dialog-open=\"handleDialogOpen\"\n    @btn-click=\"handleBtnClick\"\n  >\n<!-- <es-plus:region id=\"toolbar\" kind=\"host\" generator=\"preserve\"> -->\n  <!-- host 区域：可在此添加自定义工具栏/操作区；重生成按原字节保留（managed 区手改会被拒绝） -->\n<!-- </es-plus:region id=\"toolbar\"> -->\n  </es-crud-page>\n</template>\n\n<script setup lang=\"ts\">\n// __esPlusHandoff: {\"contract\":\"es-plus.handoff@1\",\"generator\":\"es-plus\",\"files\":[{\"path\":\"schema.ts\",\"regions\":[{\"id\":\"schema\",\"kind\":\"managed\",\"contentHash\":\"c0e4b65983640fa5\"}]},{\"path\":\"Page.vue\",\"regions\":[{\"id\":\"page\",\"kind\":\"managed\",\"contentHash\":\"8870cf3dd5a4ff49\"},{\"id\":\"toolbar\",\"kind\":\"host\",\"contentHash\":\"1c56840995f48135\"}]}],\"claimed\":[\"toolbar\"],\"ejected\":false}\nimport { ref } from 'vue'\nimport { ElMessage } from 'element-plus'\nimport { httpRequest } from '@es-plus/vue3'\nimport { pageSchema } from './schema'\n\nconst crudRef = ref(null)\nconst dialogRows = {}\n\nfunction handleDialogOpen(key: string, row: any) {\n  if (row) dialogRows[key] = row\n  else delete dialogRows[key]\n}\n\nasync function fetchData(params: any) {\n  const res = await httpRequest({\n    url: '/api/orders',\n    method: 'GET',\n    params: { ...params.formParams, pageIndex: params.pageIndex, pageSize: params.pageSize }\n  })\n  return res\n}\n\n// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）\nconst ACTION_REQUESTS: Record<string, any> = {\n  'add': { method: 'POST', url: '/api/orders', body: 'form', onSuccess: 'refresh' },\n  'edit': { method: 'PUT', url: '/api/orders/:id', body: 'form', onSuccess: 'refresh' },\n}\n\nasync function runAction(key: string, row: any, form: any, successText: string = '操作成功', errorText: string = '操作失败') {\n  const req = ACTION_REQUESTS[key]\n  if (!req) return false\n  try {\n    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m: string, name: string) => {\n      let value = (row || {})[name]\n      if (value === undefined || value === null || value === '') value = (form || {})[name]\n      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')\n      return encodeURIComponent(String(value))\n    })\n    let data: any\n    if (req.body === 'form') data = form\n    else if (req.body === 'row') data = row\n    else if (req.body) {\n      data = {}\n      for (const [field, expr] of Object.entries(req.body)) {\n        const parts = String(expr).split('.')\n        const src = parts[0] === 'row' ? row : form\n        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)\n        data[field] = src[parts[1]]\n      }\n    }\n    const res = await httpRequest({ url, method: req.method, ...(data !== undefined ? { data } : {}) })\n    ElMessage.success(successText)\n    const mode = req.onS",
+          "truncated": true,
+          "bytes": 4203
+        },
+        {
+          "tool": "esplus_eject",
+          "note": "接管整页：ejected=true（ejectedFiles 记录文件）；之后以该页为 base 调 generate_scene 会返回 ejected 冲突，生成器不再覆盖。",
+          "expect": "ok",
+          "ok": true,
+          "args": {
+            "pageRef": "<template>\n  <es-crud-page\n    ref=\"crudRef\"\n    :schema=\"pageSchema\"\n    :http-request=\"fetchData\"\n    @dialog-confirm=\"handleDialogConfirm\"\n    @dialog-open=\"handleDialogOpen\"\n    @btn-click=\"handleBtnClick\"\n  >\n<!-- <es-plus:region id=\"toolbar\" kind=\"host\" generator=\"preserve\"> -->\n  <!-- host 区域：可在此添加自定义工具栏/操作区；重生成按原字节保留（managed 区手改会被拒绝） -->\n<!-- </es-plus:region id=\"toolbar\"> -->\n  </es-crud-page>\n</template>\n\n<script setup lang=\"ts\">\n// __esPlusHandoff: {\"contract\":\"es-plus.handoff@1\",\"generator\":\"es-plus\",\"files\":[{\"path\":\"schema.ts\",\"regions\":[{\"id\":\"schema\",\"kind\":\"managed\",\"contentHash\":\"c0e4b65983640fa5\"}]},{\"path\":\"Page.vue\",\"regions\":[{\"id\":\"page\",\"kind\":\"managed\",\"contentHash\":\"8870cf3dd5a4ff49\"},{\"id\":\"toolbar\",\"kind\":\"host\",\"contentHash\":\"1c56840995f48135\"}]}],\"claimed\":[],\"ejected\":false}\nimport { ref } from 'vue'\nimport { ElMessage } from 'element-plus'\nimport { httpRequest } from '@es-plus/vue3'\nimport { pageSchema } from './schema'\n\nconst crudRef = ref(null)\nconst dialogRows = {}\n\nfunction handleDialogOpen(key: string, row: any) {\n  if (row) dialogRows[key] = row\n  else delete dialogRows[key]\n}\n\nasync function fetchData(params: any) {\n  const res = await httpRequest({\n    url: '/api/orders',\n    method: 'GET',\n    params: { ...params.formParams, pageIndex: params.pageIndex, pageSize: params.pageSize }\n  })\n  return res\n}\n\n// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）\nconst ACTION_REQUESTS: Record<string, any> = {\n  'add': { method: 'POST', url: '/api/orders', body: 'form', onSuccess: 'refresh' },\n  'edit': { method: 'PUT', url: '/api/orders/:id', body: 'form', onSuccess: 'refresh' },\n}\n\nasync function runAction(key: string, row: any, form: any, successText: string = '操作成功', errorText: string = '操作失败') {\n  const req = ACTION_REQUESTS[key]\n  if (!req) return false\n  try {\n    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m: string, name: string) => {\n      let value = (row || {})[name]\n      if (value === undefined || value === null || value === '') value = (form || {})[name]\n      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')\n      return encodeURIComponent(String(value))\n    })\n    let data: any\n    if (req.body === 'form') data = form\n    else if (req.body === 'row') data = row\n    else if (req.body) {\n      data = {}\n      for (const [field, expr] of Object.entries(req.body)) {\n        const parts = String(expr).split('.')\n        const src = parts[0] === 'row' ? row : form\n        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)\n        data[field] = src[parts[1]]\n      }\n    }\n    const res = await httpRequest({ url, method: req.method, ...(data !== undefined ? { data } : {}) })\n    ElMessage.success(successText)\n    const mode = req.onSuccess || 'refresh'\n    if (mode === 'reload') {\n      const tableRef = crudRef.value?.tableRef\n      const table = tableRef?.value ?? tableRef\n      table?.httpRequestInstance?.()\n    } else if (mode === 'patch-row') {\n      const patch = form && Object.keys(form).length ? form : res && typeof res === 'object' ? res : {}\n      if (row && typeof row === 'object') Object.assign(row, patch)\n    } else if (mode !== 'none') {\n      crudRef.value?.refresh?.()\n    }\n    return true\n  } catch {\n    ElMessage.error(errorText)\n    return false\n  }\n}\n\nfunction handleDialogConfirm(dialogKey: string, data: any) {\n  if (dialogKey === 'add') {\n    runAction('add', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n  if (dialogKey === 'edit') {\n    runAction('edit', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n}\n\nfunction handleBtnClick(key: string, payload?: any) {\n}\n</script>",
+            "files": [
+              "Page.vue",
+              "schema.ts"
+            ]
+          },
+          "result": "✓ 页面已 eject（接管：Page.vue, schema.ts）\n之后以该页为 `generate_scene({ scene:'crud', base })` 的基础重生成会返回 `ejected` 冲突 —— 生成器不再覆盖，请自行维护这些文件。\n如仍需生成器接管，请还原 handoff 元数据中的 ejected 标记。\n\n保存下面这份更新后的页面（handoff 元数据 ejected 已更新）：\n\n```vue\n<template>\n  <es-crud-page\n    ref=\"crudRef\"\n    :schema=\"pageSchema\"\n    :http-request=\"fetchData\"\n    @dialog-confirm=\"handleDialogConfirm\"\n    @dialog-open=\"handleDialogOpen\"\n    @btn-click=\"handleBtnClick\"\n  >\n<!-- <es-plus:region id=\"toolbar\" kind=\"host\" generator=\"preserve\"> -->\n  <!-- host 区域：可在此添加自定义工具栏/操作区；重生成按原字节保留（managed 区手改会被拒绝） -->\n<!-- </es-plus:region id=\"toolbar\"> -->\n  </es-crud-page>\n</template>\n\n<script setup lang=\"ts\">\n// __esPlusHandoff: {\"contract\":\"es-plus.handoff@1\",\"generator\":\"es-plus\",\"files\":[{\"path\":\"schema.ts\",\"regions\":[{\"id\":\"schema\",\"kind\":\"managed\",\"contentHash\":\"c0e4b65983640fa5\"}]},{\"path\":\"Page.vue\",\"regions\":[{\"id\":\"page\",\"kind\":\"managed\",\"contentHash\":\"8870cf3dd5a4ff49\"},{\"id\":\"toolbar\",\"kind\":\"host\",\"contentHash\":\"1c56840995f48135\"}]}],\"claimed\":[],\"ejected\":true,\"ejectedFiles\":[\"Page.vue\",\"schema.ts\"]}\nimport { ref } from 'vue'\nimport { ElMessage } from 'element-plus'\nimport { httpRequest } from '@es-plus/vue3'\nimport { pageSchema } from './schema'\n\nconst crudRef = ref(null)\nconst dialogRows = {}\n\nfunction handleDialogOpen(key: string, row: any) {\n  if (row) dialogRows[key] = row\n  else delete dialogRows[key]\n}\n\nasync function fetchData(params: any) {\n  const res = await httpRequest({\n    url: '/api/orders',\n    method: 'GET',\n    params: { ...params.formParams, pageIndex: params.pageIndex, pageSize: params.pageSize }\n  })\n  return res\n}\n\n// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）\nconst ACTION_REQUESTS: Record<string, any> = {\n  'add': { method: 'POST', url: '/api/orders', body: 'form', onSuccess: 'refresh' },\n  'edit': { method: 'PUT', url: '/api/orders/:id', body: 'form', onSuccess: 'refresh' },\n}\n\nasync function runAction(key: string, row: any, form: any, successText: string = '操作成功', errorText: string = '操作失败') {\n  const req = ACTION_REQUESTS[key]\n  if (!req) return false\n  try {\n    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m: string, name: string) => {\n      let value = (row || {})[name]\n      if (value === undefined || value === null || value === '') value = (form || {})[name]\n      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')\n      return encodeURIComponent(String(value))\n    })\n    let data: any\n    if (req.body === 'form') data = form\n    else if (req.body === 'row') data = row\n    else if (req.body) {\n      data = {}\n      for (const [field, expr] of Object.entries(req.body)) {\n        const parts = String(expr).split('.')\n        const src = parts[0] === 'row' ? row : form\n        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)\n        data[field] = src[parts[1]]\n      }\n    }\n    const res = await httpRequest({ url, method: re",
+          "truncated": true,
+          "bytes": 4359
         }
       ]
     }
