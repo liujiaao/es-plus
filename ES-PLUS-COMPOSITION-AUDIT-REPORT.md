@@ -281,7 +281,16 @@
 > `crud-page.md` 新增 actionsDetail 小节。验证：shared **1080/1080**（含 action-requests 10 例）、MCP 444/444、
 > 一致性链 **185/185**。**生成 wrapper / SFC 显式请求表接线 = P1-2c（下一批）**：替换 `key==='add'?POST:PUT` 与
 > `title==='新增'?POST:PUT`、approve 三处一致生成、i18n 不变性测试、onSuccess 接线。
-> **剩余（P1-1d/P1-2c）**：`:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；
+> **P1-2c 已完成（2026-12-15）** —— 生成物显式请求表：schema 新/旧 wrapper 与 SFC 统一生成 `ACTION_REQUESTS` +
+> 通用 `runAction`，**删除** `key === 'add' ? 'POST' : 'PUT'` 与 SFC `title === '新增' ? 'POST' : 'PUT'` 约定
+> （SFC 以 `DIALOG_ACTION_KEYS` 把标题映射到 key）；`approve` 自定义动作在 wrapper（`btn-click`）/ SFC
+> （暴露 `handleAction`）/ IR（`data.write` + 按钮 click）三处一致；`onSuccess` refresh/reload/patch-row/none
+> 与 `:ir` 同语义；i18n 开/关请求表逐字节相同。e2e：`actions-detail-parity.spec.ts`（审批→编辑→新增→删除 none，
+> wrapper vs `:ir` 写请求逐条、列表轨迹 `[1,2,3,4,4]`、最终数据/页面文本相等）。验证：shared **1089/1089**；
+> vue3 全量；antdv/vue2/MCP 全量；generated-typecheck 12 产物；一致性链 **185/185**。
+> **剩余（P1-2d / P1-1d / P1-3）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
+> 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；
+> `:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；随后 **P1-3 `handoff@1`**。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。

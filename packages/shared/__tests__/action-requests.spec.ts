@@ -183,7 +183,10 @@ describe('planActionRequests — 显式优先 + 旧约定回退', () => {
     expect(warn).toContain('actionsDetail.view.request 不会生成')
     expect(warn).toContain('actionsDetail.export.request 不会生成')
     expect(warn).toContain('actionsDetail.ghost 缺少 request')
-    expect(warn).toContain("onSuccess='patch-row'")
+    // P1-2c：patch-row 已接线（生成物与 :ir 同语义）→ 不再告警
+    expect(warn).not.toContain("onSuccess='patch-row'")
+    // 自定义动作 audit 未出现在任何按钮面 → 明确提示不会自动触发
+    expect(warn).toContain('actionsDetail.audit：按钮面未声明 key="audit"')
   })
 })
 
@@ -215,8 +218,9 @@ describe('actionsDetail — IR 写请求面同源（generator / crudIrFromConfig
       onSuccess: 'refresh',
     })
     const warn = result.warnings.join('\n')
-    expect(warn).toContain('actionsDetail：IR 的 data.write 已按 request 生效')
     expect(warn).toContain('缺少 actionsDetail.edit.request')
+    // 自定义 approve 无按钮面：提示不会自动触发（请求表/IR 写面仍生成）
+    expect(warn).toContain('actionsDetail.approve：按钮面未声明 key="approve"')
   })
 
   it('i18n 开/关不影响写请求的 method/url（写是数据，不是标题约定）', () => {

@@ -8,7 +8,9 @@
  *     未声明 `actionsDetail` 的旧配置静默沿用（避免存量告警风暴）；
  *   - 自定义动作（`actionsDetail.approve` 等）：进 entries，schema wrapper 走 `btn-click`、SFC 走
  *     `handleAction`、IR 走 `data.write` + 按钮 click；
- *   - `confirm` / `visibleWhen` / `permissionValue`：P1-2b 仅进契约，**尚未接线** → 显式告警（不静默）。
+ *   - `confirm` / `visibleWhen` / `permissionValue`：P1-2b 仅进契约，**尚未接线** → 显式告警（不静默）；
+ *   - `onSuccess`（P1-2c 起）：生成 wrapper/SFC 与 :ir 同语义（refresh 保留页码 / reload 回第 1 页 /
+ *     patch-row 就地合并 / none 不动）。
  */
 import type { CrudHttpMethod, CrudRequestOnSuccess, RequestSpec } from '@es-plus/core'
 import type { StructuredCrudConfig } from './structured-config.schema.js'
@@ -160,11 +162,30 @@ export function planActionRequests(config: StructuredCrudConfig): ActionRequestP
         }
       }
     }
-    // patch-row：wrapper/SFC 生成物暂按 refresh（:ir 支持就地合并）
-    if (entries[key]?.onSuccess === 'patch-row') {
-      warnings.push(
-        `actionsDetail.${key}.request.onSuccess='patch-row'：生成 wrapper / SFC 暂按 refresh 处理（:ir 支持就地合并）；需要不重取请用 :ir 或宿主自行处理`,
-      )
+  }
+
+  // P1-2c：自定义动作若在按钮面没有任何 key 对应（ toolbarBtns / tableBtns / operationColumn.btns / dialogs ），
+  // schema 模式不会自动触发它；SFC 模式经暴露的 handleAction 调用。如实提示，不静默。
+  if (customKeys.length) {
+    const btnKeys = new Set<string>()
+    const collect = (list: unknown): void => {
+      if (!Array.isArray(list)) return
+      for (const b of list) {
+        if (!isObject(b)) continue
+        const key = b.key ?? b.actionType ?? b.name
+        if (typeof key === 'string' && key) btnKeys.add(key)
+      }
+    }
+    collect(config.toolbarBtns)
+    collect(config.tableBtns)
+    collect((config.operationColumn as { btns?: unknown } | false | undefined) && typeof config.operationColumn === 'object' ? (config.operationColumn as { btns?: unknown }).btns : undefined)
+    for (const dlgKey of Object.keys(config.dialogs ?? {})) btnKeys.add(dlgKey)
+    for (const key of customKeys) {
+      if (!btnKeys.has(key)) {
+        warnings.push(
+          `actionsDetail.${key}：按钮面未声明 key="${key}" 的按钮/弹窗 —— schema 模式不会自动触发它（在 toolbarBtns / operationColumn.btns 里加 key 即可）；SFC 模式经暴露的 handleAction 调用`,
+        )
+      }
     }
   }
 

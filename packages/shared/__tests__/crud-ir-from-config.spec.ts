@@ -205,17 +205,21 @@ describe('crudIrFromConfig — 生成器 IR 出口（P1-1c）', () => {
 })
 
 describe('wrapper 生成物 — edit 写请求的 rowkey 兜底（P1-1c）', () => {
-  it('新 wrapper：监听 @dialog-open、PUT 用 data[rowkey] ?? 打开时的行', () => {
+  it('新 wrapper：监听 @dialog-open、PUT 的 rowkey 从打开时的行回落（P1-2c 起在 runAction 里统一解析）', () => {
     const { wrapperCode } = generateFromConfig({ ...parityConfig(), mode: 'schema' })
     expect(wrapperCode).toContain('@dialog-open="handleDialogOpen"')
     expect(wrapperCode).toContain('const dialogRows = {}')
     expect(wrapperCode).toContain('if (row) dialogRows[key] = row')
     expect(wrapperCode).toContain('dialogRows[dialogKey]')
-    expect(wrapperCode).toMatch(/const rowId = \(data \|\| \{\}\)\.id \?\? \(dialogRows\[dialogKey\] \|\| \{\}\)\.id/)
-    expect(wrapperCode).toContain('url: `/api/users/${rowId}`')
+    // 弹窗确认把打开时的行与表单一起交给 runAction；URL 参数 row 优先、form 回落
+    expect(wrapperCode).toContain("runAction('edit', dialogRows[dialogKey] || {}, data || {})")
+    expect(wrapperCode).toContain('let value = (row || {})[name]')
+    expect(wrapperCode).toContain("if (value === undefined || value === null || value === '') value = (form || {})[name]")
+    // 请求表里 edit PUT 仍是 /:rowkey 模板
+    expect(wrapperCode).toContain("'edit': { method: 'PUT', url: '/api/users/:id'")
   })
 
-  it('旧 wrapper：监听 @dialog-open、edit-confirm 的 PUT 用 data[rowkey] ?? dialogRows.edit[rowkey]', () => {
+  it('旧 wrapper：@dialog-open 捕获行，edit-confirm 交给 runAction（row 回落 dialogRows.edit）', () => {
     const legacy = {
       name: '旧版',
       apiUrl: '/api/legacy',
@@ -225,7 +229,8 @@ describe('wrapper 生成物 — edit 写请求的 rowkey 兜底（P1-1c）', () 
     } as unknown as StructuredCrudConfig
     const { wrapperCode } = generateFromConfig({ ...legacy, mode: 'schema' })
     expect(wrapperCode).toContain('@dialog-open="handleDialogOpen"')
-    expect(wrapperCode).toContain('const rowId = (data || {}).id ?? (dialogRows.edit || {}).id')
-    expect(wrapperCode).toContain('url: `/api/legacy/${rowId}`')
+    expect(wrapperCode).toContain('const row = dialogRows.edit || (data && typeof data === \'object\' ? data : {})')
+    expect(wrapperCode).toContain("runAction('edit', row, data || {}, '编辑成功', '编辑失败')")
+    expect(wrapperCode).toContain("'edit': { method: 'PUT', url: '/api/legacy/:id'")
   })
 })

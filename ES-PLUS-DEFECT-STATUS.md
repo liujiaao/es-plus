@@ -660,3 +660,22 @@ method、`defineCrudService.requestSpec` 与 `actionsDetail` 同源；同步 ren
 `key==='add'?POST:PUT`；SFC 去掉 `title==='新增'?POST:PUT`（显式表 + 暴露 `handleAction`）；`approve` 自定义动作在
 schema/sfc/IR 三处一致生成（含 i18n 不变性测试）；`onSuccess` refresh/reload/none 接线；更新本文档生成物部分与
 changeset；随后 P1-3 `handoff@1`。
+
+---
+
+## 请求生成 P1-2c 落地（2026-12-15 · 第 93 轮）：显式请求表进 wrapper / SFC，`approve` 三处一致
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 生成器改造 | ✅ 新增 `buildActionRequestTableLines` / `buildRunActionLines`；schema 新/旧 wrapper 与 SFC 统一生成 `ACTION_REQUESTS` 表 + 通用 `runAction`；**删除** `key === 'add' ? 'POST' : 'PUT'` 与 SFC `title === '新增' ? 'POST' : 'PUT'` 约定分支（SFC 用 `DIALOG_ACTION_KEYS` 把标题映射到 key）；method/url/body/onSuccess 全为数据 | `actions-detail-generation.spec` 9/9 |
+| 自定义动作 `approve` | ✅ schema wrapper：行/工具栏按钮 `key='approve'` → `handleBtnClick` → `runAction`；SFC：暴露 `handleAction(key,row?,form?)`（vue3 `defineExpose` / vue2 setup return）+ 显式告警（不自动造按钮）；IR：`data.write.approve` + 按钮 click；未在按钮面出现的自定义动作告警「不会自动触发」 | e2e `actions-detail-parity.spec`；shared 9/9 |
+| 映射/刷新语义 | ✅ `:param` row 优先、form 回落；body `form`/`row`/字段映射（缺值报错）；`onSuccess` refresh（保留页码）/ reload（回第 1 页）/ patch-row（就地合并）/ none；与 `:ir` `runCrudIrWrite` 逐项对齐（`patch-row` 不再降级为 refresh，告警移除） | e2e 写请求逐条 + 列表轨迹 `[1,2,3,4,4]` |
+| i18n 不变性 | ✅ i18n 开/关：schema wrapper 与 SFC 的 `ACTION_REQUESTS` 逐字节相同 | shared 3 例（wrapper/SFC/i18n） |
+| e2e（wrapper vs :ir） | ✅ `actions-detail-parity.spec.ts`：审批（POST `/api/orders/1/approve`，body `{id,no}`）→ 编辑（PUT `/api/orders/2`，`:id` 由 @dialog-open 行回落；弹窗无 id）→ 新增 → 删除（`onSuccess:'none'` 不刷新，页面仍显示 C-3）；两路写请求/列表轨迹/最终数据/页面文本逐项相等 | 1/1 |
+| 测试更新 | ✅ 旧断言随真实行为更新：SFC 模板字面量 URL 断言 → 单引号请求表（转义仍安全：不出现模板字面量注入）；rowkey 兜底断言 → runAction 的 row 优先/form 回落；MCP 列表 0 改动（page-actions 已在前批适配） | shared **1089/1089**；vue3 全量见下 |
+| 文档 | ✅ `crud-page.md` actionsDetail 小节更新为 P1-2c（三处生效面 / 自定义动作 / onSuccess / e2e 证据 / 预留字段仍未接线） | `llms:gen` 跟随 |
+| 全量 | ✅ shared 1089/1089；vue3/antdv/vue2/MCP 全量；generated-typecheck 12 产物；`check:render-plan` 绿；一致性链 **185/185** | — |
+
+**剩余（P1-2d）**：`fragment` 对话框 `generate_dialog` / `useXxxDialog` 仍按 `open(title,row)` 的标题约定
+（`'新增'→POST`，属另一套公开签名，本批未动 —— 需单独评估 API 兼容与调用点）；`actionsDetail.confirm/visibleWhen/
+permissionValue` 仍未接线；随后 P1-1d（站点 `:ir` 示例/截图、MCP/CLI 暴露 IR）与 P1-3 `handoff@1`。

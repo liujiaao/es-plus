@@ -476,9 +476,11 @@ describe('generateFromConfig — sfc mode', () => {
   it('escapes backticks/`${` in apiUrl inside template literals', () => {
     const config = { ...baseConfig, apiUrl: 'https://api.com/x`y${z}' }
     const result = generateFromConfig({ ...config, mode: 'sfc' })
-    // 生成代码里的反引号模板字面量 URL 必须转义，不能出现未转义的反引号注入
-    expect(result.code).not.toContain('`https://api.com/x`y${z}')
-    expect(result.code).toContain('\\`')
+    // P1-2c：写请求 URL 进了显式 ACTION_REQUESTS 表（单引号字符串）—— 反引号/`${` 在单引号内是普通字符，
+    // 不再拼接模板字面量；只要保证它们不出现在未转义的模板字面量里、且以单引号形式原样保留即可。
+    expect(result.code).not.toContain('url: `https://api.com')
+    expect(result.code).toContain("url: 'https://api.com/x`y${z}'")
+    expect(result.code).toContain("apiParams: { url: 'https://api.com/x`y${z}' }")
   })
 
   it('omits TypeScript when typescript=false', () => {
@@ -501,7 +503,9 @@ describe('generateFromConfig — sfc mode', () => {
   it('uses real API URL in options and handlers', () => {
     const result = generateFromConfig({ ...baseConfig, mode: 'sfc' })
     expect(result.code).toContain("url: '/api/users'")
-    expect(result.code).toContain('/api/users/${')
+    // P1-2c：写请求 URL 以显式请求表（add POST /api/users；edit/delete /api/users/:id）出现，不再拼模板字面量
+    expect(result.code).toContain("url: '/api/users/:id'")
+    expect(result.code).toContain("'edit': { method: 'PUT', url: '/api/users/:id'")
     expect(result.code).not.toContain('/api/xxx')
   })
 

@@ -2,7 +2,7 @@ import { SPECIAL_BTN_KEYS, OPERATION_COLUMN_PROP_SFC, OPERATION_COLUMN_PROP_CRUD
 import type { StructuredCrudConfig, FieldConfig } from './structured-config.schema.js'
 import { StructuredCrudConfigSchema } from './structured-config.schema.js'
 import { crudIrFromSchema } from './crud-ir-host.js'
-import { planActionRequests } from './action-requests.js'
+import { planActionRequests, type ActionRequestPlan } from './action-requests.js'
 import type { CrudPageIR, CrudProjectionLoss } from '@es-plus/core'
 import { repairConfig } from './repair-config.js'
 import { collectUnknownKeys, formatUnknownKey, isExtensionKey } from './unknown-keys.js'
@@ -794,14 +794,9 @@ export function generateFromConfig(rawConfig: StructuredCrudConfig): StructuredG
     // D1：列覆盖率 / `editRender` 没配 editConfig —— 与上面那条互补，不重复报同一问题。
     ...editCoverageWarnings(config),
     ...(mode === 'schema' ? schemaModePermissionWarnings(config) : []),
-    // P1-2b：actionsDetail 已进契约并驱动 IR 的 data.write；生成 wrapper / SFC 的显式请求表接线在
-    // P1-2c 完成（当前生成物仍走旧约定）—— 先如实告知，不静默假装已接线。
-    ...(config.actionsDetail === undefined
-      ? []
-      : [
-          'actionsDetail：IR 的 data.write 已按 request 生效；生成 wrapper / SFC 的显式请求表接线将在 P1-2c 完成（当前生成物仍沿用旧约定）。',
-          ...planActionRequests(config).warnings,
-        ]),
+    // P1-2c：actionsDetail 已驱动 IR 写请求面与生成 wrapper / SFC 的显式请求表；告警为解析器的
+    // deprecated 回退 / 预留字段 / 自定义动作无按钮等提示（不静默）。
+    ...(config.actionsDetail === undefined ? [] : planActionRequests(config).warnings),
   ]
   if (extra.length) {
     return { ...result, preflight, warnings: [...extra, ...(result.warnings || [])] }
@@ -1245,6 +1240,10 @@ function generateSFC(
   const formFields = config.fields.filter(f => f.inForm !== false)
   const hasDelete = config.actions.includes('delete')
   const hasDialog = config.actions.includes('add') || config.actions.includes('edit') || config.actions.includes('view')
+  // P1-2c：显式动作请求表（与 IR / wrapper 同一份计划；SFC 不再按 title 约定推导 method/url）
+  const actionPlan = planActionRequests(config)
+  const hasCustomActions = actionPlan.customKeys.length > 0
+  const hasActionPlan = Object.keys(actionPlan.entries).length > 0
   const hasRender = tableFields.some(f => f.render)
   const ts = config.typescript
 
@@ -1253,6 +1252,11 @@ function generateSFC(
   if (config.actions.includes('import')) {
     warnings.push(
       'actions 含 "import"：SFC 产物里的 handleImport 只是占位提示（不含上传实现）——请在 handleImport 中接入上传/IPC 逻辑。'
+    )
+  }
+  if (hasCustomActions) {
+    warnings.push(
+      `actionsDetail 自定义动作（${actionPlan.customKeys.join(', ')}）在 SFC 模式以 handleAction 暴露（不自动生成按钮）—— 宿主可经组件 ref 调用；需要按钮请改用 mode=schema 或自行在 SFC 中加按钮。`
     )
   }
 
@@ -1399,7 +1403,7 @@ function generateSFC(
   // es-plus 具名导入：弹窗需 useDialog + EsForm（JSX render 引用）；增删改查需全局 httpRequest（方案B）
   const esPlusNamed: string[] = []
   if (hasDialog) esPlusNamed.push('useDialog', 'EsForm')
-  if (hasDelete || hasDialog) esPlusNamed.push('httpRequest')
+  if (hasDelete || hasDialog || hasCustomActions || hasActionPlan) esPlusNamed.push('httpRequest')
   if (esPlusNamed.length > 0) {
     lines.push(`import { ${esPlusNamed.join(', ')} } from '${esPlusPkg}'`)
   }
@@ -1412,7 +1416,7 @@ function generateSFC(
   // 报 `Cannot find name 'ElMessage'`（antdv 端是 `message`）：语法能过、类型不过。
   // import 动作的 handleImport 占位也发 ElMessage.warning，同样要导入。
   if (hasDelete) epImports.push('ElMessageBox', 'ElMessage')
-  else if (hasDialog || config.actions.includes('import')) epImports.push('ElMessage')
+  else if (hasDialog || config.actions.includes('import') || hasCustomActions || hasActionPlan) epImports.push('ElMessage')
   if (epImports.length > 0) {
     lines.push(buildElementImport(epImports, target))
   }
@@ -1654,6 +1658,30 @@ function generateSFC(
   if (tOpts.printConfig !== undefined) lines.push(`  printConfig: ${inlineJson(tOpts.printConfig)},`)
   lines.push(`}`)
 
+  // P1-2c：显式动作请求表 + 通用 runAction + 自定义动作 handleAction（与 IR / wrapper 同语义）
+  if (hasActionPlan || hasDialog) {
+    lines.push(``)
+    lines.push(...buildActionRequestTableLines(actionPlan, ts, ''))
+    lines.push(``)
+    lines.push(...buildRunActionLines({ target, ts, indent: '', surface: 'sfc' }))
+  }
+  if (hasDialog) {
+    // 标题 → 动作 key 的**显式映射**（生成期数据，不是 method 约定；i18n 切换不改 method）
+    const dialogKeys = (['add', 'edit', 'view'] as const).filter((k) => config.actions.includes(k))
+    lines.push(``)
+    lines.push(
+      `const DIALOG_ACTION_KEYS${ts ? ': Record<string, string>' : ''} = { ${dialogKeys
+        .map((k) => `[${q(DIALOG_TITLES[k])}]: ${q(k)}`)
+        .join(', ')} }`
+    )
+  }
+  if (hasCustomActions) {
+    lines.push(``)
+    lines.push(`async function handleAction(key${ts ? ': string' : ''}, row${ts ? ': any' : ''} = {}, form${ts ? ': any' : ''} = row) {`)
+    lines.push(`  return runAction(key, row, form)`)
+    lines.push(`}`)
+  }
+
   // delete handler
   if (hasDelete) {
     lines.push(``)
@@ -1661,11 +1689,7 @@ function generateSFC(
     lines.push(...buildDeleteConfirmBlock({
       target,
       indent: '  ',
-      bodyLines: [
-        `await httpRequest({ url: \`${qBt(config.apiUrl)}/\${row${qMember(tOpts.rowkey || 'id')}}\`, method: 'DELETE' })`,
-        `ElMessage.success('删除成功')`,
-        `tableRef.value?.httpRequestInstance()`,
-      ],
+      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
     }))
     lines.push(`}`)
   }
@@ -1731,16 +1755,9 @@ function generateSFC(
     lines.push(`        } catch {`)
     lines.push(`          return // 表单校验未通过：用户需修正，静默中止`)
     lines.push(`        }`)
-    lines.push(`        try {`)
-    lines.push(`          const method = title === ${q(DIALOG_TITLES.add)} ? 'POST' : 'PUT'`)
-    lines.push(`          const url = title === ${q(DIALOG_TITLES.add)} ? ${q(config.apiUrl)} : \`${qBt(config.apiUrl)}/\${formData${qMember(tOpts.rowkey || 'id')}}\``)
-    lines.push(`          await httpRequest({ url, method, data: formData })`)
-    lines.push(`          ElMessage.success(\`\${title}成功\`)`)
-    lines.push(`          close()`)
-    lines.push(`          tableRef.value?.httpRequestInstance()`)
-    lines.push(`        } catch (err) {`)
-    lines.push(`          ElMessage.error(\`\${title}失败\`) // 请求失败：弹错误提示并保持弹窗打开`)
-    lines.push(`        }`)
+    lines.push(`        const actionKey = DIALOG_ACTION_KEYS[title] || ''`)
+    lines.push(`        const ok = await runAction(actionKey, row, formData, title + '成功', title + '失败')`)
+    lines.push(`        if (ok) close()`)
     lines.push(`      }}`)
     lines.push(`    ]`)
     lines.push(`  })`)
@@ -1757,6 +1774,7 @@ function generateSFC(
     if (hasDelete) exposedNames.push('handleDelete')
     if (config.actions.includes('export')) exposedNames.push('handleExport')
     if (config.actions.includes('import')) exposedNames.push('handleImport')
+    if (hasCustomActions) exposedNames.push('handleAction')
     lines.push(``)
     lines.push(`    return { ${exposedNames.join(', ')} }`)
     lines.push(`  }`)
@@ -1766,6 +1784,11 @@ function generateSFC(
     // 此处不做缩进改写，因为模板字符串生成时 setup() 体本身不带缩进，
     // Vue 2 setup() 中的代码缩进等价于 Vue 3 顶层代码——babel/typescript 不强制缩进，
     // 仅风格上略不一致，保留原样以减少改造面。
+  }
+
+  if (!isVue2 && hasCustomActions) {
+    lines.push(``)
+    lines.push(`defineExpose({ handleAction })`)
   }
 
   lines.push(`</script>`)
@@ -1793,11 +1816,116 @@ function generateSFC(
   return { code, summary, warnings }
 }
 
-function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _hasDialog: boolean, renderFields: FieldConfig[], target: TargetFramework): string {
+/**
+ * P1-2c：显式动作请求表（来自 `planActionRequests` —— 与 IR `data.write` 同一份解析）。
+ * 生成物不再按 `key === 'add'` / `title === '新增'` 推导 method/url：method/url/body/onSuccess 全是数据。
+ */
+function buildActionRequestTableLines(plan: ActionRequestPlan, ts: boolean, indent: string): string[] {
+  const keys = Object.keys(plan.entries).sort()
+  if (!keys.length) return []
+  const out: string[] = []
+  out.push(`${indent}// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）`)
+  out.push(`${indent}const ACTION_REQUESTS${ts ? ': Record<string, any>' : ''} = {`)
+  for (const key of keys) {
+    const spec = plan.entries[key]
+    const fields = [`method: ${q(spec.method)}`, `url: ${q(spec.url)}`]
+    if (spec.body !== undefined) {
+      fields.push(`body: ${typeof spec.body === 'string' ? q(spec.body) : inlineJson(spec.body)}`)
+    }
+    if (spec.onSuccess !== undefined) fields.push(`onSuccess: ${q(spec.onSuccess)}`)
+    out.push(`${indent}  ${q(key)}: { ${fields.join(', ')} },`)
+  }
+  out.push(`${indent}}`)
+  return out
+}
+
+/**
+ * P1-2c：通用动作执行器（生成 wrapper / SFC 共用）。
+ *
+ *   ACTION_REQUESTS[key] → 解析 `:param`（row 优先、form 回落）→ body（form/row/字段映射）→
+ *   httpRequest → 成功提示 → onSuccess（refresh 保留页码 / reload 回第 1 页 / patch-row 就地合并 / none）→ 失败提示。
+ * 语义与 `:ir` 的 `runCrudIrWrite` 对齐（URL 参数 row 优先、映射缺值报错、写后刷新语义）。
+ */
+function buildRunActionLines(opts: {
+  target: TargetFramework
+  ts: boolean
+  indent: string
+  surface: 'wrapper' | 'sfc'
+}): string[] {
+  const { target, ts, indent, surface } = opts
+  const isVue2 = target === 'vue2'
+  const refreshLine =
+    surface === 'sfc'
+      ? `tableRef.value?.refresh ? tableRef.value.refresh() : tableRef.value?.httpRequestInstance?.()`
+      : isVue2
+        ? `crudRef.value && crudRef.value.refresh && crudRef.value.refresh()`
+        : `crudRef.value?.refresh?.()`
+  const reloadLines =
+    surface === 'sfc'
+      ? [`tableRef.value?.httpRequestInstance?.()`]
+      : isVue2
+        ? [
+            `const tableRef = crudRef.value && crudRef.value.tableRef`,
+            `const table = tableRef && tableRef.value ? tableRef.value : tableRef`,
+            `if (table && table.httpRequestInstance) table.httpRequestInstance()`,
+          ]
+        : [
+            `const tableRef = crudRef.value?.tableRef`,
+            `const table = tableRef?.value ?? tableRef`,
+            `table?.httpRequestInstance?.()`,
+          ]
+  const t = (type: string): string => (ts ? type : '')
+  const out: string[] = []
+  out.push(`${indent}async function runAction(key${t(': string')}, row${t(': any')}, form${t(': any')}, successText${t(': string')} = '操作成功', errorText${t(': string')} = '操作失败') {`)
+  out.push(`${indent}  const req = ACTION_REQUESTS[key]`)
+  out.push(`${indent}  if (!req) return false`)
+  out.push(`${indent}  try {`)
+  out.push(`${indent}    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m${t(': string')}, name${t(': string')}) => {`)
+  out.push(`${indent}      let value = (row || {})[name]`)
+  out.push(`${indent}      if (value === undefined || value === null || value === '') value = (form || {})[name]`)
+  out.push(`${indent}      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')`)
+  out.push(`${indent}      return encodeURIComponent(String(value))`)
+  out.push(`${indent}    })`)
+  out.push(`${indent}    let data${t(': any')}`)
+  out.push(`${indent}    if (req.body === 'form') data = form`)
+  out.push(`${indent}    else if (req.body === 'row') data = row`)
+  out.push(`${indent}    else if (req.body) {`)
+  out.push(`${indent}      data = {}`)
+  out.push(`${indent}      for (const [field, expr] of Object.entries(req.body)) {`)
+  out.push(`${indent}        const parts = String(expr).split('.')`)
+  out.push(`${indent}        const src = parts[0] === 'row' ? row : form`)
+  out.push(`${indent}        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)`)
+  out.push(`${indent}        data[field] = src[parts[1]]`)
+  out.push(`${indent}      }`)
+  out.push(`${indent}    }`)
+  out.push(`${indent}    const res = await httpRequest({ url, method: req.method, ...(data !== undefined ? { data } : {}) })`)
+  out.push(`${indent}    ElMessage.success(successText)`)
+  out.push(`${indent}    const mode = req.onSuccess || 'refresh'`)
+  out.push(`${indent}    if (mode === 'reload') {`)
+  for (const l of reloadLines) out.push(`${indent}      ${l}`)
+  out.push(`${indent}    } else if (mode === 'patch-row') {`)
+  out.push(`${indent}      const patch = form && Object.keys(form).length ? form : res && typeof res === 'object' ? res : {}`)
+  out.push(`${indent}      if (row && typeof row === 'object') Object.assign(row, patch)`)
+  out.push(`${indent}    } else if (mode !== 'none') {`)
+  out.push(`${indent}      ${refreshLine}`)
+  out.push(`${indent}    }`)
+  out.push(`${indent}    return true`)
+  out.push(`${indent}  } catch {`)
+  out.push(`${indent}    ElMessage.error(errorText)`)
+  out.push(`${indent}    return false`)
+  out.push(`${indent}  }`)
+  out.push(`${indent}}`)
+  return out
+}
+
+function buildSchemaWrapper(config: StructuredCrudConfig, _hasDelete: boolean, _hasDialog: boolean, renderFields: FieldConfig[], target: TargetFramework): string {
   const ts = config.typescript
   const isVue2 = target === 'vue2'
   const esPlusPkg = getEsPlusPackageName(target)
   const tOpts: TableOpts = (config.tableOptions || {}) as TableOpts
+  const plan = planActionRequests(config)
+  // P1-2c：删除事件按解析出的写请求表绑定（actionsDetail.delete 显式声明时即使 actions 不含 delete 也能生效）
+  const hasDelete = Boolean(plan.entries.delete)
   const lines: string[] = []
 
   lines.push(`<template>`)
@@ -1867,42 +1995,38 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
   body.push(`${indent}  return res`)
   body.push(`${indent}}`)
 
+  // P1-2c：显式动作请求表 + 通用 runAction（替换 key/title 约定）
+  if (Object.keys(plan.entries).length > 0) {
+    body.push(``)
+    body.push(...buildActionRequestTableLines(plan, ts, indent))
+    body.push(``)
+    body.push(...buildRunActionLines({ target, ts, indent, surface: 'wrapper' }))
+  }
+
   if (hasDelete) {
     body.push(``)
     body.push(`${indent}function handleDelete(row${ts ? ': any' : ''}) {`)
     body.push(...buildDeleteConfirmBlock({
       target,
       indent: `${indent}  `,
-      bodyLines: [
-        `await httpRequest({ url: \`${qBt(config.apiUrl)}/\${row${qMember(tOpts.rowkey || 'id')}}\`, method: 'DELETE' })`,
-        `ElMessage.success('删除成功')`,
-        isVue2 ? 'crudRef.value && crudRef.value.refresh && crudRef.value.refresh()' : 'crudRef.value?.refresh()',
-      ],
+      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
     }))
     body.push(`${indent}}`)
   }
 
   body.push(``)
   body.push(`${indent}function handleBtnClick(key${ts ? ': string' : ''}, data${ts ? ': any' : ''}) {`)
-  if (config.actions.includes('add')) {
+  if (config.actions.includes('add') && plan.entries.add) {
     body.push(`${indent}  if (key === '${CRUD_PAGE_BTN_CLICK_KEYS.ADD_CONFIRM}') {`)
-    body.push(`${indent}    httpRequest({ url: ${q(config.apiUrl)}, method: 'POST', data }).then(() => {`)
-    body.push(`${indent}      ElMessage.success('新增成功')`)
-    body.push(`${indent}      ${isVue2 ? 'crudRef.value && crudRef.value.refresh && crudRef.value.refresh()' : 'crudRef.value?.refresh()'}`)
-    body.push(`${indent}    }).catch(() => {`)
-    body.push(`${indent}      ElMessage.error('新增失败')`)
-    body.push(`${indent}    })`)
+    body.push(`${indent}    runAction('add', {}, data || {}, '新增成功', '新增失败')`)
+    body.push(`${indent}    return`)
     body.push(`${indent}  }`)
   }
-  if (config.actions.includes('edit')) {
+  if (config.actions.includes('edit') && plan.entries.edit) {
     body.push(`${indent}  if (key === '${CRUD_PAGE_BTN_CLICK_KEYS.EDIT_CONFIRM}') {`)
-    body.push(`${indent}    const rowId = (data || {})${qMember(tOpts.rowkey || 'id')} ?? (dialogRows.edit || {})${qMember(tOpts.rowkey || 'id')}`)
-    body.push(`${indent}    httpRequest({ url: \`${qBt(config.apiUrl)}/\${rowId}\`, method: 'PUT', data }).then(() => {`)
-    body.push(`${indent}      ElMessage.success('编辑成功')`)
-    body.push(`${indent}      ${isVue2 ? 'crudRef.value && crudRef.value.refresh && crudRef.value.refresh()' : 'crudRef.value?.refresh()'}`)
-    body.push(`${indent}    }).catch(() => {`)
-    body.push(`${indent}      ElMessage.error('编辑失败')`)
-    body.push(`${indent}    })`)
+    body.push(`${indent}    const row = dialogRows.edit || (data && typeof data === 'object' ? data : {})`)
+    body.push(`${indent}    runAction('edit', row, data || {}, '编辑成功', '编辑失败')`)
+    body.push(`${indent}    return`)
     body.push(`${indent}  }`)
   }
   // 非弹窗动作：legacy 模式下 EsCrudPage 仍按 `actions` 派生「导出/导入」按钮并
@@ -1920,6 +2044,14 @@ function buildSchemaWrapper(config: StructuredCrudConfig, hasDelete: boolean, _h
   if (config.actions.includes('import')) {
     body.push(`${indent}  if (key === 'import') {`)
     body.push(`${indent}    ElMessage.warning('导入尚未实现：请在 handleBtnClick 中接入上传逻辑')`)
+    body.push(`${indent}  }`)
+  }
+  // P1-2c：自定义动作（行/工具栏按钮以 key 触发；legacy 模式按钮面由 actions 派生，一般无自定义键）
+  for (const key of plan.customKeys) {
+    body.push(`${indent}  if (key === ${q(key)}) {`)
+    body.push(`${indent}    const payloadRow = data && typeof data === 'object' ? data : {}`)
+    body.push(`${indent}    runAction(${q(key)}, payloadRow, payloadRow)`)
+    body.push(`${indent}    return`)
     body.push(`${indent}  }`)
   }
   body.push(`${indent}}`)
@@ -1953,7 +2085,9 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
   const esPlusPkg = getEsPlusPackageName(target)
   const tOpts: TableOpts = (config.tableOptions || {}) as TableOpts
   const lines: string[] = []
-  const hasDelete = config.actions.includes('delete')
+  const plan = planActionRequests(config)
+  // P1-2c：删除/弹窗/自定义动作都按解析出的写请求表绑定（actionsDetail 显式声明时不再依赖 actions 约定）
+  const hasDelete = Boolean(plan.entries.delete)
   const dialogs = config.dialogs || {}
   const customRenderDialogs = Object.entries(dialogs).filter(([, d]) => d.hasCustomRender)
 
@@ -2037,6 +2171,14 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
   body.push(`${indent}  return res`)
   body.push(`${indent}}`)
 
+  // P1-2c：显式动作请求表 + 通用 runAction（替换 key/title 约定）
+  if (Object.keys(plan.entries).length > 0) {
+    body.push(``)
+    body.push(...buildActionRequestTableLines(plan, ts, indent))
+    body.push(``)
+    body.push(...buildRunActionLines({ target, ts, indent, surface: 'wrapper' }))
+  }
+
   // delete handler
   if (hasDelete) {
     body.push(``)
@@ -2044,40 +2186,22 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
     body.push(...buildDeleteConfirmBlock({
       target,
       indent: `${indent}  `,
-      bodyLines: [
-        `await httpRequest({ url: \`${qBt(config.apiUrl)}/\${row${qMember(tOpts.rowkey || 'id')}}\`, method: 'DELETE' })`,
-        `ElMessage.success('删除成功')`,
-        refreshExpr,
-      ],
+      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
     }))
     body.push(`${indent}}`)
   }
 
-  // dialog-confirm handler
+  // dialog-confirm handler（P1-2c：按键查 ACTION_REQUESTS 表；method/url 不再按 key 约定推导）
   body.push(``)
   body.push(`${indent}function handleDialogConfirm(dialogKey${ts ? ': string' : ''}, data${ts ? ': any' : ''}) {`)
   const dialogEntries = Object.entries(dialogs).filter(([, d]) => !d.hasCustomRender)
   for (const [key] of dialogEntries) {
-    // AN-06②：`view` 弹窗**只读**，提交时不得发写请求。
-    //
-    // 此前它对每个非 `add` 的 key 都发 PUT —— 包括 `view`。于是「查看」弹窗里点「确定」
-    // 会把整行原样 PUT 回去：一次纯粹的读操作产生了写副作用（乐观锁版本号被顶掉、
-    // 审计日志多一条"修改"、后端钩子被触发）。查看弹窗没有可写的东西，直接跳过。
-    // 其余自定义 key（如 `approve`）保持 PUT，沿用既有约定；宿主可在 `onConfirm` 里覆盖。
-    if (key === 'view') continue
-    const method = key === 'add' ? 'POST' : 'PUT'
-    const rowkey = tOpts.rowkey || 'id'
-    const url = key === 'add' ? `${q(config.apiUrl)}` : `\`${qBt(config.apiUrl)}/\${rowId}\``
+    // view 只读弹窗 + 未解析出写请求的键（如仅 hasCustomRender）不发写请求。
+    if (!plan.entries[key]) continue
     body.push(`${indent}  if (dialogKey === ${q(key)}) {`)
-    if (key !== 'add') {
-      body.push(`${indent}    const rowId = (data || {})${qMember(rowkey)} ?? (dialogRows[dialogKey] || {})${qMember(rowkey)}`)
-    }
-    body.push(`${indent}    httpRequest({ url: ${url}, method: '${method}', data }).then(() => {`)
-    body.push(`${indent}      ElMessage.success('操作成功')`)
-    body.push(`${indent}      ${refreshExpr}`)
-    body.push(`${indent}    }).catch(() => {`)
-    body.push(`${indent}      ElMessage.error('操作失败')`)
-    body.push(`${indent}    })`)
+    // @dialog-open 捕获的行兜底（弹窗表单不含 rowkey 时 URL 参数仍可解析；runAction 的 row 优先）
+    body.push(`${indent}    runAction(${q(key)}, dialogRows[dialogKey] || {}, data || {})`)
+    body.push(`${indent}    return`)
     body.push(`${indent}  }`)
   }
   body.push(`${indent}}`)
@@ -2097,6 +2221,15 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
     // 让「未实现」在界面上可见，而不是一个死按钮。
     body.push(`${indent}  if (key === 'import') {`)
     body.push(`${indent}    ElMessage.warning('导入尚未实现：请在 handleBtnClick 中接入上传逻辑')`)
+    body.push(`${indent}  }`)
+  }
+  // P1-2c：自定义动作（actionsDetail.approve 等）—— 行/工具栏按钮以 key 触发，row/form 都取 payload
+  //（行按钮 payload=row；工具栏按钮 payload=查询模型）；delete 由 @delete 处理，不在此重复执行。
+  for (const key of plan.customKeys) {
+    body.push(`${indent}  if (key === ${q(key)}) {`)
+    body.push(`${indent}    const payloadRow = payload && typeof payload === 'object' ? payload : {}`)
+    body.push(`${indent}    runAction(${q(key)}, payloadRow, payloadRow)`)
+    body.push(`${indent}    return`)
     body.push(`${indent}  }`)
   }
   body.push(`${indent}}`)

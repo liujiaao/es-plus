@@ -90,6 +90,9 @@ const ir: CrudPageIR = {
     （此前生成物会 `PUT /api/users/undefined`）；
   - 宿主监听 `btn-click` / `dialog-confirm` 时组件不再自行 `refresh()`（此前 wrapper 写后会刷两次列表；
     现在生成物与 `:ir` 的列表请求次数逐项一致）。
+- **e2e 等价**：`packages/vue3/__tests__/actions-detail-parity.spec.ts` —— 同一内存后端走审批（自定义 approve，
+  body 映射）→ 编辑（`:id` 由打开行回落）→ 新增 → 删除（`onSuccess:'none'`）；wrapper 与 `:ir` 的写请求逐条、
+  列表次数轨迹 `[1,2,3,4,4]`、最终数据与页面文本逐项相等。
 - **对账**：`check:render-plan` 增加 **IR 路由表**（`IR_ROUTES`，键集必须与顶层配置键一致，漏登记即红）；
   每个非 meta 键在 `ir` / `loss` / `warning` 里必须有登记的证据 token，且 `ir` 路由的 token 必须同时出现在
   同一次生成的 `pageSchema` 里（IR × schema 同源）。e2e 等价见
@@ -98,7 +101,7 @@ const ir: CrudPageIR = {
 
 ---
 
-### 声明式写请求：`actionsDetail`（P1-2b 契约 + IR 生效）
+### 声明式写请求：`actionsDetail`（P1-2b 契约 + P1-2c 生成物接线）
 
 把「写」从 key/title 约定变成数据：`actionsDetail` 按动作 key（`add` / `edit` / `delete` / 自定义 `approve`…）
 声明 `RequestSpec`；同一份 request 既进 `CrudPageIR.data.write`，也用于生成器的显式请求表。
@@ -121,14 +124,23 @@ const config = {
 - **RequestSpec**（与 `CrudPageIR` / `defineCrudService.requestSpec` 同形）：`method`（GET/POST/PUT/PATCH/DELETE）、
   `url`（可带 `:param`，从行或表单字段解析）、`body`（`'form'` / `'row'` / `{ 字段: 'row.x' | 'form.x' }`；缺省 = 不发送请求体）、
   `onSuccess`（`'refresh'` 缺省 / `'reload'` / `'patch-row'` / `'none'`）。
-- **覆盖范围（P1-2b）**：`actionsDetail[key].request` 已驱动 **IR 写请求面**（`crudIrFromConfig` /
-  `generateFromConfig(mode:'schema').ir.data.write`，含自定义 `approve`；`i18n` 开关不影响 method/url）。
-  **生成 wrapper / SFC 的显式请求表接线在 P1-2c** —— 当前生成物仍按旧约定生成，`generateFromConfig` 会给出显式告警，
-  不静默假装已接线。
+- **覆盖范围（P1-2b 契约 + P1-2c 生成物）**：同一份 request 驱动三处 —— ① **IR 写请求面**
+  （`crudIrFromConfig` / `generateFromConfig(mode:'schema').ir.data.write`，含自定义 `approve`）；
+  ② **schema wrapper** 的显式 `ACTION_REQUESTS` 表 + 通用 `runAction`（`@dialog-confirm` / `@delete` /
+  自定义 `btn-click`）；③ **SFC** 的显式 `ACTION_REQUESTS` 表 + `runAction`（`DIALOG_ACTION_KEYS` 把弹窗标题
+  映射到动作 key；自定义动作暴露 `handleAction`）。生成物里**不再有** `key === 'add' ? 'POST' : 'PUT'` 与
+  `title === '新增' ? 'POST' : 'PUT'` 约定分支；`i18n` 开/关不改 method/url（请求表逐字节相同）。
+- **自定义动作（`approve`）**：schema 模式在 `toolbarBtns` / `operationColumn.btns` 声明 `key: 'approve'`
+  （行按钮 payload = 行；工具栏 payload = 查询模型；`:param` 从 row 优先、form 回落解析）；SFC 模式不自动造按钮，
+  经 `defineExpose` / `setup` 返回值暴露的 `handleAction(key, row?, form?)` 调用（生成时显式告警）；
+  IR 模式经按钮 click → `data.write`。未在按钮面出现的自定义动作会被告警「不会自动触发」。
+- **`onSuccess`（生成物与 IR 同语义）**：`refresh`（缺省，保留页码） / `reload`（回第 1 页） /
+  `patch-row`（就地合并、不重取） / `none`（不动表格）。生成物 `runAction` 与 `:ir` 的 `runCrudIrWrite` 对齐：
+  URL `:param` 从 row 优先、form 回落；`body` 支持 `'form'` / `'row'` / 字段映射（缺值报错）；失败提示并保持弹窗打开。
 - **旧约定保留（deprecated 回退）**：未声明 `actionsDetail` 的配置静默沿用旧约定（add → POST apiUrl；其它弹窗 →
   PUT apiUrl/:rowkey；delete → DELETE apiUrl/:rowkey）；**一旦声明了 `actionsDetail`**，缺失的 key 回退旧约定并给出
   `deprecated` 告警，建议显式声明 `request`。
-- **预留字段**：`confirm` / `visibleWhen` / `permissionValue` 已进契约但 P1-2b **尚未接线**（逐条告警，不生效；
+- **预留字段**：`confirm` / `visibleWhen` / `permissionValue` 已进契约但**尚未接线**（逐条告警，不生效；
   请先放在按钮上）。`view` / `export` / `import` 的 `request` 不生成写请求（告警）；`onSuccess:'patch-row'` 在
   生成物暂按 `refresh` 处理（`:ir` 支持就地合并，告警提示）。
 - 入口校验：非法 `method` / `body` 映射（必须是单层 `row.<字段>` / `form.<字段>`）/ `onSuccess` 被 Zod 拒绝；

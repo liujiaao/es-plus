@@ -174,7 +174,11 @@ describe("AN-06③ 顶层 rowkey 进入组合配置", () => {
     expect(res.isError).toBeFalsy();
     const text = res.content[0].text as string;
     expect(schemaSection(text)).toContain('"rowkey": "orderNo"');
-    expect(wrapperSection(text)).toContain("(data || {}).orderNo ?? (dialogRows[dialogKey] || {}).orderNo");
+    // P1-2c：弹窗 PUT 走显式请求表（:rowkey 模板），由 runAction 从打开行/表单解析 —— 与 tableOptions.rowkey 同一个键
+    expect(wrapperSection(text)).toContain(
+      "'edit': { method: 'PUT', url: '/api/orders/:orderNo', body: 'form', onSuccess: 'refresh' }"
+    );
+    expect(wrapperSection(text)).toContain("let value = (row || {})[name]");
   });
 
   it("tableOptions 与顶层 rowkey 冲突时取顶层并告警（不静默二选一）", async () => {
