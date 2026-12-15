@@ -1,6 +1,7 @@
 // Auto-generated from vue3/src/components/es-crud-page/src/types.ts
 // Do not edit manually — run "npm run bundle-types" to update
 
+import type { CrudPageIR } from '@es-plus/core'
 import { h } from 'vue'
 import type { EsFormInstance, EsTableInstance } from '@es-plus/core'
 import type { VNode, RenderFunction } from 'vue'
@@ -119,6 +120,8 @@ export interface RowBtnConfig {
 export interface RowBtnContext {
   /** 刷新表格数据 */
   refresh: () => void
+  /** 回第 1 页重取（onSuccess:'reload'） */
+  reload: () => void
   /** 获取表格选中行 */
   getSelectedRows: () => Record<string, unknown>[]
   /** 主动打开某个弹窗 */
@@ -216,6 +219,8 @@ export interface DialogActionContext {
   close: () => void
   /** 刷新表格数据 */
   refresh: () => void
+  /** 回第 1 页重取（onSuccess:'reload'） */
+  reload: () => void
   /** 获取弹窗内组件引用 */
   getRefs: (name?: string) => any
   /** 当前行数据 */
@@ -229,8 +234,10 @@ export type CrudAction = 'add' | 'edit' | 'delete' | 'view' | 'export' | 'import
 // ─── 组件 Props / Emits / Expose ───
 
 export interface CrudPageProps {
-  /** CRUD 页面完整配置 */
-  schema: CrudPageSchema
+  /** CRUD 页面完整配置（与 ir 二选一） */
+  schema?: CrudPageSchema
+  /** P1-1b：单一 CrudPageIR（与 schema 二选一；IR 模式自动执行 data.write 写请求） */
+  ir?: CrudPageIR
   /** 自定义 HTTP 请求方法 */
   httpRequest?: (params: Record<string, unknown>) => Promise<unknown>
   /** 是否在挂载时自动请求数据，默认 true */

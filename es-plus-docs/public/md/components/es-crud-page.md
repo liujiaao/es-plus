@@ -37,7 +37,8 @@ type: 'component'
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| schema | CrudPageSchema | - | CRUD 页面完整配置对象（必填，见 CrudPageSchema 表） |
+| schema | CrudPageSchema | - | CRUD 页面完整配置对象（与 ir 二选一，见 CrudPageSchema 表） |
+| ir | CrudPageIR | - | 单一 CrudPageIR（es-plus.crud@4，与 schema 二选一）：由 toCrudPageSchema 投影成同一条渲染路径，data.write 由运行时自动执行请求（onSuccess refresh/reload/patch-row/none）；类型从 @es-plus/core 导入 |
 | httpRequest | Function | - | 自定义 HTTP 请求方法，覆盖 schema.tableOptions.httpRequest |
 | autoLoad | boolean | true | 是否在挂载时自动请求数据 |
 

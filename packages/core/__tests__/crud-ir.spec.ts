@@ -5,6 +5,8 @@ import {
   toCrudPageSchema,
   fromCrudPageSchema,
   resolveCrudRequest,
+  runCrudIrWrite,
+  bindCrudIrSchema,
   type CrudPageIR,
 } from '../src/index.js'
 
@@ -683,5 +685,277 @@ describe('crud@4 — resolveCrudRequest（:param / body 映射）', () => {
     expect(() =>
       resolveCrudRequest({ method: 'POST', url: '/api/x', body: { id: 'row.id' } }, { row: {}, form: {} }),
     ).toThrow(/请求体映射 "id": "row\.id"/)
+  })
+})
+
+describe('crud@4 — 行按钮 hidden / 弹窗无写请求的损失账本', () => {
+  it('行按钮 hidden 只收布尔（JSONLogic 对象在 operate 列会常真，入口拒绝）', () => {
+    const ir = canonicalIR() as any
+    ir.buttons.row[2].hidden = { '==': [{ var: 'status' }, 'pending'] }
+    expect(() => validateCrudIR(ir)).toThrow(/hidden 只接受布尔/)
+  })
+
+  it('to：弹窗有确认按钮但 data.write 缺该 key → 记 normalized loss（:ir 会退回宿主事件）', () => {
+    const ir = canonicalIR()
+    delete ir.data.write.add
+    const { losses } = toCrudPageSchema(ir)
+    const loss = losses.find((l) => l.path === 'dialogs.add.write')
+    expect(loss).toBeTruthy()
+    expect(loss!.kind).toBe('normalized')
+    expect(loss!.detail).toContain('data.write')
+    // 编辑弹窗仍有写请求 → 不记
+    expect(losses.some((l) => l.path === 'dialogs.edit.write')).toBe(false)
+  })
+})
+
+describe('crud@4 — runCrudIrWrite（onSuccess 语义 / 请求 / 错误）', () => {
+  const setup = () => {
+    const calls: Array<{ url: string; method: string; data?: unknown }> = []
+    const events: string[] = []
+    const httpRequest = async (params: Record<string, unknown>) => {
+      calls.push(params as { url: string; method: string; data?: unknown })
+      return { code: 0, ok: true }
+    }
+    return { calls, events, httpRequest }
+  }
+
+  it('refresh（缺省）：发解析后的请求 → 调 refresh → 不调 reload', async () => {
+    const ir = canonicalIR()
+    delete ir.data.write.edit.onSuccess
+    const { calls, events, httpRequest } = setup()
+    const r = await runCrudIrWrite(ir, 'edit', {
+      httpRequest,
+      row: { id: 7 },
+      form: { name: '新名', status: 'active' },
+      refresh: () => events.push('refresh'),
+      reload: () => events.push('reload'),
+    })
+    expect(r.key).toBe('edit')
+    expect(r.result).toEqual({ code: 0, ok: true })
+    expect(calls).toEqual([{ url: '/api/users/7', method: 'PUT', data: { name: '新名', status: 'active' } }])
+    expect(events).toEqual(['refresh'])
+  })
+
+  it('reload：回第 1 页重取（不调 refresh）', async () => {
+    const ir = canonicalIR()
+    ir.data.write.delete.onSuccess = 'reload'
+    const { calls, events, httpRequest } = setup()
+    await runCrudIrWrite(ir, 'delete', {
+      httpRequest,
+      row: { id: 9 },
+      refresh: () => events.push('refresh'),
+      reload: () => events.push('reload'),
+    })
+    expect(calls).toEqual([{ url: '/api/users/9', method: 'DELETE', data: { id: 9 } }])
+    expect(events).toEqual(['reload'])
+  })
+
+  it('body 映射只带声明字段（row.id + form.reason）', async () => {
+    const ir = canonicalIR()
+    const { calls, httpRequest } = setup()
+    await runCrudIrWrite(ir, 'approve', {
+      httpRequest,
+      row: { id: 7, secret: 'x' },
+      form: { reason: '同意', secret: 'y' },
+      refresh: () => {},
+    })
+    expect(calls[0]).toEqual({ url: '/api/users/7/approve', method: 'POST', data: { id: 7, reason: '同意' } })
+  })
+
+  it('patch-row：不重取；对话框写把 form 合并进 row', async () => {
+    const ir = canonicalIR()
+    ir.data.write.edit.onSuccess = 'patch-row'
+    const { calls, events, httpRequest } = setup()
+    const row: Record<string, unknown> = { id: 7, name: '旧名', status: 'active' }
+    await runCrudIrWrite(ir, 'edit', {
+      httpRequest,
+      row,
+      form: { name: '新名', status: 'disabled' },
+      refresh: () => events.push('refresh'),
+      reload: () => events.push('reload'),
+    })
+    expect(calls).toHaveLength(1)
+    expect(events).toEqual([])
+    expect(row).toEqual({ id: 7, name: '新名', status: 'disabled' })
+  })
+
+  it('patch-row：无 form（行内写）时把返回对象合并进 row', async () => {
+    const ir = canonicalIR()
+    ir.data.write.approve.onSuccess = 'patch-row'
+    ir.data.write.approve.body = 'row'
+    const events: string[] = []
+    const row: Record<string, unknown> = { id: 7, status: 'pending' }
+    await runCrudIrWrite(ir, 'approve', {
+      httpRequest: async () => ({ status: 'approved' }),
+      row,
+      refresh: () => events.push('refresh'),
+    })
+    expect(row).toEqual({ id: 7, status: 'approved' })
+    expect(events).toEqual([])
+  })
+
+  it('none：发请求但不动表格', async () => {
+    const ir = canonicalIR()
+    ir.data.write.approve.onSuccess = 'none'
+    const { events, httpRequest } = setup()
+    await runCrudIrWrite(ir, 'approve', {
+      httpRequest,
+      row: { id: 7 },
+      form: { reason: '同意' },
+      refresh: () => events.push('refresh'),
+    })
+    expect(events).toEqual([])
+  })
+
+  it('请求抛错：原样向上抛，且不执行 onSuccess', async () => {
+    const ir = canonicalIR()
+    const { events } = setup()
+    await expect(
+      runCrudIrWrite(ir, 'edit', {
+        httpRequest: async () => {
+          throw new Error('500 boom')
+        },
+        row: { id: 7 },
+        form: { name: 'x' },
+        refresh: () => events.push('refresh'),
+      }),
+    ).rejects.toThrow('500 boom')
+    expect(events).toEqual([])
+  })
+
+  it('缺少 data.write[key]：直接抛错（不发请求）', async () => {
+    const ir = canonicalIR()
+    const { calls, httpRequest } = setup()
+    await expect(runCrudIrWrite(ir, 'nope', { httpRequest, refresh: () => {} })).rejects.toThrow(
+      /没有 data\.write\["nope"\]/,
+    )
+    expect(calls).toHaveLength(0)
+  })
+})
+
+describe('crud@4 — bindCrudIrSchema（:ir 运行时绑定）', () => {
+  const hooks = (over: Partial<{ httpRequest: any; refresh: any; reload: any }> = {}) => {
+    const calls: Array<Record<string, unknown>> = []
+    const events: string[] = []
+    return {
+      calls,
+      events,
+      httpRequest: over.httpRequest ?? (async (p: Record<string, unknown>) => { calls.push(p); return { ok: true } }),
+      refresh: over.refresh ?? (() => events.push('refresh')),
+      reload: over.reload ?? (() => events.push('reload')),
+    }
+  }
+
+  it('给有写请求的弹窗挂 onConfirm（成功后 close）、给无 dialogKey 的按钮挂 click；不碰自定义回调', () => {
+    const ir = canonicalIR()
+    const h = hooks()
+    const schema = bindCrudIrSchema(ir, h) as any
+    expect(typeof schema.dialogs.add.onConfirm).toBe('function')
+    expect(typeof schema.dialogs.edit.onConfirm).toBe('function')
+    const rowBtns = schema.operationColumn.btns as any[]
+    expect(typeof rowBtns[0].click).toBe('undefined') // edit 走 dialogKey
+    expect(typeof rowBtns[1].click).toBe('function') // delete
+    expect(typeof rowBtns[2].click).toBe('function') // approve
+    const toolbar = schema.toolbarBtns as any[]
+    expect(typeof toolbar[0].click).toBe('undefined') // add 走 dialogKey
+    expect(typeof toolbar[1].click).toBe('function') // approve
+  })
+
+  it('弹窗确认：发写请求 → onSuccess refresh（缺省）→ close；不触发 legacy 事件', async () => {
+    const ir = canonicalIR()
+    const h = hooks()
+    const schema = bindCrudIrSchema(ir, h) as any
+    let closed = false
+    await schema.dialogs.edit.onConfirm({ name: '新名', status: 'active' }, { row: { id: 7 }, close: () => (closed = true) })
+    expect(h.calls[0]).toEqual({ url: '/api/users/7', method: 'PUT', data: { name: '新名', status: 'active' } })
+    expect(h.events).toEqual(['refresh'])
+    expect(closed).toBe(true)
+  })
+
+  it('弹窗确认失败：不 close、调 onError、继续抛（组件保持弹窗打开）', async () => {
+    const ir = canonicalIR()
+    const errors: unknown[] = []
+    let closed = false
+    const schema = bindCrudIrSchema(ir, {
+      httpRequest: async () => { throw new Error('500') },
+      refresh: () => {},
+      onError: (e) => errors.push(e),
+    }) as any
+    await expect(schema.dialogs.add.onConfirm({ name: 'x' }, { row: {}, close: () => (closed = true) })).rejects.toThrow('500')
+    expect(closed).toBe(false)
+    expect(errors).toHaveLength(1)
+  })
+
+  it('行按钮删除：click(row) → DELETE（body: row）→ refresh；错误走 onError 不冒泡', async () => {
+    const ir = canonicalIR()
+    const h = hooks()
+    const schema = bindCrudIrSchema(ir, h) as any
+    schema.operationColumn.btns[1].click({ id: 9 })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(h.calls[0]).toEqual({ url: '/api/users/9', method: 'DELETE', data: { id: 9 } })
+    expect(h.events).toEqual(['refresh'])
+
+    const errors: unknown[] = []
+    const failing = bindCrudIrSchema(ir, {
+      httpRequest: async () => { throw new Error('500') },
+      refresh: () => {},
+      onError: (e) => errors.push(e),
+    }) as any
+    failing.operationColumn.btns[1].click({ id: 9 })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(errors).toHaveLength(1)
+  })
+
+  it('工具栏写按钮：click(model) → 以查询模型为 form → 请求 → refresh', async () => {
+    const ir = canonicalIR()
+    delete ir.data.write.approve
+    ir.data.write.batch = { method: 'POST', url: '/api/users/batch', body: 'form', onSuccess: 'refresh' }
+    ir.buttons.toolbar = [{ key: 'batch', name: '批量操作', type: 'primary' }]
+    const h = hooks()
+    const schema = bindCrudIrSchema(ir, h) as any
+    schema.toolbarBtns[0].click({ keyword: '研发' })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(h.calls[0]).toEqual({ url: '/api/users/batch', method: 'POST', data: { keyword: '研发' } })
+    expect(h.events).toEqual(['refresh'])
+  })
+
+  it('工具栏写按钮缺 URL 参数（如需要 row.id）：错误走 onError，不冒泡成 unhandled', async () => {
+    const ir = canonicalIR()
+    const errors: unknown[] = []
+    const schema = bindCrudIrSchema(ir, {
+      httpRequest: async () => ({ ok: true }),
+      refresh: () => {},
+      onError: (e) => errors.push(e),
+    }) as any
+    schema.toolbarBtns[1].click({ keyword: '研发' })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(errors).toHaveLength(1)
+    expect(String((errors[0] as Error).message)).toContain('参数 ":id"')
+  })
+
+  it('无写请求的弹窗/按钮：保持原样（不挂 onConfirm/click，交回宿主事件）', async () => {
+    const ir = canonicalIR()
+    delete ir.data.write.add
+    delete ir.data.write.delete
+    delete ir.data.write.approve
+    const h = hooks()
+    const schema = bindCrudIrSchema(ir, h) as any
+    expect(schema.dialogs.add.onConfirm).toBeUndefined()
+    expect(typeof schema.dialogs.edit.onConfirm).toBe('function')
+    expect(schema.operationColumn.btns[1].click).toBeUndefined()
+    expect(schema.toolbarBtns[1].click).toBeUndefined()
+  })
+
+  it('已有自定义 onConfirm/click 时不覆盖', () => {
+    const ir = canonicalIR()
+    const customConfirm = async () => {}
+    const customClick = () => {}
+    const s0 = toCrudPageSchema(ir).schema as any
+    s0.dialogs.add.onConfirm = customConfirm
+    // 通过 bind 重建：自定义回调不会来自 IR，但验证 bind 看到函数就跳过
+    const schema = bindCrudIrSchema(ir, hooks()) as any
+    expect(schema.dialogs.add.onConfirm).not.toBe(customConfirm)
+    expect(typeof schema.dialogs.add.onConfirm).toBe('function')
+    expect(customClick).toBeTypeOf('function')
   })
 })

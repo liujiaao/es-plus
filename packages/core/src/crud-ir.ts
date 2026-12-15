@@ -187,8 +187,12 @@ export interface CrudRowButtonSpec {
   dialogKey?: string
   confirm?: string | boolean
   permissionValue?: string
-  /** JSONLogic 子集或布尔；函数式 hidden 属于逃生舱（读回进 losses）。 */
-  hidden?: boolean | JsonValue
+  /**
+   * 是否隐藏该行按钮（布尔）。注意：占位用 JSONLogic 对象在表格 operate 列里会被当成
+   * 常真（只认 boolean/function）—— 故 IR 只收布尔；声明式条件显隐留给 P1-2 的
+   * visibleWhen / HiddenExprNode。
+   */
+  hidden?: boolean
 }
 
 export interface CrudDialogButtonSpec {
@@ -484,7 +488,13 @@ export function validateCrudIR(ir: unknown): asserts ir is CrudPageIR {
   }
   if (ir.buttons.row !== undefined) {
     if (!Array.isArray(ir.buttons.row)) fail('buttons.row 必须是数组')
-    ir.buttons.row.forEach((b, i) => checkButton(b, `buttons.row[${i}]`, ROW_BUTTON_KEYS))
+    ir.buttons.row.forEach((b, i) => {
+      checkButton(b, `buttons.row[${i}]`, ROW_BUTTON_KEYS)
+      const hidden = (b as { hidden?: unknown }).hidden
+      if (hidden !== undefined && typeof hidden !== 'boolean') {
+        fail(`buttons.row[${i}].hidden 只接受布尔（实际 ${JSON.stringify(hidden)}）；JSONLogic 行显隐留给 P1-2 visibleWhen`)
+      }
+    })
   }
   if (ir.buttons.operationColumn !== undefined && ir.buttons.operationColumn !== false) {
     if (!isPlainObject(ir.buttons.operationColumn)) fail('buttons.operationColumn 必须是对象或 false')
@@ -869,6 +879,16 @@ export function toCrudPageSchema(ir: CrudPageIR, opts: { i18n?: boolean } = {}):
         if (dialog[k] !== undefined && dialog[k] !== false) out[k] = clone(dialog[k])
       }
       if (dialog.buttons !== undefined) out.configBtn = dialog.buttons.map((b) => pickButton(b, DIALOG_BUTTON_KEYS))
+      // 确认按钮（显式 confirm 或省略 buttons 时组件自动生成的「确定」）需要 data.write[key]：
+      // 没有时 :ir 模式不会自己发写请求，只能退回 legacy 的 btn-click 宿主事件。
+      const hasConfirm = dialog.buttons === undefined || dialog.buttons.some((b) => b.action === 'confirm')
+      if (hasConfirm && ir.data.write[key] === undefined) {
+        losses.push({
+          path: `dialogs.${key}.write`,
+          kind: 'normalized',
+          detail: `弹窗 "${key}" 有确认按钮但 data.write 没有 "${key}"：:ir 模式确认后不会发写请求（会退回宿主 btn-click 事件）`,
+        })
+      }
       dialogs[key] = out
     }
     schema.dialogs = dialogs
@@ -1223,11 +1243,13 @@ function readButton(
     if (raw[key] !== undefined) out[key] = clone(raw[key])
   }
   if (out.hidden !== undefined && typeof out.hidden !== 'boolean') {
-    // JSONLogic 对象：保留（P1-1b 运行时校验支持度）；函数已在上面记 loss
-    if (!Array.isArray(out.hidden) && !isPlainObject(out.hidden)) {
-      losses.push({ path: `${path}.hidden`, kind: 'not-expressible', detail: 'hidden 既非布尔也非 JSONLogic' })
-      delete out.hidden
-    }
+    // operate 列只认 boolean/function（对象会被当常真）→ IR 只保留布尔，其余记 loss
+    losses.push({
+      path: `${path}.hidden`,
+      kind: 'not-expressible',
+      detail: '行按钮 hidden 只支持布尔；函数/JSONLogic 条件显隐留给宿主或 P1-2 visibleWhen',
+    })
+    delete out.hidden
   }
   return out as Record<string, unknown>
 }
@@ -1768,4 +1790,162 @@ export function resolveCrudRequest(spec: RequestSpec, ctx: CrudRequestContext = 
     out.data = data
   }
   return out
+}
+
+// ─── IR 写请求执行（P1-1b 的 :ir 运行时 / 宿主共用） ────────────────────────────
+
+export interface CrudIrWriteOptions {
+  /** 宿主注入的请求函数（组件 props.httpRequest 或全局 httpRequest）。 */
+  httpRequest: (params: Record<string, unknown>) => Promise<unknown>
+  /** onSuccess:'refresh' —— 保留查询条件重取当前页。 */
+  refresh?: () => unknown
+  /** onSuccess:'reload' —— 回第 1 页重取。 */
+  reload?: () => unknown
+  /** 当前行（对话框确认时的原行 / 行按钮的 row）。 */
+  row?: Record<string, unknown>
+  /** 表单模型（对话框确认时的 formData；工具栏按钮为查询模型）。 */
+  form?: Record<string, unknown>
+}
+
+export interface CrudIrWriteResult {
+  key: string
+  spec: RequestSpec
+  result: unknown
+}
+
+/**
+ * 执行一个 IR 写请求：`data.write[key]` → `resolveCrudRequest` → `httpRequest` → `onSuccess`。
+ *
+ * `onSuccess` 语义（缺省 `'refresh'`）：
+ *   - `refresh`：保留查询条件重取当前页；
+ *   - `reload`：回第 1 页重取；
+ *   - `patch-row`：**不重取** —— 有 `row` 时把 `form`（对话框编辑）或返回对象（行内写）
+ *     合并进该行；适合就地更新，删除类写请求请用 `refresh`/`reload`；
+ *   - `none`：不动表格。
+ *
+ * 请求抛错时原样向上抛（不执行 onSuccess）；调用方（组件）负责提示并保持弹窗打开。
+ */
+export async function runCrudIrWrite(
+  ir: CrudPageIR,
+  key: string,
+  options: CrudIrWriteOptions,
+): Promise<CrudIrWriteResult> {
+  const spec = ir.data.write[key]
+  if (!spec) fail(`没有 data.write["${key}"]：无法执行写请求`)
+  const params = resolveCrudRequest(spec, { row: options.row, form: options.form })
+  const result = await options.httpRequest(params as unknown as Record<string, unknown>)
+  const onSuccess = spec.onSuccess ?? 'refresh'
+  if (onSuccess === 'refresh') {
+    await options.refresh?.()
+  } else if (onSuccess === 'reload') {
+    await options.reload?.()
+  } else if (onSuccess === 'patch-row') {
+    const row = options.row
+    if (row) {
+      if (options.form && isPlainObject(options.form)) {
+        for (const [k, v] of Object.entries(options.form)) row[k] = clone(v)
+      } else if (isPlainObject(result)) {
+        for (const [k, v] of Object.entries(result)) row[k] = clone(v)
+      }
+    }
+  }
+  return { key, spec, result }
+}
+
+// ─── :ir 运行时绑定（P1-1b；三端 es-crud-page 共用） ───────────────────────────
+
+export interface CrudIrBindHooks {
+  /** 组件传入的 httpRequest prop 或全局 httpRequest。 */
+  httpRequest: (params: Record<string, unknown>) => Promise<unknown>
+  /** 保留查询条件重取当前页（组件 refresh）。 */
+  refresh?: () => unknown
+  /** 回第 1 页重取（组件 reload）。 */
+  reload?: () => unknown
+  /** 写请求失败时的提示回调（组件接目标 UI 库的 message.error）。 */
+  onError?: (error: unknown) => void
+}
+
+/**
+ * 把 `CrudPageIR` 投影成「可直接喂给 `<es-crud-page :schema>` 的运行时 schema」。
+ *
+ * 三端 `es-crud-page` 的 `:ir` 模式共用本函数：`toCrudPageSchema(ir)` 得到渲染 schema，
+ * 再把 `data.write` 执行的闭包按**既有扩展点**挂回去（不新增事件协议）：
+ *   - 弹窗确认：`dialogs[k].onConfirm(formData, context)`（组件 `validateAndConfirm` 已支持）；
+ *     成功后由闭包 `context.close()`；失败先 `onError` 再抛出（组件保持弹窗打开）；
+ *   - 行按钮 / 工具栏按钮 / 表格工具栏按钮：无 `dialogKey`、有 `data.write[key]` 时挂 `click`；
+ *     失败 `onError`（不冒泡成 unhandled rejection）。
+ *
+ * 键的取值与组件分派一致：行按钮 `key || name`；工具栏/表格按钮 `key || actionType || name`；
+ * 弹窗用弹窗 key。没有 `data.write[key]` 的按钮/弹窗保持原行为（宿主事件 / legacy emit），
+ * 不在这里猜。
+ */
+export function bindCrudIrSchema(ir: CrudPageIR, hooks: CrudIrBindHooks): Record<string, unknown> {
+  const { schema, host } = toCrudPageSchema(ir)
+  const write = host.write
+  const report = (error: unknown): void => {
+    hooks.onError?.(error)
+  }
+  const doWrite = async (
+    key: string,
+    ctx: { row?: Record<string, unknown>; form?: Record<string, unknown> },
+  ): Promise<CrudIrWriteResult> =>
+    runCrudIrWrite(ir, key, {
+      httpRequest: hooks.httpRequest,
+      refresh: hooks.refresh,
+      reload: hooks.reload,
+      row: ctx.row,
+      form: ctx.form,
+    })
+
+  // 弹窗确认 → data.write[弹窗 key]
+  const dialogs = schema.dialogs as Record<string, Record<string, unknown>> | undefined
+  for (const [key, dialog] of Object.entries(dialogs ?? {})) {
+    if (write[key] === undefined || typeof dialog.onConfirm === 'function') continue
+    dialog.onConfirm = async (
+      formData: Record<string, unknown>,
+      context: { row?: Record<string, unknown>; close?: () => void },
+    ): Promise<void> => {
+      try {
+        await doWrite(key, { row: context?.row, form: formData })
+        context?.close?.()
+      } catch (error) {
+        report(error)
+        throw error
+      }
+    }
+  }
+
+  // 行按钮 → data.write[key]
+  const opCol = schema.operationColumn as { btns?: Array<Record<string, unknown>> } | false | undefined
+  if (opCol && typeof opCol === 'object' && Array.isArray(opCol.btns)) {
+    for (const btn of opCol.btns) {
+      const key = typeof btn.key === 'string' && btn.key ? btn.key : typeof btn.name === 'string' ? btn.name : ''
+      if (!key || btn.dialogKey || typeof btn.click === 'function' || write[key] === undefined) continue
+      btn.click = (row: Record<string, unknown>): void => {
+        void doWrite(key, { row }).catch(report)
+      }
+    }
+  }
+
+  // 工具栏 / 表格工具栏按钮 → data.write[key]
+  for (const listKey of ['toolbarBtns', 'tableBtns'] as const) {
+    const list = schema[listKey]
+    if (!Array.isArray(list)) continue
+    for (const btn of list as Array<Record<string, unknown>>) {
+      const key =
+        typeof btn.key === 'string' && btn.key
+          ? btn.key
+          : typeof btn.actionType === 'string' && btn.actionType
+            ? btn.actionType
+            : typeof btn.name === 'string'
+              ? btn.name
+              : ''
+      if (!key || btn.dialogKey || typeof btn.click === 'function' || write[key] === undefined) continue
+      btn.click = (model: Record<string, unknown>): void => {
+        void doWrite(key, { form: model }).catch(report)
+      }
+    }
+  }
+
+  return schema
 }

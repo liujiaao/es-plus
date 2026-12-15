@@ -432,7 +432,8 @@ One \`schema\` object → a full CRUD page (query form + table + dialogs). The r
 ## Props
 \`\`\`typescript
 interface CrudPageProps {
-  schema: CrudPageSchema                                // required
+  schema?: CrudPageSchema                               // required unless ir is given
+  ir?: CrudPageIR                                       // P1-1: es-plus.crud@4 IR (mutually exclusive with schema)
   httpRequest?: (params) => Promise<unknown>            // data fetching fn
   autoLoad?: boolean                                    // fetch on mount — default true
 }

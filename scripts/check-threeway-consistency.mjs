@@ -1066,14 +1066,17 @@ async function main() {
         continue
       }
       const gate = src.slice(from, Math.min(to, from + TOOLBAR_GATE_WINDOW))
-      if (!/schema\.operationColumn\s*!==\s*undefined/.test(gate)) {
+      // P1-1b：三端 schema 统一经 activeSchema（:schema / :ir 二选一）进入组件，判据形状
+      // 从 `schema.operationColumn` 变为 `activeSchema.value.operationColumn`（或 `activeSchema.operationColumn`）；
+      // 两者都认，但必须仍是「只认 operationColumn」的显式按钮面门。
+      if (!/(?:activeSchema\.value\.|activeSchema\.|schema\.)operationColumn\s*!==\s*undefined/.test(gate)) {
         fail(
-          `轴⑤ 静态锁：${end} 的工具栏门里找不到 'schema.operationColumn !== undefined' —— ` +
+          `轴⑤ 静态锁：${end} 的工具栏门里找不到 'operationColumn !== undefined'（schema / activeSchema 任一形态）—— ` +
             `「显式按钮面才抑制派生」这条判据不见了（AI-35 修的就是它）`
         )
         axis5ok = false
       }
-      if (/schema\.dialogs/.test(gate)) {
+      if (/(?:activeSchema\.value\.|props\.schema\.|schema\.)dialogs/.test(gate)) {
         fail(
           `轴⑤ 静态锁：${end} 的工具栏门又认 schema.dialogs 了 —— ` +
             `dialogs 定义弹窗、不定义按钮面；认它就会让 \`dialogs: { add }\` 的页面没有「新增」入口（AI-35 回归）`

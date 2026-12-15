@@ -232,8 +232,24 @@
 > 隐藏操作列/最小页、损失账本、请求解析）；core 全量 **744/744**；`check:exports`/`check:api`/`check:typecheck-leg`/
 > `check:contract`/`contract:check`/`check:readme` 绿；一致性链 **185/185**。
 > **P1-1b（待执行）**：`<es-crud-page :ir>` 运行时（三端与 `:schema` 共用渲染路径 + host 写请求执行 + `onSuccess`）、
-> `render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）、`ir→schema` 与 `mode:'schema'` 生成物的 e2e
-> 按钮/列/弹窗/请求次数逐项等价、`generate_crud` 输出 IR 与文档/示例。
+> **P1-1b 已完成（2026-12-15）** —— `<es-crud-page :ir>` 运行时（vue3/antdv/vue2）：`schema` 与 `ir` 二选一；
+> IR 经 `bindCrudIrSchema`（core）投影成与 `:schema` **同一份** `CrudPageSchema` 走同一渲染路径，并把
+> `data.write` 挂回既有扩展点（弹窗 `onConfirm` / 按钮 `click`）。写请求自动执行：弹窗确认 → `data.write[弹窗 key]`
+> （`body:'form'`，成功后 close、失败保持打开并提示）；无 `dialogKey` 的行/工具栏/表格按钮 → `data.write[key]`
+> （`body:'row'|'form'`）；`onSuccess` 缺省 `refresh`、`reload` 回第 1 页、`patch-row` 就地合并、`none` 不动表。
+> 新增 core：`runCrudIrWrite` / `bindCrudIrSchema`；既有扩展点：工具栏/表格按钮复用 `BtnConfig.click`
+> （es-crud-page 首启，第二参传 CRUD 上下文）、`RowBtnContext.reload`、`DialogActionContext.reload`（三端 types 与实现同步）；`CrudRowButtonSpec.hidden` 收紧为布尔（operate 列只认
+> boolean/function）；`to` 新增「弹窗有确认按钮但无 `data.write[key]`」loss；`CrudPageProps`/文档/`crud-page.md`/
+> component-doc/es-eui/es-pc/MCP `get-component-api` 同步 `:ir`；`check:threeway` 轴⑤ 静态锁适配 `activeSchema`
+> 统一入口。
+> 验证：core `crud-ir.spec` **66/66**（+`runCrudIrWrite` 9 / `bindCrudIrSchema` 7）；**三端 IR 运行时真实挂载**：
+> vue3 **6/6**（列表/新增 POST/编辑 PUT/删除 DELETE+confirm/工具栏写按钮/写失败保持弹窗，真实 EsCrudPage+EsTable+
+> EsForm+useDialog + 内存后端）、antdv **2/2**、vue2 **3/3**；既有 CRUD 测试无回归（vue3 82/82、antdv 51/51、vue2 9/9）；
+> 三端构建通过；`check:threeway`/`site-api-drift`/`component-api`/`doc-drift`/`reader-api`/`exports`/`api`/`parity`/
+> `option-shape`/`surface-budget`/`tool-surface`/`llms`/`sitemap` 全绿；一致性链 **185/185**。
+> **P1-1c（待执行）**：`render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）；`ir→schema` 与 `mode:'schema'`
+> 生成物在 e2e 下按钮/列/弹窗/请求次数逐项等价（生成 wrapper + 同一内存后端）；`generate_crud`/`generateFromConfig`
+> 直接产出 IR；文档示例与截图。
 
 **P0-1 文档可执行性（1–2 天，信任修复）**
 - 修 `why-es-plus` 假 schema（4 处）→ 真实 `CrudPageSchema`；

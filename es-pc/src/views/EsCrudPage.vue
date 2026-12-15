@@ -255,9 +255,10 @@ const methodColumns = [
 ]
 
 const crudProps = [
-  { key: '1', prop: 'schema', type: 'CrudPageSchema', default: '{}', desc: 'CRUD 页面完整配置（见下方 Schema 结构）' },
-  { key: '2', prop: 'httpRequest', type: 'Function', default: '-', desc: '请求函数 (params) => Promise，也可写在 schema.tableOptions 里' },
-  { key: '3', prop: 'autoLoad', type: 'boolean', default: 'true', desc: '挂载后是否自动加载首屏数据' },
+  { key: '1', prop: 'schema', type: 'CrudPageSchema', default: '{}', desc: 'CRUD 页面完整配置（与 ir 二选一，见下方 Schema 结构）' },
+  { key: '2', prop: 'ir', type: 'CrudPageIR', default: '-', desc: '单一 CrudPageIR（es-plus.crud@4，与 schema 二选一）：由 toCrudPageSchema 投影成同一渲染路径，data.write 自动执行写请求' },
+  { key: '3', prop: 'httpRequest', type: 'Function', default: '-', desc: '请求函数 (params) => Promise，也可写在 schema.tableOptions 里' },
+  { key: '4', prop: 'autoLoad', type: 'boolean', default: 'true', desc: '挂载后是否自动加载首屏数据' },
 ]
 
 const crudSchema = [

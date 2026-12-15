@@ -403,6 +403,8 @@ export {
   toCrudPageSchema,
   fromCrudPageSchema,
   resolveCrudRequest,
+  runCrudIrWrite,
+  bindCrudIrSchema,
 } from './crud-ir.js'
 export type {
   CrudActionName,
@@ -416,6 +418,9 @@ export type {
   CrudFormLayout,
   CrudHostSpec,
   CrudHttpMethod,
+  CrudIrBindHooks,
+  CrudIrWriteOptions,
+  CrudIrWriteResult,
   CrudOperationColumnSpec,
   CrudPageIR,
   CrudProjectionLoss,

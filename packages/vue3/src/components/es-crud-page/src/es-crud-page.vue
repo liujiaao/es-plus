@@ -12,10 +12,10 @@
         @cell-edit="(payload) => emit('cell-edit', payload)"
       >
         <es-form
-          v-if="schema.formItems && schema.formItems.length"
+          v-if="activeSchema.formItems && activeSchema.formItems.length"
           ref="formRef"
           :model="queryModel"
-          :form-item-list="schema.formItems"
+          :form-item-list="activeSchema.formItems"
           :config-btn="mergedFormBtns"
           :layout-form-props="formLayoutProps"
         />
@@ -29,15 +29,15 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, getCurrentInstance } from 'vue'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import EsForm from '../../es-form/src/es-form.vue'
 import EsTable from '../../es-table/src/component.vue'
 import EsErrorBoundary from '../../es-error-boundary/src/es-error-boundary.vue'
 import useDialog from '../../es-dialog/src/use-dialog'
-import { getNestedValue, setNestedValue, resolveCrudActions } from '@es-plus/core'
+import { bindCrudIrSchema, getNestedValue, httpRequest as globalHttpRequest, setNestedValue, resolveCrudActions } from '@es-plus/core'
 // locale 文案一律走包内桥（P2-4 热切换）；直接读 core 会拿到静态函数，切换语言不重算
 import { resolveBuiltinText } from '../../../locale'
-import type { CellEditPayload } from '@es-plus/core'
+import type { CellEditPayload, CrudPageIR } from '@es-plus/core'
 import type {
   CrudPageSchema,
   CrudAction,
@@ -54,7 +54,9 @@ defineOptions({ name: 'EsCrudPage' })
 
 const props = withDefaults(
   defineProps<{
-    schema: CrudPageSchema
+    schema?: CrudPageSchema
+    /** P1-1b：单一 CrudPageIR（与 schema 二选一；IR 模式自动执行 data.write 写请求）。 */
+    ir?: CrudPageIR
     httpRequest?: (params: Record<string, unknown>) => Promise<unknown>
     autoLoad?: boolean
   }>(),
@@ -79,6 +81,23 @@ const emit = defineEmits<{
   'cell-edit': [payload: CellEditPayload]
 }>()
 
+/**
+ * 生效 schema（P1-1b）：`:schema` 与 `:ir` 二选一，IR 模式由 `bindCrudIrSchema` 投影成同一份
+ * `CrudPageSchema` 并把 `data.write` 挂到既有扩展点（弹窗 onConfirm / 按钮 click）—— 与 `:schema`
+ * 共用同一条渲染路径，不另写一套模板。
+ */
+const activeSchema = computed<CrudPageSchema>(() => {
+  if (props.schema && props.ir) throw new Error('EsCrudPage: schema 与 ir 只能传一个（二选一）')
+  if (!props.schema && !props.ir) throw new Error('EsCrudPage: 必须传 schema 或 ir 之一')
+  if (props.schema) return props.schema
+  return bindCrudIrSchema(props.ir!, {
+    httpRequest: props.httpRequest ?? globalHttpRequest,
+    refresh,
+    reload,
+    onError: showActionError,
+  }) as unknown as CrudPageSchema
+})
+
 const tableRef = ref<any>(null)
 const formRef = ref<any>(null)
 const tableData = ref<Record<string, unknown>[]>([])
@@ -100,7 +119,7 @@ function hasHostListener(name: string) {
 const queryModel = reactive<Record<string, unknown>>({})
 
 watch(
-  () => props.schema.formItems,
+  () => activeSchema.value.formItems,
   (items) => {
     if (items) {
       items.forEach((item) => {
@@ -121,7 +140,7 @@ const paginationState = ref({
   current: 1,
   pageSize: 10,
   total: 0,
-  ...(props.schema.pagination || {})
+  ...(activeSchema.value.pagination || {})
 })
 
 // ─── 向后兼容：归一化配置 ───
@@ -129,23 +148,23 @@ const paginationState = ref({
 /**
  * 生效的 action 集（AN-06）。
  *
- * 三端此前各自硬编码 `props.schema.actions || ['add','edit','delete']`，于是在
+ * 三端此前各自硬编码 `activeSchema.value.actions || ['add','edit','delete']`，于是在
  * **新对话框模式**（生成器只发 `dialogs`、不发 `actions`）里，页面会凭空多出
  * add/edit/delete —— `actions:['view']` 的只读页照样渲染「删除」并真的发 DELETE。
  * 推导规则见 core 的 `resolveCrudActions`（显式 → dialogs key → dialogFormItems → 只读）。
  */
-const resolvedActions = computed(() => resolveCrudActions(props.schema))
+const resolvedActions = computed(() => resolveCrudActions(activeSchema.value))
 
 const normalizedDialogs = computed<Record<string, CrudDialogConfig>>(() => {
-  if (props.schema.dialogs) return props.schema.dialogs
+  if (activeSchema.value.dialogs) return activeSchema.value.dialogs
 
   // 旧模式：从 dialogFormItems + actions 推导
-  if (!props.schema.dialogFormItems?.length) return {}
+  if (!activeSchema.value.dialogFormItems?.length) return {}
 
   const dialogBase = {
-    width: props.schema.dialogOptions?.width || '600px',
-    formItems: props.schema.dialogFormItems,
-    ...(props.schema.dialogOptions || {})
+    width: activeSchema.value.dialogOptions?.width || '600px',
+    formItems: activeSchema.value.dialogFormItems,
+    ...(activeSchema.value.dialogOptions || {})
   } as CrudDialogConfig
 
   const result: Record<string, CrudDialogConfig> = {}
@@ -165,13 +184,13 @@ const normalizedDialogs = computed<Record<string, CrudDialogConfig>>(() => {
 })
 
 const normalizedToolbarBtns = computed<CrudBtnConfig[]>(() => {
-  if (props.schema.toolbarBtns) return props.schema.toolbarBtns
+  if (activeSchema.value.toolbarBtns) return activeSchema.value.toolbarBtns
 
   // 显式声明了 operationColumn：按钮面交给用户，不再派生工具栏按钮
   // （只声明 dialogs 不算 —— dialogs 定义的是弹窗、不是按钮面；AI-35：旧写法把它一并
   //  当作「显式模式」，导致 `dialogs: { add }` 的配置页面上没有任何「新增」入口，
   //  声明的弹窗点不开且零告警。按钮一律由 actions 派生，弹窗只负责被打开。）
-  if (props.schema.operationColumn !== undefined) return []
+  if (activeSchema.value.operationColumn !== undefined) return []
 
   // 旧模式：从 actions 推导
   const actions = resolvedActions.value
@@ -191,11 +210,11 @@ const normalizedToolbarBtns = computed<CrudBtnConfig[]>(() => {
 })
 
 const normalizedOperationColumn = computed<OperationColumnConfig | false | undefined>(() => {
-  if (props.schema.operationColumn !== undefined) return props.schema.operationColumn
+  if (activeSchema.value.operationColumn !== undefined) return activeSchema.value.operationColumn
 
   // 旧模式：从 actions 推导
   const actions = resolvedActions.value
-  const hasActionCol = props.schema.columns?.some((c) => c.prop === 'action' || c.prop === 'operate' || c.btns)
+  const hasActionCol = activeSchema.value.columns?.some((c) => c.prop === 'action' || c.prop === 'operate' || c.btns)
   if (hasActionCol) return undefined
 
   const rowActions = actions.filter((a) => ['edit', 'delete', 'view'].includes(a))
@@ -228,7 +247,7 @@ const normalizedOperationColumn = computed<OperationColumnConfig | false | undef
 // ─── 表单按钮合并 ───
 
 const mergedFormBtns = computed<BtnConfig[]>(() => {
-  if (props.schema.queryBtns) return props.schema.queryBtns
+  if (activeSchema.value.queryBtns) return activeSchema.value.queryBtns
 
   const baseBtns: BtnConfig[] = [
     // AN-11⑥：`query` 事件此前只声明、从未 emit。它不能挂在 `triggerEvent` 上 ——
@@ -259,7 +278,7 @@ const mergedFormBtns = computed<BtnConfig[]>(() => {
 // ─── 表格列合并 ───
 
 const mergedColumns = computed<TableColumn[]>(() => {
-  const cols = [...(props.schema.columns || [])]
+  const cols = [...(activeSchema.value.columns || [])]
   const opCol = normalizedOperationColumn.value
 
   if (opCol === false || opCol === undefined) return cols
@@ -293,8 +312,8 @@ const mergedColumns = computed<TableColumn[]>(() => {
 // ─── 表格工具栏按钮 ───
 
 const normalizedTableBtns = computed(() => {
-  if (!props.schema.tableBtns?.length) return []
-  return props.schema.tableBtns.map((btn: TableBtnConfig) => ({
+  if (!activeSchema.value.tableBtns?.length) return []
+  return activeSchema.value.tableBtns.map((btn: TableBtnConfig) => ({
     name: btn.name,
     type: btn.type,
     size: btn.size || 'small',
@@ -315,7 +334,7 @@ const mergedOptions = computed(() => {
   const base: Record<string, unknown> = {
     border: true,
     isInitRun: props.autoLoad,
-    ...(props.schema.tableOptions || {})
+    ...(activeSchema.value.tableOptions || {})
   }
   if (props.httpRequest) {
     base.httpRequest = props.httpRequest
@@ -331,7 +350,7 @@ const mergedOptions = computed(() => {
 // ─── 表单布局 ───
 
 const formLayoutProps = computed(() => {
-  const layout = props.schema.formLayout
+  const layout = activeSchema.value.formLayout
   if (!layout) return undefined
   return {
     rowLayProps: { gutter: 16 },
@@ -376,6 +395,12 @@ async function handleToolbarBtnClick(btn: CrudBtnConfig) {
     }
   }
 
+  // P1-1b：按钮自带 click（:ir 模式由 bindCrudIrSchema 挂写请求执行；宿主也可直接传 click）
+  if (btn.click) {
+    await btn.click({ ...queryModel }, { refresh, reload, getSelectedRows, openDialog })
+    return
+  }
+
   // 打开弹窗
   if (btn.dialogKey) {
     // 向后兼容：仍然 emit 对应的语义事件
@@ -418,10 +443,11 @@ async function handleRowBtnClick(btn: RowBtnConfig, row: Record<string, unknown>
     }
   }
 
-  // 自定义 click
+  // 自定义 click（:ir 模式的写请求也走这里；await 保证同步/异步 click 都被等待）
   if (btn.click) {
-    btn.click(row, {
+    await btn.click(row, {
       refresh,
+      reload,
       getSelectedRows,
       openDialog
     })
@@ -679,7 +705,7 @@ async function validateAndConfirm(
       }
     }
 
-    const context: DialogActionContext = { close, refresh, getRefs, row }
+    const context: DialogActionContext = { close, refresh, reload, getRefs, row }
 
     // 用户自定义 onConfirm
     if (config.onConfirm) {
@@ -710,6 +736,19 @@ function refresh() {
   const t = tableRef.value
   const req = typeof t?.refresh === 'function' ? t.refresh() : t?.httpRequestInstance?.()
   return req && typeof req.catch === 'function' ? req.catch(() => {}) : Promise.resolve()
+}
+
+function reload() {
+  // 回第 1 页重取（onSuccess:'reload'）：httpRequestInstance 默认 keepPage:false；
+  // 失败已由 es-table 内部 surfaceRequestError 暴露，这里吞掉 rejection 避免 unhandled。
+  const t = tableRef.value
+  const req = t?.httpRequestInstance?.()
+  return req && typeof req.catch === 'function' ? req.catch(() => {}) : Promise.resolve()
+}
+
+function showActionError(err: unknown) {
+  const msg = err instanceof Error ? err.message : String(err)
+  ElMessage.error(msg)
 }
 
 function getSelectedRows(): Record<string, unknown>[] {

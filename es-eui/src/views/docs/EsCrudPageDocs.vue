@@ -185,8 +185,14 @@
           <tbody>
             <tr>
               <td>schema</td>
-              <td>页面配置（必填）</td>
+              <td>页面配置（与 <code>ir</code> 二选一）</td>
               <td>CrudPageSchema</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td>ir</td>
+              <td>单一 CrudPageIR（es-plus.crud@4，与 <code>schema</code> 二选一）：由 toCrudPageSchema 投影成同一渲染路径，data.write 自动执行写请求</td>
+              <td>CrudPageIR</td>
               <td>—</td>
             </tr>
             <tr>

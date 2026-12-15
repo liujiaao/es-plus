@@ -508,7 +508,8 @@ export const docsData: Record<string, any> = {
     ],
     api: {
       props: [
-        { name: 'schema', type: 'CrudPageSchema', default: '-', desc: 'CRUD 页面完整配置对象（必填，见 CrudPageSchema 表）' },
+        { name: 'schema', type: 'CrudPageSchema', default: '-', desc: 'CRUD 页面完整配置对象（与 ir 二选一，见 CrudPageSchema 表）' },
+        { name: 'ir', type: 'CrudPageIR', default: '-', desc: '单一 CrudPageIR（es-plus.crud@4，与 schema 二选一）：由 toCrudPageSchema 投影成同一条渲染路径，data.write 由运行时自动执行请求（onSuccess refresh/reload/patch-row/none）；类型从 @es-plus/core 导入' },
         { name: 'httpRequest', type: 'Function', default: '-', desc: '自定义 HTTP 请求方法，覆盖 schema.tableOptions.httpRequest' },
         { name: 'autoLoad', type: 'boolean', default: 'true', desc: '是否在挂载时自动请求数据' }
       ],

@@ -1,3 +1,5 @@
+import type { CrudPageIR } from '@es-plus/core'
+
 /**
  * EsCrudPage 类型定义 —— Vue 2 版本
  *
@@ -106,6 +108,8 @@ export interface RowBtnConfig {
 
 export interface RowBtnContext {
   refresh: () => void
+  /** 回第 1 页重取（onSuccess:'reload'） */
+  reload: () => void
   getSelectedRows: () => Record<string, unknown>[]
   openDialog: (key: string, row?: Record<string, unknown>) => void
 }
@@ -159,6 +163,8 @@ export interface DialogBtnConfig extends BtnConfig {
 export interface DialogActionContext {
   close: () => void
   refresh: () => void
+  /** 回第 1 页重取（onSuccess:'reload'） */
+  reload: () => void
   getRefs: (name?: string) => any
   row: Record<string, unknown>
 }

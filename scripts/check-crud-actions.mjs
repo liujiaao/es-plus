@@ -53,9 +53,11 @@ function inspect(end, code, out = []) {
     `${end}: 必须从 @es-plus/core 导入 resolveCrudActions`,
     out
   )
+  // P1-1b：schema 统一经 activeSchema（:schema / :ir 二选一）进入组件；resolvedActions 仍是
+  // 只算一次并供三个派生面共用。两种读法都认，但必须是同一个 computed。
   check(
-    /const resolvedActions = computed\(\(\) => resolveCrudActions\(props\.schema\)\)/.test(code),
-    `${end}: 必须只算一次 resolvedActions（computed(() => resolveCrudActions(props.schema))）`,
+    /const resolvedActions = computed\(\(\) => resolveCrudActions\((?:props\.schema|activeSchema\.value)\)\)/.test(code),
+    `${end}: 必须只算一次 resolvedActions（computed(() => resolveCrudActions(props.schema | activeSchema.value))）`,
     out
   )
   check(

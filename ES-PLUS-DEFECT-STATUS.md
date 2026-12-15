@@ -554,3 +554,40 @@ operationColumn/dialogs/actions/pagination/formLayout`，而写请求只在 wrap
 2. e2e 等价：同一 mock 后端下 `:ir` 与 `mode:'schema'` 生成物对比按钮/列/弹窗/请求次数；
 3. `render-plan` 升级：对账 `IR × 两个投影`（生成器每个顶层键在 IR/schema 里的归属；漏登记即红）；
 4. `generate_crud` / `generateFromConfig` 输出 IR（schema 模式由 IR 投影），`usage.md`/示例补 `:ir` 用法。
+
+---
+
+## 统一模型 P1-1b 落地（2026-12-15 · 第 89 轮）：`<es-crud-page :ir>` 运行时
+
+**核对源码后的接线方式**：`es-crud-page` 的弹窗确认早已有 `config.onConfirm(formData, context)` 扩展点
+（`validateAndConfirm` 调用后由宿主 close/refresh），行按钮已有 `btn.click(row, context)`；工具栏按钮
+**没有** click 分支（只发事件 / 开弹窗）。故把 IR 的写请求挂回**既有扩展点**，不新增事件协议：
+- 弹窗：`onConfirm` → `runCrudIrWrite(ir, 弹窗 key, { httpRequest, refresh, reload, row, form })` → 成功后
+  `context.close()`；失败 `onError` + 重新抛出（组件保持弹窗打开）；
+- 行按钮（无 dialogKey）：`btn.click(row)` → `data.write[key]`（`body:'row'`）；失败 `onError`（不冒泡）；
+- 工具栏 / 表格工具栏按钮：给组件补 `btn.click(model, context)` 分支（`await`），IR 挂
+  `data.write[key]`（`body:'form'` = 查询模型）；没有 `data.write[key]` 的按钮/弹窗保持原行为（宿主事件）。
+- `onSuccess`：`refresh` 缺省（组件 `refresh()` keepPage）、`reload`（新增 `reload()`：`httpRequestInstance()`
+  keepPage:false）、`patch-row`（不重取；有 row 时合并 form 或返回对象）、`none`。
+- 三端 `context` 补 `reload`；工具栏/表格按钮复用既有 `BtnConfig.click`（es-crud-page 首启；第二参传
+  `{ refresh, reload, getSelectedRows, openDialog }`），**不改** `CrudBtnConfig` 的既有类型继承
+  （`BtnConfig.click` 原本是 `(model, formRef, httpRequestInstance?)`；新调用第二参传上下文对象，
+  与 `formRef: unknown` 兼容）。
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| core 运行时助手 | ✅ `runCrudIrWrite`（请求解析 → httpRequest → onSuccess；缺写请求 / 参数解析失败 / 请求错误均原样抛）与 `bindCrudIrSchema`（IR → 可喂 `:schema` 的运行时 schema + 挂 onConfirm/click） | core `crud-ir.spec` **66/66**（+9 / +7） |
+| 三端 `:ir` | ✅ `schema`/`ir` 二选一（同时/都缺渲染期抛错）；`activeSchema` 统一入口；`:schema` 渲染路径不变；`schema` 变可选、`CrudPageProps` 加 `ir`；错误提示按端（ElMessage / message / MessageBox.alert） | vue3 构建/runtime **6/6**；antdv **2/2**；vue2 **3/3**；既有 CRUD 无回归（82 + 51 + 9） |
+| 写行为 | ✅ 新增 POST `/api/users`（form）、编辑 PUT `/api/users/:id`（form）、删除 DELETE `/api/users/:id`（row + confirm）、工具栏 POST `/api/users/batch`（form）全部按 RequestSpec 发出并 refresh；写失败弹窗保持打开 | vue3 runtime spec；core runCrudIrWrite |
+| 规范收紧 | ✅ 行按钮 `hidden` 只收布尔（operate 列只认 boolean/function，JSONLogic 会常真）→ 读回函数/对象记 loss；`to` 对「弹窗有确认按钮但无 `data.write[key]`」记 loss（`:ir` 会退回宿主事件） | core spec；validate 拒绝 |
+| 文档/契约 | ✅ `crud-page.md` 新增「`:ir` 模式」章节（含完整 IR 示例 + 语义）；component-doc props 加 `ir`；es-eui/es-pc API 表同步；MCP `get-component-api` 的 `CrudPageProps` 加 `ir`/schema 可选；`bundle-types` 与 `tools-list` 快照刷新 | `site-api-drift`/`component-api`/`doc-drift`/`reader-api`/`option-shape`/`surface-budget`/`tool-surface`/`llms` 绿 |
+| 静态锁适配 | ✅ `check:threeway` 轴⑤：工具栏门判据从 `schema.operationColumn` 改为 `activeSchema.value.operationColumn`（仍只认 operationColumn、不认 dialogs；正则同时接受三种形态） | `check:threeway` 绿 |
+| 全量 | ✅ 一致性链 **185/185**；三端构建通过；eslint 0 error | — |
+
+**下一步（P1-1c）**：
+1. `render-plan` 升级：对账 `IR × 两个投影` —— 生成器每个顶层键在 `StructuredCrudConfig → IR → CrudPageSchema`
+   的归属（emitted / derived / metadata / degraded / absent）必须登记；漏登记即红；
+2. e2e 等价：同一内存后端 + 同一 golden config，分别挂 `:ir` 与 `mode:'schema'` 生成物（wrapper + schema）对比
+   按钮/列/弹窗/请求次数（浏览器或生成 wrapper 的真实挂载）；
+3. `generate_crud` / `generateFromConfig` 输出 IR（schema 模式由 IR 投影，或至少附 `ir` 字段供 `:ir` 使用）；
+4. 文档示例（`:ir` 可运行 demo）与截图；`generate_crud` 文档/feature-coverage 同步。

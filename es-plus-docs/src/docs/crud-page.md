@@ -12,6 +12,69 @@
 
 ---
 
+## `:ir` 模式：一份 `CrudPageIR` 同时表达渲染与请求（P1-1）
+
+`:schema` 只描述**怎么渲染**；增删改发什么请求由宿主 wrapper 的 `@btn-click` / `@delete` 处理。
+`:ir` 把请求也收进同一份 JSON（`data: { list, write }`），由运行时自动执行 —— 与手写 schema 共用
+**同一条渲染路径**，不是第二套模板：
+
+```vue
+<template>
+  <es-crud-page :ir="ir" :http-request="httpRequest" />
+</template>
+
+<script setup lang="ts">
+import { httpRequest } from '@es-plus/vue3'
+import type { CrudPageIR } from '@es-plus/core'
+
+const ir: CrudPageIR = {
+  contract: 'es-plus.crud@4',
+  data: {
+    list: { method: 'GET', url: '/api/users' },
+    write: {
+      add: { method: 'POST', url: '/api/users', body: 'form', onSuccess: 'refresh' },
+      edit: { method: 'PUT', url: '/api/users/:id', body: 'form', onSuccess: 'refresh' },
+      delete: { method: 'DELETE', url: '/api/users/:id', body: 'row', onSuccess: 'reload' },
+    },
+  },
+  fields: [
+    { prop: 'keyword', label: '关键词', inQuery: true, inTable: false, inForm: false },
+    { prop: 'name', label: '姓名', inQuery: true, inTable: true, inForm: true, required: true },
+    { prop: 'status', label: '状态', formtype: 'Select', inQuery: true, inTable: true, inForm: true,
+      dataOptions: [{ label: '启用', value: 'active' }, { label: '停用', value: 'disabled' }] },
+    { prop: 'id', label: 'ID', inQuery: false, inTable: true, inForm: false, width: 60 },
+  ],
+  buttons: {
+    toolbar: [{ key: 'add', name: '新增', type: 'primary', dialogKey: 'add' }],
+    row: [{ key: 'edit', name: '编辑', dialogKey: 'edit' }, { key: 'delete', name: '删除', confirm: '确认删除？' }],
+    operationColumn: { label: '操作', width: 160 },
+  },
+  dialogs: {
+    add: { title: '新增用户', width: 520, buttons: [{ name: '取消', action: 'cancel' }, { name: '保存', type: 'primary', action: 'confirm' }] },
+    edit: { title: '编辑用户', width: 520, buttons: [{ name: '取消', action: 'cancel' }, { name: '保存', type: 'primary', action: 'confirm' }] },
+  },
+}
+</script>
+```
+
+- **字段三面投影**：`inQuery`（查询表单）/ `inTable`（表格列）/ `inForm`（弹窗表单，可被所有弹窗继承；
+  弹窗也可用 `dialogs[k].fields` 各自声明，二选一）。
+- **写请求自动执行**：弹窗确认 → `data.write[弹窗 key]`（`body:'form'`）；无 `dialogKey` 的行/工具栏按钮 →
+  `data.write[按钮 key]`（行按钮 `body:'row'`，工具栏 `body:'form'` 为查询模型）。`:url` 里的 `:id`
+  从行/表单取值（取不到直接报错，不会发出带字面量 `:id` 的请求）。
+- **`onSuccess`**：`refresh`（缺省，保留条件重取当前页）/ `reload`（回第 1 页）/ `patch-row`（不重取，
+  把表单或返回对象合并进当前行）/ `none`。
+- **失败不静默**：请求失败时弹窗保持打开并提示错误；行/工具栏按钮失败走错误提示，不产生 unhandled rejection。
+- **接线与 `:schema` 同源**：IR 先经 `toCrudPageSchema` 投影成 `CrudPageSchema`（与生成器同一套默认栅格 /
+  `attrs.clearable` / `required` 规则 / `dataOptions` 列投影 / `tableOptions` 默认值），再走同一渲染路径；
+  投影损失（如 `render` / `formatter` / 自定义按钮 click 等逃生舱）由 `fromCrudPageSchema` 逐条记入 `losses`。
+- **与 `:schema` 二选一**：同时传或都不传会在渲染期抛错（不静默挑一个）。
+- `CrudPageIR` 从 `@es-plus/core` 导入（渲染器包不重复导出该类型）；`schema` 与 `ir` 的类型见
+  `CrudPageProps`。`bindCrudIrSchema` / `runCrudIrWrite` / `toCrudPageSchema` / `fromCrudPageSchema` /
+  `resolveCrudRequest` 均从 `@es-plus/core` 导出，宿主可自行复用同一套装配。
+
+---
+
 ## 基础用法
 
 ### 最小配置
