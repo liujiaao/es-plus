@@ -17,6 +17,7 @@ import {
   RUNTIME_ARTIFACT_KINDS,
   type RuntimeArtifactKind,
 } from './artifact-runtime.js'
+import { validateExpr } from './expr.js'
 
 /** 页面行为档位（与生成器一致）。 */
 export const COMPOSITION_BEHAVIORS = ['data-wiring', 'ui-only'] as const
@@ -44,6 +45,12 @@ export interface CompositionWire {
     | { page: 'emit'; event: string }
   /** 仅行动作：只有该 key 走这条线。 */
   when?: { rowAction: string }
+  /**
+   * P1-4b：JSONLogic 子集条件（与 `isHidden` 同一套 `EXPR_OPS`，由 `validateExpr` 校验）。
+   * 求值上下文：`{ action, node, row, payload }` —— row-action 时 row = payload.row；弹窗 onSuccess 时
+   * row = data；表单 query/submit 时 payload = model、row 缺省。**不满足时该条接线不执行**。
+   */
+  guard?: unknown
 }
 
 /** 组合页对外的两个面（与片段的 `ARTIFACT_RUNTIME` 同构）。 */
@@ -213,8 +220,22 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
       wire.when?.rowAction ? `#${wire.when.rowAction}` : ''
     }`
     for (const k of Object.keys(wire)) {
-      if (k !== 'from' && k !== 'to' && k !== 'when') {
-        throw new Error(`组合接线 ${label} 含未知键 "${k}" —— 只接受 from / to / when（未知键不静默忽略）。`)
+      if (k !== 'from' && k !== 'to' && k !== 'when' && k !== 'guard') {
+        throw new Error(`组合接线 ${label} 含未知键 "${k}" —— 只接受 from / to / when / guard（未知键不静默忽略）。`)
+      }
+    }
+    if (wire.guard !== undefined) {
+      try {
+        validateExpr(wire.guard, `组合接线 ${label}.guard`)
+      } catch (err) {
+        throw new Error(
+          `组合接线 ${label} 的 guard 非法（JSONLogic 子集，与 isHidden 同一套算子）：${err instanceof Error ? err.message : String(err)}`,
+        )
+      }
+      try {
+        JSON.stringify(wire.guard)
+      } catch {
+        throw new Error(`组合接线 ${label} 的 guard 必须是可 JSON 序列化的表达式（不要放函数 / 循环引用）。`)
       }
     }
     for (const k of Object.keys(wire.from)) {

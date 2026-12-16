@@ -383,6 +383,14 @@ export function planComposition(plan: CompositionPlan): CompositionAnalysis {
     validateNodes: false,
   })
 
+  // P1-4b：vue3/antdv 运行时页走 useComposition（已按 guard 门控）；vue2 是内联页面，guard 接线在
+  // P1-4b-2 —— 这里显式拒绝，避免「写了 guard 但 vue2 静默不生效」。
+  if (target === 'vue2' && wires.some((w) => w.guard !== undefined)) {
+    throw new Error(
+      '组合 wire guard 目前只支持 vue3 / antdv 运行时页面（vue2 内联页面尚未接线，P1-4b-2）；请改用 vue3/antdv，或先移除 guard。',
+    )
+  }
+
   return { target, typescript, behavior, roles, wires, faces, nodes: infos }
 }
 

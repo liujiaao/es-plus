@@ -33,6 +33,7 @@
  */
 
 import { ARTIFACT_RUNTIME, type RuntimeArtifactKind } from './artifact-runtime.js'
+import { evalExpr } from './expr.js'
 import {
   COMPOSITION_BEHAVIORS,
   camelOf,
@@ -211,10 +212,10 @@ function normalizeWire(raw: unknown, index: number): CompositionWire {
   const rawWhen: unknown = raw.when
   const wKey = isObj(rawWhen) ? rawWhen.rowAction ?? rawWhen.key : undefined
   const label = `${String(fn)}.${String(fc)}${wKey ? `#${String(wKey)}` : ''}`
-  const unknownKeys = Object.keys(raw).filter((k) => k !== 'from' && k !== 'to' && k !== 'when')
+  const unknownKeys = Object.keys(raw).filter((k) => k !== 'from' && k !== 'to' && k !== 'when' && k !== 'guard')
   if (unknownKeys.length) {
     throw new Error(
-      `组合接线 ${label} 含未知键 "${unknownKeys[0]}" —— 只接受 from / to / when（未知键不静默忽略）。`,
+      `组合接线 ${label} 含未知键 "${unknownKeys[0]}" —— 只接受 from / to / when / guard（未知键不静默忽略）。`,
     )
   }
   const wire: CompositionWire = {
@@ -223,7 +224,21 @@ function normalizeWire(raw: unknown, index: number): CompositionWire {
   }
   const when = normalizeWhen(raw.when, label)
   if (when) wire.when = when
+  if (raw.guard !== undefined) {
+    // 校验延迟到 deriveCompositionWiring（与 planComposition 共用同一份判据与文案）
+    wire.guard = raw.guard
+  }
   return wire
+}
+
+/** P1-4b：执行一条 wire 前求值 guard（JSONLogic 子集，缺省 = 通过）。上下文 { action, node, row, payload }。 */
+function guardPasses(wire: CompositionWire, context: Record<string, unknown>): boolean {
+  if (wire.guard === undefined) return true
+  try {
+    return !!evalExpr(wire.guard, context)
+  } catch {
+    return false
+  }
 }
 
 function normalizeNode(
@@ -371,8 +386,17 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     const wire = wireFrom(dialogId, 'onSuccess')
     if (!wire) return undefined
     return (data?: unknown) => {
-      if ('page' in wire.to) pageEmit(wire.to.event, { id: dialogId, data })
-      else callNode(wire.to.node, wire.to.channel)
+      if (
+        guardPasses(wire, {
+          action: 'onSuccess',
+          node: dialogId,
+          row: data,
+          payload: data,
+        })
+      ) {
+        if ('page' in wire.to) pageEmit(wire.to.event, { id: dialogId, data })
+        else callNode(wire.to.node, wire.to.channel)
+      }
       if (hostCallback) onSuccess?.(data)
     }
   }
@@ -409,6 +433,16 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
       for (const wire of rows) {
         if (!wire.when?.rowAction) continue
         if (payload?.key !== wire.when.rowAction) continue
+        if (
+          !guardPasses(wire, {
+            action: 'row-action',
+            node: table.id,
+            row: payload?.row,
+            payload,
+          })
+        ) {
+          continue
+        }
         if ('page' in wire.to) {
           pageEmit(wire.to.event, forwarded())
         } else {
@@ -445,6 +479,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     const dispatchForm = (channel: 'query' | 'submit' | 'reset', model?: Record<string, unknown>): void => {
       const wire = wireFrom(form.id, channel)
       if (!wire) return
+      if (!guardPasses(wire, { action: channel, node: form.id, row: undefined, payload: model })) return
       if ('page' in wire.to) {
         // reset 的页面事件不带参数（与生成页 emitExpr(event, undefined) 一致）
         if (channel === 'reset') pageEmit(wire.to.event)

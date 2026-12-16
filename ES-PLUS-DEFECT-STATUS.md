@@ -757,6 +757,21 @@ changeset；随后 P1-3 `handoff@1`。
 
 **剩余（P1-1d-2）**：站点 `:ir` 可运行示例与截图；CLI 暴露 IR（CLI 现无 generate 命令，需新增 `ir` 子命令或随 CLI 重构）。
 
+---
+
+## 组合 wire guard P1-4b-1 落地（2026-12-16 · 第 99 轮）：JSONLogic 条件接线（vue3 / antdv）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| core 契约/校验 | ✅ `CompositionWire.guard?`；`deriveCompositionWiring` 允许 `guard` 键并用 `validateExpr` 校验（未知算子/错 arity/非 JSON 值带路径报错）+ 可序列化；显式 wires 原样保留，派生 wires 无 guard | `composition-guard.spec` |
+| 运行时门控 | ✅ `useComposition`：`normalizeWire` 接受 guard；row-action / dialog onSuccess / form query·submit 执行前求值（上下文 `{action,node,row,payload}`）；不满足不执行；求值异常 fail-closed | 3 个运行时用例 |
+| 生成物 | ✅ `planComposition` 保留 guard；emit(vue3) 页面 wires JSON、信封 `wires[]`、fingerprint 均含 guard；无 guard 产物逐字节不变 | emit 用例 |
+| vue2 边界 | ✅ vue2 + guard 显式报错（`emitComposition` → `isError`；`planComposition` 抛错）——内联页面 guard 在 P1-4b-2，不静默忽略 | 用例 |
+| 全量 | ✅ shared **1125/1125**；一致性链 **185/185** | — |
+
+**下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
+`generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
+
 **下一步（P1-4b）**：`emitComposition` 切 `es-plus.composition@4`：component/slot 页面生成（三端编译）、`layout` 渲染、
 wire `guard` 在生成页与 `useComposition` 运行时求值（复用 `validateExpr`/`evalExpr`）、`generate_composition` 工具形状、
 `composition-source` 回读、provenance 重建、三端编译守卫。
