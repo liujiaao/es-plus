@@ -373,6 +373,12 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-3a 已完成（2026-12-16）** —— 开发体验第一批：`useComposition({ debug: true })` 调试三视图
+> （`resolution` 解析结果 / `wiring` 接线路由表 / `dispatches` 请求派发；guard 拦截记 `blocked` 且不调用目标；关闭零开销）；
+> `usage.md` 错误码速查（配置 / `CrudPageIR:` / handoff 6 / patch 7 / 组合 / MCP）；`check:debug-catalog` **19 项**接链
+> **188 步**。验证：core **780/780**；guard/doc 守卫绿。
+> **eval 处理**：194（zh/en）漏 `columnConfig{resizable:true}` → 新增 `VXE_COLUMN_CONFIG_TEACHING`（工具栏请求不蕴含
+> columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b34…`；全量重跑进行中（结果见下方新记录）。
 > **本地 deepseek-flash 全量 `eval:llm`（2026-12-16 · 第 113 轮）**：准确率门 PASS（definition95 **96.28%**，207/215，基线 95.81%；
 > en 76.8%；fragments scoped 94.2%；PRD gate PASS）／**回归门红 1 条：vxeConfig 66.67%（2/3）< 基线 100%（n=3）**。
 > 根因：194-user-toolbar-vue3 的「列宽可拖拽」→ `columnConfig{resizable:true}` 在 zh/en 均被漏；prompt/corpus/ruler 指纹与基线
