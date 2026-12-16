@@ -214,6 +214,43 @@ const next = generateFromConfig(newConfig, {
 
 ---
 
+## 增量修改：`patch@1`（配置级 JSON-Patch，P2-1 起步）
+
+生成页是确定性的 `config → 代码`：改一列 / 加一个按钮**不必做源码补丁** —— 对 `StructuredCrudConfig` 打 JSON-Patch
+子集，再走同一条生成器，产物与手写新 config 逐字节相同（`check:patch-roundtrip` 的 golden 往返守住这一点）。
+
+```ts
+import { applyConfigPatch, configHash } from '@es-plus/shared'
+
+const res = applyConfigPatch(currentConfig, [
+  { op: 'replace', path: '/config/fields/0/label', value: '订单号' },
+  { op: 'add', path: '/config/fields/-', value: { prop: 'remark', label: '备注', formtype: 'Input' } },
+], { baseHash: lastHash }) // lastHash = 上次结果里的 nextHash
+
+if (res.status === 'applied') {
+  save(res.config)          // 新 config
+  lastHash = res.nextHash   // 传给下一次 baseHash
+}
+```
+
+- **操作**：JSON-Patch 子集 `add` / `remove` / `replace` / `test`；`path` 必须为 `/config/...`
+  （不允许替换整个 config；`__proto__` / `constructor` / `prototype` 段拒绝）；`value` 只收纯 JSON 值。
+- **乐观并发**：`baseHash` 与当前 config 的 `configHash` 不匹配 → `rejected / stale-base`，不返回 config；
+  传上次结果里的 `nextHash` 即可。
+- **原子性**：按顺序应用到克隆；任何一步失败 → `rejected`，不返回半截修改。
+- **幂等**：应用后与 base 规范形相同 → `no-change`（`nextHash === baseHash`）；同一补丁在已应用过的 config 上
+  再来一次也是 `no-change`（补丁用 replace / 同值 add 时）。
+- **区域哈希**：`regionHashes` / `changedRegions` 按 config **顶层键**计算 —— 改一列只变 `fields`，改
+  `apiUrl` 只变 `apiUrl`；`fieldDiff` 按 `prop` 报 `added / removed / changed`（不做 rename 推断：
+  没有稳定 `$id` 时 rename 表现为 remove + add）。
+- **内容哈希**：`configHash` = SHA-256(canonical JSON)（纯 JS、浏览器/Node 同结果）；`sha256Hex` /
+  `stableStringify` 也从 `@es-plus/shared` 导出。
+- **已包含**：`applyConfigPatch` / `configHash` / `configRegionHashes` / `CONFIG_PATCH_CONTRACT`（`es-plus.patch@1`）。
+- **尚未包含（P2-1 后续）**：`artifact@3`（SHA-256 进产物信封、`generator.version` 与 contract 集合）、
+  `fields[].$id` 出处、MCP/CLI 的 patch 入口、`verify_artifact`（P2-2 host-protocol）。
+
+---
+
 ## 接后端：`defineCrudService`（三件套 + 错误三通道，P1-2）
 
 `httpRequest` / `apiParams` / `configTableOut` 三件套与三类失败（transport 抛错 / HTTP 非 2xx / 业务码非 0）

@@ -232,6 +232,20 @@ export {
   type FieldChange,
   type FieldAttrChange,
 } from './config-diff.js'
+// P2-1：配置级 JSON-Patch 子集（patch@1）+ SHA-256 内容哈希（浏览器安全）
+export {
+  CONFIG_PATCH_CONTRACT,
+  applyConfigPatch,
+  configHash,
+  configRegionHashes,
+  type ConfigPatchError,
+  type ConfigPatchErrorCode,
+  type ConfigPatchFieldDiff,
+  type ConfigPatchOpName,
+  type ConfigPatchOperation,
+  type ConfigPatchResult,
+} from './config-patch.js'
+export { sha256Hex, stableStringify } from './content-hash.js'
 // 生产安全网(C2·A3):确定性前门校验 —— 权威 Zod 判定 + 结构化错误/建议(只判不改、无模型)
 export {
   validateAndRepair,

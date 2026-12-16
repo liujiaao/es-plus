@@ -373,6 +373,13 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-1a 已完成（2026-12-16）** —— `patch@1` 配置级 JSON-Patch 子集 + SHA-256 内容哈希：`applyConfigPatch`（add/remove/replace/test、
+> path 限 `/config/...`、原子、`stale-base`、`no-change`、`regionHashes`/`changedRegions`、`fieldDiff`）+ `configHash` /
+> `sha256Hex` / `stableStringify`；新守卫 `check:patch-roundtrip` **27 项**（golden 往返逐字节 / 幂等 / stale-base / 区域最小性 /
+> 原子拒绝 / SHA-256），接链 **187 步**。验证：shared **1156/1156**；一致性链 **187/187**。
+> **P2-1 后续**：`artifact@3`（SHA-256 进信封 / generator.version / contract 集合 / regionHashes 进信封）、`fields[].$id`、
+> `check:artifact-ref`、MCP/CLI patch 入口；**P2-2**：`host-protocol@1` + `verify_artifact`；**P2-3**：recipes / 示例单源 /
+> 页面壳 / 调试视图（尚未开始）。
 > **P1-2d 全部完成**；**P1-2 仅剩外部项**（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、

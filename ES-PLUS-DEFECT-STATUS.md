@@ -910,6 +910,20 @@ changeset；随后 P1-3 `handoff@1`。
 
 **验证**：shared **1147/1147**；Playwright **3/3**；surface/doc 守卫绿；一致性链 **186/186**。
 
+## P2-1a 落地（2026-12-16 · 第 112 轮）：`patch@1` 配置级 JSON-Patch + SHA-256 内容哈希
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 补丁契约 | ✅ `es-plus.patch@1`：add/remove/replace/test；path 限 `/config/...`；纯 JSON 值；原型污染段拒绝；原子应用；`stale-base`；`no-change`；`regionHashes`/`changedRegions`；`fieldDiff` | `config-patch.spec` **9/9** |
+| 内容哈希 | ✅ 纯 JS SHA-256 + canonical JSON `stableStringify`（键序无关、单字节必变）；`configHash` / `sha256Hex` 导出（浏览器安全） | guard SHA-256 标准向量 |
+| golden 往返 | ✅ 真实 golden 语料 `01-user-manage` 打补丁 → 与手写期望 config 的 schema / SFC 生成物逐字节相同（code / wrapperCode / schema / IR） | `check:patch-roundtrip` |
+| 门禁/文档 | ✅ 新守卫 `check:patch-roundtrip`（**27 项**）接链（186 → **187**）；`guards:index`（168 脚本）；`crud-page.md` 新增 patch@1 小节 | 一致性链 **187/187** |
+| 全量 | ✅ shared **1156/1156**；guard/doc 守卫绿；一致性链 **187/187** | — |
+
+**P2-1 未完成（下一步）**：`artifact@3`（SHA-256 进产物信封、`generator.version` + contract 集合、`regionHashes` 进信封）、
+`fields[].$id` 出处、`check:artifact-ref`、MCP/CLI patch 入口。**P2-2**：`host-protocol@1` + `verify_artifact`。
+**P2-3**：recipes / 示例单源 / 页面壳 / 调试视图（尚未开始）。
+
 ---
 
 > **历史记录**（以下为 P1-4b 途中与 P1-2d 早期遗留的「下一步 / 剩余」笔记；所列各项均已在后续轮次完成，
