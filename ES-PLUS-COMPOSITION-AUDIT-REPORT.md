@@ -338,15 +338,12 @@
 > 与 MCP `read_page({ir:true})` / `crudIrFromConfig` 同一份）；`--full` 带 losses/warnings、`-o` 写文件、组合页与非法
 > 输入明确报错；`cli.md` 命令表与「ir」小节。验证：`ir.spec` **4/4**；CLI 全量；一致性链 **185/185**。
 > **P1-1d 状态**：MCP + CLI 暴露 IR 完成；剩余站点 `:ir` 示例/截图（P1-1d-3）。
-> 一致性链见下。**剩余（P1-1d-2）**：站点 `:ir` 可运行示例/截图；CLI 暴露 IR（CLI 无 generate 命令，需新增
-> `ir` 子命令或随 CLI 重构）；**剩余（P1-4b / P1-4c / P1-2d）**：P1-4b = `emitComposition` 切 @4：component/slot 页面生成（三端）、
-> layout 渲染、guard 在生成页与 `useComposition` 运行时求值、`generate_composition` 工具形状/`composition-source`
-> 回读/provenance/三端编译守卫；P1-4c = 组合页 AI eval 腿（≥20 条）+ 逐通道「接上或升级为页面事件」守卫扩展 +
-> 进一致性链；fragment 对话框标题约定；站点 `:ir` 示例/截图；MCP/CLI 暴露 IR；`actionsDetail.confirm/visibleWhen/
-> permissionValue`。
-> **剩余（P1-2d / P1-1d / P1-4）**：`fragment` 对话框（`generate_dialog` / `useXxxDialog`）仍是 `open(title,row)`
-> 标题约定（另一套公开签名，需单独评估兼容）；`actionsDetail.confirm/visibleWhen/permissionValue` 仍未接线；
-> `:ir` 可运行站点示例与截图；MCP/CLI 暴露 IR（受 KB 预算约束）；随后 **P1-3 `handoff@1`**。
+> **当前状态（2026-12-16）**：P1-1d（MCP/CLI 暴露 IR）完成（剩余站点 `:ir` 示例/截图）；P1-3 handoff 三批完成；
+> P1-4：P1-4a 计划层（@4 类型/归一/校验）、P1-4b-1 wire guard、P1-4b-2a 运行时 component、P1-4b-2b @4 发射器
+> （vue3/antdv）、P1-4b-2c-1 MCP 工具 @4 + 回放、P1-4b-2c-2a @4 契约守卫、**P1-4b-2c-2b vue2 @4 内联页面**均已完成；
+> @4 三端齐备（vue3/antdv 运行时页 + vue2 Options API 内联页；guard 用 core 同源 evalExpr；@4 守卫 4 组用例）。
+> **剩余**：P1-4c 组合页 AI eval 腿（≥20 条）进一致性链；P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框
+> 标题约定、`actionsDetail.confirm/visibleWhen/permissionValue`）；P1-2 其余外部项（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。

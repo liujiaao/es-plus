@@ -828,8 +828,18 @@ changeset；随后 P1-3 `handoff@1`。
 | 结构化拒绝 | ✅ 10 例：坏 guard / component 未声明 emit / 未声明 expose / slot 端点 / 漏放 / 多放 / @slot 两次 / vue2 / 非法 importFrom / 重复接线 | 拒绝 18 + 10 例 |
 | 一致性 | ✅ `guards:index` 重生成（167 脚本）；`check:guards-index` 绿；一致性链 **185/185** | — |
 
-**下一步（P1-4b-2c-2b）**：vue2 的 @4 内联页面（layout/slot/component + inline guard），把 @4 守卫的编译腿扩到三端。
-**随后（P1-4c）**：组合页 AI eval 腿（≥20 条）+ 进一致性链。
+---
+
+## 组合 @4 vue2 内联页面 P1-4b-2c-2b 落地（2026-12-16 · 第 105 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| vue2 @4 发射 | ✅ `emitCompositionV4` 支持 `target:'vue2'`：Options API `<script>`（`REFS`/`DIALOG_TITLES`/`WIRES`/`__dispatch`/`__guard`/事件处理器/expose 方法）+ layout/slot/component 模板；guard 用 `evalExpr` 现场求值（异常 fail-closed）；tabs `activeTab`；来源可回读 | shared 用例 + @4 守卫 |
+| 三端导出 | ✅ `@es-plus/vue2` / `@es-plus/vue3` / `@es-plus/adapter-antdv` 对称导出 `evalExpr`（core 同源 JSONLogic 子集） | 构建 + exports 守卫 |
+| 守卫/测试 | ✅ @4 守卫新增 vue2 用例（编译走 vue@2.7 compiler-sfc），@4 用例 3 → 4 组；拒绝用例改为「vue2 + composable 弹窗」；MCP 新增 vue2 @4 + read_page 回放 | 48 组（含 4 组 @4）/ 拒绝 18+10；shared 1133、MCP 456、vue2 470 |
+| 文档/工具面 | ✅ MCP 工具描述、mcp-server.md、AI-NATIVE；surface snapshot/budget/doc 守卫全绿 | 一致性链 **185/185** |
+
+**剩余**：**P1-4c** 组合页 AI eval 腿（≥20 条：master-detail / 多弹窗 / slot / 不透明组件）进一致性链；P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框标题约定、`actionsDetail` 预留字段）。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
