@@ -73,8 +73,8 @@ MCP server **不调用模型、不写文件、不持有会话**。所有“理�
                                 │ MCP (stdio)
 ┌───────────────────────────────▼─────────────────────────────────────┐
 │ packages/mcp-server（无状态、无模型、纯函数）                         │
-│  · tools    21 个（full）/ 15 个（front-door）                       │
-│  · resources 9 族（conventions / types / examples / nl-to-config /   │
+│  · tools    22 个（full）/ 16 个（front-door）                       │
+│  · resources 10 族（conventions / types / examples / nl-to-config /   │
 │              surfaces / crud-page-schema / schemas /                │
 │              design-extraction / capabilities）                     │
 │  · prompts   3 个（crud-page / form-config / spec-to-surfaces）      │
@@ -172,7 +172,7 @@ surfaces
 
 ---
 
-## 4. 工具手册（full 21 / front-door 15）
+## 4. 工具手册（full 22 / front-door 16）
 
 ### 4.0 工具面 profile（AN-26）
 
@@ -180,13 +180,13 @@ surfaces
 
 | profile | 注册数 | 隐藏 |
 |---|---|---|
-| `full`（**默认**） | 21 | — |
-| `front-door` | 15 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
+| `full`（**默认**） | 22 | — |
+| `front-door` | 16 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
 
 - 隐藏标准不是「旧不旧」，而是 **`generate_scene` 能否逐字节复现**：四个 scene 复用同一组
   发射器，`check:scene-parity` 证明产物相同。被隐藏的 6 个工具的名称因此**不进入** front-door
   的任何描述/提示词/资源（`check:tool-surface` 反向断言），宿主不会拿到 tool not found。
-  收益是宿主每轮 `tools/list` 从 ~350.8 KB 降到 ~26.2 KB（`check:surface-budget` 守卫，预算 40 KB）。
+  收益是宿主每轮 `tools/list` 从 ~354.3 KB 降到 ~28.8 KB（`check:surface-budget` 守卫，预算 front-door 30 KB / full 355 KB）。
 - 默认 `full` 是**刻意**的：§9.4 的废弃流程要求开关「默认关闭」，且存量宿主与本站文档仍在
   调 `generate_crud_from_config`；改默认会让它们在同一个小版本里静默失败。待 AN-25 收敛完成
   后再翻转默认值。
@@ -194,8 +194,8 @@ surfaces
   tool-not-found。
 - 守卫 `check:tool-surface`：唯一 `FRONT DOOR` 措辞、两档工具集合精确互补、解析器大小写/空白
   归一。`__tests__/tool-surface.spec.ts` 在进程内做同一组断言，防止守卫与测试分叉。
-- 守卫 `check:surface-budget`：读 `tools-list.snapshot.json` 的预算棘轮（front-door 总量 27 KB /
-  单工具 10 KB，full 总量 352 KB / 单工具 136 KB）；`tools:list:check` 先证明快照与源码一致。
+- 守卫 `check:surface-budget`：读 `tools-list.snapshot.json` 的预算棘轮（front-door 总量 30 KB /
+  单工具 10 KB，full 总量 355 KB / 单工具 136 KB）；`tools:list:check` 先证明快照与源码一致。
 
 ### 4.1 总览矩阵
 
@@ -222,6 +222,7 @@ surfaces
 | 19 | `read_page` | 回读 | ✅ | 出处 config + `lossy[]` + surfaces 投影（`ir:true` 另给 `CrudPageIR`） | 否 | 稳定（W4 / P1-1d） |
 | 20 | `esplus_claim` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `claimed`） | 否 | 稳定（P1-3b） |
 | 21 | `esplus_eject` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `ejected`） | 否 | 稳定（P1-3b） |
+| 22 | `verify_artifact` | 校验（宿主闭环） | ✅ | JSON `{ passed, checks, failures }`（只判不改） | 否 | 稳定（P2-2） |
 
 > 只有**带场景产物的三个工具** —— `generate_scene`、`generate_crud`（compat adapter）、
 > `generate_composition` —— 在客户端支持 MCP 结构化输出时，会把产物信封挂到
@@ -230,6 +231,9 @@ surfaces
 > `wires[]` / `faces` / `page` / `behavior` / `roles`。`content.text` 仍是逐字节不变的旧文本。
 > 这三个工具的 `tools/list` 条目同时声明 `outputSchema`（必填 `contract` + `fingerprint`，
 > 其余字段放行），宿主不必先调一次就能预知信封形状。
+> P2-2：成功信封另带 `host` 块（`esplus.host@1`：`state` / `ownership` / `preflight` / `runtime` / `preview` /
+> `verify` / `next[]` / `budget`；`next[].tool` 只在当前 profile 已注册的工具里选）；`host` 不参与 `fingerprint`。
+> 资源 `esplus://host-protocol` 是宿主闭环协议的单一真源（与 host 块构造 / `verify_artifact` 同模块）。
 > 其余生成入口（`generate_form` / `generate_table` / `generate_dialog` /
 > `generate_crud_from_config` / 两个 legacy 工具）**不挂信封**——它们返回片段或旧文本，
 > 调用方不要按 `structuredContent` 是否存在做分支。
@@ -701,11 +705,12 @@ __tests__/golden/cases/
 | 路径 | 职责 |
 |---|---|
 | `src/index.ts` | server 创建、instructions |
-| `src/tools/index.ts` | 21 工具注册（full；front-door 15） |
+| `src/tools/index.ts` | 22 工具注册（full；front-door 16） |
+| `src/host-protocol.ts` | 宿主闭环协议：host 块构造 / 状态机 / `verify_artifact` / 资源正文（P2-2） |
 | `src/tools/generate-crud.ts` | 前门 + surfaces 形状 |
 | `src/tools/generate-from-config.ts` | 配置直通 + 语义告警 |
 | `src/tools/_fragment-shapes.ts` | 片段/前门字段形状 |
-| `src/resources/*` | 9 族资源 |
+| `src/resources/*` | 10 族资源 |
 | `src/prompts/*` | 3 个 prompt |
 | `../shared/src/compose-crud-config.ts` | 三面归并 |
 | `../shared/src/structured-config.schema.ts` | 权威 Zod |

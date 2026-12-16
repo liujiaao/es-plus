@@ -957,9 +957,22 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
+## P2-2 落地（2026-12-16 · 第 116 轮）：`host-protocol@1` + `verify_artifact` + 参考宿主闭环
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 信封 host 块 | ✅ 三个生成工具成功信封 `structuredContent.host`（`esplus.host@1`）：`state`/`states`/`ownership`（handoff hostRegions + `patch@1` host-local）/`preflight`/`runtime`（target·mode·entry·files）/`preview`/`verify`（`verify_artifact` + `filesFrom: envelope.files`）/`next[]`/`budget`（maxModelCalls 1 / maxTokens 8000）；**不参与 fingerprint**；失败分支无 host | `host-protocol.spec` 6/6 |
+| 状态机 | ✅ `draft → validated → generated → read → patched → verified`；`canHostTransition` / `transitionHostState`（非法迁移抛错） | 同上 |
+| verify_artifact | ✅ 新工具（两档注册，只判不改）：files 形状/唯一/安全相对路径、target·mode、`.vue` 的 `<template>/<script>`、`compileLog` 错误特征；返回 `esplus.verify@1` JSON；接受信封 files 原样传入（额外键忽略） | 同上 |
+| 资源/文档 | ✅ `esplus://host-protocol`（与 host 块构造 / verify 校验同一模块 `src/host-protocol.ts`）；`mcp-server.md/.en.md` 工具表+资源表+闭环说明；`AI-NATIVE-ARCHITECTURE.md` §4/文件地图；README/why-es-plus 计数与 KB；`server.json`/`cli-flags`；`llms:gen` 镜像 | `check:doc-drift`/`check:doc-numbers`/`check:llms` 绿 |
+| 工具面/预算 | ✅ 工具 21→**22**（front-door 15→**16**）；资源族 9→**10**；为守预算瘦身 `generate_composition` + `verify_artifact` 描述；实测 front **28.8 KB** / full **354.3 KB**（预算 30/355）；snapshot 已刷新 | `check:surface-budget`、`check:tool-surface` |
+| 守卫 | ✅ `check:host-protocol` **107 项**（源码打包：host 块 × 4 入口 / next+preflight 两档注册 / 指纹稳定 / verify 好坏路径 / 状态机 / 资源与文档同源）；接链 188→**189**；`guards:index` **170**；fail-duplication 89 上限保持 | 一致性链 **189/189** |
+| 测试 | ✅ MCP **462/462**（+6）；`host-protocol.spec` 无模型无网络跑通 validate→generate→read→patch（`applyConfigPatch`）→verify | vitest |
+| 交付 | ✅ changeset `feat-host-protocol-p2-2`（`@es-plus/mcp-server` minor）；交付自检 **103 changesets / 202 bumps** | `check:delivery-complete` |
+
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 剩余**：`artifact@3`、`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口；**P2-2** 未开始（`host-protocol@1` + `verify_artifact`）。
+**P2-1 剩余**：`artifact@3`、`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口。**P2-2** ✅ 已完成（见下节）。
 
 ---
 

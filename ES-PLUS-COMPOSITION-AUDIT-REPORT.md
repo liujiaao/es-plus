@@ -373,6 +373,12 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-2 已完成（2026-12-16 · 第 116 轮）** —— `host-protocol@1` 宿主闭环：三个生成工具成功信封在 `structuredContent.host`
+> 带 `esplus.host@1`（state/ownership/preflight/runtime/preview/verify/next[]/budget；next 工具两档均已注册；不参与 fingerprint）；
+> 新工具 `verify_artifact`（只判不改，两档注册）；状态机 `draft→validated→generated→read→patched→verified`；资源
+> `esplus://host-protocol` 与 host 块/verify 同模块；`host-protocol.spec` **6 例**无模型闭环（含 `applyConfigPatch`）。
+> 守卫 `check:host-protocol` **107 项**接链 188→**189**；MCP **462/462**；工具面 22/16、资源族 10；预算瘦身后
+> front **28.8 KB** / full **354.3 KB**；文档/快照/`server.json`/`cli-flags`/`llms` 同步；changeset 103/202；一致性链 **189/189**。
 > **P2-3a 已完成（2026-12-16）** —— 开发体验第一批：`useComposition({ debug: true })` 调试三视图
 > （`resolution` 解析结果 / `wiring` 接线路由表 / `dispatches` 请求派发；guard 拦截记 `blocked` 且不调用目标；关闭零开销）；
 > `usage.md` 错误码速查（配置 / `CrudPageIR:` / handoff 6 / patch 7 / 组合 / MCP）；`check:debug-catalog` **19 项**接链

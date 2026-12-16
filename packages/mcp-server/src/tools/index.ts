@@ -18,6 +18,7 @@ import { registerRefineConfig } from "./refine-config.js";
 import { registerValidateIntent } from "./validate-intent.js";
 import { registerCoverageReport } from "./coverage-report.js";
 import { registerReadPage } from "./read-page.js";
+import { registerVerifyArtifact } from "./verify-artifact.js";
 import { registerEsplusClaim, registerEsplusEject } from "./esplus-handoff.js";
 import { resolveToolProfile, type ToolProfile } from "../profile.js";
 import { withArgGuard } from "./_arg-guard.js";
@@ -65,10 +66,10 @@ export function registerTools(server: McpServer, profile: ToolProfile = resolveT
   // emitters (`SCENE_INTENT_SCHEMAS` reuses the flat shapes verbatim).
   registerGenerateScene(server, profile);
   // Page composer — assembles standalone fragments into one page (P6b).
-  registerGenerateComposition(server);
+  registerGenerateComposition(server, profile);
   if (!frontDoorOnly) {
     // Front door adapter — byte-identical to scene='crud'.
-    registerGenerateCrud(server);
+    registerGenerateCrud(server, profile);
     // Standalone single-surface tools (explicit single-component asks, or embedding
     // a fragment next to native/third-party components). front-door reaches the
     // same artifacts through scene='form' / 'table' / 'dialog'.
@@ -95,6 +96,8 @@ export function registerTools(server: McpServer, profile: ToolProfile = resolveT
   // front-door 没有 generate_crud_from_config，而「回读 → 改 → 再生成」正是那一档
   // 最需要的闭环（工具同时返回 surfaces 投影，可直接喂 generate_scene）。
   registerReadPage(server, profile);
+  // P2-2：宿主闭环确定性校验器（只判不改；两个 profile 都注册）
+  registerVerifyArtifact(server);
   // P1-3b：handoff@1 宿主侧确定性动作（两个 profile 都注册 —— 改宿主区/接管页面与回读-再生成同一闭环）
   registerEsplusClaim(server);
   registerEsplusEject(server);

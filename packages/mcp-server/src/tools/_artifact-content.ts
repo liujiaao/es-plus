@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { ArtifactEnvelope, CompositionEnvelope, CompositionV4Envelope } from "@es-plus/shared";
+import { buildHostBlock, type HostToolName } from "../host-protocol.js";
+import type { ToolProfile } from "../profile.js";
 
 /**
  * P8 —— 把产物信封挂到 MCP `structuredContent`。
@@ -25,10 +27,16 @@ interface ToolResult {
   structuredContent?: Record<string, unknown>;
 }
 
+export interface EnvelopeHostContext {
+  tool: HostToolName;
+  profile?: ToolProfile;
+}
+
 export function withEnvelope(
   text: string,
   envelope?: ArtifactEnvelope | CompositionEnvelope | CompositionV4Envelope,
   isError?: true,
+  host?: EnvelopeHostContext,
 ): ToolResult {
   const result: ToolResult = { content: [{ type: "text", text }] };
   if (isError) {
@@ -37,7 +45,15 @@ export function withEnvelope(
   }
   if (envelope) {
     // 信封是纯 JSON 数据；断言只用于跨 zod 版本的 Record 索引签名。
-    result.structuredContent = envelope as unknown as Record<string, unknown>;
+    const base = envelope as unknown as Record<string, unknown>;
+    // P2-2：成功信封附加 host 块（esplus.host@1）；**不参与** fingerprint（浅拷贝后再加键，
+    // 不改 shared 信封对象 / 指纹）。失败分支不走到这里。
+    result.structuredContent = host
+      ? {
+          ...base,
+          host: buildHostBlock({ tool: host.tool, profile: host.profile ?? "full", envelope }),
+        }
+      : base;
   }
   return result;
 }

@@ -56,6 +56,7 @@ const FULL_TOOLS = [
   'validate_intent',
   'coverage_report',
   'read_page',
+  'verify_artifact',
   'esplus_claim',
   'esplus_eject',
   'get_component_api',

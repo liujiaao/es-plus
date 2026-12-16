@@ -81,6 +81,7 @@ export const GUARD_GROUPS = Object.freeze([
       'check:composition-contract',
       'check:composition-eval',
       'check:debug-catalog',
+      'check:host-protocol',
       'check:scene-coverage',
       'check:front-door',
       'check:front-door-leg',

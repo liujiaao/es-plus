@@ -350,7 +350,7 @@ mcp-server-es-plus --help        # 用法说明
 
 ## MCP Tools（可调用工具）
 
-配置完成后，AI 工具会自动发现并使用以下 **21 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
+配置完成后，AI 工具会自动发现并使用以下 **22 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
 
 | 工具 | 定位 | front-door |
 |------|------|:----------:|
@@ -367,6 +367,7 @@ mcp-server-es-plus --help        # 用法说明
 | `validate_intent` | **生成前校验**：能力报告（accepted/degraded/unsupported/missing）+ 逐字段问题（面归属、重复 prop、缺 formtype、label 不在规格里） | ✅ |
 | `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码 | ✅ |
 | `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异；传 `ir:true` 另返回 `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig` 同源；组合页无单页 IR） | ✅ |
+| `verify_artifact` | **P2-2 确定性校验**（只判不改）：文件形状 / 安全相对路径 / target·mode / `.vue` 结构 / `compileLog` 错误特征；返回 JSON `{ passed, checks, failures }`；生成信封的 `host` 块与 `next[]` 指向它 | ✅ |
 | `esplus_claim` | **handoff@1 宿主区认领**：认领 host 区（重生成保留）或声明 managed 区接管（后续重生成冲突） | ✅ |
 | `esplus_eject` | **handoff@1 整页接管**：eject 后以该页为 base 重生成返回 `ejected` 冲突，不覆盖 | ✅ |
 | `list_form_types` | 列出全部 `formtype` 及其渲染器 | ✅ |
@@ -375,6 +376,8 @@ mcp-server-es-plus --help        # 用法说明
 | `doctor_page` | 静态检查宿主入口是否满足 preflight 清单 | ✅ |
 | `generate_crud_from_config` | **ADVANCED**：已持有类型化配置时的直通生成 | ⛔ |
 | `generate_crud_schema` | **LEGACY FALLBACK**：正则 → CrudPageSchema + 包装 SFC | ⛔ |
+
+**宿主闭环（P2-2）**：三个生成工具的成功信封在 `structuredContent.host` 携带 `esplus.host@1` 块（`state` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next[]` / `budget`）；`next[]` 只指向当前 profile 已注册的工具（`read_page` / `verify_artifact` / `generate_composition`）；`host` 不参与 `fingerprint`。完整契约见资源 `esplus://host-protocol` —— 与 `host` 块构造、`verify_artifact` 校验逻辑同一源码模块。
 
 > profile 是**工具面**的开关，不是能力差异：被隐藏的兼容入口与三个单面片段，产物都能由 `generate_scene` 的对应 `scene` 逐字节复现（同一组发射器，`check-scene-parity` 断言）；高级/legacy 三个则只在 `full` 档可见。隐藏它们是为了让宿主在前门与旧入口之间没有选择歧义，同时把每轮必读的 `tools/list` 从约 350.8 KB 压到约 26.2 KB。提示词、resources 与工具描述会按同一份 profile 同步调整。
 
@@ -765,7 +768,7 @@ W4 之前生成的页面、手写页面没有出处：工具**明确报错并给
 
 ## MCP Resources（可读取资源）
 
-AI 工具可以主动读取以下资源来获取上下文信息（共 **9 类**）：
+AI 工具可以主动读取以下资源来获取上下文信息（共 **10 类**）：
 
 | URI | 内容说明 |
 |-----|----------|
@@ -782,6 +785,7 @@ AI 工具可以主动读取以下资源来获取上下文信息（共 **9 类**�
 | `esplus://examples/nl-to-config` | 自然语言 → `StructuredCrudConfig` 的 few-shot 对（前门入参的写法参照） |
 | `esplus://examples/surfaces` | `surfaces` 意图表的 few-shot（query/table/form/dialog 各面怎么写） |
 | `esplus://design-extraction` | 设计稿/截图转写规范（图片须由宿主先转成文字，服务端不收图） |
+| `esplus://host-protocol` | **P2-2 宿主闭环协议**（`esplus.host@1`）：生成信封 `host` 块字段、状态机（draft→validated→generated→read/patched→verified）、ownership/patch、`verify_artifact`、`next[]`、预算 |
 | `esplus://capabilities` | 场景能力台账 `es-plus.capabilities@1`：四场景的意图词汇（accepted / required）、CRUD 的逐键降级表（schema/sfc）、无表分支与片段边界。生成**之前**判断某个意图键会不会落地 |
 
 **作用**：当 AI 工具需要精确了解某个配置项的类型定义时，会自动读取对应的 Schema 资源，确保生成的代码类型正确。
@@ -874,7 +878,7 @@ AI：[读取 esplus://schemas/form-item 了解字段结构]
 │              @es-plus/mcp-server                    │
 │                                                    │
 │  ┌─────────────────┐  ┌──────────────┐  ┌──────────┐  │
-│  │  Tools (17)     │  │Resources (9 类)│  │Prompts(3)│  │
+│  │  Tools (22)     │  │Resources (10 类)│  │Prompts(3)│  │
 │  │ 前门 + 单面片段  │  │ JSON Schema  │  │ 系统提示 │  │
 │  │ + 确定性支撑     │  │ TS 类型定义  │  │ 最佳实践 │  │
 │  │                 │  │ 预设示例     │  │          │  │
@@ -975,4 +979,4 @@ MCP Server 生成的是标准 @es-plus/vue3 配置代码。如果需要调整风
 | 1.1.0 | 新增 `generate_crud_from_config` 工具，支持多弹窗配置生成 |
 | 1.0.0 | 初始发布：5 Tools + 8 Resources + 2 Prompts |
 
-> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 21 / `front-door` 15）。
+> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 22 / `front-door` 16）。

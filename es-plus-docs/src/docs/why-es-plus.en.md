@@ -359,7 +359,7 @@ Most component libraries' "AI friendliness" is just talk — "our API names are 
 
 > **Architecture note (important)**: ES-Plus's MCP Server **does not call an LLM itself**. It is a **tool provider** — it exposes schemas, conventions, and few-shot examples to the **host LLM (Claude Code / Cursor, etc.)**, which does the actual semantic reasoning (natural language → structured config); ES-Plus then **deterministically compiles** that result into runnable code across all three renderers. "AI-native," precisely speaking, means "**AI reasoning + protocol constraints + deterministic compilation + CI compile guarantee**" — not "the component library writes code itself."
 
-1. **The MCP server** exposes 21 tools, 9 resource families and 3 prompts (setting `ESPLUS_MCP_PROFILE=front-door` contracts that to 15 — hiding the compat entry, the three single-fragment tools and the two advanced/legacy tools, taking the host's per-turn `tools/list` from ~350.8 KB down to ~26.2 KB); the AI reads them over the protocol
+1. **The MCP server** exposes 22 tools, 10 resource families and 3 prompts (setting `ESPLUS_MCP_PROFILE=front-door` contracts that to 16 — hiding the compat entry, the three single-fragment tools and the two advanced/legacy tools, taking the host's per-turn `tools/list` from ~350.8 KB down to ~26.2 KB); the AI reads them over the protocol
 2. **Configs are constrained by zod schemas**; AI-generated output is validated immediately and the AI retries on failure
 3. **The CI matrix** runs vue3 × vue2 × schema mode × sfc mode on every push, executing `vite build` to prove AI-generated code **actually compiles**
 
@@ -650,7 +650,7 @@ The classic large-company arc: hand-write everything early, hit the pain wall, t
 
 This section is what sets ES-Plus apart from **every other** admin component library.
 
-### 7.1 The 21 MCP Server Tools
+### 7.1 The 22 MCP Server Tools
 
 See [packages/mcp-server/src/tools/index.ts](../packages/mcp-server/src/tools/index.ts):
 

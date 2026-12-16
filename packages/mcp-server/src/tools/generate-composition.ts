@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolProfile } from "../profile.js";
 import { z } from "zod";
 import {
   collectUnknownKeys,
@@ -199,11 +200,11 @@ function nodeError(id: string, lines: string[]): string {
   );
 }
 
-export function registerGenerateComposition(server: McpServer) {
+export function registerGenerateComposition(server: McpServer, profile: ToolProfile = "full") {
   registerArtifactTool(
     server,
     "generate_composition",
-    "PAGE COMPOSER — assemble several standalone fragments into ONE working page (Page.vue + one file per node). Give it 1+ nodes, each `{ id, role?, scene, intent }` where scene is 'table' / 'form' / 'dialog' (at most one form; tables and dialogs may repeat) and intent is exactly that scene's standalone intent object. The wiring is derived deterministically from the artifact runtime contract: a row button whose key equals a dialog node id opens that dialog (title from the dialog intent's defaultTitle); the query form reloads the default table from page 1; reset reloads it with cleared filters; submit becomes a page event 'save'; a successful dialog submit refreshes the default table. The form fragment only emits the events its `buttons` render — `buttons` defaults to 'none' (no buttons at all: query/submit/reset never fire), 'query' emits query+reset, 'submit' emits submit+reset. Composition does NOT rewrite a node's intent, so wires from a channel that form cannot emit are reported in `warnings` (they would never fire — e.g. page 'save' with no save button). The default table is the node with role 'master', else the only table; in a multi-table page with neither, data channels become page events instead of guessing (and the artifact/envelope warnings name the upgrade and both remedies: the page's per-node `<nodeCamel>Refresh`/`<nodeCamel>Reload` methods — node `order-list` exposes `orderListRefresh`/`orderListReload` — or declare role 'master'). Pass `wires` to declare master-detail style links yourself (e.g. master row-action key 'view' → detail table reload, where the row is passed as the model; use to.model to pass only chosen row fields); an explicit wire overrides the derived one for the same source. Wire targets must be callable by the generated page: table refresh/reload, form validate/resetFields, component-dialog open/close; `open` is only reachable from a row-action (it carries the row), and a row-action key must match a declared rowButtons key. `behavior: 'ui-only'` wires only the UI (row button → dialog open) and turns query/reset/success into page events so the host performs its own requests; the default `data-wiring` only derives table reload/refresh (no HTTP requests — use scene 'crud' on `generate_scene` for built-in add/edit/delete). Use this when the user wants these pieces TOGETHER in one page but the request is not a CRUD page (use `generate_scene` with scene='crud' for a CRUD page). The page exposes refresh/reload/open and emits row-action/save (+ query/reset/success when there is no default table or behavior is ui-only). P1-4 (@4, vue3/antdv): nodes may be opaque `{kind:'component', component, importFrom, manifest:{exposes,emits}}` or `{kind:'slot', slot}` (fragment nodes then use `kind:'fragment'`); pass `layout` (stack/grid/tabs + regions) and optional wire `guard` (JSONLogic subset) for conditional wiring; component emits without a wire become page events `<node>:<emit>`; the envelope contract is `es-plus.composition@4` (vue2 is also supported as an Options API inline page; the legacy shape without kind/layout still emits @3). When the client supports MCP structured output, the composition envelope (nodes/wires/faces/page/fingerprint) is also returned as `structuredContent`; the text content is unchanged.",
+    "PAGE COMPOSER — assemble standalone fragments into ONE working page (Page.vue + one file per node). Pass 1+ nodes: `{ id, role?, scene, intent }` (scene = table/form/dialog; at most one form; tables/dialogs repeat). Wiring is derived deterministically: a row button key equal to a dialog node id opens it (title = dialog defaultTitle); query → default table reload (page 1); reset → reload; submit → page event \"save\"; dialog onSuccess → default table refresh. Form fragments only emit the channels their `buttons` render: default \"none\", \"query\" = query+reset, \"submit\" = submit+reset; wires from a channel the form cannot emit are listed in `warnings` (never fire). Default table = role \"master\" or the only table; multi-table without master turns data channels into page events (exposed per-node `<nodeCamel>Refresh` / `<nodeCamel>Reload`). Pass `wires` for master-detail links (row-action → target; `to.model` picks row fields); explicit wires override derived ones. Targets: table refresh/reload, form validate/resetFields, component-dialog open/close (open only from a row-action whose key is in rowButtons), component exposes, page emit. `behavior:\"ui-only\"` wires UI only (data channels become page events); default \"data-wiring\" derives only table reload/refresh (no HTTP; use generate_scene scene=\"crud\" for CRUD). @4 (vue3/antdv/vue2): nodes may be `{kind:\"component\", component, importFrom, manifest:{exposes,emits}}` or `{kind:\"slot\", slot}` (fragments use kind:\"fragment\"); pass `layout` (stack/grid/tabs + regions) and optional wire `guard` (JSONLogic); component emits without a wire become page events `<node>:<emit>`; contract es-plus.composition@4 (legacy shape without kind/layout emits @3). Envelope (nodes/wires/faces/page/fingerprint + host block) is returned as structuredContent; text is unchanged.",
     compositionShape,
     async (args: any) => {
       const nodes = Array.isArray(args.nodes) ? args.nodes : [];
@@ -329,7 +330,10 @@ export function registerGenerateComposition(server: McpServer) {
           nodes: v4Nodes,
         } as unknown as CompositionPlanV4;
         const result = emitCompositionV4(planV4);
-        return withEnvelope(result.text, result.envelope, result.isError);
+        return withEnvelope(result.text, result.envelope, result.isError, {
+        tool: "generate_composition",
+        profile,
+      });
       }
 
       const plan = {
@@ -340,7 +344,10 @@ export function registerGenerateComposition(server: McpServer) {
         nodes: legacyNodes,
       } as CompositionPlan;
       const result = emitComposition(plan);
-      return withEnvelope(result.text, result.envelope, result.isError);
+      return withEnvelope(result.text, result.envelope, result.isError, {
+        tool: "generate_composition",
+        profile,
+      });
     },
   );
 }

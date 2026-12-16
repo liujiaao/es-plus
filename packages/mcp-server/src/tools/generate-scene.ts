@@ -138,7 +138,10 @@ export function registerGenerateScene(server: McpServer, profile: ToolProfile = 
         intent: parsed.data,
         ...(handoff ? { handoff } : {}),
       } as ScenePlan);
-      return withEnvelope(result.text, result.envelope, result.isError);
+      return withEnvelope(result.text, result.envelope, result.isError, {
+        tool: "generate_scene",
+        profile,
+      });
     }
   );
 }

@@ -260,7 +260,7 @@ The AI calls the MCP server's `generate_scene` front door (scene `crud` / `table
 
 ## Tools Exposed by the Server
 
-The default `full` profile exposes **21 tools**. With `ESPLUS_MCP_PROFILE=front-door`, six heavyweight/compat/legacy entries are hidden and only the scene router, the page composer, and the deterministic support tools remain.
+The default `full` profile exposes **22 tools**. With `ESPLUS_MCP_PROFILE=front-door`, six heavyweight/compat/legacy entries are hidden and only the scene router, the page composer, and the deterministic support tools remain.
 
 | Tool | Purpose | front-door |
 |------|---------|:----------:|
@@ -277,6 +277,7 @@ The default `full` profile exposes **21 tools**. With `ESPLUS_MCP_PROFILE=front-
 | `validate_intent` | **Pre-flight judge** — capability report (accepted / degraded / unsupported / missing) plus per-field issues (surface membership, duplicate props, missing formtype, labels absent from the spec) | ✅ |
 | `coverage_report` | **Coverage classification** — per page of a structured inventory: L1 direct emit / L2 direct emit + extension points / L3 host code, derived from the P9 capability ledger | ✅ |
 | `read_page` | **Read-back loop** — losslessly recover the generator input from a previously generated page (`__esPlusSource`) and mechanically project it into `surfaces` the front door accepts; `lossy[]` names every place the artifact differs from that input | ✅ |
+| `verify_artifact` | **P2-2 deterministic verifier** (judge only, never writes): file shape / safe relative paths / target·mode / `.vue` structure / `compileLog` error signatures; returns JSON `{ passed, checks, failures }`; referenced by the envelope `host` block and `next[]` | ✅ |
 | `esplus_claim` | **handoff@1 host claim** — claim a host region (preserved on regeneration) or declare a managed-region takeover (later regeneration conflicts) | ✅ |
 | `esplus_eject` | **handoff@1 eject** — after ejection, base regeneration returns an `ejected` conflict and never overwrites | ✅ |
 | `list_form_types` | List the 16 shared `formtype` values and their renderers | ✅ |
@@ -286,7 +287,9 @@ The default `full` profile exposes **21 tools**. With `ESPLUS_MCP_PROFILE=front-
 | `generate_crud_from_config` | **ADVANCED** — generate from a STRUCTURED, typed config you already hold (persisted, diffed, or refined). Same deterministic generator as the front door. | ⛔ |
 | `generate_crud_schema` | **LEGACY FALLBACK** (no-LLM) — `CrudPageSchema` JSON + wrapper SFC from the same regex parser. | ⛔ |
 
-The profile only changes which tools are *listed*: the hidden compat entry and fragment tools are reproducible byte-for-byte through `generate_scene`'s matching scene (same emitters, asserted by `check-scene-parity`); the advanced/legacy three stay available in `full`. This cuts the host's per-turn `tools/list` payload from ~350.8 KB to ~26.2 KB. Prompts, resources and tool descriptions are adapted from the same profile, so the host is never told to call a tool that isn't registered.
+**Host closed loop (P2-2)**: successful envelopes from the three generation tools carry `structuredContent.host` (`esplus.host@1`: `state` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next[]` / `budget`); `next[]` only points at tools registered in the active profile; `host` is not part of `fingerprint`. The full contract lives in the `esplus://host-protocol` resource (same module as the host-block builder and `verify_artifact`).
+
+: the hidden compat entry and fragment tools are reproducible byte-for-byte through `generate_scene`'s matching scene (same emitters, asserted by `check-scene-parity`); the advanced/legacy three stay available in `full`. This cuts the host's per-turn `tools/list` payload from ~350.8 KB to ~26.2 KB. Prompts, resources and tool descriptions are adapted from the same profile, so the host is never told to call a tool that isn't registered.
 
 ### handoff@1 (P1-3b): host regions + regenerate with `base`
 
@@ -298,7 +301,7 @@ For `scene: 'crud'`, pass `handoff: true` to inject a `toolbar` host region and 
 
 ## Resources Exposed by the Server
 
-**9** resource families (target-specific variants for `vue3` / `vue2` / `antdv` where noted):
+**10** resource families (target-specific variants for `vue3` / `vue2` / `antdv` where noted):
 
 - `esplus://conventions` — generation rules (formtype, button keys, multi-dialog mode, `configureEsPlus`); `/vue3`, `/vue2`, `/antdv`
 - `esplus://crud-page-schema` — `EsCrudPage` schema and usage examples; `/vue3`, `/vue2`, `/antdv`
@@ -308,6 +311,7 @@ For `scene: 'crud'`, pass `handoff: true` to inject a `toolbar` host region and 
 - `esplus://examples/nl-to-config` — few-shot pairs for natural language → `StructuredCrudConfig`
 - `esplus://examples/surfaces` — few-shot for the `surfaces` intent table
 - `esplus://design-extraction` — how to transcribe a mockup (images must be transcribed by the host first)
+- `esplus://host-protocol` — **P2-2 host closed-loop protocol** (`esplus.host@1`): envelope `host` block, state machine, ownership/patch, `verify_artifact`, `next[]`, budget
 - `esplus://capabilities` — scene capability ledger (`es-plus.capabilities@1`): intent vocabulary per scene (accepted / required), the CRUD per-key downgrade table (schema/sfc), the no-table branch and the fragment boundary — read it *before* generating to know which intent keys will actually land
 
 ## Prompts Exposed by the Server

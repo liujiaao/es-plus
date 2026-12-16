@@ -8,6 +8,7 @@ import { registerConventionsResource } from "./conventions.js";
 import { registerCrudPageSchemaResource } from "./crud-page-schema.js";
 import { registerDesignExtractionResource } from "./design-extraction.js";
 import { registerCapabilitiesResource } from "./capabilities.js";
+import { registerHostProtocolResource } from "./host-protocol.js";
 import { resolveToolProfile, type ToolProfile } from "../profile.js";
 
 /**
@@ -32,4 +33,6 @@ export function registerResources(server: McpServer, profile: ToolProfile = reso
   registerDesignExtractionResource(server);
   // P9：场景能力台账（四场景词汇 / CRUD 降级表 / target 矩阵）。
   registerCapabilitiesResource(server);
+  // P2-2：宿主闭环协议（esplus://host-protocol）—— 与 host 块 / verify_artifact 同源
+  registerHostProtocolResource(server);
 }

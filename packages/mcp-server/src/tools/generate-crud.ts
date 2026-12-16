@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolProfile } from "../profile.js";
 import { z } from "zod";
 import { emitSceneArtifact, type CrudIntent } from "@es-plus/shared";
 import { registerArtifactTool, withEnvelope } from "./_artifact-content.js";
@@ -148,7 +149,7 @@ export const crudShape = {
   rowkey: z.string().optional().describe("Primary key for dialog PUT url / delete (default 'id')"),
 } as const;
 
-export function registerGenerateCrud(server: McpServer) {
+export function registerGenerateCrud(server: McpServer, profile: ToolProfile = "full") {
   registerArtifactTool(
     server,
     "generate_crud",
@@ -156,7 +157,10 @@ export function registerGenerateCrud(server: McpServer) {
     crudShape,
     async (args: any) => {
       const result = emitSceneArtifact({ scene: "crud", intent: args as CrudIntent });
-      return withEnvelope(result.text, result.envelope, result.isError);
+      return withEnvelope(result.text, result.envelope, result.isError, {
+        tool: "generate_crud",
+        profile,
+      });
     }
   );
 }
