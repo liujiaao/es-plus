@@ -63,12 +63,25 @@ export interface CompositionFaces {
  * 去计划化后的节点描述：生成器从 `CompositionNode.plan` 投影，运行时从
  * `useComposition({ nodes })` 投影。派生/校验只需要这几项。
  */
+/** P1-4b-2：组合节点种类 —— 片段四类 artifact 之外，新增不透明 `component`（只声明 manifest 通道，无内省/无逻辑生成）。 */
+export type CompositionNodeArtifact = RuntimeArtifactKind | 'component'
+
+/** 不透明组件的通道声明（与 `composition-v4` 的 component manifest 同形）。 */
+export interface CompositionComponentManifest {
+  /** 宿主通过组件 ref 可调用的方法（接线 `to.node` 的通道词表）。 */
+  exposes?: readonly string[]
+  /** 组件向页面派发的事件（接线 `from.node` 的通道词表；未显式接线的自动升级为页面事件）。 */
+  emits?: readonly string[]
+}
+
 export interface CompositionNodeDescriptor {
   id: string
-  artifact: RuntimeArtifactKind
+  artifact: CompositionNodeArtifact
   role?: string
   /** 表格行按钮 key（`key ?? name`）；用于「行按钮分支必须真有触发源」校验与派生。 */
   rowActions?: readonly string[]
+  /** 仅 `artifact:'component'`：组件 manifest（exposes / emits）。 */
+  manifest?: CompositionComponentManifest
 }
 
 export interface CompositionWiringInput {
@@ -105,11 +118,54 @@ function wireKey(wire: CompositionWire): string {
   return `${wire.from.node}.${wire.from.channel}${wire.when?.rowAction ? `#${wire.when.rowAction}` : ''}`
 }
 
-function sceneOf(artifact: RuntimeArtifactKind): 'table' | 'form' | 'dialog' | 'crud' {
+function sceneOf(artifact: CompositionNodeArtifact): 'table' | 'form' | 'dialog' | 'crud' | 'component' {
   if (artifact === 'table') return 'table'
   if (artifact === 'form') return 'form'
   if (artifact === 'dialog-composable' || artifact === 'dialog-component') return 'dialog'
+  if (artifact === 'component') return 'component'
   return 'crud'
+}
+
+/** 节点可触发通道（from）/ 可调用通道（to）/ 暴露面；component 读 manifest，片段读 ARTIFACT_RUNTIME。 */
+function channelsOf(node: CompositionNodeDescriptor): { from: string[]; to: string[]; expose: string[] } {
+  if (node.artifact === 'component') {
+    const m = node.manifest ?? {}
+    return { from: [...(m.emits ?? [])], to: [...(m.exposes ?? [])], expose: [...(m.exposes ?? [])] }
+  }
+  const rt = ARTIFACT_RUNTIME[node.artifact]
+  return {
+    from: [...rt.emits, ...(rt.success.name ? [rt.success.name] : [])],
+    to: [...rt.invokable],
+    expose: [...rt.expose],
+  }
+}
+
+const CHANNEL_NAME_RE = /^[A-Za-z_$][\w$-]*$/
+
+function validateManifest(manifest: unknown, id: string): void {
+  if (manifest === undefined) return
+  if (typeof manifest !== 'object' || manifest === null || Array.isArray(manifest)) {
+    throw new Error(`组合组件节点 "${id}" 的 manifest 必须是 { exposes?, emits? } 对象。`)
+  }
+  const obj = manifest as Record<string, unknown>
+  for (const key of Object.keys(obj)) {
+    if (key !== 'exposes' && key !== 'emits') {
+      throw new Error(`组合组件节点 "${id}" 的 manifest 含未知键 "${key}" —— 只接受 exposes / emits。`)
+    }
+  }
+  for (const field of ['exposes', 'emits'] as const) {
+    const list = obj[field]
+    if (list === undefined) continue
+    if (!Array.isArray(list)) throw new Error(`组合组件节点 "${id}" 的 manifest.${field} 必须是字符串数组。`)
+    const seen = new Set<string>()
+    for (const ch of list) {
+      if (typeof ch !== 'string' || !CHANNEL_NAME_RE.test(ch)) {
+        throw new Error(`组合组件节点 "${id}" 的 manifest.${field} 含非法通道名 ${JSON.stringify(ch)}（需为标识符 / kebab 名，如 refresh / point-click）。`)
+      }
+      if (seen.has(ch)) throw new Error(`组合组件节点 "${id}" 的 manifest.${field} 含重复通道 "${ch}"。`)
+      seen.add(ch)
+    }
+  }
 }
 
 /** 运行时节点基本校验（与 `planComposition` 的节点校验同一套规则与文案）。 */
@@ -132,9 +188,11 @@ export function validateCompositionDescriptors(
     if (id === 'page') throw new Error(`组合节点 id "page" 与组合页文件 Page.vue 冲突，请换一个 id。`)
     if (seenIds.has(id)) throw new Error(`组合节点 id "${id}" 重复。`)
     seenIds.add(id)
-    if (!(RUNTIME_ARTIFACT_KINDS as readonly string[]).includes(node.artifact)) {
+    if (node.artifact === 'component') {
+      validateManifest(node.manifest, id)
+    } else if (!(RUNTIME_ARTIFACT_KINDS as readonly string[]).includes(node.artifact)) {
       throw new Error(
-        `组合节点 "${id}" 的 artifact=${JSON.stringify(node.artifact)} 非法：只支持 ${RUNTIME_ARTIFACT_KINDS.join(' / ')}。`,
+        `组合节点 "${id}" 的 artifact=${JSON.stringify(node.artifact)} 非法：只支持 ${RUNTIME_ARTIFACT_KINDS.join(' / ')} / component。`,
       )
     }
     const scene = sceneOf(node.artifact)
@@ -202,10 +260,7 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
   const explicitRaw = input.wires ?? []
   if (!Array.isArray(explicitRaw)) throw new Error('组合 wires 必须是数组。')
   const explicitKeys = new Set<string>()
-  const channelOf = (artifact: RuntimeArtifactKind): string[] => {
-    const runtime = ARTIFACT_RUNTIME[artifact]
-    return [...runtime.emits, ...(runtime.success.name ? [runtime.success.name] : [])]
-  }
+  const channelOf = (node: CompositionNodeDescriptor): string[] => channelsOf(node).from
   /**
    * 源表声明的行按钮 key（与派生接线同一口径：`key ?? name`）。
    * `undefined` 表示调用方未声明按钮清单（手写页的省略写法）——此时不校验
@@ -255,7 +310,7 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
     }
     const from = infoById.get(wire.from.node)
     if (!from) throw new Error(`组合接线引用未知节点 "${wire.from.node}"。`)
-    const fromChannels = channelOf(from.artifact)
+    const fromChannels = channelOf(from)
     if (!fromChannels.includes(wire.from.channel)) {
       throw new Error(
         `组合接线引用了不存在的通道 ${from.artifact}.${wire.from.channel}（契约声明：${fromChannels.join('/') || '(空)'}）。`,
@@ -303,17 +358,17 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
       }
       const target = infoById.get(String(to.node))
       if (!target) throw new Error(`组合接线引用未知节点 "${String(to.node)}"。`)
-      const toRuntime = ARTIFACT_RUNTIME[target.artifact]
-      if (!toRuntime.expose.includes(String(to.channel))) {
+      const toChannels = channelsOf(target)
+      if (!toChannels.expose.includes(String(to.channel))) {
         throw new Error(
-          `组合接线引用了不存在的暴露面 ${target.artifact}.${String(to.channel)}（契约声明：${toRuntime.expose.join('/') || '(空)'}）。`,
+          `组合接线引用了不存在的暴露面 ${target.artifact}.${String(to.channel)}（契约声明：${toChannels.expose.join('/') || '(空)'}）。`,
         )
       }
       // expose 里不全是方法（form.model 是数据）：只允许接线调用 invokable 子集。
-      if (!toRuntime.invokable.includes(String(to.channel))) {
+      if (!toChannels.to.includes(String(to.channel))) {
         throw new Error(
           `组合接线 ${label} 的目标 ${target.artifact}.${String(to.channel)} 不是可调用通道 —— ` +
-            `${target.artifact} 暴露的 ${toRuntime.expose.join('/')} 里只有 [${toRuntime.invokable.join('/') || '(无)'}] 是方法，其余是数据。`,
+            `${target.artifact} 暴露的 ${toChannels.expose.join('/')} 里只有 [${toChannels.to.join('/') || '(无)'}] 是方法，其余是数据。`,
         )
       }
       // composable 弹窗没有模板 ref：页面只有「行按钮分派」这一条路径能调用它的 open()。
@@ -323,8 +378,13 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
             `请把弹窗改成 mode: 'component'，或升级为页面事件由宿主处理。`,
         )
       }
-      // open 需要标题与行数据：只有 row-action 源携带行（页面自身另有 open(id, options)）。
-      if (to.channel === 'open' && wire.from.channel !== 'row-action') {
+      // open 需要标题与行数据：弹窗目标的 open 只有 row-action 源携带行（页面自身另有 open(id, options)）。
+      // 组件目标的 open 只是普通 expose 方法，不在此限（payload 透传）。
+      if (
+        to.channel === 'open' &&
+        (target.artifact === 'dialog-component' || target.artifact === 'dialog-composable') &&
+        wire.from.channel !== 'row-action'
+      ) {
         throw new Error(
           `组合接线 ${label} 指向 open，但 open 需要标题与行数据 —— 只有 row-action 源携带行；` +
             `请升级为页面事件，由宿主调用页面暴露的 open(id, options)。`,
@@ -433,6 +493,18 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
     }
   }
 
+  // ⑤ P1-4b-2：不透明组件的每个 emit 通道「接上或升级为页面事件」：没有显式接线的 emit
+  // 自动升级为页面事件 `<node>:<emit>`（faces.emit 随最终 wires 投影，事件永远可达）。
+  for (const node of nodes) {
+    if (node.artifact !== 'component') continue
+    for (const channel of new Set(node.manifest?.emits ?? [])) {
+      addDerived({
+        from: { node: node.id, channel },
+        to: { page: 'emit', event: `${node.id}:${channel}` },
+      })
+    }
+  }
+
   // 显式接线先落地，再由最终 wires 投影 faces.emit。
   wires.unshift(...explicitRaw)
   const pageEmits: string[] = []
@@ -456,7 +528,7 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
   for (const wire of wires) {
     const from = infoById.get(wire.from.node)
     if (!from) throw new Error(`组合接线引用未知节点 "${wire.from.node}"。`)
-    const fromChannels = channelOf(from.artifact)
+    const fromChannels = channelOf(from)
     if (!fromChannels.includes(wire.from.channel)) {
       throw new Error(
         `组合接线引用了不存在的通道 ${from.artifact}.${wire.from.channel}（契约声明：${fromChannels.join('/') || '(空)'}）。`,
@@ -465,10 +537,10 @@ export function deriveCompositionWiring(input: CompositionWiringInput): Composit
     if ('node' in wire.to) {
       const to = infoById.get(wire.to.node)
       if (!to) throw new Error(`组合接线引用未知节点 "${wire.to.node}"。`)
-      const toRuntime = ARTIFACT_RUNTIME[to.artifact]
-      if (!toRuntime.expose.includes(wire.to.channel)) {
+      const toExpose = channelsOf(to).expose
+      if (!toExpose.includes(wire.to.channel)) {
         throw new Error(
-          `组合接线引用了不存在的暴露面 ${to.artifact}.${wire.to.channel}（契约声明：${toRuntime.expose.join('/') || '(空)'}）。`,
+          `组合接线引用了不存在的暴露面 ${to.artifact}.${wire.to.channel}（契约声明：${toExpose.join('/') || '(空)'}）。`,
         )
       }
     }

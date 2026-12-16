@@ -783,6 +783,19 @@ changeset；随后 P1-3 `handoff@1`。
 **P1-1d 状态**：MCP（`read_page({ ir:true })`，P1-1d-1）+ CLI（`es-plus ir`，P1-1d-2）暴露 IR 完成；
 **剩余 P1-1d-3**：站点 `:ir` 可运行示例与截图。
 
+---
+
+## 运行时 component 节点 P1-4b-2a 落地（2026-12-16 · 第 101 轮）：manifest 通道 + 自动升级页面事件 + `componentHandlers`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 描述符/通道 | ✅ `CompositionNodeDescriptor.artifact` 扩 `component`；`CompositionComponentManifest{exposes,emits}`；`channelsOf` 组件读 manifest、片段读 `ARTIFACT_RUNTIME`；未知 emit/expose 拒绝；manifest 形状/去重/通道名校验 | `composition-component.spec` |
+| 逐通道覆盖 | ✅ 未显式接线的 component emit 自动派生 `→ page emit "<node>:<emit>"`（显式覆盖同 from；faces.emit 随最终 wires 投影） | 派生用例 |
+| 运行时 | ✅ `useComposition` 新 `CompositionComponentNode` + `componentHandlers`：component emit → 片段方法（payload 透传、guard 门控）/ component expose / 页面事件（`{id,data}`）；未接线 emit 走自动事件；`artifacts` 简写支持 `'component'` | 运行时用例 |
+| 全量 | ✅ shared **1129/1129**；core **778/778**；一致性链 **185/185** | — |
+
+**下一步（P1-4b-2b）**：`emitComposition` 页面发射（component 标签/ref/事件绑定、`layout` stack·grid·tabs、`slot`·`@slot`）、`@4` 版本切换与工具形状、vue2 内联页面 component、`composition-source`/provenance 适配。
+
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
 

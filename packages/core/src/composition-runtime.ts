@@ -68,6 +68,13 @@ export interface CompositionDialogComponentNode {
   /** 缺省弹窗标题（生成页写 intent.defaultTitle ?? dialogTitleFor(id)）；缺省回落节点 id。 */
   title?: string
 }
+export interface CompositionComponentNode {
+  artifact: 'component'
+  ref: unknown
+  role?: string
+  /** 组件通道声明（exposes 为接线目标；emits 为事件源，未接线的自动升级为页面事件）。 */
+  manifest?: { exposes?: readonly string[]; emits?: readonly string[] }
+}
 export interface CompositionDialogComposableNode {
   artifact: 'dialog-composable'
   /** 由 `useXxxDialog()` 解构得到的 open(title?, row?, onSuccess?)。 */
@@ -80,6 +87,7 @@ export type CompositionRuntimeNode =
   | CompositionFormNode
   | CompositionDialogComponentNode
   | CompositionDialogComposableNode
+  | CompositionComponentNode
 
 export interface CompositionOpenOptions {
   title?: string
@@ -103,6 +111,7 @@ export type CompositionRuntimeWireInput =
         | { node: string; channel: string; model?: Readonly<Record<string, string>> }
         | { page: 'emit'; event: string }
       when?: { rowAction?: string; key?: string }
+      guard?: unknown
     }
 
 export interface UseCompositionOptions {
@@ -113,7 +122,7 @@ export interface UseCompositionOptions {
    * `artifacts: { filter: 'form' }`（composable 弹窗的纯值可以是 open 函数）。
    */
   nodes: Readonly<Record<string, CompositionRuntimeNode | unknown>>
-  artifacts?: Readonly<Record<string, RuntimeArtifactKind>>
+  artifacts?: Readonly<Record<string, RuntimeArtifactKind | 'component'>>
   wires?: readonly CompositionRuntimeWireInput[]
   behavior?: CompositionBehavior
   /** 页面事件派发器（`defineEmits` 返回的 emit）。接线产生 page emit 时必须提供。 */
@@ -123,6 +132,11 @@ export interface UseCompositionOptions {
 export interface CompositionRuntimeResult {
   /** 每个有行按钮接线的表节点 → 处理器（模板 `@row-action` 绑它）。 */
   rowActionHandlers: Record<string, (payload: CompositionRowActionPayload) => void>
+  /**
+   * P1-4b-2：每个不透明组件节点 → { [emit 通道]: 处理器 }（模板 `@point-click="page.componentHandlers['chart']['point-click']"`）。
+   * 未显式接线的 emit 自动升级为页面事件 `<node>:<emit>`，payload 形如 `{ id, data }`。
+   */
+  componentHandlers: Record<string, Record<string, (payload?: unknown) => void>>
   /** 单表页面的快捷别名（== `rowActionHandlers[tableId]`）。 */
   onRowAction?: (payload: CompositionRowActionPayload) => void
   onQuery?: (model: Record<string, unknown>) => void
@@ -244,14 +258,18 @@ function guardPasses(wire: CompositionWire, context: Record<string, unknown>): b
 function normalizeNode(
   id: string,
   raw: unknown,
-  artifacts: Readonly<Record<string, RuntimeArtifactKind>> | undefined,
+  artifacts: Readonly<Record<string, RuntimeArtifactKind | 'component'>> | undefined,
 ): CompositionRuntimeNode {
   if (isObj(raw) && typeof raw.artifact === 'string') return raw as unknown as CompositionRuntimeNode
   const hinted = artifacts?.[id]
   if (!hinted) {
     throw new Error(
-      `useComposition: 节点 "${id}" 缺少 artifact —— 请写成 { artifact: 'table' | 'form' | 'dialog-component' | 'dialog-composable', ref | open }，或传 artifacts: { ${id}: '...' }。`,
+      `useComposition: 节点 "${id}" 缺少 artifact —— 请写成 { artifact: 'table' | 'form' | 'dialog-component' | 'dialog-composable' | 'component', ref | open }，或传 artifacts: { ${id}: '...' }。`,
     )
+  }
+  if (hinted === 'component') {
+    if (isObj(raw) && raw.artifact === 'component') return raw as unknown as CompositionComponentNode
+    return { artifact: 'component', ref: raw } as CompositionComponentNode
   }
   if (hinted === 'dialog-composable') {
     if (typeof raw === 'function') return { artifact: hinted, open: raw as CompositionDialogComposableNode['open'] }
@@ -305,15 +323,17 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
   for (const [id, raw] of entries) {
     const node = normalizeNode(id, raw, options.artifacts)
     nodes[id] = node
-    const artifact = (node as { artifact?: RuntimeArtifactKind }).artifact
+    const artifact = (node as { artifact?: RuntimeArtifactKind | 'component' }).artifact
     descriptors.push({
       id,
-      artifact: artifact as RuntimeArtifactKind,
+      artifact: artifact as CompositionNodeDescriptor['artifact'],
       role: typeof (node as { role?: unknown }).role === 'string' ? (node as { role: string }).role : undefined,
       rowActions:
         artifact === 'table' && (node as CompositionTableNode).rowActions !== undefined
           ? (node as CompositionTableNode).rowActions
           : undefined,
+      manifest:
+        artifact === 'component' ? (node as CompositionComponentNode).manifest : undefined,
     })
   }
   // 节点基本约束（id / role 唯一 / artifact / crud 不可组合）——与 planComposition 同一套文案
@@ -471,6 +491,35 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
   }
   const onRowAction = tables.length === 1 ? rowActionHandlers[tables[0].id] : undefined
 
+  /* ── 不透明组件（P1-4b-2）───────────────────────────────────── */
+  const componentHandlers: Record<string, Record<string, (payload?: unknown) => void>> = {}
+  for (const node of descriptors) {
+    if (node.artifact !== 'component') continue
+    const emitChannels = [...new Set(node.manifest?.emits ?? [])]
+    if (emitChannels.length === 0) continue
+    const handlers: Record<string, (payload?: unknown) => void> = {}
+    for (const channel of emitChannels) {
+      handlers[channel] = (payload?: unknown) => {
+        for (const wire of wires) {
+          if (wire.from.node !== node.id || wire.from.channel !== channel) continue
+          if (!guardPasses(wire, { action: channel, node: node.id, row: undefined, payload })) continue
+          if ('page' in wire.to) {
+            pageEmit(wire.to.event, { id: node.id, data: payload })
+          } else {
+            const target = nodeById.get(wire.to.node)!
+            if (target.artifact === 'dialog-component' || target.artifact === 'dialog-composable') {
+              if (wire.to.channel === 'open') openDialog(target.id, { row: payload, hostCallback: false })
+              else callNode(target.id, wire.to.channel, payload)
+            } else {
+              callNode(target.id, wire.to.channel, payload)
+            }
+          }
+        }
+      }
+    }
+    componentHandlers[node.id] = handlers
+  }
+
   /* ── 表单通道 ─────────────────────────────────────────────── */
   let onQuery: ((model: Record<string, unknown>) => void) | undefined
   let onSubmit: ((model: Record<string, unknown>) => void) | undefined
@@ -531,6 +580,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
 
   const result: CompositionRuntimeResult = {
     rowActionHandlers,
+    componentHandlers,
     onRowAction,
     onQuery,
     onSubmit,
