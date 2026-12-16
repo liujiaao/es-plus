@@ -1,11 +1,10 @@
 <template>
   <div class="quickstart-page">
     <div class="qs-hero">
-      <h1>30 秒上手</h1>
-      <p>
-        三个案例看懂 es-plus 的「配置驱动」——<strong>一行配置一个字段、列配置 + 操作列、函数式弹窗</strong>。
-        每个案例读完约 30 秒，完整实现见下方链接。
-      </p>
+      <h1>{{ hero.title }}</h1>
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <p v-html="hero.lead" />
+      <p class="qs-sub">{{ hero.sub }}</p>
     </div>
 
     <div class="case" v-for="c in cases" :key="c.id">
@@ -25,7 +24,7 @@
 
 <script setup lang="ts">
 // 案例数据来自单源 JSON（docs/product/quickstart-cases.json）→ gen-site-data.mjs
-const { cases } = QUICKSTART
+const { hero, cases } = QUICKSTART
 
 // 逐页 title / description：单一来源在 utils/page-meta.ts（check:page-meta 静态核对）。
 // 放在脚本末尾不影响求值 —— ESM 的 import 声明会被提升，这样文件级注释与 import 分组都不被打断。
@@ -54,6 +53,11 @@ usePageMeta('quickstart')
     color: var(--text-color-primary);
     margin-bottom: 14px;
     letter-spacing: -0.5px;
+  }
+
+  .qs-sub {
+    margin-top: 8px;
+    color: var(--text-color-secondary);
   }
 
   p {

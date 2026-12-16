@@ -957,7 +957,17 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-3b recipes 落地（2026-12-16 · 第 121 轮）：10 个实战配方（三站同源）
+## P2-3b quickstart 双路线（2026-12-17 · 第 122 轮）：整页 CRUD / 自由组合 + 案例 3→4
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 单源数据 | ✅ `quickstart-cases.json`：hero「两条主路、四个案例」+ 第 4 案例「④ 自由组合（useComposition）」（中英；三站路由 `/ai-gallery/composition`）；`site-data:gen` 重生成三站 `quickstart-cases.js` | `check:quickstart-routes` 70 项 / `check:site-data` |
+| 三站消费 | ✅ 主站 `QuickStart.vue` 改读 `hero.title/lead/sub`（去掉硬编码「三个案例」）；es-pc / es-eui 继续消费同一份 hero+cases | 同上 |
+| 首跑路径 | ✅ `getting-started.md` 新增「两条主路：整页 CRUD 还是自由组合」（`generate_scene` / `es-crud-page` vs `useComposition` / `generate_composition`，链到 `/guide/recipes`）；`llms:gen` 镜像 | 同上 |
+| 守卫 | ✅ `check:quickstart-routes` **70 项**入 `SITE_CHECKS` + legacy 链 **191→192**；`guards:index` **173**；`guard-wiring` 178 check:*；`check:design-tokens` 绿（去掉新增 13px 字面量） | 一致性链 **192/192** |
+| 交付 | ✅ 空 changeset `docs-quickstart-dual-p2-3b`（docs-only）；下一步 P2-3b 剩余：示例去 mock/单源（`check:example-mirror-rate` / `check:example-self-contained`）、页面壳/路由、组合 e2e ≥10 | — |
+
+## P2-3b recipes 落地（2026-12-16 · 第 121 轮）：10 个实战配方（三站同源）：10 个实战配方（三站同源）
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |

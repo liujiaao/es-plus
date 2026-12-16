@@ -373,6 +373,10 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-3b quickstart 双路线已完成（2026-12-17 · 第 122 轮）** —— 单源 `quickstart-cases.json` hero 改「两条主路、四个案例」，
+> 新增「④ 自由组合（useComposition）」案例（三站路由 `/ai-gallery/composition`）；三站首跑页统一消费单源 hero/cases；
+> `getting-started.md` 增「两条主路」小节；`check:quickstart-routes` **70 项**接链 **192 步**；`guards:index` 173；
+> 一致性链 **192/192**。**P2-3b 剩余**：示例去 mock/单源（`check:example-mirror-rate` / `check:example-self-contained`）、页面壳/路由、组合 e2e ≥10。
 > **P2-3b recipes 已完成（2026-12-16 · 第 121 轮）** —— 主站 `/guide/recipes` 10 个实战配方（每个含「什么时候用 + 最小配置 +
 > 常见错误 + 上线前要改什么」+ 内联数据）；三站同源（主站 markdown 单源 → es-pc `/recipes` / es-eui `/guide/recipes` 薄模板；
 > 路由/导航/locales/doc-meta/llms 全接线，子站不得有第二份 md）；新守卫 `check:recipe-catalog` **82 项**接链 **191 步**；

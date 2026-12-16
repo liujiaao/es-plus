@@ -19,6 +19,15 @@ ES-Plus 是中后台 CRUD 的配置层：一份 JSON 配置描述查询、表格
 v1.4.0 起，原 `es-plus-ui` 已重命名为 **`@es-plus/vue3`**。旧包仍可通过 stub 正常使用，但已被 `npm deprecate` 标记。详见 [迁移指南](/guide/migration)。
 :::
 
+## 两条主路：整页 CRUD 还是自由组合
+
+ES-Plus 有两条都能落地的首跑路线，先选一条，不要混着写：
+
+- **整页 CRUD（默认，覆盖大多数列表页）**：用一份 `StructuredCrudConfig` 描述查询 / 表格 / 弹窗，交给 `es-crud-page` 或 `generate_scene({ scene: 'crud', intent })` —— 查询、分页、增删改、弹窗与请求接线都由运行时统一处理。
+- **自由组合（多区块 / 自定义布局）**：用 `useComposition`（或 `generate_composition`）把 form / table / dialog 片段与手写 `component` / `slot` 节点装进一张页面；接线（行操作 → 弹窗、查询 → 表格刷新、弹窗成功 → 刷新）由运行时契约确定性派生，复杂区块再按需接 `wires` / `layout`。
+
+两条路**共用同一套片段与运行时契约**：标准列表页先用整页 CRUD；只有「一张页面装多个独立区块 / 需要手写组件」时才拆成组合页。更多可直接抄的配置见 [实战配方](/guide/recipes)。
+
 ## 安装
 
 ```bash

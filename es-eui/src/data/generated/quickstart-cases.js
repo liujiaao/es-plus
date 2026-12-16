@@ -2,12 +2,12 @@
 // 源：docs/product/quickstart-cases.json
 export default {
   "hero": {
-    "title": "三个案例看懂「配置驱动」",
-    "lead": "三个案例看懂 es-plus 的「配置驱动」——<strong>一行配置一个字段、列配置 + 操作列、函数式弹窗</strong>。",
-    "sub": "每个案例读完约 30 秒，完整实现见下方链接。",
-    "titleEn": "Three examples that show what \"config-driven\" means",
-    "leadEn": "Three examples to see what <strong>config-driven</strong> means in es-plus: <strong>one line of config per field, column config + action column, function-style dialogs</strong>.",
-    "subEn": "Each example takes about 30 seconds; full implementations are linked below."
+    "title": "两条主路、四个案例看懂 es-plus",
+    "lead": "两条主路：<strong>整页 CRUD</strong>（查询 + 表格 + 弹窗一体）与<strong>自由组合</strong>（片段 + 手写组件装进一页）—— 再加上配置化表单、列配置、函数式弹窗。",
+    "sub": "每个案例读完约 30 秒，完整实现见下方链接；两条主路共用同一套片段与运行时契约。",
+    "titleEn": "Two routes and four examples that show how es-plus works",
+    "leadEn": "Two routes: <strong>full CRUD page</strong> (query + table + dialogs in one) and <strong>free composition</strong> (fragments + your own components in one page) — plus config-driven form, column config and function-style dialogs.",
+    "subEn": "Each example takes about 30 seconds; full implementations are linked below. Both routes share the same fragments and runtime contract."
   },
   "cases": [
     {
@@ -42,6 +42,17 @@ export default {
       "titleEn": "③ Function-style dialog",
       "painEn": "Open/edit dialogs need their own component, state, and open/close plumbing.",
       "winEn": "One call opens a dialog and returns the result — no extra component or state."
+    },
+    {
+      "id": "composition",
+      "title": "④ 自由组合（useComposition）",
+      "pain": "查询表单、列表与编辑弹窗要装进同一页，还要接好刷新/弹窗/行操作 —— 手写胶水代码 50–125 行。",
+      "win": "useComposition 装配片段，接线由运行时契约确定性派生；一张页面、少写胶水代码，复杂区块用 component/slot 接进来。",
+      "route": "/ai-gallery/composition",
+      "code": "// 多个片段装成一页（useComposition）\nconst { resolution } = useComposition({\n  name: 'OrderWorkbench',\n  nodes: [\n    { id: 'filter', scene: 'form', intent: { fields: [{ prop: 'keyword', label: '关键字', formtype: 'Input' }] } },\n    { id: 'orders', scene: 'table', intent: { fields: [{ prop: 'no', label: '订单号', formtype: 'Input' }] } },\n    { id: 'edit', scene: 'dialog', intent: { fields: [{ prop: 'no', label: '订单号', formtype: 'Input' }] } },\n  ],\n})\n// 行按钮 key=edit 自动打开 edit 弹窗；查询/重置/弹窗成功按契约自动接表\n",
+      "titleEn": "④ Free composition (useComposition)",
+      "painEn": "A query form, a list and an edit dialog must live in one page with refresh / dialog / row-action wiring — 50–125 lines of glue by hand.",
+      "winEn": "useComposition assembles fragments and derives wiring from the runtime contract deterministically; complex blocks plug in as component/slot nodes."
     }
   ]
 }
