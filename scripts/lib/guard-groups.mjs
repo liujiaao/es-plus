@@ -80,6 +80,7 @@ export const GUARD_GROUPS = Object.freeze([
       'check:patch-roundtrip',
       'check:composition-contract',
       'check:composition-eval',
+      'check:debug-catalog',
       'check:scene-coverage',
       'check:front-door',
       'check:front-door-leg',

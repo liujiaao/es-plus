@@ -343,3 +343,102 @@ describe('useComposition — setup 期错误（与 planComposition 同源）', (
     ).toThrow(/引用未知节点 "ghost"/)
   })
 })
+
+describe('P2-3 — useComposition debug 三视图（解析 / 接线 / 请求派发）', () => {
+  it('debug 关闭时返回形状不变（无 debug 键）', () => {
+    const users = tableHandle()
+    const page = useComposition({ nodes: { users: { artifact: 'table', ref: users, role: 'master' } } })
+    expect('debug' in page).toBe(false)
+    expect(page.debug).toBeUndefined()
+  })
+
+  it('debug: true → resolution / wiring / dispatches 三视图；guard 拦截记 blocked 且不调用目标；clear 清空', () => {
+    const emit = vi.fn()
+    const users = tableHandle()
+    const filter = formHandle()
+    const edit = dialogHandle()
+    const page = useComposition({
+      nodes: {
+        filter: { artifact: 'form', ref: filter },
+        users: { artifact: 'table', ref: users, role: 'master', rowActions: ['edit', 'blocked', 'remove'] },
+        edit: { artifact: 'dialog-component', ref: edit, title: '编辑' },
+      },
+      wires: [
+        { from: 'filter:query', to: 'users:reload' },
+        { from: 'filter:submit', to: 'page:emit:save' },
+        { from: 'filter:reset', to: 'users:reload' },
+        { from: 'users:row-action', when: { key: 'edit' }, to: 'edit:open' },
+        { from: 'users:row-action', when: { key: 'blocked' }, to: 'users:reload', guard: { '==': [{ var: 'payload.key' }, 'never'] } },
+        { from: 'users:row-action', when: { key: 'remove' }, to: 'page:emit:remove' },
+        { from: 'edit:onSuccess', to: 'users:refresh' },
+      ],
+      emit,
+      debug: true,
+    })
+    const dbg = page.debug!
+    expect(dbg).toBeDefined()
+
+    // ① 解析结果
+    expect(dbg.resolution.behavior).toBe('data-wiring')
+    expect(dbg.resolution.nodes.map((n) => n.id)).toEqual(['filter', 'users', 'edit'])
+    expect(dbg.resolution.defaultTableId).toBe('users')
+    expect(dbg.resolution.faces.expose).toContain('refresh')
+
+    // ② 接线
+    expect(dbg.wiring.rowRoutes.map((r) => `${r.when}->${r.to}`)).toEqual([
+      'edit->edit:open',
+      'blocked->users:reload',
+      'remove->page:emit:remove',
+    ])
+    expect(dbg.wiring.rowRoutes.find((r) => r.when === 'blocked')?.guard).toEqual({ '==': [{ var: 'payload.key' }, 'never'] })
+    expect(dbg.wiring.formRoutes.map((r) => r.from)).toEqual(['filter:query', 'filter:submit', 'filter:reset'])
+    expect(dbg.wiring.dialogSuccessRoutes.map((r) => `${r.from}->${r.to}`)).toEqual(['edit:onSuccess->users:refresh'])
+    expect(dbg.wiring.pageEvents).toEqual(expect.arrayContaining(['remove', 'save']))
+
+    // ③ 请求/派发：行按钮 → open
+    page.rowActionHandlers.users({ key: 'edit', row: { id: 1, name: '张三' } })
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'row-action', from: 'users:row-action#edit', to: 'edit:open' })
+    expect(edit.open).toHaveBeenCalledTimes(1)
+
+    // guard 拦截：记录 blocked，目标不被调用
+    users.reload.mockClear()
+    page.rowActionHandlers.users({ key: 'blocked', row: { id: 1 } })
+    expect(users.reload).not.toHaveBeenCalled()
+    expect(dbg.dispatches.at(-1)).toMatchObject({
+      kind: 'row-action',
+      from: 'users:row-action#blocked',
+      to: 'users:reload',
+      blocked: 'guard',
+    })
+
+    // 表单 query → reload
+    page.onQuery!({ keyword: 'abc' })
+    expect(users.reload).toHaveBeenCalledWith({ keyword: 'abc' })
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'form', from: 'filter:query', to: 'users:reload' })
+
+    // 弹窗 onSuccess → refresh
+    page.rowActionHandlers.users({ key: 'edit', row: { id: 2 } })
+    const success = edit.open.mock.calls.at(-1)![2] as (data?: unknown) => void
+    users.refresh.mockClear()
+    success({ id: 2 })
+    expect(users.refresh).toHaveBeenCalledTimes(1)
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'dialog-success', from: 'edit:onSuccess', to: 'users:refresh' })
+
+    // 页面事件
+    page.rowActionHandlers.users({ key: 'remove', row: { id: 3 } })
+    expect(emit).toHaveBeenCalledWith('remove', expect.objectContaining({ key: 'remove' }))
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'row-action', from: 'users:row-action#remove', to: 'page:emit:remove' })
+
+    // expose / open
+    page.refresh!({ q: 1 })
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'expose', from: 'page', to: 'users:refresh' })
+    page.open!('edit', { row: { id: 9 } })
+    expect(dbg.dispatches.at(-1)).toMatchObject({ kind: 'open', from: 'page', to: 'edit:open' })
+
+    // clear 只清派发记录，不动解析/接线
+    dbg.clear()
+    expect(dbg.dispatches).toEqual([])
+    expect(dbg.resolution.nodes).toHaveLength(3)
+    expect(dbg.wiring.wires.length).toBeGreaterThan(0)
+  })
+})

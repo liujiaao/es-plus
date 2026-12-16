@@ -695,6 +695,44 @@ const page = useComposition({
   `expose`（与生成页 `defineExpose` 同名同序）、`faces` / `wires` / `defaultTableId`。
 - 完整可运行示例见 **高级联动组合** 的「手写组合页：useComposition 运行时」（`/advanced/linkage#demo-use-composition`）。
 
+### 调试三视图（`debug: true`，P2-3）
+
+手写组合页 / 生成页排查接线时，给 `useComposition` 传 `debug: true`，返回值会多一个 `debug` 快照
+（**关闭时返回形状与行为完全不变、零开销**）：
+
+```ts
+const page = useComposition({ nodes, wires, emit, debug: true })
+
+// ① 组合解析结果
+page.debug?.resolution   // { behavior, nodes, defaultTableId?, faces }
+// ② 接线（最终 wires + 按来源分组的路由表）
+page.debug?.wiring       // { wires, rowRoutes, componentRoutes, formRoutes, dialogSuccessRoutes, pageEvents }
+// ③ 请求 / 派发（运行时日志）
+page.debug?.dispatches   // [{ kind, from, to, blocked? }]
+page.debug?.clear()      // 只清派发记录，不动解析 / 接线
+```
+
+- `resolution`：解析后的 behavior / 节点 / 默认表 / faces（与 `planComposition` 同形）；
+- `wiring`：最终接线 + 路由表 —— 行按钮的 `when`、每条接线的 `guard` 原样保留，`pageEvents` 与 `faces.emit` 同源；
+- `dispatches`：每次行按钮 / 组件 emit / 表单通道 / 弹窗成功 / 页面事件 / `open()` / `expose` 的 `from → to`；
+  **guard 求值为假**时记 `blocked: 'guard'`（目标不会被调用、事件不会派发）；只保留最近一段记录，不会无限增长。
+
+### 错误码速查（P2-3）
+
+排查时先定位「错误在哪一层」：配置入参 → IR → handoff → patch → 组合接线/运行时 → MCP 返回。
+
+| 层 | 怎么读 | 常见错误码 / 形态 |
+| --- | --- | --- |
+| 配置 / 生成入参 | `validate_config` 的结构化 issues；`generate_*` 的 `isError` 文本；未知键告警（`collectUnknownKeys`） | Zod 校验失败、未知键（含「该层没有相近的已知键」）、字段枚举非法、`actions` 非法、`dialogs` 缺字段等；**告警不等于错误**（deprecated 回退、SFC 忽略显式按钮面等会明确告警） |
+| CRUD IR | `validateCrudIR` / `:ir` / `es-plus ir` 抛错统一前缀 **`CrudPageIR:`**；`fromCrudPageSchema` 的 `losses[]` | contract 非 `es-plus.crud@4`、未知键、`hidden` 非布尔、`visibleWhen` 不是单个 JSONLogic 表达式、`operationColumn=false` 却声明 `buttons.row`、非 JSON 值（函数 / Date）等；`:ir` 里函数式 formatter / request 等以 `losses` 标注（不静默） |
+| handoff@1（MCP `isError` 文本含 code；`HandoffError` 以 `[code]` 开头） | `region-modified`（managed 区被手改，拒绝覆盖）、`ejected`（已接管）、`region-claimed`（managed 被认领）、`no-handoff-meta`、`invalid-base`、`region-not-found` |
+| patch@1（`applyConfigPatch` 的 `error.code`） | `invalid-patch`、`invalid-path`（不在 `/config/...` 或越界）、`invalid-value`（非纯 JSON）、`prototype-key`、`missing-target`、`test-failed`、`stale-base`（`baseHash` 不匹配 → 基于最新配置重打补丁） |
+| 组合接线 / 运行时 | setup 期抛错（未知通道 / 不可调用目标 / 缺 ref / 缺 open / 缺 emit / 非法 when / 非法 guard）；运行期 guard 求值为假 → 不派发；**求值异常 fail-closed**（拦截并隐藏，不抛给宿主）；行按钮 `visibleWhen` 坏表达式 → 隐藏 | 先用 `useComposition({ debug: true })` 看 `resolution / wiring / dispatches`；生成侧同一判据由 `check:composition-contract` / `check:composition-eval` 守 |
+| MCP 工具 | 工具返回 `isError: true` 的文本；未知参数键被闸门拒绝；front-door profile 下不可见的工具不要按名字硬调 | handoff / claim / eject 的 code 原样在文本里；profile 隐藏的工具见 mcp-server 文档（full 档 / 前门工具清单） |
+
+> 错误文案的**唯一真源**在各层源码/守卫：IR 在 `packages/core/src/crud-ir.ts`，handoff 在 `packages/shared/src/handoff.ts`，
+> patch 在 `packages/shared/src/config-patch.ts`，组合在 `packages/core/src/composition-runtime.ts` / `composition-wiring.ts`。
+
 ## TypeScript 支持
 
 ES-Plus 使用 TypeScript 编写，提供完整的类型定义，无需额外安装 `@types` 包：

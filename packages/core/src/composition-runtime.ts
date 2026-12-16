@@ -114,6 +114,46 @@ export type CompositionRuntimeWireInput =
       guard?: unknown
     }
 
+/** 调试派发记录（③ 请求/派发视图）：每次接线实际派发、被 guard 拦下、或页面级 open/expose 调用。 */
+export interface CompositionDebugDispatch {
+  kind: 'row-action' | 'component-emit' | 'form' | 'dialog-success' | 'open' | 'expose'
+  from: string
+  to: string
+  /** guard 求值为假 → 记 blocked（此时目标**没有**被调用/事件没有派发）。 */
+  blocked?: 'guard'
+}
+
+export interface CompositionDebugRoute {
+  from: string
+  to: string
+  when?: string
+  guard?: unknown
+}
+
+/** `useComposition({ debug: true })` 返回的调试快照（P2-3 三视图）：解析结果 / 接线 / 请求派发。 */
+export interface CompositionDebugSnapshot {
+  /** ① 组合解析结果：behavior / 节点 / 默认表 / faces。 */
+  resolution: {
+    behavior: CompositionBehavior
+    nodes: Array<{ id: string; artifact: string; role?: string }>
+    defaultTableId?: string
+    faces: CompositionFaces
+  }
+  /** ② 接线：最终 wires + 按来源分组的路由表 + 页面事件清单。 */
+  wiring: {
+    wires: readonly CompositionWire[]
+    rowRoutes: CompositionDebugRoute[]
+    componentRoutes: CompositionDebugRoute[]
+    formRoutes: CompositionDebugRoute[]
+    dialogSuccessRoutes: CompositionDebugRoute[]
+    pageEvents: string[]
+  }
+  /** ③ 请求/派发：运行时日志（只保留最近 200 条；debug 关时零开销）。 */
+  dispatches: CompositionDebugDispatch[]
+  /** 清空派发记录（不动解析/接线）。 */
+  clear: () => void
+}
+
 export interface UseCompositionOptions {
   /**
    * 节点表：`{ [id]: { artifact, ref | open, role?, rowActions?, title? } }`。
@@ -127,6 +167,11 @@ export interface UseCompositionOptions {
   behavior?: CompositionBehavior
   /** 页面事件派发器（`defineEmits` 返回的 emit）。接线产生 page emit 时必须提供。 */
   emit?: (event: string, ...args: unknown[]) => void
+  /**
+   * P2-3 调试开关（默认 false）：开启后在返回值上多一个 `debug` 快照（解析结果/接线/请求派发三视图）。
+   * 关闭时行为与返回形状**完全不变**（零回归）。
+   */
+  debug?: boolean
 }
 
 export interface CompositionRuntimeResult {
@@ -153,6 +198,8 @@ export interface CompositionRuntimeResult {
   faces: CompositionFaces
   wires: readonly CompositionWire[]
   defaultTableId?: string
+  /** P2-3：仅 `debug: true` 时存在（三视图快照）。 */
+  debug?: CompositionDebugSnapshot
   [name: string]: unknown
 }
 
@@ -371,6 +418,15 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
   }
 
   const nodeById = new Map(descriptors.map((d) => [d.id, d]))
+  const debugOn = options.debug === true
+  const debugDispatches: CompositionDebugDispatch[] = []
+  const debugDispatch = (entry: CompositionDebugDispatch): void => {
+    if (!debugOn) return
+    if (debugDispatches.length >= 200) debugDispatches.shift()
+    debugDispatches.push(entry)
+  }
+  const toLabel = (to: CompositionWire['to']): string =>
+    'page' in to ? `page:emit:${to.event}` : `${to.node}:${to.channel}`
   const tables = descriptors.filter((d) => d.artifact === 'table')
   const forms = descriptors.filter((d) => d.artifact === 'form')
   const dialogs = descriptors.filter(
@@ -406,14 +462,16 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     const wire = wireFrom(dialogId, 'onSuccess')
     if (!wire) return undefined
     return (data?: unknown) => {
-      if (
-        guardPasses(wire, {
-          action: 'onSuccess',
-          node: dialogId,
-          row: data,
-          payload: data,
-        })
-      ) {
+      const passes = guardPasses(wire, {
+        action: 'onSuccess',
+        node: dialogId,
+        row: data,
+        payload: data,
+      })
+      if (!passes) {
+        debugDispatch({ kind: 'dialog-success', from: `${dialogId}:onSuccess`, to: toLabel(wire.to), blocked: 'guard' })
+      } else {
+        debugDispatch({ kind: 'dialog-success', from: `${dialogId}:onSuccess`, to: toLabel(wire.to) })
         if ('page' in wire.to) pageEmit(wire.to.event, { id: dialogId, data })
         else callNode(wire.to.node, wire.to.channel)
       }
@@ -453,6 +511,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
       for (const wire of rows) {
         if (!wire.when?.rowAction) continue
         if (payload?.key !== wire.when.rowAction) continue
+        const rowFrom = `${table.id}:row-action#${String(payload?.key ?? '')}`
         if (
           !guardPasses(wire, {
             action: 'row-action',
@@ -461,8 +520,10 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
             payload,
           })
         ) {
+          debugDispatch({ kind: 'row-action', from: rowFrom, to: toLabel(wire.to), blocked: 'guard' })
           continue
         }
+        debugDispatch({ kind: 'row-action', from: rowFrom, to: toLabel(wire.to) })
         if ('page' in wire.to) {
           pageEmit(wire.to.event, forwarded())
         } else {
@@ -486,7 +547,10 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
         return
       }
       // 没有显式/派生命中时：只有确实「升级为页面事件 row-action」才兜底转发
-      if (rows.some((w) => 'page' in w.to && w.to.event === 'row-action')) pageEmit('row-action', forwarded())
+      if (rows.some((w) => 'page' in w.to && w.to.event === 'row-action')) {
+        debugDispatch({ kind: 'row-action', from: `${table.id}:row-action#${String(payload?.key ?? '')}`, to: 'page:emit:row-action' })
+        pageEmit('row-action', forwarded())
+      }
     }
   }
   const onRowAction = tables.length === 1 ? rowActionHandlers[tables[0].id] : undefined
@@ -502,7 +566,12 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
       handlers[channel] = (payload?: unknown) => {
         for (const wire of wires) {
           if (wire.from.node !== node.id || wire.from.channel !== channel) continue
-          if (!guardPasses(wire, { action: channel, node: node.id, row: undefined, payload })) continue
+          const emitFrom = `${node.id}:${channel}`
+          if (!guardPasses(wire, { action: channel, node: node.id, row: undefined, payload })) {
+            debugDispatch({ kind: 'component-emit', from: emitFrom, to: toLabel(wire.to), blocked: 'guard' })
+            continue
+          }
+          debugDispatch({ kind: 'component-emit', from: emitFrom, to: toLabel(wire.to) })
           if ('page' in wire.to) {
             pageEmit(wire.to.event, { id: node.id, data: payload })
           } else {
@@ -528,7 +597,12 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     const dispatchForm = (channel: 'query' | 'submit' | 'reset', model?: Record<string, unknown>): void => {
       const wire = wireFrom(form.id, channel)
       if (!wire) return
-      if (!guardPasses(wire, { action: channel, node: form.id, row: undefined, payload: model })) return
+      const formFrom = `${form.id}:${channel}`
+      if (!guardPasses(wire, { action: channel, node: form.id, row: undefined, payload: model })) {
+        debugDispatch({ kind: 'form', from: formFrom, to: toLabel(wire.to), blocked: 'guard' })
+        return
+      }
+      debugDispatch({ kind: 'form', from: formFrom, to: toLabel(wire.to) })
       if ('page' in wire.to) {
         // reset 的页面事件不带参数（与生成页 emitExpr(event, undefined) 一致）
         if (channel === 'reset') pageEmit(wire.to.event)
@@ -549,6 +623,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     open = (id: string, options: CompositionOpenOptions = {}) => {
       const node = nodeById.get(id)
       if (!node || (node.artifact !== 'dialog-component' && node.artifact !== 'dialog-composable')) return false
+      debugDispatch({ kind: 'open', from: 'page', to: `${id}:open` })
       return openDialog(id, {
         title: options.title,
         row: options.row ?? {},
@@ -559,25 +634,83 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
   }
 
   const expose: Record<string, (...args: any[]) => unknown> = {}
+  const exposeCall = (tableId: string, channel: 'refresh' | 'reload', model?: Record<string, unknown>): unknown => {
+    debugDispatch({ kind: 'expose', from: 'page', to: `${tableId}:${channel}` })
+    return callNode(tableId, channel, model)
+  }
   if (defaultTableId && faces.expose.includes('refresh')) {
-    expose.refresh = (model?: Record<string, unknown>) => callNode(defaultTableId, 'refresh', model)
+    expose.refresh = (model?: Record<string, unknown>) => exposeCall(defaultTableId, 'refresh', model)
   }
   if (defaultTableId && faces.expose.includes('reload')) {
-    expose.reload = (model?: Record<string, unknown>) => callNode(defaultTableId, 'reload', model)
+    expose.reload = (model?: Record<string, unknown>) => exposeCall(defaultTableId, 'reload', model)
   }
   if (multiTable) {
     for (const table of tables) {
       const camel = camelOf(pascalOf(table.id))
       if (faces.expose.includes(`${camel}Refresh`)) {
-        expose[`${camel}Refresh`] = (model?: Record<string, unknown>) => callNode(table.id, 'refresh', model)
+        expose[`${camel}Refresh`] = (model?: Record<string, unknown>) => exposeCall(table.id, 'refresh', model)
       }
       if (faces.expose.includes(`${camel}Reload`)) {
-        expose[`${camel}Reload`] = (model?: Record<string, unknown>) => callNode(table.id, 'reload', model)
+        expose[`${camel}Reload`] = (model?: Record<string, unknown>) => exposeCall(table.id, 'reload', model)
       }
     }
   }
   if (open) expose.open = open
 
+  const debugSnapshot: CompositionDebugSnapshot | undefined = debugOn
+    ? {
+        resolution: {
+          behavior,
+          nodes: descriptors.map((d) => ({
+            id: d.id,
+            artifact: d.artifact,
+            ...(d.role ? { role: d.role } : {}),
+          })),
+          ...(defaultTableId ? { defaultTableId } : {}),
+          faces,
+        },
+        wiring: {
+          wires,
+          rowRoutes: wires
+            .filter((w) => w.from.channel === 'row-action')
+            .map((w) => ({
+              from: `${w.from.node}:${w.from.channel}`,
+              to: toLabel(w.to),
+              ...(w.when?.rowAction ? { when: w.when.rowAction } : {}),
+              ...(w.guard !== undefined ? { guard: w.guard } : {}),
+            })),
+          componentRoutes: wires
+            .filter((w) => nodeById.get(w.from.node)?.artifact === 'component')
+            .map((w) => ({
+              from: `${w.from.node}:${w.from.channel}`,
+              to: toLabel(w.to),
+              ...(w.guard !== undefined ? { guard: w.guard } : {}),
+            })),
+          formRoutes: wires
+            .filter((w) => nodeById.get(w.from.node)?.artifact === 'form')
+            .map((w) => ({
+              from: `${w.from.node}:${w.from.channel}`,
+              to: toLabel(w.to),
+              ...(w.guard !== undefined ? { guard: w.guard } : {}),
+            })),
+          dialogSuccessRoutes: wires
+            .filter((w) => {
+              const artifact = nodeById.get(w.from.node)?.artifact
+              return (artifact === 'dialog-component' || artifact === 'dialog-composable') && w.from.channel === 'onSuccess'
+            })
+            .map((w) => ({
+              from: `${w.from.node}:${w.from.channel}`,
+              to: toLabel(w.to),
+              ...(w.guard !== undefined ? { guard: w.guard } : {}),
+            })),
+          pageEvents: [...faces.emit],
+        },
+        dispatches: debugDispatches,
+        clear: () => {
+          debugDispatches.length = 0
+        },
+      }
+    : undefined
   const result: CompositionRuntimeResult = {
     rowActionHandlers,
     componentHandlers,
@@ -590,6 +723,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
     faces,
     wires,
     defaultTableId,
+    ...(debugSnapshot ? { debug: debugSnapshot } : {}),
   }
   // 便捷：把 expose 的名字直接挂到返回值上（refresh / reload / 多表 <camel>Refresh…）
   for (const [name, fn] of Object.entries(expose)) {

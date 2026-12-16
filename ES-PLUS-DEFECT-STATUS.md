@@ -938,6 +938,19 @@ changeset；随后 P1-3 `handoff@1`。
 **说明**：本轮运行起点为 `178c21f4`（P2-1a/cleanup 之前的 HEAD）；prompt/corpus/ruler 指纹与基线一致，P1-2d/P2-1a 改动不触达已测量 prompt；`check:eval-freshness` 绿。
 在决策/重测前不把 badge 当绿灯、不发布；P2 代码工作继续（见下）。
 
+## P2-3a 落地（2026-12-16 · 第 114 轮）：调试三视图 + 错误码目录 + vxe columnConfig 教学
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 调试三视图 | ✅ `useComposition({ debug: true })` → `debug.resolution`（behavior/nodes/defaultTableId/faces）/ `wiring`（wires + row/component/form/dialogSuccess 路由 + pageEvents）/ `dispatches`（row-action/component-emit/form/dialog-success/open/expose；guard 拦截记 `blocked:'guard'` 且不调用目标；最近 200 条；`clear()`）；关闭时返回形状不变 | core **780/780**（新增 2 例） |
+| 错误码目录 | ✅ `usage.md`「错误码速查」：配置/生成、CRUD IR（`CrudPageIR:` + losses）、handoff 6 codes、patch 7 codes、组合运行时（guard/visibleWhen fail-closed）、MCP；标注各层真源 | `check:debug-catalog` |
+| 守卫 | ✅ `check:debug-catalog` **19 项**（源码打包、三视图、派发/guard、docs↔源码错误码对账、调试文档）；接链 187→**188**；`guards:index` 169 | 一致性链（待 eval 重跑后复跑） |
+| eval 处理 | ✅ 根因确认：194（zh/en）漏 `columnConfig{resizable:true}`；新增 `VXE_COLUMN_CONFIG_TEACHING`（toolbar 不蕴含 columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b349bbc2df3`；`prompt-teaching`/`eval-prompt` 绿 | 全量重跑进行中 |
+
+**P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
+`check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
+**P2-1 剩余**：`artifact@3`、`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口；**P2-2** 未开始（`host-protocol@1` + `verify_artifact`）。
+
 ---
 
 > **历史记录**（以下为 P1-4b 途中与 P1-2d 早期遗留的「下一步 / 剩余」笔记；所列各项均已在后续轮次完成，
