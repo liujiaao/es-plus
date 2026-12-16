@@ -769,6 +769,20 @@ changeset；随后 P1-3 `handoff@1`。
 | vue2 边界 | ✅ vue2 + guard 显式报错（`emitComposition` → `isError`；`planComposition` 抛错）——内联页面 guard 在 P1-4b-2，不静默忽略 | 用例 |
 | 全量 | ✅ shared **1125/1125**；一致性链 **185/185** | — |
 
+---
+
+## CLI 暴露 IR P1-1d-2 落地（2026-12-16 · 第 100 轮）：`es-plus ir <file>`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 纯函数 | ✅ `resolveIrFromText(code,label)`：组合出处 → 明确报错；生成页出处 → 读回 config；否则配置 JSON；经 `crudIrFromConfig` 投影（与 `read_page({ir:true})` / `generateFromConfig` 同一份） | `ir.spec` |
+| 命令 | ✅ `es-plus ir <file>`：默认打印 IR JSON；`--full` 输出 `{ir,losses,warnings}`；`-o/--out` 写文件；非法输入报错退出；注册进 CLI index | CLI 用例 |
+| 文档 | ✅ `cli.md` 命令总览表 + 「ir — 输出 CrudPageIR（P1-1d）」小节 | `llms:gen` |
+| 全量 | ✅ CLI 新增 **4/4**；CLI 全量；一致性链 **185/185** | — |
+
+**P1-1d 状态**：MCP（`read_page({ ir:true })`，P1-1d-1）+ CLI（`es-plus ir`，P1-1d-2）暴露 IR 完成；
+**剩余 P1-1d-3**：站点 `:ir` 可运行示例与截图。
+
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
 

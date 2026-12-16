@@ -6,6 +6,7 @@ import { createCommand } from "./commands/create.js";
 import { validateCommand } from "./commands/validate.js";
 import { scaffoldCommand } from "./commands/scaffold.js";
 import { ingestCommand } from "./commands/ingest.js";
+import { irCommand } from "./commands/ir.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
 
@@ -18,6 +19,7 @@ program.addCommand(createCommand);
 program.addCommand(validateCommand);
 program.addCommand(scaffoldCommand);
 program.addCommand(ingestCommand);
+program.addCommand(irCommand);
 
 // 顶层错误兜底：命令 action 为 async，未捕获的 rejection（写盘 EACCES/ENOSPC、
 // AI 调用抛错等）此前会以裸 Node 栈回溯冒泡，甚至因异步而以退出码 0 结束。

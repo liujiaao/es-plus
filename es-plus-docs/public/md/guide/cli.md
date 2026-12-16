@@ -34,6 +34,7 @@ npm install -D @es-plus/cli
 | `es-plus validate <file>` | 校验 JSON 配置文件 | `es-plus validate ./config.json` |
 | `es-plus scaffold <name>` | 生成最小页面脚手架 | `es-plus scaffold dashboard` |
 | `es-plus ingest <file>` | 从既有 schema 草拟一份配置（确定性，无 LLM） | `es-plus ingest ./openapi.json` |
+| `es-plus ir <file>` | 从生成页（带 `__esPlusSource` 出处）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`） | `es-plus ir ./src/views/users/schema.ts` |
 
 ---
 
@@ -587,6 +588,23 @@ label、`NOT NULL` / `PRIMARY KEY` 成为必填。
 > 并给出「请先转成 JSON」的告警。
 
 ---
+
+## ir — 输出 CrudPageIR（P1-1d）
+
+`es-plus ir <file>` 从**上一轮生成物**（`schema.ts` / `Page.vue`，带 `__esPlusSource` 出处）或
+**`StructuredCrudConfig` JSON** 输出 `CrudPageIR`（`es-plus.crud@4`）—— 与 MCP `read_page({ ir: true })`、
+库 API `crudIrFromConfig(config).ir` / `generateFromConfig(config,{mode:'schema'}).ir` 是**同一份** IR，可直接喂
+`<es-crud-page :ir>`。IR 由读回的 config 推算，不从源码反推渲染结果。
+
+```bash
+es-plus ir ./src/views/users/schema.ts              # 打印 IR JSON（stdout）
+es-plus ir ./config/users.json --full               # 输出 { ir, losses, warnings }
+es-plus ir ./src/views/users/schema.ts -o ir.json   # 写入文件
+```
+
+- 组合页（`generate_composition`）没有单页 CRUD IR：命令明确报错并提示用 `read_page` 取回 `compositionPlan` 重放。
+- 输入既不是带出处的生成页、也不是合法配置 JSON → 报错退出（不猜测）。
+- 投影损失与告警：默认只打印 IR；`--full` 附带 `losses[]` / `warnings[]`（与生成器告警同源）。
 
 ## 与 MCP Server 的区别
 

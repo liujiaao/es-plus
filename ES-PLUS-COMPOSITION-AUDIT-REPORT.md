@@ -333,6 +333,11 @@
 > schema/sfc 页面顺带投影 `ir`/`irLosses`/`irHost`（失败记 `irError`，不拖垮读回）；组合页无单页 IR（`ir:true`
 > 时明确说明）。工具面快照/预算与文档（crud-page、mcp-server、AI-NATIVE）同步。
 > 验证：`read-page-tool.spec` 新增 2 例（**8/8**）；`check:tool-surface`/`check:surface-budget`/`check:doc-drift` 绿；
+> **P1-1d-2 已完成（2026-12-16）** —— CLI 暴露 IR：新增 `es-plus ir <file>`（`resolveIrFromText` +
+> `irCommand`）：从生成页（`__esPlusSource`）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`；
+> 与 MCP `read_page({ir:true})` / `crudIrFromConfig` 同一份）；`--full` 带 losses/warnings、`-o` 写文件、组合页与非法
+> 输入明确报错；`cli.md` 命令表与「ir」小节。验证：`ir.spec` **4/4**；CLI 全量；一致性链 **185/185**。
+> **P1-1d 状态**：MCP + CLI 暴露 IR 完成；剩余站点 `:ir` 示例/截图（P1-1d-3）。
 > 一致性链见下。**剩余（P1-1d-2）**：站点 `:ir` 可运行示例/截图；CLI 暴露 IR（CLI 无 generate 命令，需新增
 > `ir` 子命令或随 CLI 重构）；**剩余（P1-4b / P1-4c / P1-2d）**：P1-4b = `emitComposition` 切 @4：component/slot 页面生成（三端）、
 > layout 渲染、guard 在生成页与 `useComposition` 运行时求值、`generate_composition` 工具形状/`composition-source`
