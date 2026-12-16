@@ -35,6 +35,7 @@ npm install -D @es-plus/cli
 | `es-plus scaffold <name>` | 生成最小页面脚手架 | `es-plus scaffold dashboard` |
 | `es-plus ingest <file>` | 从既有 schema 草拟一份配置（确定性，无 LLM） | `es-plus ingest ./openapi.json` |
 | `es-plus ir <file>` | 从生成页（带 `__esPlusSource` 出处）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`） | `es-plus ir ./src/views/users/schema.ts` |
+| `es-plus patch <file> --ops <ops.json>` | 对 config 打 `patch@1` JSON-Patch 子集（no-change / stale-base / rename 判定） | `es-plus patch ./config/orders.json --ops ops.json --out next.json` |
 
 ---
 
@@ -605,6 +606,26 @@ es-plus ir ./src/views/users/schema.ts -o ir.json   # 写入文件
 - 组合页（`generate_composition`）没有单页 CRUD IR：命令明确报错并提示用 `read_page` 取回 `compositionPlan` 重放。
 - 输入既不是带出处的生成页、也不是合法配置 JSON → 报错退出（不猜测）。
 - 投影损失与告警：默认只打印 IR；`--full` 附带 `losses[]` / `warnings[]`（与生成器告警同源）。
+
+## patch — 配置补丁（patch@1，P2-1）
+
+`es-plus patch <config> --ops <ops.json>` 把 shared 的 `applyConfigPatch`（`es-plus.patch@1`）搬到命令行：
+对 `StructuredCrudConfig` 打 JSON-Patch 子集，得到新 config；再走 `es-plus create --from-config`（或
+`generateFromConfig`）生成，产物与手写新 config 逐字节相同（`check:patch-roundtrip` 的 golden 往返）。
+
+```bash
+es-plus patch ./config/orders.json --ops ops.json --out next.json
+es-plus patch ./config/orders.json --ops ops.json --base <上次 nextHash> --out next.json
+es-plus patch ./config/orders.json --ops ops.json --json     # 看完整结果信封
+```
+
+- **ops**：`add / remove / replace / test`；`path` 必须 `/config/...`（`__proto__` 等段拒绝）；纯 JSON 值。
+- **`--out` 只在 `applied` 时写**：`no-change`（同一值/幂等）与 `rejected` 一律不写盘；退出码：`applied` / `no-change` → 0，`rejected` → 1。
+- **`--base <hash>`**：上次结果里的 `nextHash`；不匹配 → `stale-base`，不返回 config、不写盘（乐观并发）。
+- **默认输出**：`applied` 时把新 config JSON 打到 stdout（便于重定向）；`--json` 打印完整结果
+  （`baseHash` / `nextHash` / `regionHashes` / `changedRegions` / `fieldDiff`）。
+- **rename 判定**：字段带稳定 `$id` 时，同 `$id` 的 prop 变化进 `fieldDiff.renamed`（不误报 remove+add）；
+  没有 `$id` 时仍按 `prop` 报 remove+add。
 
 ## 与 MCP Server 的区别
 

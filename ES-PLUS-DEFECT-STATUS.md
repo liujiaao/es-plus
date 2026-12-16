@@ -957,7 +957,16 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-1c 落地（2026-12-16 · 第 118 轮）：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`
+## P2-1d 落地（2026-12-16 · 第 119 轮）：CLI `es-plus patch` 入口
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 命令 | ✅ `es-plus patch <config> --ops <ops.json>`：`--base <hash>` 乐观并发、`--out <file>` 只在 applied 写、`--json` 打完整结果、默认 applied 打新 config JSON；复用 shared `applyConfigPatch`（`es-plus.patch@1`） | `packages/cli/__tests__/patch.spec.ts` 6/6 |
+| 语义 | ✅ `applied` → 写盘（`--out`）/打印；`no-change` → 不写盘、exit 0；`stale-base`/`test-failed`/非法输入 → rejected、不写盘、exit 1；带 `$id` 的 rename → `fieldDiff.renamed`；无 `$id` 仍 remove+add | 同上 |
+| 测试/文档 | ✅ CLI 全量 **113** 通过；`cli.md` 命令总览 + `patch — 配置补丁` 小节（选项、退出码、与 `create --from-config` 衔接）；`check:doc-drift`/`doc-numbers`/`llms`/`prose-schema` 绿 | `npm test -w @es-plus/cli` |
+| 交付 | ✅ changeset `feat-cli-patch-p2-1`（`@es-plus/cli` minor）；交付自检 **106 changesets / 208 bumps**；一致性链 **190/190** | `check:delivery-complete` |
+
+## P2-1c 落地（2026-12-16 · 第 118 轮）：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -995,7 +1004,7 @@ changeset；随后 P1-3 `handoff@1`。
 
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 剩余**：MCP/CLI patch 入口（`artifact@3`、`fields[].$id`、`check:artifact-ref` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
+**P2-1 剩余**：MCP patch 工具入口（`artifact@3`、`fields[].$id`、`check:artifact-ref`、CLI `es-plus patch` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
 
 ---
 

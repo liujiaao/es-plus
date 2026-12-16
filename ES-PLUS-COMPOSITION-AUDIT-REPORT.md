@@ -373,6 +373,9 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-1d 已完成（2026-12-16 · 第 119 轮）** —— CLI `es-plus patch <config> --ops <ops.json>`：`--base`（stale-base）、
+> `--out`（**只 applied 写**）、`--json`（完整结果）；复用 shared `applyConfigPatch`；`$id` rename → `fieldDiff.renamed`；
+> CLI 测试 **113** 通过（新增 6 例）；`cli.md` 命令总览+patch 小节；changeset **106/208**。**P2-1 剩余**：MCP patch 工具入口。
 > **P2-1c 已完成（2026-12-16 · 第 118 轮）** —— `fields[].$id` 出处：config 字段可选稳定 id（`fields` / `dialogs[].formItems`；
 > 前门 surfaces 排除，prompt 不变）→ `CrudPageIR.fields[].$id`（`read_page({ir:true})`）；**不渲染**（仅 `__esPlusSource` 出处）；
 > `fieldDiff` 新增 `renamed`（同 `$id` 的 prop 变化；无 `$id` 仍 remove+add）；`check:artifact-ref` **21 项**接链 **190 步**；
@@ -383,7 +386,7 @@
 > 组合 @3/@4 契约不升版、自身指纹仍 FNV（节点指纹随 artifact@3 变 SHA-256，已注明）。`check:artifact-envelope` 升级为
 > 308/308 golden 信封、308 唯一指纹、regionHashes↔regions、generator↔package/契约真源、region 变则指纹变；shared+mcp 测试
 > **1608** 项通过（`a19` 为既有 cwd 收集问题）；一致性链 **189/189**；快照 front **28.9** / full **354.3 KB**；changeset **104/204**。
-> **P2-1 剩余**：MCP/CLI patch 入口（`fields[].$id` / `check:artifact-ref` ✅ 见下条）。
+> **P2-1 剩余**：MCP patch 工具入口（`fields[].$id` / `check:artifact-ref` / CLI `es-plus patch` ✅ 见下条）。
 > **P2-2 已完成（2026-12-16 · 第 116 轮）** —— `host-protocol@1` 宿主闭环：三个生成工具成功信封在 `structuredContent.host`
 > 带 `esplus.host@1`（state/ownership/preflight/runtime/preview/verify/next[]/budget；next 工具两档均已注册；不参与 fingerprint）；
 > 新工具 `verify_artifact`（只判不改，两档注册）；状态机 `draft→validated→generated→read→patched→verified`；资源
