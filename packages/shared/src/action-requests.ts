@@ -8,7 +8,10 @@
  *     未声明 `actionsDetail` 的旧配置静默沿用（避免存量告警风暴）；
  *   - 自定义动作（`actionsDetail.approve` 等）：进 entries，schema wrapper 走 `btn-click`、SFC 走
  *     `handleAction`、IR 走 `data.write` + 按钮 click；
- *   - `confirm` / `visibleWhen` / `permissionValue`：P1-2b 仅进契约，**尚未接线** → 显式告警（不静默）；
+ *   - `confirm` / `permissionValue`（P1-2d 接线）：合并进**显式按钮面**（toolbarBtns / tableBtns /
+ *     operationColumn.btns，按钮自带值优先）；SFC 模式同时应用到派生按钮（新增/导出/导入/查看/编辑/删除）。
+ *     无显式按钮的 schema/IR 派生按钮暂不接线，仍显式告警（给出可操作修法）；
+ *   - `visibleWhen`（P1-2d 之后）：行按钮条件显隐需运行支持，当前仍显式告警（不静默）；
  *   - `onSuccess`（P1-2c 起）：生成 wrapper/SFC 与 :ir 同语义（refresh 保留页码 / reload 回第 1 页 /
  *     patch-row 就地合并 / none 不动）。
  */
@@ -68,6 +71,119 @@ export function normalizeActionRequest(raw: unknown, path: string): RequestSpec 
     }
     out.onSuccess = raw.onSuccess as CrudRequestOnSuccess
   }
+  return out
+}
+
+type ActionDetailFields = { request?: unknown; visibleWhen?: unknown; confirm?: unknown; permissionValue?: unknown }
+
+/** SFC 模式会从 actions 派生按钮的标准动作 key（这些 key 的 confirm/permissionValue 由 buildActionBtns / queryBtns 消费）。 */
+const SFC_DERIVED_ACTION_KEYS = new Set(['add', 'view', 'edit', 'delete', 'export', 'import'])
+
+function actionDetailMap(config: StructuredCrudConfig): Record<string, ActionDetailFields> {
+  return (config.actionsDetail ?? {}) as Record<string, ActionDetailFields>
+}
+
+/** 按钮的「动作 key 候选」：key / dialogKey / actionType / name（显式按钮面以 key 为主，其余作兼容回退）。 */
+function buttonCandidates(button: Record<string, unknown>): string[] {
+  return [button.key, button.dialogKey, button.actionType, button.name].filter(
+    (v): v is string => typeof v === 'string' && v.length > 0,
+  )
+}
+
+/** 显式按钮面里的按钮（不含 dialogs[k].configBtn —— 弹窗底部按钮的语义是 confirm/cancel，不是动作 key）。 */
+function explicitButtons(config: StructuredCrudConfig): Array<{ path: string; button: Record<string, unknown> }> {
+  const out: Array<{ path: string; button: Record<string, unknown> }> = []
+  const push = (list: unknown, path: string): void => {
+    if (!Array.isArray(list)) return
+    list.forEach((b, i) => {
+      if (isObject(b)) out.push({ path: `${path}[${i}]`, button: b })
+    })
+  }
+  push(config.toolbarBtns, 'toolbarBtns')
+  push(config.tableBtns, 'tableBtns')
+  const oc = config.operationColumn
+  if (isObject(oc)) push((oc as { btns?: unknown }).btns, 'operationColumn.btns')
+  return out
+}
+
+/** 显式按钮面的动作 key 集合。 */
+export function explicitButtonKeys(config: StructuredCrudConfig): Set<string> {
+  const keys = new Set<string>()
+  for (const { button } of explicitButtons(config)) for (const k of buttonCandidates(button)) keys.add(k)
+  return keys
+}
+
+/**
+ * P1-2d：把 `actionsDetail[key].confirm / permissionValue` 应用到**显式按钮面**（返回克隆后的 config，不改入参）。
+ *
+ * - 匹配：按钮的 key / dialogKey / actionType / name 任一等于动作 key；
+ * - 按钮已有同名值 → **按钮值优先**（记入 warnings，不覆盖）；
+ * - `visibleWhen` 不在这里处理（行按钮条件显隐需运行支持；planActionRequests 仍告警）。
+ */
+export function applyActionsDetailToButtons(config: StructuredCrudConfig): {
+  config: StructuredCrudConfig
+  applied: string[]
+  warnings: string[]
+} {
+  const details = actionDetailMap(config)
+  const applied: string[] = []
+  const warnings: string[] = []
+  if (Object.keys(details).length === 0) return { config, applied, warnings }
+  const mergeList = (list: unknown, path: string, key: string, d: ActionDetailFields): unknown => {
+    if (!Array.isArray(list)) return list
+    return list.map((raw, i) => {
+      if (!isObject(raw)) return raw
+      if (!buttonCandidates(raw).includes(key)) return raw
+      const next: Record<string, unknown> = { ...raw }
+      for (const field of ['confirm', 'permissionValue'] as const) {
+        const want = d[field]
+        if (want === undefined) continue
+        if (next[field] === undefined) {
+          next[field] = want
+          applied.push(`${path}[${i}].${field}`)
+        } else if (next[field] !== want) {
+          warnings.push(
+            `actionsDetail.${key}.${field} 已登记，但显式按钮自带 ${field}=${JSON.stringify(next[field])}（按钮值优先，未覆盖）`,
+          )
+        }
+      }
+      return next
+    })
+  }
+  const next: Record<string, unknown> = { ...(config as unknown as Record<string, unknown>) }
+  for (const [key, d] of Object.entries(details)) {
+    if (!isObject(d) || (d.confirm === undefined && d.permissionValue === undefined)) continue
+    // 逐个动作 key 累积合并：第二次起要从**已合并的数组**继续（否则后一个 key 会把前一个 key 的合并结果覆回原值）。
+    const curToolbar = (next.toolbarBtns as unknown[] | undefined) ?? config.toolbarBtns
+    if (Array.isArray(curToolbar)) {
+      next.toolbarBtns = mergeList(curToolbar, 'toolbarBtns', key, d)
+    }
+    const curTable = (next.tableBtns as unknown[] | undefined) ?? config.tableBtns
+    if (Array.isArray(curTable)) {
+      next.tableBtns = mergeList(curTable, 'tableBtns', key, d)
+    }
+    const oc = config.operationColumn
+    const curOc = (next.operationColumn as { btns?: unknown } | undefined) ?? (oc as { btns?: unknown } | undefined)
+    if (isObject(curOc) && Array.isArray((curOc as { btns?: unknown }).btns)) {
+      next.operationColumn = {
+        ...(curOc as Record<string, unknown>),
+        btns: mergeList((curOc as { btns?: unknown }).btns, 'operationColumn.btns', key, d),
+      }
+    }
+  }
+  return { config: next as unknown as StructuredCrudConfig, applied, warnings }
+}
+
+/** 读取某个动作 key 的 `confirm` / `permissionValue`（供 SFC 派生按钮直接消费）。 */
+export function actionDetailAttrs(
+  config: StructuredCrudConfig,
+  key: string,
+): { confirm?: string | boolean; permissionValue?: string } {
+  const d = actionDetailMap(config)[key]
+  const out: { confirm?: string | boolean; permissionValue?: string } = {}
+  if (!isObject(d)) return out
+  if (typeof d.confirm === 'string' || typeof d.confirm === 'boolean') out.confirm = d.confirm
+  if (typeof d.permissionValue === 'string' && d.permissionValue) out.permissionValue = d.permissionValue
   return out
 }
 
@@ -151,15 +267,35 @@ export function planActionRequests(config: StructuredCrudConfig): ActionRequestP
         `actionsDetail.${key} 缺少 request：该自定义动作不会生成写请求（confirm/visibleWhen/permissionValue 本身不产生请求）`,
       )
     }
-    // 预留字段：本批未接线 → 显式告警（不静默）
+    // P1-2d：confirm / permissionValue 已接线（显式按钮面 + SFC 派生按钮）；visibleWhen 仍待运行支持。
     const d = detail[key]
     if (d) {
-      for (const field of ['confirm', 'visibleWhen', 'permissionValue'] as const) {
-        if (d[field] !== undefined) {
+      const keys = explicitButtonKeys(config)
+      // SFC 模式：标准动作（add/view/edit/delete/export/import）的派生按钮直接消费 actionsDetail → 无需显式按钮。
+      const sfcDerived = (config.mode ?? 'schema') === 'sfc' && SFC_DERIVED_ACTION_KEYS.has(key)
+      for (const field of ['confirm', 'permissionValue'] as const) {
+        const want = d[field]
+        if (want === undefined) continue
+        if (sfcDerived) continue
+        if (!keys.has(key)) {
           warnings.push(
-            `actionsDetail.${key}.${field} 已登记但 P1-2b 尚未接线（当前不生效；request 仍生效）—— 请改用按钮上的 confirm / permissionValue / hidden（visibleWhen 接线在后续批次）`,
+            `actionsDetail.${key}.${field} 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="${key}" 的按钮才生效（派生按钮暂不接线）；SFC 模式已应用到派生按钮`,
           )
+        } else {
+          const conflicts = explicitButtons(config).filter(
+            ({ button }) => buttonCandidates(button).includes(key) && button[field] !== undefined && button[field] !== want,
+          )
+          if (conflicts.length) {
+            warnings.push(
+              `actionsDetail.${key}.${field} 已登记，但显式按钮（${conflicts.map((c) => c.path).join(', ')}）自带 ${field}（按钮值优先，未覆盖）`,
+            )
+          }
         }
+      }
+      if (d.visibleWhen !== undefined) {
+        warnings.push(
+          `actionsDetail.${key}.visibleWhen 已登记但尚未接线（行按钮条件显隐需要运行支持，当前不生效；request 仍生效）—— 请改用按钮的 hidden 或由宿主过滤`,
+        )
       }
     }
   }

@@ -863,7 +863,19 @@ changeset；随后 P1-3 `handoff@1`。
 | 守卫/全量 | ✅ feature-coverage / data-schemas / design-tokens / demo-* / crud-demo-contract / llms；一致性链 **186/186** | — |
 
 **P1-1d 状态**：MCP（`read_page({ir:true})`）+ CLI（`es-plus ir`）+ 站点 `:ir` 可运行示例/截图 全部完成。
-**剩余**：P1-2d（fragment 对话框 `open(title,row)` 标题约定；`actionsDetail.confirm/visibleWhen/permissionValue` 接线）；P1-2 其余外部项（changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale）。
+---
+
+## actionsDetail 按钮字段 P1-2d-1 落地（2026-12-16 · 第 108 轮）：`confirm` / `permissionValue` 接线
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 显式按钮面 | ✅ `toolbarBtns` / `tableBtns` / `operationColumn.btns` 按动作 key（key/dialogKey/actionType/name）合并 `confirm` / `permissionValue`；进入 schema、wrapper、SFC 与 `:ir`；按钮自带值优先（冲突告警） | `actions-detail-wiring.spec` |
+| SFC 派生按钮 | ✅ queryBtns（add/export/import）与 buildActionBtns（view/edit/delete）直接消费；`delete.confirm` 字符串改文案、`false` 跳过确认（SFC + 两处 schema wrapper） | 测试 5/6/7 |
+| 派生按钮边界 | ✅ schema/IR 无显式按钮时不静默：告警要求显式声明 key；SFC 标准动作不再误报；`visibleWhen` 仍告警（待运行支持） | 测试 3/4 |
+| 全量 | ✅ shared **1140/1140**；MCP **456/456**；eval-freshness/prd/eval-prompt 绿；surface snapshot/budget/doc 守卫绿；一致性链 **186/186** | — |
+
+**剩余（P1-2d-2）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐需三端运行支持）；fragment 对话框 `open(title,row)` 的「`新增`→POST」标题约定兼容路径（在不改已测量 fragment prompt 输入的前提下提供显式请求覆盖）。
+**P1-2 其余外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

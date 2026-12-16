@@ -354,8 +354,13 @@
 > `crud-page.md` 挂 `<demo name="crud-ir-mode" />`，component-doc 登记 + feature-coverage 台账 + 截图
 > `docs/internal/assets/ir-mode-demo.png` / `ir-mode-guide.png`；Playwright 真实浏览器 **7/7**（无 console/page error、
 > 无 4xx/5xx）；一致性链 **186/186**。
-> **剩余**：P1-2d（fragment 对话框 `open(title,row)` 标题约定、`actionsDetail.confirm/visibleWhen/permissionValue` 接线）；
-> P1-2 其余外部项（report/publish/CI/ai-relay 等）。
+> **P1-2d-1 已完成（2026-12-16）** —— `actionsDetail.confirm / permissionValue` 接线：显式按钮面（toolbarBtns / tableBtns /
+> operationColumn.btns）按动作 key 合并（按钮自带值优先 + 冲突告警）；SFC 派生按钮（add/export/import、view/edit/delete）
+> 直接消费，`delete.confirm` 字符串改文案 / `false` 跳过确认（SFC + schema wrapper）；schema/IR 派生按钮无显式按钮时明确告警；
+> `visibleWhen` 仍告警。验证：`actions-detail-wiring.spec` **7/7**；shared **1140/1140**；MCP **456/456**；eval-freshness/prd 绿；
+> 一致性链 **186/186**。**剩余（P1-2d-2）**：`actionsDetail.visibleWhen`（行按钮条件显隐运行支持）；fragment 对话框
+> `open(title,row)` 的「`新增`→POST」标题约定兼容路径（显式请求覆盖，不改已测量 prompt）。
+> **P1-2 其余外部项**（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。

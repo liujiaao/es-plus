@@ -818,13 +818,14 @@ const RequestSpecSchema = z
  *
  * `actionsDetail` 与 `CrudPageIR.data.write` 同源：**同一份 request** 既可用于 IR（`data.write[key]`），
  * 也可用于生成器（schema wrapper / SFC 的显式请求表）。本批（P1-2b）`request` 生效；`visibleWhen` /
- * `confirm` / `permissionValue` 已进契约但**尚未接线**（生成时给出显式告警、IR 记 loss，不静默）。
+ * `confirm` / `permissionValue` 自 P1-2d 起接线到按钮面（显式按钮优先、SFC 派生按钮直接消费；schema/IR 派生按钮需显式声明）；
+ * `visibleWhen` 仍待行按钮条件显隐运行支持（显式告警、不静默）。
  */
 const ActionDetailSchema = z.object({
   request: RequestSpecSchema.optional(),
   visibleWhen: HiddenConditionListSchema.optional().describe('Reserved (not wired yet); use button hidden.'),
-  confirm: z.union([z.string(), z.boolean()]).optional().describe('Reserved (not wired yet); put it on the button.'),
-  permissionValue: z.string().optional().describe('Reserved (not wired yet); put it on the button.'),
+  confirm: z.union([z.string(), z.boolean()]).optional().describe('Button confirm text/boolean: applied to explicit toolbar/table/row buttons matching this key, and to SFC derived buttons (add/view/edit/delete/export/import); explicit button value wins.'),
+  permissionValue: z.string().optional().describe('Button permission code: applied to explicit toolbar/table/row buttons matching this key, and to SFC derived buttons; explicit button value wins.'),
 })
 
 export const StructuredCrudConfigSchema = z.object({

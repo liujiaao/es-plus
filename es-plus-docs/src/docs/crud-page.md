@@ -146,8 +146,15 @@ const config = {
 - **旧约定保留（deprecated 回退）**：未声明 `actionsDetail` 的配置静默沿用旧约定（add → POST apiUrl；其它弹窗 →
   PUT apiUrl/:rowkey；delete → DELETE apiUrl/:rowkey）；**一旦声明了 `actionsDetail`**，缺失的 key 回退旧约定并给出
   `deprecated` 告警，建议显式声明 `request`。
-- **预留字段**：`confirm` / `visibleWhen` / `permissionValue` 已进契约但**尚未接线**（逐条告警，不生效；
-  请先放在按钮上）。`view` / `export` / `import` 的 `request` 不生成写请求（告警）；`onSuccess:'patch-row'` 在
+- **按钮级字段（P1-2d）**：`confirm` / `permissionValue` 已接线 ——
+  - **显式按钮面**（`toolbarBtns` / `tableBtns` / `operationColumn.btns`）：按动作 key（`key`/`dialogKey`/`actionType`/`name`）
+    匹配的按钮自动合并；**按钮自带值优先**（不一致时告警，不覆盖）；
+  - **SFC 派生按钮**：`add`/`export`/`import`（queryBtns）与 `view`/`edit`/`delete`（行按钮）直接消费；`delete.confirm`
+    为字符串时改确认文案、为 `false` 时跳过确认；
+  - **schema/IR 派生按钮**（没有显式按钮）暂不接线：生成时明确告警「需在 toolbarBtns / tableBtns / operationColumn.btns
+    显式声明 key」，不静默；
+  - `visibleWhen` 仍待行按钮条件显隐的运行支持（当前告警，不生效；请改用按钮 `hidden` 或由宿主过滤）。
+- `view` / `export` / `import` 的 `request` 不生成写请求（告警）；`onSuccess:'patch-row'` 在
   生成物暂按 `refresh` 处理（`:ir` 支持就地合并，告警提示）。
 - 入口校验：非法 `method` / `body` 映射（必须是单层 `row.<字段>` / `form.<字段>`）/ `onSuccess` 被 Zod 拒绝；
   `planActionRequests(config)`（`@es-plus/shared` 导出）给出规范化后的 `entries` / `warnings` / `customKeys`，

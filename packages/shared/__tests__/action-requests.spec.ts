@@ -134,7 +134,7 @@ describe('planActionRequests — 显式优先 + 旧约定回退', () => {
     expect(warn).not.toContain('缺少 actionsDetail.approve.request')
   })
 
-  it('预留字段（confirm / visibleWhen / permissionValue）显式告警（不静默）', () => {
+  it('confirm / permissionValue 需显式按钮才接线；visibleWhen 仍显式告警（不静默）', () => {
     const plan = planActionRequests(
       baseConfig({
         actionsDetail: {
@@ -148,9 +148,12 @@ describe('planActionRequests — 显式优先 + 旧约定回退', () => {
       } as never),
     )
     const warn = plan.warnings.join('\n')
-    for (const field of ['confirm', 'permissionValue', 'visibleWhen']) {
-      expect(warn).toContain(`actionsDetail.delete.${field} 已登记但 P1-2b 尚未接线`)
-    }
+    // P1-2d：confirm / permissionValue 已接线 —— 无显式按钮时明确告知需要显式声明（派生按钮不接线）
+    expect(warn).toContain('actionsDetail.delete.confirm 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="delete" 的按钮才生效')
+    expect(warn).toContain('actionsDetail.delete.permissionValue 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="delete" 的按钮才生效')
+    // visibleWhen 仍待运行支持
+    expect(warn).toContain('actionsDetail.delete.visibleWhen 已登记但尚未接线')
+    expect(warn).not.toContain('actionsDetail.delete.confirm 已登记但 P1-2b 尚未接线')
     // request 仍生效
     expect(plan.entries.delete).toEqual({ method: 'DELETE', url: '/api/orders/:id' })
   })
@@ -245,6 +248,6 @@ describe('actionsDetail — IR 写请求面同源（generator / crudIrFromConfig
     const gen = generateFromConfig({ ...config, mode: 'schema' })
     expect(direct.warnings).toEqual(gen.warnings)
     expect(direct.host.write.approve).toEqual({ method: 'POST', url: '/api/orders/:id/approve' })
-    expect(direct.warnings.join('\n')).toContain('actionsDetail.approve.permissionValue 已登记但 P1-2b 尚未接线')
+    expect(direct.warnings.join('\n')).toContain('actionsDetail.approve.permissionValue 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="approve" 的按钮才生效')
   })
 })

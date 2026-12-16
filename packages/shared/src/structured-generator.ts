@@ -2,7 +2,12 @@ import { SPECIAL_BTN_KEYS, OPERATION_COLUMN_PROP_SFC, OPERATION_COLUMN_PROP_CRUD
 import type { StructuredCrudConfig, FieldConfig } from './structured-config.schema.js'
 import { StructuredCrudConfigSchema } from './structured-config.schema.js'
 import { crudIrFromSchema } from './crud-ir-host.js'
-import { planActionRequests, type ActionRequestPlan } from './action-requests.js'
+import {
+  actionDetailAttrs,
+  applyActionsDetailToButtons,
+  planActionRequests,
+  type ActionRequestPlan,
+} from './action-requests.js'
 import {
   applyHandoff,
   HANDOFF_CONTRACT,
@@ -712,12 +717,16 @@ export function generateFromConfig(
   // 有据可查的改动，且以「schema issue 数严格下降」为准入条件（见 repair-config.ts）。
   // 两件事都发生在 `assertValidConfig` 之前 —— 常见格式错误不该让整页不产出。
   const repaired = repairConfig(rawConfig)
-  const config = repaired.config as StructuredCrudConfig
+  let config = repaired.config as StructuredCrudConfig
   assertValidConfig(config)
   const entryWarnings: string[] = [
     ...repaired.renames.map((r) => `自动归一：${r.from} → ${r.to}（${r.note}）`),
     ...repaired.repairs.map((r) => `自动修复：${r.path}（${r.note}）`),
   ]
+  // P1-2d：actionsDetail.confirm / permissionValue → 显式按钮面（按钮自带值优先；SFC 派生按钮另在下方直接消费）。
+  const detailMerge = applyActionsDetailToButtons(config)
+  config = detailMerge.config
+  entryWarnings.push(...detailMerge.warnings)
   // AN-08：未知键在**生成侧是告警**（过渡期），在 `validate_config` 里是 error。
   // 生成不该因为一个拼错的键就整页不产出；但也绝不静默 —— Zod 会把它剥掉，
   // 产物里没有这个键，宿主必须在警告里看到它。
@@ -1557,17 +1566,20 @@ function generateSFC(
   lines.push(`const queryBtns${ts ? ': BtnConfig[]' : ''} = [`)
   lines.push(`  { name: '查询', type: 'primary', key: '${SPECIAL_BTN_KEYS.QUERY}', triggerEvent: true },`)
   lines.push(`  { name: '重置', key: '${SPECIAL_BTN_KEYS.RESET}', triggerEvent: true },`)
+  // P1-2d：actionsDetail[key].confirm / permissionValue 也应用到 SFC 派生工具栏按钮（actionsDetail 优先于 permissions）。
+  const detailBtnAttrs = (key: string): string => {
+    const d = actionDetailAttrs(config, key)
+    const perm = d.permissionValue ?? (config.permissions as Record<string, string | undefined> | undefined)?.[key]
+    return `${perm ? `, permissionValue: ${q(perm)}` : ''}${d.confirm !== undefined ? `, confirm: ${JSON.stringify(d.confirm)}` : ''}`
+  }
   if (config.actions.includes('add')) {
-    const perm = config.permissions?.add ? `, permissionValue: ${q(config.permissions.add)}` : ''
-    lines.push(`  { name: '新增', type: 'primary', key: 'add', icon: 'Plus', click: () => openForm(${q(DIALOG_TITLES.add)})${perm} },`)
+    lines.push(`  { name: '新增', type: 'primary', key: 'add', icon: 'Plus', click: () => openForm(${q(DIALOG_TITLES.add)})${detailBtnAttrs('add')} },`)
   }
   if (config.actions.includes('export')) {
-    const perm = config.permissions?.export ? `, permissionValue: ${q(config.permissions.export)}` : ''
-    lines.push(`  { name: '导出', key: 'export', icon: 'Download', click: () => handleExport()${perm} },`)
+    lines.push(`  { name: '导出', key: 'export', icon: 'Download', click: () => handleExport()${detailBtnAttrs('export')} },`)
   }
   if (config.actions.includes('import')) {
-    const perm = config.permissions?.import ? `, permissionValue: ${q(config.permissions.import)}` : ''
-    lines.push(`  { name: '导入', key: 'import', icon: 'Upload', click: () => handleImport()${perm} },`)
+    lines.push(`  { name: '导入', key: 'import', icon: 'Upload', click: () => handleImport()${detailBtnAttrs('import')} },`)
   }
   lines.push(`]`)
   lines.push(``)
@@ -1750,15 +1762,21 @@ function generateSFC(
     lines.push(`}`)
   }
 
-  // delete handler
+  // delete handler（P1-2d：actionsDetail.delete.confirm —— 字符串改文案、false 跳过确认）
   if (hasDelete) {
+    const delConfirm = actionDetailAttrs(config, 'delete').confirm
     lines.push(``)
-    lines.push(`function handleDelete(row${ts ? ': any' : ''}) {`)
-    lines.push(...buildDeleteConfirmBlock({
-      target,
-      indent: '  ',
-      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
-    }))
+    lines.push(`${delConfirm === false ? 'async ' : ''}function handleDelete(row${ts ? ': any' : ''}) {`)
+    if (delConfirm === false) {
+      lines.push(`  await runAction('delete', row, row, '删除成功', '删除失败')`)
+    } else {
+      lines.push(...buildDeleteConfirmBlock({
+        target,
+        indent: '  ',
+        ...(typeof delConfirm === 'string' ? { content: delConfirm } : {}),
+        bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
+      }))
+    }
     lines.push(`}`)
   }
 
@@ -2072,13 +2090,19 @@ function buildSchemaWrapper(config: StructuredCrudConfig, _hasDelete: boolean, _
   }
 
   if (hasDelete) {
+    const delConfirm = actionDetailAttrs(config, 'delete').confirm
     body.push(``)
-    body.push(`${indent}function handleDelete(row${ts ? ': any' : ''}) {`)
-    body.push(...buildDeleteConfirmBlock({
-      target,
-      indent: `${indent}  `,
-      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
-    }))
+    body.push(`${indent}${delConfirm === false ? 'async ' : ''}function handleDelete(row${ts ? ': any' : ''}) {`)
+    if (delConfirm === false) {
+      body.push(`${indent}  await runAction('delete', row, row, '删除成功', '删除失败')`)
+    } else {
+      body.push(...buildDeleteConfirmBlock({
+        target,
+        indent: `${indent}  `,
+        ...(typeof delConfirm === 'string' ? { content: delConfirm } : {}),
+        bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
+      }))
+    }
     body.push(`${indent}}`)
   }
 
@@ -2249,13 +2273,19 @@ function buildSchemaWrapperNew(config: StructuredCrudConfig, renderFields: Field
 
   // delete handler
   if (hasDelete) {
+    const delConfirm = actionDetailAttrs(config, 'delete').confirm
     body.push(``)
-    body.push(`${indent}function handleDelete(row${ts ? ': any' : ''}) {`)
-    body.push(...buildDeleteConfirmBlock({
-      target,
-      indent: `${indent}  `,
-      bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
-    }))
+    body.push(`${indent}${delConfirm === false ? 'async ' : ''}function handleDelete(row${ts ? ': any' : ''}) {`)
+    if (delConfirm === false) {
+      body.push(`${indent}  await runAction('delete', row, row, '删除成功', '删除失败')`)
+    } else {
+      body.push(...buildDeleteConfirmBlock({
+        target,
+        indent: `${indent}  `,
+        ...(typeof delConfirm === 'string' ? { content: delConfirm } : {}),
+        bodyLines: [`await runAction('delete', row, row, '删除成功', '删除失败')`],
+      }))
+    }
     body.push(`${indent}}`)
   }
 
@@ -2853,17 +2883,20 @@ function sourceExtensionParts(field: FieldConfig, warnings?: string[]): string[]
 
 export function buildActionBtns(config: StructuredCrudConfig): string[] {
   const btns: string[] = []
+  // P1-2d：actionsDetail[key].confirm / permissionValue 应用到 SFC 派生行按钮（actionsDetail 优先于 permissions）。
+  const attrs = (key: string): string => {
+    const d = actionDetailAttrs(config, key)
+    const perm = d.permissionValue ?? (config.permissions as Record<string, string | undefined> | undefined)?.[key]
+    return `${perm ? `, permissionValue: ${q(perm)}` : ''}${d.confirm !== undefined ? `, confirm: ${JSON.stringify(d.confirm)}` : ''}`
+  }
   if (config.actions.includes('view')) {
-    const perm = config.permissions?.view ? `, permissionValue: ${q(config.permissions.view)}` : ''
-    btns.push(`{ name: '查看', type: 'primary', clickEvent: (row) => openForm(${q(DIALOG_TITLES.view)}, row)${perm} }`)
+    btns.push(`{ name: '查看', type: 'primary', clickEvent: (row) => openForm(${q(DIALOG_TITLES.view)}, row)${attrs('view')} }`)
   }
   if (config.actions.includes('edit')) {
-    const perm = config.permissions?.edit ? `, permissionValue: ${q(config.permissions.edit)}` : ''
-    btns.push(`{ name: '编辑', type: 'primary', clickEvent: (row) => openForm(${q(DIALOG_TITLES.edit)}, row)${perm} }`)
+    btns.push(`{ name: '编辑', type: 'primary', clickEvent: (row) => openForm(${q(DIALOG_TITLES.edit)}, row)${attrs('edit')} }`)
   }
   if (config.actions.includes('delete')) {
-    const perm = config.permissions?.delete ? `, permissionValue: ${q(config.permissions.delete)}` : ''
-    btns.push(`{ name: '删除', type: 'danger', clickEvent: (row) => handleDelete(row)${perm} }`)
+    btns.push(`{ name: '删除', type: 'danger', clickEvent: (row) => handleDelete(row)${attrs('delete')} }`)
   }
   return btns
 }
