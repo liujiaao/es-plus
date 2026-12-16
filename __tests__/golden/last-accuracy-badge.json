@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "zero-edit 84.7% · heldout 95%-definition (target 95%) · deepseek-flash · GATE FAILED: regression guards: 1 条 —— en definition95 退步：本次 73.2% < 基线 7",
+  "label": "zero-edit 84.7% · heldout 95%-definition (target 95%) · deepseek-flash",
   "message": "95.3%",
-  "color": "red"
+  "color": "brightgreen"
 }

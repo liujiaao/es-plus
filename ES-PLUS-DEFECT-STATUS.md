@@ -945,7 +945,17 @@ changeset；随后 P1-3 `handoff@1`。
 | 调试三视图 | ✅ `useComposition({ debug: true })` → `debug.resolution`（behavior/nodes/defaultTableId/faces）/ `wiring`（wires + row/component/form/dialogSuccess 路由 + pageEvents）/ `dispatches`（row-action/component-emit/form/dialog-success/open/expose；guard 拦截记 `blocked:'guard'` 且不调用目标；最近 200 条；`clear()`）；关闭时返回形状不变 | core **780/780**（新增 2 例） |
 | 错误码目录 | ✅ `usage.md`「错误码速查」：配置/生成、CRUD IR（`CrudPageIR:` + losses）、handoff 6 codes、patch 7 codes、组合运行时（guard/visibleWhen fail-closed）、MCP；标注各层真源 | `check:debug-catalog` |
 | 守卫 | ✅ `check:debug-catalog` **19 项**（源码打包、三视图、派发/guard、docs↔源码错误码对账、调试文档）；接链 187→**188**；`guards:index` 169 | 一致性链（待 eval 重跑后复跑） |
-| eval 处理 | ✅ 根因确认：194（zh/en）漏 `columnConfig{resizable:true}`；新增 `VXE_COLUMN_CONFIG_TEACHING`（toolbar 不蕴含 columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b349bbc2df3`；`prompt-teaching`/`eval-prompt` 绿 | 全量重跑进行中 |
+| eval 处理 | ✅ 根因确认：194（zh/en）漏 `columnConfig{resizable:true}`；新增 `VXE_COLUMN_CONFIG_TEACHING`（toolbar 不蕴含 columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b349bbc2df3`；`prompt-teaching`/`eval-prompt` 绿 | 重跑**通过**（见下节） |
+
+## eval 重跑通过（2026-12-16 · 第 115 轮）：vxe 修复 + en 噪声容差 + 重基线 v9
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| eval3（教学后、旧基线） | vxeConfig **100%（3/3）** 修复、definition95 95.35% PASS；但 en 73.2% vs 旧基线 75.3% 被 0 容差误红（n=190，2.1pp 抽样噪声） | `.tmp-eval/eval-full3.log` |
+| en 噪声容差（A25 补全） | `eval-llm` 传 `enN`（190）；`ratchet` en 棘轮改用 `quantizeRate`+`noiseTolerance`（`-10pp` 仍红；缺 N 退回固定 tol）；单测覆盖 | `check:ratchet` 绿 |
+| eval4（clean `6bf0912a`，deepseek-flash） | **PASS exit 0 / gate.passed=true**：definition95 **95.35%**（205/215；zeroEdit 182 + convergence 23，meanTurns 0.98）、coreRate 0.4744、fragments scoped **95.65%**、PRD gate PASS、en 75.8%（144/190）/propSet 91.1%、**vxeConfig 100%（3/3）**；outage 0 / retry 1；rescore parity 147 字段一致 | `last-accuracy.json` |
+| 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
+| 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。

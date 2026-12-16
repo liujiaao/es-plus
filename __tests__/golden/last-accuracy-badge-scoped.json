@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "scoped accuracy · deepseek-flash · GATE FAILED: regression guards: 1 条 —— en definition95 退步：本次 73.2% < 基线 7",
+  "label": "scoped accuracy · deepseek-flash",
   "message": "84.7%",
-  "color": "red"
+  "color": "orange"
 }

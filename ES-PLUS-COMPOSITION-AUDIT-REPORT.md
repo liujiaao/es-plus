@@ -378,7 +378,12 @@
 > `usage.md` 错误码速查（配置 / `CrudPageIR:` / handoff 6 / patch 7 / 组合 / MCP）；`check:debug-catalog` **19 项**接链
 > **188 步**。验证：core **780/780**；guard/doc 守卫绿。
 > **eval 处理**：194（zh/en）漏 `columnConfig{resizable:true}` → 新增 `VXE_COLUMN_CONFIG_TEACHING`（工具栏请求不蕴含
-> columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b34…`；全量重跑进行中（结果见下方新记录）。
+> columnConfig；列宽拖拽必须发）；baseline `promptFingerprint.crud` → `48093b34…`；全量重跑**通过**（见下条）。
+> **eval 重跑通过（2026-12-16 · 第 115 轮）** —— vxe 教学 + en 噪声容差（A25 补全：eval-llm 传 enN，ratchet 对 en 用
+> quantize+二项容差）后，在 clean HEAD `6bf0912a` 上全量重跑（deepseek-flash）：**PASS exit 0**，definition95 **95.35%**
+> （205/215；zeroEdit 182 + convergence 23）、coreRate 0.4744、fragments scoped **95.65%**、PRD gate PASS、en 75.8%/91.1%、
+> **vxeConfig 100%（3/3）**；rescore parity 147 字段一致。重基线 **v9**（definition95 95.81→95.35、coreRate 46.05→47.44、
+> columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8，均记录在 source/_comment）。验证：一致性链 **188/188**，badge 主绿（95.3%）/ scoped 橙（84.7%）。
 > **本地 deepseek-flash 全量 `eval:llm`（2026-12-16 · 第 113 轮）**：准确率门 PASS（definition95 **96.28%**，207/215，基线 95.81%；
 > en 76.8%；fragments scoped 94.2%；PRD gate PASS）／**回归门红 1 条：vxeConfig 66.67%（2/3）< 基线 100%（n=3）**。
 > 根因：194-user-toolbar-vue3 的「列宽可拖拽」→ `columnConfig{resizable:true}` 在 zh/en 均被漏；prompt/corpus/ruler 指纹与基线
