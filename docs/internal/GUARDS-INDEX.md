@@ -74,7 +74,7 @@
 - `check:scene-parity`（`scripts/check-scene-parity.mjs`）：**场景路由器字节等价门禁（P2）。**
 - `check:artifact-envelope`（`scripts/check-artifact-envelope.mjs`）：**产物信封门禁（P5c）—— `es-plus.artifact@2`。**
 - `check:provenance`（`scripts/check-provenance.mjs`）：**出处两条指标的守卫（R5 / R6）—— 纯确定性、无模型、无付费。**
-- `check:composition-contract`（`scripts/check-composition-contract.mjs`）：**组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）。**
+- `check:composition-contract`（`scripts/check-composition-contract.mjs`）：**组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）+ P1-4 `es-plus.composition@4`**
 - `check:scene-coverage`（`scripts/check-scene-coverage.mjs`）：**场景覆盖门禁（Wave 1.2）。**
 - `check:front-door`（`scripts/check-front-door.mjs`）：**前门（`generate_crud`）确定性冒烟 —— 被测路径终于等于宣称主路径。**
 - `check:front-door-leg`（`scripts/eval/front-door-leg.test.mjs`）：**场景腿自测（meta-eval，无需 API key，进 CI 的 check:consistency）。** — 为什么值得单测：这条腿的**分类**决定了门禁读什么。分类错了会以两种相反的方式骗人—— · 把「模型侧拒绝」算成门禁失败 ⟹ 每次模型答错都伪装成路由器回归（红盲）；

@@ -818,8 +818,18 @@ changeset；随后 P1-3 `handoff@1`。
 | 工具面/文档 | ✅ 实测 29.1 / 353.7 KB；预算重定 30 / 355；snapshot、README(.en)、server.json、mcp-server.md、AI-NATIVE 同步 | budget/tool-surface/doc 守卫 |
 | 全量 | ✅ MCP **455/455**；一致性链 **185/185** | — |
 
-**下一步（P1-4b-2c-2）**：vue2 的 @4 内联页面（layout/slot/component + inline guard）、`check-composition-contract` 的 @4 扩展；
-随后 **P1-4c**：组合页 AI eval 腿（≥20 条）+ 逐通道守卫进一致性链。
+---
+
+## 组合 @4 契约守卫 P1-4b-2c-2a 落地（2026-12-16 · 第 104 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| @4 守卫 | ✅ `scripts/lib/composition-v4-guard.mjs`（由 `check-composition-contract.mjs` 调用）：3 组 @4（vue3 component+slot+grid+guard / antdv tabs+slot+component / 默认 stack）—— 编译（vue3/antdv）、layout 每节点恰好一次、@slot 至多一次、component 逐通道「显式接线或自动升级 `<node>:<emit>`」、slot 不得作端点、from/to ∈ manifest、guard 进信封/页面、faces.emit、片段字节不变、来源回读、指纹确定性 + 非空证明 | 守卫输出：47 组（含 3 组 @4） |
+| 结构化拒绝 | ✅ 10 例：坏 guard / component 未声明 emit / 未声明 expose / slot 端点 / 漏放 / 多放 / @slot 两次 / vue2 / 非法 importFrom / 重复接线 | 拒绝 18 + 10 例 |
+| 一致性 | ✅ `guards:index` 重生成（167 脚本）；`check:guards-index` 绿；一致性链 **185/185** | — |
+
+**下一步（P1-4b-2c-2b）**：vue2 的 @4 内联页面（layout/slot/component + inline guard），把 @4 守卫的编译腿扩到三端。
+**随后（P1-4c）**：组合页 AI eval 腿（≥20 条）+ 进一致性链。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

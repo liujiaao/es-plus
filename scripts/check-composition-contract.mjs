@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）。
+ * 组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）+ P1-4 `es-plus.composition@4`
+ * （component / slot / layout / guard，见 `scripts/lib/composition-v4-guard.mjs`）。
  *
  * ## 判据
  *
@@ -52,6 +53,7 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { DIALOG_TITLES, dialogTitleFor } from '@es-plus/shared/scene'
 import { ROOT } from './lib/front-door.mjs'
+import { checkCompositionV4 } from './lib/composition-v4-guard.mjs'
 
 const CASES_DIR = join(ROOT, '__tests__', 'golden', 'cases')
 const TARGETS = ['vue3', 'vue2', 'antdv']
@@ -129,6 +131,9 @@ async function loadShared() {
       entry,
       [
         "export { emitComposition, planComposition, COMPOSITION_CONTRACT_VERSION } from '../../packages/shared/src/scene/composition.ts'",
+        "export { emitCompositionV4 } from '../../packages/shared/src/scene/composition-v4-emit.ts'",
+        "export { COMPOSITION_V4_CONTRACT } from '../../packages/shared/src/scene/composition-v4.ts'",
+        "export { readCompositionSource } from '../../packages/shared/src/page-source.ts'",
         "export { emitSceneArtifact } from '../../packages/shared/src/scene/emit.ts'",
         "export { ARTIFACT_RUNTIME } from '../../packages/shared/src/scene/runtime.ts'",
         "export { DIALOG_TITLES, dialogTitleFor } from '../../packages/shared/src/scene/registry.ts'",
@@ -833,12 +838,16 @@ async function main() {
 
     const rejectCount = checkStructuralRejects(mod)
 
+    // P1-4b-2c-2：@4（component / slot / layout / guard）—— 编译 + 逐通道覆盖 + 信封/来源 + 结构化拒绝。
+    const v4 = await checkCompositionV4(mod, { compilePage, fail, FINGERPRINT_RE })
+    plans += v4.plans
+
     if (failures > 0) {
       console.error(`\n✖ 组合契约有 ${failures} 处漂移`)
       process.exitCode = 1
     } else {
       console.log(
-        `\n✓ 组合契约一致：${plans} 组组合 / 接线通道全部来自 ARTIFACT_RUNTIME / 结构化拒绝 ${rejectCount} 例` +
+        `\n✓ 组合契约一致：${plans} 组组合（含 ${v4.plans} 组 @4）/ 接线通道全部来自 ARTIFACT_RUNTIME 或组件 manifest / 结构化拒绝 ${rejectCount} + ${v4.rejects} 例` +
           `（标题 ${Object.values(DIALOG_TITLES).join('/')}）`,
       )
     }
