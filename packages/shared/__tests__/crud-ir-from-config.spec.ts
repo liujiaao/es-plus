@@ -234,3 +234,56 @@ describe('wrapper 生成物 — edit 写请求的 rowkey 兜底（P1-1c）', () 
     expect(wrapperCode).toContain("'edit': { method: 'PUT', url: '/api/legacy/:id'")
   })
 })
+
+/**
+ * P2-1b：`fields[].$id` 只进出处（IR），不渲染。
+ */
+describe('P2-1b — fields[].$id 出处（只进 IR，不渲染）', () => {
+  const cfg = (): StructuredCrudConfig =>
+    ({
+      name: '字段出处',
+      apiUrl: '/api/fields',
+      fields: [
+        { $id: 'f-name', prop: 'name', label: '姓名', formtype: 'Input' },
+        { $id: 'f-status', prop: 'status', label: '状态', formtype: 'Input' },
+        { prop: 'remark', label: '备注', formtype: 'Input' },
+      ],
+      actions: ['add', 'edit', 'delete'],
+      dialogs: {
+        add: {
+          title: '新增',
+          formItems: [
+            { $id: 'f-name', prop: 'name', label: '姓名', formtype: 'Input' },
+            { $id: 'f-dialog-note', prop: 'note', label: '说明', formtype: 'Input' },
+          ],
+        },
+      },
+    }) as unknown as StructuredCrudConfig
+
+  it('IR 字段按 prop 匹配 config.fields / dialogs[].formItems 的 $id；无 $id 的字段不伪造', () => {
+    const r = crudIrFromConfig(cfg())
+    const byProp = new Map(r.ir.fields.map((f) => [f.prop, f]))
+    expect(byProp.get('name')?.$id).toBe('f-name')
+    expect(byProp.get('status')?.$id).toBe('f-status')
+    expect(byProp.get('remark')?.$id).toBeUndefined()
+    // 只出现在弹窗 formItems 的字段也带出处
+    if (byProp.has('note')) expect(byProp.get('note')?.$id).toBe('f-dialog-note')
+    // 同一 $id 出现在 fields 与 dialogs 时按 prop 首次匹配，不产生重复
+    const ids = r.ir.fields.map((f) => f.$id).filter(Boolean)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('$id 不渲染：页 schema / 生成代码不把 $id 作为字段键；只可能出现在 __esPlusSource 出处', () => {
+    const { schema } = generateFromConfig({ ...cfg(), mode: 'schema' })
+    const withoutSource = JSON.parse(JSON.stringify(schema, (k, v) => (k === '__esPlusSource' ? '[source]' : v)))
+    expect(JSON.stringify(withoutSource)).not.toContain('"$id"')
+    // 渲染面（columns / formItems）不含 $id
+    const s = withoutSource as any
+    const items = [...(s.columns ?? []), ...(s.formItems ?? []), ...(s.dialogs?.add?.formItems ?? [])]
+    for (const it of items) expect(it.$id).toBeUndefined()
+    // 直接 toCrudPageSchema（IR 带 $id）也不把 $id 写进渲染面
+    const ir = crudIrFromConfig(cfg()).ir
+    const rendered = toCrudPageSchema(ir)
+    expect(JSON.stringify(rendered.schema)).not.toContain('"$id"')
+  })
+})

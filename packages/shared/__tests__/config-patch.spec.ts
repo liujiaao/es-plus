@@ -5,7 +5,7 @@
  *   1. `add / remove / replace / test` 原子应用；path 限 `/config/...`；原型污染段拒绝；
  *   2. `stale-base`（乐观并发）、`no-change`（幂等）、`test-failed`（不落任何修改）；
  *   3. 区域哈希按顶层键：改一列只变 `fields`、改 `apiUrl` 只变 `apiUrl`；
- *   4. `fieldDiff` 按 `prop` 报 added/removed/changed（不猜 rename）；
+ *   4. `fieldDiff` 按 `prop` 报 added/removed/changed；P2-1b 带 `$id` 时区分 rename vs 增删；
  *   5. **golden 往返**：patched config 与手写期望 config 生成产物逐字节相同（schema / SFC / IR）；
  *   6. `sha256Hex` / `stableStringify` 的确定性与键序无关性（浏览器安全实现）。
  */
@@ -77,9 +77,41 @@ describe('P2-1 — applyConfigPatch', () => {
     expect(res.nextHash).toBe(configHash(res.config!))
     expect(res.nextHash).not.toBe(res.baseHash)
     expect(res.changedRegions).toEqual(['fields', 'toolbarBtns'])
-    expect(res.fieldDiff).toEqual({ added: ['remark'], removed: ['status'], changed: ['no'] })
+    expect(res.fieldDiff).toEqual({ added: ['remark'], removed: ['status'], changed: ['no'], renamed: [] })
     // 原 base 不被修改
     expect(base.fields.map((f) => f.prop)).toEqual(['no', 'status'])
+  })
+
+  it('P2-1b：同 $id 的 prop 变化 → renamed（不误报 remove+add）；无 $id 仍 remove+add', () => {
+    const withIds = baseConfig()
+    withIds.fields[0].$id = 'f-no'
+    withIds.fields[1].$id = 'f-status'
+    // rename：只改 prop（+label），同 $id
+    const renamed = applyConfigPatch(withIds, [
+      { op: 'replace', path: '/config/fields/0/prop', value: 'orderNo' },
+      { op: 'replace', path: '/config/fields/0/label', value: '订单编号' },
+    ])
+    expect(renamed.status).toBe('applied')
+    expect(renamed.fieldDiff).toEqual({
+      added: [],
+      removed: [],
+      changed: [],
+      renamed: [{ $id: 'f-no', from: 'no', to: 'orderNo' }],
+    })
+    // 新增带 $id 的字段 → added；同 $id 判定仍成立
+    const added = applyConfigPatch(withIds, [
+      { op: 'add', path: '/config/fields/-', value: { $id: 'f-remark', prop: 'remark', label: '备注', formtype: 'Input' } },
+    ])
+    expect(added.fieldDiff).toEqual({ added: ['remark'], removed: [], changed: [], renamed: [] })
+    // 删除带 $id 的字段 → removed（不误报为其他字段 rename）
+    const removed = applyConfigPatch(withIds, [{ op: 'remove', path: '/config/fields/1' }])
+    expect(removed.fieldDiff).toEqual({ added: [], removed: ['status'], changed: [], renamed: [] })
+    // 没有 $id：rename 只能表现成 remove + add（不猜）
+    const noIds = applyConfigPatch(baseConfig(), [
+      { op: 'replace', path: '/config/fields/0/prop', value: 'orderNo' },
+      { op: 'replace', path: '/config/fields/0/label', value: '订单编号' },
+    ])
+    expect(noIds.fieldDiff).toEqual({ added: ['orderNo'], removed: ['no'], changed: [], renamed: [] })
   })
 
   it('test 失败 → rejected（test-failed），不返回 config', () => {

@@ -49,6 +49,40 @@ export function buildCrudHostFromConfig(config: StructuredCrudConfig): CrudHostS
  * 从生成器产出的 `CrudPageSchema` + 原始 config 得到 IR、host 与读回损失。
  * schema 读不回（缺 columns / apiParams.url）时抛错 —— 生成器内部把异常转成 warning。
  */
+/**
+ * P2-1b：把 config 里的 `$id` 出处附加到 IR 字段（只进 IR；渲染面不变）。
+ * 匹配顺序：`config.fields` → `config.dialogs[*].formItems`（先出现的 prop 胜）。
+ * 同一个 `$id` 被**不同 prop** 使用时视为歧义，不附加；同一字段在三面/弹窗里复用同一个
+ * `$id`（同一 prop）是正常写法，照常附加。同一 prop 有多个不同 `$id` 时取先出现的
+ * （顶层 `fields` 优先于弹窗 formItems）。
+ */
+function attachFieldIds(ir: CrudPageIR, config: StructuredCrudConfig): CrudPageIR {
+  const pairs: Array<{ prop: string; id: string }> = []
+  const collect = (fields: unknown): void => {
+    if (!Array.isArray(fields)) return
+    for (const raw of fields) {
+      const f = raw as { prop?: unknown; $id?: unknown }
+      if (typeof f?.prop === 'string' && typeof f.$id === 'string' && f.$id.length > 0) pairs.push({ prop: f.prop, id: f.$id })
+    }
+  }
+  collect((config as { fields?: unknown }).fields)
+  for (const dialog of Object.values((config as { dialogs?: Record<string, unknown> }).dialogs ?? {})) {
+    collect((dialog as { formItems?: unknown })?.formItems)
+  }
+  if (pairs.length === 0) return ir
+  const idProps = new Map<string, Set<string>>()
+  for (const p of pairs) {
+    if (!idProps.has(p.id)) idProps.set(p.id, new Set())
+    idProps.get(p.id)!.add(p.prop)
+  }
+  const byProp = new Map<string, string>()
+  for (const p of pairs) {
+    if ((idProps.get(p.id)?.size ?? 0) > 1) continue
+    if (!byProp.has(p.prop)) byProp.set(p.prop, p.id)
+  }
+  if (byProp.size === 0) return ir
+  return { ...ir, fields: ir.fields.map((f) => (byProp.has(f.prop) ? { ...f, $id: byProp.get(f.prop)! } : f)) }
+}
 export function crudIrFromSchema(schema: Record<string, unknown>, config: StructuredCrudConfig): CrudIrHostResult {
   const host = buildCrudHostFromConfig(config)
   const { ir, losses } = fromCrudPageSchema(schema, { host })
@@ -57,5 +91,5 @@ export function crudIrFromSchema(schema: Record<string, unknown>, config: Struct
       'CrudPageIR 投影失败：生成的 pageSchema 无法读回为 IR（缺 columns 或 tableOptions.apiParams.url）',
     )
   }
-  return { ir, host, losses }
+  return { ir: attachFieldIds(ir, config), host, losses }
 }

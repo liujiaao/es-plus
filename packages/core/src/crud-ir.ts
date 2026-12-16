@@ -134,6 +134,12 @@ export interface CrudApiParams {
  * `inQuery`，列与查询项共用 `dataOptions`（列面只取 `label/value/tagType`）。
  */
 export interface CrudFieldSpec {
+  /**
+   * P2-1b：出处字段 —— 来自 config 的 `fields[].$id` / `dialogs[*].formItems[].$id`（由
+   * `crudIrFromSchema` 在拿到 config 时附加）。**不渲染**：`toCrudPageSchema` / 生成器忽略它；
+   * `fromCrudPageSchema` 单独读回时没有该字段。用于区分 rename（同 $id 不同 prop）vs 增删。
+   */
+  $id?: string
   prop: string
   label: string
   labelKey?: string
@@ -348,6 +354,7 @@ const IR_KEYS = [
 const FIELD_KEYS = [
   'prop',
   'label',
+  '$id',
   'labelKey',
   'formtype',
   'inQuery',
@@ -412,6 +419,9 @@ function checkField(field: unknown, path: string, seen: Set<string>, allowDuplic
   if (!TRUTHY_STRING(field.prop)) fail(`${path}.prop 必须是非空字符串`)
   if (PROP_BAD_RE.test(field.prop as string)) fail(`${path}.prop "${String(field.prop)}" 含非法路径段（/ \\ . .. __proto__ 等）`)
   if (!TRUTHY_STRING(field.label)) fail(`${path}.label 必须是非空字符串`)
+  if (field.$id !== undefined && !TRUTHY_STRING(field.$id)) {
+    fail(`${path}.$id 必须是非空字符串（P2-1b 出处 id；不渲染，但必须是稳定标识）`)
+  }
   if (!allowDuplicateProp) {
     if (seen.has(field.prop as string)) fail(`${path}.prop "${String(field.prop)}" 重复（同一字段面只允许一条定义）`)
     seen.add(field.prop as string)

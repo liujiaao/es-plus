@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **170** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 94 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **171** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 95 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -75,6 +75,7 @@
 - `check:artifact-envelope`（`scripts/check-artifact-envelope.mjs`）：**产物信封门禁（P5c / P2-1b）—— `es-plus.artifact@3`。**
 - `check:provenance`（`scripts/check-provenance.mjs`）：**出处两条指标的守卫（R5 / R6）—— 纯确定性、无模型、无付费。**
 - `check:patch-roundtrip`（`scripts/check-patch-roundtrip.mjs`）：**`patch@1` 门禁（P2-1 第一批）—— 配置级 JSON-Patch 子集 + SHA-256 内容哈希。**
+- `check:artifact-ref`（`scripts/check-artifact-ref.mjs`）：**P2-1b `fields[].$id` 出处守卫（`check:artifact-ref`，源码打包执行）。**
 - `check:composition-contract`（`scripts/check-composition-contract.mjs`）：**组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）+ P1-4 `es-plus.composition@4`**
 - `check:composition-eval`（`scripts/eval/composition-page-eval.mjs`）：**组合页 AI eval 腿（P1-4c，无需 API key，进 CI 的 `check:composition-eval`）。** — 为什么是「冻结语料」而不是再调 LLM：`generate_scene` 的 PRD prompt 指纹 / 已发布 CRUD 评测受
 - `check:debug-catalog`（`scripts/check-debug-catalog.mjs`）：**P2-3 开发体验门禁：`useComposition({ debug: true })` 三视图 + 错误码目录。**

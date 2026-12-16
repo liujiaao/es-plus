@@ -241,13 +241,21 @@ if (res.status === 'applied') {
 - **幂等**：应用后与 base 规范形相同 → `no-change`（`nextHash === baseHash`）；同一补丁在已应用过的 config 上
   再来一次也是 `no-change`（补丁用 replace / 同值 add 时）。
 - **区域哈希**：`regionHashes` / `changedRegions` 按 config **顶层键**计算 —— 改一列只变 `fields`，改
-  `apiUrl` 只变 `apiUrl`；`fieldDiff` 按 `prop` 报 `added / removed / changed`（不做 rename 推断：
-  没有稳定 `$id` 时 rename 表现为 remove + add）。
+  `apiUrl` 只变 `apiUrl`；`fieldDiff` 报 `added / removed / changed / renamed`。字段带**同一个 `$id`** 时
+  按 `$id` 匹配：prop 变了 → `renamed`（不误报 remove+add）；没有 `$id` 时仍按 `prop` 匹配，rename 只能
+  表现为 remove + add（不猜）。
+- **`fields[].$id` 出处（P2-1b）**：`config.fields[].$id` / `dialogs[*].formItems[].$id` 是稳定字段 id
+  （**只进出处**）：进 `CrudPageIR.fields[].$id` 供 `read_page({ir:true})` 消费，也供 `fieldDiff` 区分
+  rename vs 增删；**不渲染**进 `pageSchema` / 生成代码（前门 `surfaces` 形状也不暴露它，prompt 不变）。
+  同一 `$id` 被**不同 prop** 使用时视为歧义、不附加；同一字段在 `fields` 与弹窗 `formItems` 复用同一
+  `$id`（同 prop）是正常写法 —— rename 时两处要同步改。守卫 `check:artifact-ref`（21 项）钉住出处 /
+  渲染隔离 / rename·add·remove / 歧义回退。
 - **内容哈希**：`configHash` = SHA-256(canonical JSON)（纯 JS、浏览器/Node 同结果）；`sha256Hex` /
   `stableStringify` 也从 `@es-plus/shared` 导出。
-- **已包含**：`applyConfigPatch` / `configHash` / `configRegionHashes` / `CONFIG_PATCH_CONTRACT`（`es-plus.patch@1`）。
-- **尚未包含（P2-1 后续）**：`artifact@3`（SHA-256 进产物信封、`generator.version` 与 contract 集合）、
-  `fields[].$id` 出处、MCP/CLI 的 patch 入口、`verify_artifact`（P2-2 host-protocol）。
+- **已包含**：`applyConfigPatch` / `configHash` / `configRegionHashes` / `CONFIG_PATCH_CONTRACT`（`es-plus.patch@1`）；
+  `artifact@3`（SHA-256 指纹 / `regionHashes` / `generator.version` + contract 集合，P2-1b）；
+  `fields[].$id` 出处 + `check:artifact-ref`（P2-1b）；`host-protocol@1` + `verify_artifact`（P2-2）。
+- **尚未包含**：MCP/CLI 的 patch 入口（`applyConfigPatch` 目前在 shared 层；宿主/CLI 需自行调用）。
 
 ---
 

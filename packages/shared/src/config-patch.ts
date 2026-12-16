@@ -18,14 +18,14 @@
  *   在已应用过的 config 上再来一次得到 `no-change`；
  * - **区域哈希**：按 config 顶层键（`fields` / `actions` / `dialogs` / `toolbarBtns` …）计算
  *   SHA-256；`changedRegions` 精确到区域（改一列只变 `fields`，改 `apiUrl` 只变 `apiUrl`）；
- * - **字段差异**：`fieldDiff` 给出 `added / removed / changed`（按 `prop` 匹配）；**不做
- *   rename 推断** —— 没有稳定 `$id` 时 rename 只能表现为 remove + add（`fields[].$id` 的
- *   出处级稳定标识随 `artifact@3` 落地；本版不猜）；
+ * - **字段差异**：`fieldDiff` 给出 `added / removed / changed / renamed`。两侧字段带**同一个
+ *   `$id`**（P2-1b 出处 id）时按 `$id` 匹配：prop 变了 → `renamed`（不误报 remove + add）；
+ *   没有 `$id` 时仍按 `prop` 匹配，rename 只能表现为 remove + add（不猜）。
  * - **原型污染防护**：路径段 `__proto__` / `constructor` / `prototype` 一律拒绝。
  *
  * 已由 P2-1b 补齐：`artifact@3` 内容寻址（SHA-256 替换 FNV、`generator.version` + contract 集合、
  * `regionHashes` 进产物信封，见 `packages/shared/src/scene/artifact.ts`）。
- * 仍未包含：`fields[].$id` 出处、`check:artifact-ref`、MCP/CLI 的 patch 入口。
+ * 仍未包含：`check:artifact-ref`、MCP/CLI 的 patch 入口（`fields[].$id` 已由 P2-1b 接入 config / IR / fieldDiff）。
  */
 import { sha256Hex, stableStringify } from './content-hash.js'
 import type { StructuredCrudConfig } from './structured-config.schema.js'
@@ -58,10 +58,18 @@ export interface ConfigPatchError {
   index?: number
 }
 
+export interface ConfigPatchFieldRename {
+  $id: string
+  from: string
+  to: string
+}
+
 export interface ConfigPatchFieldDiff {
   added: string[]
   removed: string[]
   changed: string[]
+  /** 同一 `$id`、prop 变化的字段（P2-1b：区分 rename vs 增删；无 `$id` 时为空）。 */
+  renamed: ConfigPatchFieldRename[]
 }
 
 export interface ConfigPatchResult {
@@ -261,25 +269,53 @@ function applyOp(root: { config: unknown }, rawOp: unknown, index: number): void
 }
 
 function fieldDiffOf(base: StructuredCrudConfig, next: StructuredCrudConfig): ConfigPatchFieldDiff {
-  const index = (cfg: StructuredCrudConfig): Map<string, unknown> => {
-    const map = new Map<string, unknown>()
-    for (const field of (cfg.fields ?? []) as Array<Record<string, unknown>>) {
-      const prop = field && typeof field.prop === 'string' ? field.prop : undefined
-      if (prop) map.set(prop, field)
-    }
-    return map
+  type RawField = Record<string, unknown>
+  const rawFields = (cfg: StructuredCrudConfig): RawField[] =>
+    ((cfg.fields ?? []) as unknown[]).filter(
+      (f): f is RawField => !!f && typeof f === 'object' && typeof (f as RawField).prop === 'string',
+    )
+  const oldFields = rawFields(base)
+  const newFields = rawFields(next)
+  // 新侧索引：prop → field（先出现胜）；$id 只收唯一出现的（重复 $id 视为歧义，走 prop 匹配）
+  const newByProp = new Map<string, RawField>()
+  for (const f of newFields) if (!newByProp.has(f.prop as string)) newByProp.set(f.prop as string, f)
+  const newIdCount = new Map<string, number>()
+  for (const f of newFields) if (typeof f.$id === 'string' && f.$id) newIdCount.set(f.$id, (newIdCount.get(f.$id) ?? 0) + 1)
+  const newById = new Map<string, RawField>()
+  for (const f of newFields) {
+    if (typeof f.$id === 'string' && f.$id && newIdCount.get(f.$id) === 1 && !newById.has(f.$id)) newById.set(f.$id, f)
   }
-  const a = index(base)
-  const b = index(next)
+  const matchedNew = new Set<RawField>()
   const added: string[] = []
   const removed: string[] = []
   const changed: string[] = []
-  for (const prop of b.keys()) if (!a.has(prop)) added.push(prop)
-  for (const prop of a.keys()) if (!b.has(prop)) removed.push(prop)
-  for (const prop of b.keys()) {
-    if (a.has(prop) && stableStringify(a.get(prop)) !== stableStringify(b.get(prop))) changed.push(prop)
+  const renamed: ConfigPatchFieldRename[] = []
+  for (const f of oldFields) {
+    const prop = f.prop as string
+    const id = typeof f.$id === 'string' ? f.$id : undefined
+    const byId = id && newIdCount.get(id) === 1 ? newById.get(id) : undefined
+    if (byId && !matchedNew.has(byId)) {
+      matchedNew.add(byId)
+      const toProp = byId.prop as string
+      if (toProp !== prop) renamed.push({ $id: id!, from: prop, to: toProp })
+      else if (stableStringify(f) !== stableStringify(byId)) changed.push(prop)
+      continue
+    }
+    const byProp = newByProp.get(prop)
+    if (byProp && !matchedNew.has(byProp)) {
+      matchedNew.add(byProp)
+      if (stableStringify(f) !== stableStringify(byProp)) changed.push(prop)
+      continue
+    }
+    removed.push(prop)
   }
-  return { added: added.sort(), removed: removed.sort(), changed: changed.sort() }
+  for (const f of newFields) if (!matchedNew.has(f)) added.push(f.prop as string)
+  return {
+    added: added.sort(),
+    removed: removed.sort(),
+    changed: changed.sort(),
+    renamed: renamed.sort((a, b) => a.$id.localeCompare(b.$id) || a.from.localeCompare(b.from)),
+  }
 }
 
 function changedRegionsOf(
@@ -351,7 +387,7 @@ export function applyConfigPatch(
       nextHash: baseHash,
       regionHashes: baseRegions,
       changedRegions: [],
-      fieldDiff: { added: [], removed: [], changed: [] },
+      fieldDiff: { added: [], removed: [], changed: [], renamed: [] },
       appliedOps: 0,
     }
   }

@@ -431,6 +431,15 @@ const FieldConfigBaseSchema = z.object({
  * （`city` → `address.city`）或已是绝对路径均可。
  */
 export const FieldConfigSchema = FieldConfigBaseSchema.extend({
+  // P2-1b：稳定字段 id（**只进出处**，不渲染）—— 进 CrudPageIR.fields[].$id 与 fieldDiff 的 rename 匹配；
+  // 永远不进 CrudPageSchema / 生成代码（surface 形状也刻意排除它，避免前门 prompt/形状漂移）。
+  $id: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      'Provenance-only stable field id (P2-1b): carried into CrudPageIR.fields[].$id and used by config-patch to tell a rename from add/remove. Never rendered. Keep unique across fields/dialogs.',
+    ),
   children: z
     .array(FieldConfigBaseSchema)
     .min(1)
@@ -808,6 +817,7 @@ export const SurfaceFieldSchema = FieldConfigSchema.omit({
   inQuery: true,
   inTable: true,
   inForm: true,
+  $id: true,
 })
 
 /**

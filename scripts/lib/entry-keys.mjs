@@ -134,6 +134,7 @@ export const SURFACE_FIELD_UNREACHABLE = {
   inQuery: '面成员标志：由 surfaces 的字段落在哪张列表经 composeCrudConfig 派生，不做逐字段入参',
   inTable: '面成员标志：同上（字段进 surfaces.table 即 inTable）',
   inForm: '面成员标志：同上（字段进 surfaces.form 即 inForm）',
+  $id: 'P2-1b 出处 id：只进 CrudPageIR.fields[].$id 与 config-patch 的 rename 判定，不渲染；前门 surfaces 形状刻意不暴露（保持 prompt 形状不变，且 surfaces 无「完整 config」语义）。守卫 check:artifact-ref。',
 }
 
 /**

@@ -504,6 +504,7 @@
     ],
     "surfaces": {
       "crud": [
+        "$id",
         "actions",
         "actionsDetail",
         "align",

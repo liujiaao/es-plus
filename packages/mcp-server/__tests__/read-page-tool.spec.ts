@@ -178,3 +178,32 @@ describe("P1-1d — read_page 暴露 CrudPageIR", () => {
     expect(compRes.content[0].text).not.toContain("## CrudPageIR");
   });
 });
+
+/**
+ * P2-1b：read_page 的 IR 保留 config 字段 `$id`（只进出处；无 `$id` 不伪造）。
+ */
+describe("P2-1b — read_page IR 字段 $id", () => {
+  it("read_page({ir:true})：IR 字段带出处 $id；无 $id 字段不伪造", async () => {
+    const withIds = {
+      ...config,
+      fields: config.fields.map((f, i) => ({ ...f, $id: "f-" + i + "-" + f.prop })),
+    } as StructuredCrudConfig;
+    const { code } = generateFromConfig(withIds);
+    const tools: Record<string, { shape: any; handler: (args: any) => any }> = {};
+    registerReadPage(
+      {
+        tool(n: string, _d: string, shape: any, handler: (args: any) => any) {
+          tools[n] = { shape, handler };
+        },
+      } as any,
+      "front-door"
+    );
+    const tool = tools.read_page;
+    const res = await tool.handler(z.object(tool.shape).passthrough().parse({ code, ir: true }));
+    expect(res.isError).toBeFalsy();
+    const text = res.content[0].text;
+    expect(text).toContain("## CrudPageIR");
+    expect(text).toContain('"$id": "f-0-' + config.fields[0].prop + '"');
+    expect(text).not.toContain('"$id": undefined');
+  });
+});

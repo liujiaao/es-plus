@@ -65,6 +65,13 @@ export const THREE_WAY_AXES = {
  */
 export const DECLARED_NOT_EMITTED = {
   // ── FieldConfig：生成期消费（驱动「生成什么」，本身不进产物）────────────────
+  // P2-1b：`$id` 只进出处（IR 的 fields[].$id 与 config-patch 的 rename 判定），生成器不渲染；
+  // 前门 surfaces 形状也排除它（SurfaceFieldSchema），故它只在完整 config 里合法。
+  'fields.$id': {
+    tier: 'B',
+    reason:
+      '**只进出处、不渲染**：`crudIrFromSchema` 把它附加到 `CrudPageIR.fields[].$id`（`read_page({ir:true})`），`config-patch.fieldDiff` 用它按 `$id` 匹配 rename；生成器 `buildFormItem`/`buildColumn` 不读它（不进 pageSchema / SFC），`SurfaceFieldSchema` 也排除。守卫 `check:artifact-ref`。',
+  },
   'fields.inQuery': {
     tier: 'B',
     reason: '面成员标志。生成期由 `generateSchema`/`generateSFC` 读它决定字段进不进查询表单（`queryFields`），是**驱动器**而非产物键 —— 产物侧对应的是「该字段在不在 formItems 里」。',

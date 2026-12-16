@@ -957,7 +957,18 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-1b 落地（2026-12-16 · 第 117 轮）：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`
+## P2-1c 落地（2026-12-16 · 第 118 轮）：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| `$id` 出处 | ✅ `FieldConfigSchema`（`fields` / `dialogs[].formItems`）加可选 `$id`；`SurfaceFieldSchema` 排除（前门 surfaces / prompt 形状不变）；`crudIrFromSchema` 按 prop 附加到 `CrudPageIR.fields[].$id`；同 `$id` 同 prop 跨 fields/弹窗复用合法，同 `$id` 不同 prop 歧义不附加，无 `$id` 不伪造 | `check:artifact-ref` 21 项 |
+| 只进出处 | ✅ `$id` 不进 `pageSchema` / `toCrudPageSchema` / 生成代码（只允许在 `__esPlusSource` 出处里）；`fromCrudPageSchema`（无 config）读回无 `$id`；`read_page({ir:true})` 透出 IR `$id` | `crud-ir-from-config.spec` +2、`read-page-tool.spec` +1 |
+| rename 判定 | ✅ `applyConfigPatch().fieldDiff` 新增 `renamed: [{ $id, from, to }]`：同 `$id` 匹配 prop 变化（不误报 remove+add）；无 `$id` 仍按 prop → remove+add；`no-change` 也带 `renamed: []` | `config-patch.spec` +1（rename/add/remove/no-id） |
+| 守卫/登记 | ✅ `check:artifact-ref` **21 项**接链 **190 步**；`guards:index` 171；`DECLARED_NOT_EMITTED['fields.$id']`（threeway）+ `SURFACE_FIELD_UNREACHABLE.$id`（entry）+ `ai:matrix` 重生成；`check:threeway` / `check:entry` / `ai:matrix --check` 绿 | 一致性链 **190/190** |
+| 测试/文档 | ✅ shared+mcp **1612** 通过（`a19` 既有 cwd 问题）；`check:eval-freshness` 绿；`crud-page.md` patch@1 小节补 `$id`/rename/已包含清单；`AI-NATIVE-ARCHITECTURE.md` 注释；快照刷新（full 22 工具 352.7 KB），预算/文档守卫绿 | vitest / `check:llms` |
+| 交付 | ✅ changeset `feat-field-id-artifact-ref`（`@es-plus/shared` minor + `@es-plus/core` minor + `@es-plus/mcp-server` patch）；交付自检 **105 changesets / 207 bumps** | `check:delivery-complete` |
+
+## P2-1b 落地（2026-12-16 · 第 117 轮）：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -984,7 +995,7 @@ changeset；随后 P1-3 `handoff@1`。
 
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 剩余**：`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口（`artifact@3` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
+**P2-1 剩余**：MCP/CLI patch 入口（`artifact@3`、`fields[].$id`、`check:artifact-ref` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
 
 ---
 
