@@ -9,6 +9,8 @@
 /** 要同步到子站的页面 slug（= 主站 `es-plus-docs/src/docs/<slug>.md` 的文件名） */
 export const PAGES = [
   'go-live-checklist',
+  // P2-3b：10 个实战配方（三站同源；正文由主站 recipes.md 渲染）
+  'recipes',
   // S23 第一步：读者最常查的两页（内容与渲染端无关，只有跨页链接要按站改写）
   'faq',
   'comparison',
@@ -42,6 +44,7 @@ export const MAIN_ORIGIN = 'https://main.esplus-ai.com'
  */
 export const ROUTE_MARKERS = {
   'go-live-checklist': 'go-live-checklist',
+  recipes: 'recipes',
   faq: 'faq',
   comparison: 'comparison',
   benchmark: 'benchmark',
@@ -53,6 +56,7 @@ export const ROUTE_MARKERS = {
 export const SITE_ROUTES = {
   'es-pc': {
     'go-live-checklist': '/go-live-checklist',
+    recipes: '/recipes',
     faq: '/faq',
     comparison: '/comparison',
     benchmark: '/benchmark',
@@ -61,6 +65,7 @@ export const SITE_ROUTES = {
   },
   'es-eui': {
     'go-live-checklist': '/guide/go-live-checklist',
+    recipes: '/guide/recipes',
     faq: '/guide/faq',
     comparison: '/guide/comparison',
     benchmark: '/guide/benchmark',

@@ -13,6 +13,8 @@
  */
 export const DOC_NAV = [
   { key: 'guide', route: 'Guide', title: '快速上手', group: '指南', source: 'es-pc/src/views/Guide.vue' },
+  // 实战配方（P2-3b）：正文来自主站 markdown 单源（与上线检查清单同一条生成链）
+  { key: 'recipes', route: 'GuideRecipes', title: '实战配方', group: '指南', source: 'es-pc/src/views/GuideRecipes.vue' },
   // 上线前自检：指南组的最后一篇（读者写完配置后最需要的那一页）
   {
     key: 'go-live-checklist',

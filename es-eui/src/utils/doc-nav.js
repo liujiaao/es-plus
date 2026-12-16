@@ -24,6 +24,8 @@ export const DOC_NAV = [
   { key: '/guide', route: 'GuideIntroduction', title: '介绍', group: '开发指南', source: 'es-eui/src/views/guide/introduction.vue' },
   { key: '/guide/quickstart', route: 'GuideQuickstart', title: '快速开始', group: '开发指南', source: 'es-eui/src/views/guide/quickstart.vue' },
   { key: '/guide/installation', route: 'GuideInstallation', title: '安装', group: '开发指南', source: 'es-eui/src/views/guide/installation.vue' },
+  // 实战配方（P2-3b）：内容与主站同一份 markdown 单源
+  { key: '/guide/recipes', route: 'GuideRecipes', title: '实战配方', group: '开发指南', source: 'es-eui/src/views/guide/recipes.vue' },
   // 上线前自检：读完安装/快速开始后最需要的一页（内容与主站同一份 markdown 单源）
   { key: '/guide/go-live-checklist', route: 'GuideChecklist', title: '上线检查清单', group: '开发指南', source: 'es-eui/src/views/guide/go-live-checklist.vue' },
   // S23 生态与对比：正文来自主站 markdown 单源（与上线检查清单同一条生成链）

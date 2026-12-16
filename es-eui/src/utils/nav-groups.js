@@ -27,7 +27,7 @@ const fromDocNav = (keys) =>
 export const NAV_GROUPS = [
   {
     title: '快速上手',
-    items: fromDocNav(['/quickstart', '/guide/quickstart', '/guide/installation', '/guide/go-live-checklist']),
+    items: fromDocNav(['/quickstart', '/guide/quickstart', '/guide/installation', '/guide/go-live-checklist', '/guide/recipes']),
   },
   {
     title: '核心案例',

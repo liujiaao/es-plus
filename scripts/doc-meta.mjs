@@ -40,6 +40,7 @@ export const DOC_SOURCES = {
     'guide/installation': 'es-plus-docs/src/docs/installation.md',
     'guide/usage': 'es-plus-docs/src/docs/usage.md',
     'guide/crud-page': 'es-plus-docs/src/docs/crud-page.md',
+    'guide/recipes': 'es-plus-docs/src/docs/recipes.md',
     'guide/vue2': 'es-plus-docs/src/docs/vue2.md',
     'guide/adapter-antdv': 'es-plus-docs/src/docs/adapter-antdv.md',
     'guide/mcp-server': 'es-plus-docs/src/docs/mcp-server.md',
@@ -58,6 +59,8 @@ export const DOC_SOURCES = {
     // 上线检查清单：正文由主站 markdown 单源生成（gen-subsite-docs.mjs），
     // 「最后更新」取页面源文件（模板）即可 —— 内容的真源时间由主站那篇 md 决定。
     'go-live-checklist': 'es-pc/src/views/GuideChecklist.vue',
+    // 实战配方（P2-3b）：正文来自主站 markdown 单源
+    'recipes': 'es-pc/src/views/GuideRecipes.vue',
     // S23 生态与对比：正文来自主站 markdown 单源，日期取页面模板源文件
     'faq': 'es-pc/src/views/GuideFaq.vue',
     'comparison': 'es-pc/src/views/GuideComparison.vue',
@@ -78,6 +81,7 @@ export const DOC_SOURCES = {
     '/guide': 'es-eui/src/views/guide/introduction.vue',
     '/components': 'es-eui/src/views/components-index.vue',
     '/guide/go-live-checklist': 'es-eui/src/views/guide/go-live-checklist.vue',
+    '/guide/recipes': 'es-eui/src/views/guide/recipes.vue',
     // S23 生态与对比：正文来自主站 markdown 单源，日期取页面模板源文件
     '/guide/faq': 'es-eui/src/views/guide/faq.vue',
     '/guide/comparison': 'es-eui/src/views/guide/comparison.vue',

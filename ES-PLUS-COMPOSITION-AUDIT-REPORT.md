@@ -373,6 +373,12 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-3b recipes 已完成（2026-12-16 · 第 121 轮）** —— 主站 `/guide/recipes` 10 个实战配方（每个含「什么时候用 + 最小配置 +
+> 常见错误 + 上线前要改什么」+ 内联数据）；三站同源（主站 markdown 单源 → es-pc `/recipes` / es-eui `/guide/recipes` 薄模板；
+> 路由/导航/locales/doc-meta/llms 全接线，子站不得有第二份 md）；新守卫 `check:recipe-catalog` **82 项**接链 **191 步**；
+> 同步 site-structure 计数 / feature-coverage / sites 台账 / 子站 sitemap / llms；一致性链 **191/191**。
+> **P2-3b 剩余**：quickstart 双路线、示例去 mock + 主站↔pc 单源（`check:example-mirror-rate`）、`check:example-self-contained`、
+> 页面壳/路由、组合 e2e ≥10。
 > **P2-1e 已完成（2026-12-16 · 第 120 轮）** —— MCP `patch_config({ config, ops, baseHash? })`（full+front-door；与 CLI/shared 同源；
 > 返回完整 patch@1 结果、不写盘；rejected→isError；no-change→base config）；`host.ownership.patch = { via: "mcp-tool", tool: "patch_config" }`；
 > 工具面 **23 / 17**；守卫 `check:host-protocol` **117 项**；预算内瘦身（front **29.3** / full **354.7 KB**）；文档/快照/`server.json`/`cli-flags`/`llms` 同步；

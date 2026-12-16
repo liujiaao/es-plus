@@ -25,6 +25,7 @@ npm i @es-plus/vue2 element-ui
 - [介绍](https://esui.esplus-ai.com/guide/)
 - [安装](https://esui.esplus-ai.com/guide/installation/)
 - [快速开始](https://esui.esplus-ai.com/guide/quickstart/)
+- [实战配方](https://esui.esplus-ai.com/guide/recipes/)
 - [上线检查清单](https://esui.esplus-ai.com/guide/go-live-checklist/)
 - [常见问题](https://esui.esplus-ai.com/guide/faq/)
 - [与其它方案对比](https://esui.esplus-ai.com/guide/comparison/)

@@ -85,6 +85,13 @@ const routes = [
       },
       { path: 'guide', name: 'Guide', meta: { title: '快速上手' }, component: () => import('@/views/Guide.vue') },
       {
+        // 实战配方（P2-3b）：正文由主站 markdown 单源生成（gen-subsite-docs.mjs）
+        path: 'recipes',
+        name: 'GuideRecipes',
+        meta: { title: '实战配方' },
+        component: () => import('@/views/GuideRecipes.vue'),
+      },
+      {
         // 上线检查清单：正文由主站 markdown 单源生成（gen-subsite-docs.mjs）
         path: 'go-live-checklist',
         name: 'GuideChecklist',

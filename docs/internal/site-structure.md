@@ -72,10 +72,10 @@
 ```
 <!-- structure-facts:start -->
 main.staticPages = 14
-main.navTargets = 42
-main.i18nKeys = 56
-es-pc.staticPages = 28
-es-eui.staticPages = 39
+main.navTargets = 43
+main.i18nKeys = 57
+es-pc.staticPages = 29
+es-eui.staticPages = 40
 <!-- structure-facts:end -->
 ```
 

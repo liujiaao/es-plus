@@ -144,6 +144,13 @@
             <template #icon><RocketOutlined /></template>
             <router-link to="/guide" class="menu-link">快速上手</router-link>
           </a-menu-item>
+          <!-- 实战配方（P2-3b）：导航面在 DocLayout（守卫 check:nav-coverage 只认这里），
+               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加。 -->
+          <a-menu-item key="recipes">
+            <template #icon><ReadOutlined /></template>
+            <router-link to="/recipes" class="menu-link">实战配方</router-link>
+          </a-menu-item>
+
           <!-- 上线检查清单：导航面在 DocLayout（守卫 check:nav-coverage 只认这里），
                与 DOC_NAV 是两份数据 —— 新增文档页两处都要加。 -->
           <a-menu-item key="go-live-checklist">

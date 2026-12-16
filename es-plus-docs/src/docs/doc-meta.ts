@@ -43,6 +43,8 @@ export const DOC_META: Record<string, DocMeta> = {
   'roadmap': { title: '路线图与版本策略' },
   'vue2-eol': { title: 'Vue 2 支持周期' },
   'contributing': { title: '贡献指南' },
+  // 实战配方（P2-3b）：10 个可抄配方，三站同源（正文由主站 markdown 单源生成）
+  'recipes': { title: '实战配方' },
   // 上线前的自检清单：直接回答「用完了、要上线，还差点什么」（审计 WP-S4 / S26）
   'go-live-checklist': { title: '上线检查清单' },
 }

@@ -42,6 +42,7 @@ npm i @es-plus/adapter-antdv ant-design-vue
 - [旗舰案例：合同审批工作台](https://antdv.esplus-ai.com/flagship-approval/)
 - [片段拼装仪表盘](https://antdv.esplus-ai.com/fragment-dashboard/)
 - [原生 vs 手写 vs AI 三栏对照](https://antdv.esplus-ai.com/native-vs-ai/)
+- [实战配方](https://antdv.esplus-ai.com/recipes/)
 - [上线检查清单](https://antdv.esplus-ai.com/go-live-checklist/)
 - [常见问题](https://antdv.esplus-ai.com/faq/)
 - [与其它方案对比](https://antdv.esplus-ai.com/comparison/)

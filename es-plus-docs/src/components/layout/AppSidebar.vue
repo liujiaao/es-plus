@@ -53,6 +53,7 @@ const sections = [
       // 这一篇讲怎么用一份 schema 把三者拼成整页 —— 顺序即阅读顺序，也与
       // Doc.vue 的 NAV_ORDER 一致（上一页/下一页按钮按同一顺序走）。
       { path: '/guide/crud-page', labelKey: 'sidebar.crudPage', icon: markRaw(Document) },
+      { path: '/guide/recipes', labelKey: 'sidebar.recipes', icon: markRaw(Collection) },
       { path: '/guide/why-es-plus', labelKey: 'sidebar.whyEsPlus', icon: markRaw(StarFilled) },
     ],
   },

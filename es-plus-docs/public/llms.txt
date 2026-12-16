@@ -31,6 +31,7 @@
 - [路线图与版本策略](https://main.esplus-ai.com/md/guide/roadmap.md): 这一页回答两个问题：「接下来做什么」和「版本号怎么走」。原则只有一条 —— 写在这里的事要么有守卫脚本，要么有明确的验收口径；没有验收口径的想法不进路线图，因为它无法被完成，只能被遗忘。
 - [Vue 2 支持周期](https://main.esplus-ai.com/md/guide/vue2-eol.md): Vue 2 已于 2023-12-31 停止官方维护。这是一个既定事实，它决定的是「新项目该不该从 Vue 2 起步」，不决定「存量项目能不能继续用 ES-Plus 的 Vue 2 渲染端」。这一页把两件事分开说清：仓库现在实际支持什么（可验证），以及为什么仍然这么做（代价也写出来）。
 - [贡献指南](https://main.esplus-ai.com/md/guide/contributing.md): 这份页面是 CONTRIBUTING.md 的站点版：本地开发、提交前必须跑什么、加一篇文档要改哪几处。仓库根目录那份是权威版本，两者冲突时以它为准。
+- [实战配方](https://main.esplus-ai.com/md/guide/recipes.md): 十个可以直接抄的配方：每个都给出什么时候用、最小可用配置、常见错误、上线前要改什么。 配方里的配置都是 StructuredCrudConfig（或组合/补丁 API）的真实形状 —— 可直接喂 generateFromConfig / generate_scene，也可作为 es-plus patch 的基底。
 - [上线检查清单](https://main.esplus-ai.com/md/guide/go-live-checklist.md): 这份清单回答一个问题：我们的项目用 ES-Plus 写完、准备上线了，有没有漏配的东西？ 每一项都写明「不配会怎样」，以及「怎么自查」。全部配完，再上线。
 
 ## 组件

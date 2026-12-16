@@ -957,7 +957,16 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-1e 落地（2026-12-16 · 第 120 轮）：MCP `patch_config` 入口 —— P2-1 收尾
+## P2-3b recipes 落地（2026-12-16 · 第 121 轮）：10 个实战配方（三站同源）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 正文 | ✅ 主站 `/guide/recipes`（`es-plus-docs/src/docs/recipes.md`）：10 个配方（标准 CRUD / 只读报表 / 自定义动作 / 多弹窗 / 主从组合 / 组件嵌入 / handoff / patch@1+`$id` / 权限与 i18n / `defineCrudService`），每个都有「什么时候用 + 最小配置 + 常见错误 + 上线前要改什么」+ 内联代码 | `check:recipe-catalog` 82 项 |
+| 三站同源 | ✅ `PAGES`/`ROUTE_MARKERS`/`SITE_ROUTES` 登记；es-pc `GuideRecipes.vue`（`/recipes`）、es-eui `views/guide/recipes.vue`（`/guide/recipes`）薄模板 import 生成物；路由 / DOC_NAV / DocLayout / NAV_GROUPS / locales / doc-meta / llms 全接线；主站单源 + `subsite-docs:gen` 生成物（子站不得有第二份 md） | `check:subsite-docs` / `check:nav-coverage` |
+| 守卫/接线 | ✅ `check:recipe-catalog`（82 项）入 `SITE_CHECKS` + legacy 链 **190→191**；`guards:index` 172；`guard-wiring` 177 check:*；同步 `site-structure.md` 计数（navTargets 43 / i18nKeys 57 / es-pc 29 / es-eui 40）、`feature-coverage.json`（GuideRecipes D）、sites 台账、子站 sitemap/robots、`llms` | 一致性链 **191/191** |
+| 交付 | ✅ changeset `docs-recipes-p2-3b`（空 changeset，docs-only 不虚增包版本）；交付自检（见提交记录）；下一步 P2-3b 剩余：quickstart 双路线 / 示例单源与镜像率 / 页面壳 / 组合 e2e | — |
+
+## P2-1e 落地（2026-12-16 · 第 120 轮）：MCP `patch_config` 入口 —— P2-1 收尾：MCP `patch_config` 入口 —— P2-1 收尾
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |

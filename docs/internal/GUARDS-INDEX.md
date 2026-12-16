@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **171** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 95 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **172** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 96 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -168,6 +168,7 @@
 - `check:search-index`（`scripts/check-search-index.mjs`）：**全站搜索索引 ↔ 路由 / 注册表的双向覆盖检查（审计 0.9 的验收口径）。** — 背景：搜索是最容易「看起来做好了」的一块 —— 输入框一直在，输什么都有反应， 所以没人会发现**某些页面根本不在索引里**。实际发生过两次：
 - `check:sitemap`（`scripts/check-sitemap.mjs`）：**sitemap + 404 兜底的一致性检查。**
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
+- `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
 - `check:playground-table`（`scripts/check-playground-table-validate.mjs`）：**(缺头部注释)**
 - `check:ai-endpoint`（`scripts/check-ai-endpoint.mjs`）：**(缺头部注释)**
 - `check:mcp-flow-shape`（`scripts/check-mcp-flow-shape.mjs`）：**(缺头部注释)**
