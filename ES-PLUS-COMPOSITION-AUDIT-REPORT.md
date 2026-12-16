@@ -373,6 +373,11 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-3b 组合 e2e 已完成（2026-12-17 · 第 124 轮）** —— 新增 `composition.spec.ts` **11 条 / 48 断言**（组合画廊 `/ai-gallery/composition`：
+> 默认项、形状/案例/渲染端切换、checks+verdict、成员关系矩阵、pageSchema 与模型相等、展开/收起源码、两种产物下载、全量 18 例）；
+> 期望值读单源 `composition-gallery.js`；实跑 **11 passed (20.1s)**；`check:consistency` **194/194**。
+> **P2-3b 验收**：`check:recipe-catalog` ✅ / `check:example-self-contained` ✅ / `check:example-mirror-rate` ✅ / e2e ≥10 ✅（11 条）；
+> 余：4 条新路由截图（如需）与最终汇总；**外部项**：publish/CI/ai-relay/发布三站/vue2 host locale。
 > **P2-3b 组合示例共享单源已完成（2026-12-17 · 第 123 轮）** —— 组合画廊视图抽 `docs/product/composition-example/AiComposition.src.vue` 单源，
 > 生成主站/es-pc（`example:view:gen`）；手写重复行 **487 → 0（-100%）**；`check:example-mirror-rate`（13 项）+ `check:example-self-contained`（50 项）
 > 接链 **192→194**，`guards:index` 176；`check:composition-gallery` / `check:page-meta` 绿；一致性链 **194/194**。

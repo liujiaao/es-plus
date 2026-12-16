@@ -957,7 +957,16 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-3b 组合示例共享单源（2026-12-17 · 第 123 轮）：镜像率 487→0 + 自包含守卫
+## P2-3b 组合 e2e（2026-12-17 · 第 124 轮）：11 条 / 48 断言
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 新 spec | ✅ `__tests__/e2e-runtime/tests/composition.spec.ts`：组合画廊 `/ai-gallery/composition` 11 条 / 48 断言（默认项、形状切换 base 联动、案例切换、渲染端切换/三端对照/note、checks+verdict、成员关系矩阵、pageSchema 与模型逐字段相等、展开/收起源码、下载 pageSchema、片段形状 fragments+宿主装配块+`.fragments.txt`、全量 18 例 verdict/checks） | 11 passed (20.1s) |
+| 数据驱动 | ✅ 期望值从单源 `composition-gallery.js` 读取（不写死 18/6/行数/文案）；Playwright `ai-gallery-docs` testMatch 加 `composition`、`vue2` testIgnore 同步 | `composition-gallery` 单源 |
+| 验证 | ✅ `npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-gallery-docs composition.spec.ts` → **11 passed (20.1s)**；`check:consistency` **194/194** | — |
+| 交付 | ✅ 空 changeset `docs-composition-e2e-p2-3b`（docs/site-only）；P2-3b 验收项 `check:recipe-catalog` / `check:example-self-contained` / `check:example-mirror-rate` / e2e ≥10 均已达成；剩 4 条新路由截图与最终汇总 | — |
+
+## P2-3b 组合示例共享单源（2026-12-17 · 第 123 轮）：镜像率 487→0 + 自包含守卫：镜像率 487→0 + 自包含守卫
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
