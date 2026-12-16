@@ -839,7 +839,18 @@ changeset；随后 P1-3 `handoff@1`。
 | 守卫/测试 | ✅ @4 守卫新增 vue2 用例（编译走 vue@2.7 compiler-sfc），@4 用例 3 → 4 组；拒绝用例改为「vue2 + composable 弹窗」；MCP 新增 vue2 @4 + read_page 回放 | 48 组（含 4 组 @4）/ 拒绝 18+10；shared 1133、MCP 456、vue2 470 |
 | 文档/工具面 | ✅ MCP 工具描述、mcp-server.md、AI-NATIVE；surface snapshot/budget/doc 守卫全绿 | 一致性链 **185/185** |
 
-**剩余**：**P1-4c** 组合页 AI eval 腿（≥20 条：master-detail / 多弹窗 / slot / 不透明组件）进一致性链；P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框标题约定、`actionsDetail` 预留字段）。
+---
+
+## 组合页 AI eval 腿 P1-4c 落地（2026-12-16 · 第 106 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 语料 | ✅ `scripts/eval/composition-page-cases.mjs`：**24 条**冻结组合计划（8 逻辑 × vue3/vue2/antdv）：master-detail / 多弹窗 / slot+grid / 不透明组件+guard / tabs+多表 / 双组件互连 / 默认 stack / ui-only 页面事件 | 24 条 ≥20 |
+| 计分口径 | ✅ 结构合法（normalize + @4 信封 + layout 恰好放置 + roles/components/slots/files/指纹）· 接线零死分支（from 可触发 / to 可调用 / 每个 rowButton 有接线 / component emit 显式或自动升级 / 弹窗可达 / faces.emit）· **全部 .vue 三端编译** · 运行时可达（`useComposition` 逐源派发 + guard 坏输入无效果）· 来源/指纹/页面内容 | eval 输出 5 项均 24/24 |
+| 咬合 | ✅ 4 处外科扰动全部判红/自动升级（去 guard / layout 漏放 / 死 rowButton / 新增未接线 emit 自动升级） | 咬合 4/4 |
+| 接线 | ✅ `check:composition-eval`；`check:consistency:legacy` + `guard-groups`（链 185 → **186 步**）；`guards:index`（167 脚本）/`check:guard-wiring`（172 check:* / 链内 164） | 一致性链 **186/186** |
+
+**剩余**：P1-1d-3 站点 `:ir` 可运行示例与截图；P1-2d（fragment 对话框标题约定、`actionsDetail.confirm/visibleWhen/permissionValue`）；P1-2 其余外部项（changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale）。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

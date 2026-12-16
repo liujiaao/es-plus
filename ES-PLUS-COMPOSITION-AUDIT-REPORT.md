@@ -342,8 +342,15 @@
 > P1-4：P1-4a 计划层（@4 类型/归一/校验）、P1-4b-1 wire guard、P1-4b-2a 运行时 component、P1-4b-2b @4 发射器
 > （vue3/antdv）、P1-4b-2c-1 MCP 工具 @4 + 回放、P1-4b-2c-2a @4 契约守卫、**P1-4b-2c-2b vue2 @4 内联页面**均已完成；
 > @4 三端齐备（vue3/antdv 运行时页 + vue2 Options API 内联页；guard 用 core 同源 evalExpr；@4 守卫 4 组用例）。
-> **剩余**：P1-4c 组合页 AI eval 腿（≥20 条）进一致性链；P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框
-> 标题约定、`actionsDetail.confirm/visibleWhen/permissionValue`）；P1-2 其余外部项（report/publish/CI/ai-relay 等）。
+> **P1-4c 已完成（2026-12-16）** —— 组合页 AI eval 腿：`scripts/eval/composition-page-cases.mjs` **24 条**冻结计划（8 逻辑 ×
+> vue3/vue2/antdv：master-detail / 多弹窗 / slot+grid / 不透明组件+guard / tabs+多表 / 双组件互连 / 默认 stack /
+> ui-only）；`scripts/eval/composition-page-eval.mjs` 按 **结构合法 / 接线零死分支 / 全部 .vue 三端编译 / 运行时可达
+> （`useComposition` 逐源派发 + guard 坏输入无效果）/ 来源·指纹** 五口径计分，并做 4 处外科扰动咬合自检。结果：
+> **24/24 × 5 口径全绿**，咬合 4/4；接入 `check:composition-eval`（链 185 → **186 步**，一致性链 **186/186**）。
+> **P1-4 全部完成**（a 计划层 / b-1 guard / b-2a component 运行时 / b-2b 发射器 / b-2c-1 MCP / b-2c-2a 守卫 /
+> b-2c-2b vue2 / c eval 腿）。**剩余**：P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框标题约定、
+> `actionsDetail.confirm/visibleWhen/permissionValue`）；
+> P1-2 其余外部项（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。
