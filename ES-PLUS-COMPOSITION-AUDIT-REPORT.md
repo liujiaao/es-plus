@@ -369,6 +369,10 @@
 > 三端 `es-table` operate 列统一消费；显式 `operationColumn.btns` 合并（按钮值优先）、SFC `view/edit/delete` 派生行按钮发射；
 > schema/IR 派生行按钮与工具栏动作显式告警；`RowBtnSchema` 用宽松 record + superRefine 守住预算（full **354.6/355 KB**）。
 > 验证：shared **1146/1146**（新增 5 用例）；core 778；MCP 456；vue3 770；antdv 802；vue2 470；eval-freshness/doc 守卫绿；一致性链 **186/186**。
+> **P1-2d 验证补强（2026-12-16）** —— `visibleWhen` / `hidden` 三端真实浏览器 e2e（vue2 / vue3-table / antdv-table **3/3**，
+> 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
+> `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
+> 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
 > **P1-2d 全部完成**；**P1-2 仅剩外部项**（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、

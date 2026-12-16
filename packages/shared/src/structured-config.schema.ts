@@ -666,6 +666,8 @@ const RowBtnSchema = z
     dialogKey: z.string().optional(),
     confirm: z.union([z.string(), z.boolean()]).optional(),
     permissionValue: z.string().optional(),
+    /** 静态隐藏（配置 JSON 仅布尔；按行动态隐藏用 visibleWhen 或手写 CrudPageSchema/SFC 的函数 hidden）。 */
+    hidden: z.boolean().optional(),
     /**
      * P1-2d：JSONLogic 条件显隐（真值 = 可见；模型 { ...row, row }；与 isHidden 同一套算子）。
      * 这里用宽松 record + superRefine 校验（避免递归 HiddenExprNodeSchema 在工具 JSON Schema 里重复膨胀

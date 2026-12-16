@@ -274,6 +274,19 @@ describe('P1-2d-2b — actionsDetail.visibleWhen（行按钮 JSONLogic 条件显
     expect(warn).not.toContain('actionsDetail.delete.visibleWhen')
   })
 
+  it('显式行按钮 hidden（静态布尔）：纳入配置契约（不再报未知键），schema / IR 保留', () => {
+    const cfg = config({
+      operationColumn: { label: '操作', btns: [{ name: '删除', type: 'danger', key: 'delete', hidden: true }] },
+    } as never)
+    const res = generateFromConfig(cfg)
+    expect(res.isError).toBeFalsy()
+    expect(res.warnings.join('\n')).not.toContain('未知键 "hidden"')
+    expect((res.schema as any).operationColumn.btns[0].hidden).toBe(true)
+    const ir = crudIrFromConfig(cfg).ir
+    expect(ir.buttons!.row![0].hidden).toBe(true)
+    expect(() => validateCrudIR(ir)).not.toThrow()
+  })
+
   it('核心 isRowButtonVisible：hidden（布尔/函数）+ visibleWhen（真值可见 / 坏表达式 fail-closed / {row} 模型）', () => {
     const row = { status: 'pending', row: undefined as unknown }
     expect(isRowButtonVisible({}, row)).toBe(true)

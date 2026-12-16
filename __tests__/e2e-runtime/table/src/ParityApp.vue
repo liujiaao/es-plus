@@ -31,6 +31,12 @@
       <h3>函数式 spanMethod 合并单元格</h3>
       <es-table :columns="columnsSpan" :options="optionsSpan" :data-source="rowsSpan" />
     </section>
+
+    <!-- P1-2d-2b：行按钮条件显隐（visibleWhen JSONLogic + 旧 hidden 布尔/函数）真实浏览器回归。 -->
+    <section class="parity__case" id="case-visible-when">
+      <h3>visibleWhen / hidden 行按钮条件显隐</h3>
+      <es-table :columns="columnsVisibleWhen" :options="options" :data-source="rowsVisibleWhen" />
+    </section>
   </div>
 </template>
 
@@ -95,6 +101,23 @@ const optionsSpan = {
     return [1, 1]
   },
 }
+
+// P1-2d-2b：行按钮条件显隐。visibleWhen（真值 = 可见；模型 { ...row, row }）与旧 hidden（布尔 / 函数）并存。
+const rowsVisibleWhen = [
+  { id: 1, name: '待审行', status: 'pending' },
+  { id: 2, name: '已批行', status: 'approved' },
+  { id: 3, name: '已关行', status: 'closed' },
+]
+const visibleWhenBtns = [
+  { name: '审批', type: 'primary', key: 'approve', visibleWhen: { '==': [{ var: 'row.status' }, 'pending'] }, clickEvent: () => {} },
+  { name: '查看', type: 'primary', key: 'view', visibleWhen: { '!=': [{ var: 'status' }, 'closed'] }, clickEvent: () => {} },
+  { name: '编辑', type: 'primary', key: 'edit', hidden: (row: { status: string }) => row.status === 'closed', clickEvent: () => {} },
+  { name: '删除', type: 'danger', key: 'delete', hidden: true, clickEvent: () => {} },
+]
+const columnsVisibleWhen = [
+  { prop: 'name', label: '姓名' },
+  { prop: 'operate', label: '操作', btns: visibleWhenBtns },
+]
 
 const rows3 = [{ name: '张三', province: '浙江', city: '杭州' }]
 const columns3Level = [

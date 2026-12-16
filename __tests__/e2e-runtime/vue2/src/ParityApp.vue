@@ -32,6 +32,12 @@
       <h3 style="font-size: 13px; margin: 0 0 8px; color: #666">函数式 spanMethod 合并单元格</h3>
       <es-table :columns="columnsSpan" :options="optionsSpan" :data-source="rowsSpan" />
     </section>
+
+    <!-- P1-2d-2b：行按钮条件显隐（visibleWhen JSONLogic + 旧 hidden 布尔/函数）真实浏览器回归。 -->
+    <section id="case-visible-when" style="margin-top: 24px">
+      <h3 style="font-size: 13px; margin: 0 0 8px; color: #666">visibleWhen / hidden 行按钮条件显隐</h3>
+      <es-table :columns="columnsVisibleWhen" :options="options" :data-source="rowsVisibleWhen" />
+    </section>
   </div>
 </template>
 
@@ -79,6 +85,22 @@ export default {
           return [1, 1]
         },
       },
+      // P1-2d-2b：行按钮条件显隐。visibleWhen（真值 = 可见；模型 { ...row, row }）与旧 hidden（布尔 / 函数）并存。
+      rowsVisibleWhen: [
+        { id: 1, name: '待审行', status: 'pending' },
+        { id: 2, name: '已批行', status: 'approved' },
+        { id: 3, name: '已关行', status: 'closed' },
+      ],
+      visibleWhenBtns: [
+        { name: '审批', type: 'primary', key: 'approve', visibleWhen: { '==': [{ var: 'row.status' }, 'pending'] } },
+        { name: '查看', type: 'primary', key: 'view', visibleWhen: { '!=': [{ var: 'status' }, 'closed'] } },
+        { name: '编辑', type: 'primary', key: 'edit', hidden: (row) => row.status === 'closed' },
+        { name: '删除', type: 'danger', key: 'delete', hidden: true },
+      ],
+      columnsVisibleWhen: [
+        { prop: 'name', label: '姓名' },
+        { prop: 'operate', label: '操作', btns: [] },
+      ],
       // D3：三层（分组 → 分组 → 叶子）。
       rows3: [{ name: '张三', province: '浙江', city: '杭州' }],
       columns3Level: [
@@ -97,6 +119,10 @@ export default {
         },
       ],
     }
+  },
+  created() {
+    // visibleWhenBtns 依赖 data 初始化后的引用；在 created 里绑定给 columnsVisibleWhen。
+    this.columnsVisibleWhen[1].btns = this.visibleWhenBtns
   },
   mounted() {
     window.__fixtureReady = true

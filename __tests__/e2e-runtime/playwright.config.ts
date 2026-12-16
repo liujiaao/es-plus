@@ -71,7 +71,7 @@ export default defineConfig({
       name: 'vue3-table',
       // parity-table 是**三端矩阵**：同一份 spec 在 vue3/antdv 两个 project 上各跑一遍，
       // 断言只落在行为上（按钮进没进 DOM、业务字段有没有被吃掉），不落在实现上。
-      testMatch: /(table-vue3|form-behavior|parity-table|form-parity|selection-d7|a11y)\.spec\.ts/,
+      testMatch: /(table-vue3|form-behavior|parity-table|visible-when|form-parity|selection-d7|a11y)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
     },
     {
@@ -79,7 +79,7 @@ export default defineConfig({
       // 与 vue3-table 共用同一台 dev server（`?lib=antdv`），不增加启动成本。
       name: 'antdv-table',
       // 与 vue3-table 共用同一台 dev server 与同一份 parity spec —— 差异只来自 UI 库。
-      testMatch: /(table-antdv|form-behavior|parity-table|form-parity|selection-d7|a11y)\.spec\.ts/,
+      testMatch: /(table-antdv|form-behavior|parity-table|visible-when|form-parity|selection-d7|a11y)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${TABLE_PORT}` },
     },
     {

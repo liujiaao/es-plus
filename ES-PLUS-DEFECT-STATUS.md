@@ -899,6 +899,22 @@ changeset；随后 P1-3 `handoff@1`。
 **P1-2d 全部完成**（`actionsDetail.confirm/permissionValue/visibleWhen` + fragment 对话框显式请求覆盖）。
 **P1-2 仅剩外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、`LLM_API_KEY` eval 重测、vue2 host locale。
 
+## P1-2d 遗留小清理落地（2026-12-16 · 第 111 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| patch-row 文档口径 | ✅ 生成器 `runAction` 已实现 `patch-row` 就地合并，删掉 `crud-page.md`「暂按 refresh」过期句（与同页 143-145 / `:ir` 对齐） | doc 守卫绿 |
+| 历史段落 | ✅ `ES-PLUS-DEFECT-STATUS.md` 尾部 P1-4b 途中 / P1-2d 早期「下一步/剩余」加「历史记录」块引用，当前状态以最新块为准 | — |
+| `RowBtnSchema.hidden` | ✅ 显式行按钮 `hidden: boolean` 纳入配置契约：不再触发「未知键会被忽略」告警；schema / IR 保留、`validateCrudIR` 通过；文档注明配置 JSON 仅布尔 | shared 1147/1147（hidden 契约用例） |
+| `visibleWhen` 三端浏览器 e2e | ✅ 真实 Chromium：vue2 / vue3-table / antdv-table **3/3**；fixture 三行覆盖 `row.status` / `status` 两种模型、`hidden` 函数与布尔；antdv 腿显式 `?lib=antdv` | `tests/visible-when.spec.ts` |
+
+**验证**：shared **1147/1147**；Playwright **3/3**；surface/doc 守卫绿；一致性链 **186/186**。
+
+---
+
+> **历史记录**（以下为 P1-4b 途中与 P1-2d 早期遗留的「下一步 / 剩余」笔记；所列各项均已在后续轮次完成，
+> 当前状态以上方最新完成块为准，仅作追溯保留。）
+
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
 
