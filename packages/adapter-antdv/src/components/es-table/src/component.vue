@@ -265,6 +265,7 @@ import {
   toCssSize,
   synthesizeLeadingColumns,
   checkPermissionValue,
+  isRowButtonVisible,
   exportTableCsv,
   warnVxeOnlyKeysOutsideVxe,
   BASE_TABLE_INTERNAL_KEYS,
@@ -1088,8 +1089,8 @@ const vxeFilteredColumns = computed(() => {
         h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;justify-content:center' }, [
           (col.btns?.filter((btn: any) => {
             if (!checkPermission(btn.permissionValue)) return false
-            if (typeof btn.hidden === 'function') return !btn.hidden(row)
-            return !btn.hidden
+            // P1-2d：hidden（布尔/函数）与 visibleWhen（JSONLogic，真值可见）统一走 core 单一实现。
+            return isRowButtonVisible(btn, row)
           }) || [])
             .map((btn: any) =>
               h(AButton, {
@@ -1649,8 +1650,8 @@ function getOperateBtns(column: any, row: Record<string, unknown>): any[] {
 
   return sourceBtns.filter((b: any) => {
     if (!checkPermission(b.permissionValue)) return false
-    if (typeof b.hidden === 'function') return !b.hidden(row)
-    return !b.hidden
+    // P1-2d：hidden（布尔/函数）与 visibleWhen（JSONLogic，真值可见）统一走 core 单一实现。
+    return isRowButtonVisible(b, row)
   })
 }
 

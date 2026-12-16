@@ -364,9 +364,12 @@
 > `emit` 告警补修法；工具描述/入参未改（fragment prompt 指纹不变）；`composition-gallery` / `ai-workflows` /
 > `fragment-dashboard` 与三站副本重生成。验证：`fragment-generator.spec` **66/66**；shared 1141、MCP 456、vue2 470；
 > 生成物守卫 + `cases:check` / `ai-cases` 绿；一致性链 **186/186**。
-> **剩余（P1-2d-2b）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐：IR 行按钮 `visibleWhen` + 三端 operate 列求值 +
-> 显式行按钮 / SFC 派生按钮消费；schema/IR 派生按钮需显式声明）。
-> **P1-2 其余外部项**（report/publish/CI/ai-relay 等）。
+> **P1-2d-2b 已完成（2026-12-16）** —— `actionsDetail.visibleWhen` 行按钮 JSONLogic 条件显隐全链路：
+> core `CrudRowButtonSpec.visibleWhen` + `validateCrudIR` 单表达式校验；`isRowButtonVisible`（hidden 布尔/函数 + visibleWhen 真值可见、`{...row,row}`、坏表达式 fail-closed、hidden 优先）；
+> 三端 `es-table` operate 列统一消费；显式 `operationColumn.btns` 合并（按钮值优先）、SFC `view/edit/delete` 派生行按钮发射；
+> schema/IR 派生行按钮与工具栏动作显式告警；`RowBtnSchema` 用宽松 record + superRefine 守住预算（full **354.6/355 KB**）。
+> 验证：shared **1146/1146**（新增 5 用例）；core 778；MCP 456；vue3 770；antdv 802；vue2 470；eval-freshness/doc 守卫绿；一致性链 **186/186**。
+> **P1-2d 全部完成**；**P1-2 仅剩外部项**（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
 > `approve` 自定义请求在 schema/sfc/IR 一致生成、i18n 切换不影响 method、`requestSpec` 与 `actionsDetail` 同源。

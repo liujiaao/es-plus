@@ -1,3 +1,4 @@
+import { isExprNode, validateExpr } from '@es-plus/core'
 import { z } from 'zod'
 // A33：formtype 的教学规则与 prompt 共用同一份单源（teaching/form-controls.ts），
 // schema 的 describe 不再手写第二份清单。
@@ -656,15 +657,40 @@ const TableBtnSchema = z
   // （否则下游会同时看到 name 与 label，两处可能不一致）。superRefine 已保证此时 name 非空。
   .transform((b) => normalizeTableBtn(b))
 
-const RowBtnSchema = z.object({
-  name: z.string().min(1),
-  key: z.string().optional(),
-  type: z.string().optional(),
-  icon: z.string().optional(),
-  dialogKey: z.string().optional(),
-  confirm: z.union([z.string(), z.boolean()]).optional(),
-  permissionValue: z.string().optional(),
-})
+const RowBtnSchema = z
+  .object({
+    name: z.string().min(1),
+    key: z.string().optional(),
+    type: z.string().optional(),
+    icon: z.string().optional(),
+    dialogKey: z.string().optional(),
+    confirm: z.union([z.string(), z.boolean()]).optional(),
+    permissionValue: z.string().optional(),
+    /**
+     * P1-2d：JSONLogic 条件显隐（真值 = 可见；模型 { ...row, row }；与 isHidden 同一套算子）。
+     * 这里用宽松 record + superRefine 校验（避免递归 HiddenExprNodeSchema 在工具 JSON Schema 里重复膨胀
+     * 撑爆工具面预算）；非法表达式在入口即报错，运行时坏表达式 fail-closed 隐藏。
+     */
+    visibleWhen: z.record(z.string(), z.unknown()).optional().describe('JSONLogic row-button visibility (truthy = visible; model { ...row, row }; single expression only)'),
+  })
+  .superRefine((b, ctx) => {
+    if (b.visibleWhen === undefined) return
+    if (!isExprNode(b.visibleWhen)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'visibleWhen 必须是单个 JSONLogic 表达式对象（如 {"==":[{"var":"status"},"pending"]}）；数组/旧 {field,op,value} 不接线',
+      })
+      return
+    }
+    try {
+      validateExpr(b.visibleWhen)
+    } catch (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `visibleWhen 非法（JSONLogic 子集，与 isHidden 同一套算子）：${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
+  })
 
 const OperationColumnSchema = z.union([
   z.literal(false),
@@ -823,7 +849,7 @@ const RequestSpecSchema = z
  */
 const ActionDetailSchema = z.object({
   request: RequestSpecSchema.optional(),
-  visibleWhen: HiddenConditionListSchema.optional().describe('Reserved (not wired yet); use button hidden.'),
+  visibleWhen: HiddenConditionListSchema.optional().describe('Row-button JSONLogic visibility (truthy = visible; model { ...row, row }; single expression only — arrays/legacy conditions warn & are ignored). Explicit operationColumn.btns or SFC view/edit/delete derived buttons; button value wins.'),
   confirm: z.union([z.string(), z.boolean()]).optional().describe('Button confirm text/boolean: applied to explicit toolbar/table/row buttons matching this key, and to SFC derived buttons (add/view/edit/delete/export/import); explicit button value wins.'),
   permissionValue: z.string().optional().describe('Button permission code: applied to explicit toolbar/table/row buttons matching this key, and to SFC derived buttons; explicit button value wins.'),
 })

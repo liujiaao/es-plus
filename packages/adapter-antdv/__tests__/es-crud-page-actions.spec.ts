@@ -103,14 +103,14 @@ describe('EsCrudPage (antdv) — AN-06 action 面', () => {
 
   // 回归：显式 operationColumn.btns 里除 name/type/permissionValue 之外的契约键
   // （尤其是文档化的 `hidden`）此前被「三键重建」静默丢掉 —— 行内动态隐藏永远不生效。
-  it('透传 operationColumn.btns 的 hidden / icon（es-table 逐行消费 hidden）', () => {
+  it('透传 operationColumn.btns 的 hidden / icon / visibleWhen（es-table 逐行消费 hidden + visibleWhen）', () => {
     const hidden = (row: Record<string, unknown>) => row.status !== 'pending'
     const w = mountPage({
       columns,
       operationColumn: {
         btns: [
           { name: '编辑', type: 'primary', dialogKey: 'edit' },
-          { name: '审批', type: 'warning', key: 'approve', icon: 'Check', hidden },
+          { name: '审批', type: 'warning', key: 'approve', icon: 'Check', hidden, visibleWhen: { '==': [{ var: 'row.status' }, 'pending'] } },
         ],
       },
     } as CrudPageSchema)
@@ -119,6 +119,7 @@ describe('EsCrudPage (antdv) — AN-06 action 面', () => {
     const btn = actionCol.btns.find((b: any) => b.name === '审批')
     expect(btn.hidden).toBe(hidden)
     expect(btn.icon).toBe('Check')
+    expect(btn.visibleWhen).toEqual({ '==': [{ var: 'row.status' }, 'pending'] })
     expect(typeof btn.clickEvent).toBe('function')
   })
 

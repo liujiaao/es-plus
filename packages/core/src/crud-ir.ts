@@ -32,6 +32,8 @@
  *      边界。`to` 把它放在 `host` 里；`from` 只有拿到 `{ host }` 才能恢复，否则逐条记
  *      `data.write` 的 loss（并说明「传 host 可恢复」）。
  */
+import { validateExpr } from './expr.js'
+
 // ─── 合同 ────────────────────────────────────────────────────────────────────
 
 /** JSON 值（IR 只接受 JSON 数据；见文件头「设计纪律 1」）。 */
@@ -189,10 +191,14 @@ export interface CrudRowButtonSpec {
   permissionValue?: string
   /**
    * 是否隐藏该行按钮（布尔）。注意：占位用 JSONLogic 对象在表格 operate 列里会被当成
-   * 常真（只认 boolean/function）—— 故 IR 只收布尔；声明式条件显隐留给 P1-2 的
-   * visibleWhen / HiddenExprNode。
+   * 常真（只认 boolean/function）—— 故隐藏只收布尔；**声明式条件显隐用 `visibleWhen`**。
    */
   hidden?: boolean
+  /**
+   * P1-2d：JSONLogic 条件显隐（真值 = 可见；与 isHidden 同一套算子，模型 `{ ...row, row }`）。
+   * IR 只收单个表达式对象（JSON 可序列化）；运行时由三端 operate 列求值（fail-closed 隐藏）。
+   */
+  visibleWhen?: JsonValue
 }
 
 export interface CrudDialogButtonSpec {
@@ -371,7 +377,7 @@ const FIELD_KEYS = [
 ] as const
 const BUTTON_KEYS = ['key', 'name', 'type', 'icon', 'dialogKey', 'actionType', 'confirm', 'permissionValue'] as const
 const TABLE_BUTTON_KEYS = [...BUTTON_KEYS, 'position', 'code'] as const
-const ROW_BUTTON_KEYS = ['key', 'name', 'type', 'icon', 'dialogKey', 'confirm', 'permissionValue', 'hidden'] as const
+const ROW_BUTTON_KEYS = ['key', 'name', 'type', 'icon', 'dialogKey', 'confirm', 'permissionValue', 'hidden', 'visibleWhen'] as const
 const DIALOG_BUTTON_KEYS = ['key', 'name', 'type', 'icon', 'action'] as const
 const DIALOG_KEYS = [
   'title',
@@ -492,7 +498,18 @@ export function validateCrudIR(ir: unknown): asserts ir is CrudPageIR {
       checkButton(b, `buttons.row[${i}]`, ROW_BUTTON_KEYS)
       const hidden = (b as { hidden?: unknown }).hidden
       if (hidden !== undefined && typeof hidden !== 'boolean') {
-        fail(`buttons.row[${i}].hidden 只接受布尔（实际 ${JSON.stringify(hidden)}）；JSONLogic 行显隐留给 P1-2 visibleWhen`)
+        fail(`buttons.row[${i}].hidden 只接受布尔（实际 ${JSON.stringify(hidden)}）；JSONLogic 行显隐请用 visibleWhen`)
+      }
+      const visibleWhen = (b as { visibleWhen?: unknown }).visibleWhen
+      if (visibleWhen !== undefined) {
+        if (!isPlainObject(visibleWhen)) {
+          fail(`buttons.row[${i}].visibleWhen 必须是单个 JSONLogic 表达式对象（如 {"==":[{"var":"status"},"pending"]}）`)
+        }
+        try {
+          validateExpr(visibleWhen, `buttons.row[${i}].visibleWhen`)
+        } catch (err) {
+          fail(`buttons.row[${i}].visibleWhen 非法（JSONLogic 子集，与 isHidden 同一套算子）：${err instanceof Error ? err.message : String(err)}`)
+        }
       }
     })
   }
@@ -1227,7 +1244,7 @@ function fieldFromColumn(
 
 const TOOLBAR_BUTTON_KNOWN = ['key', 'name', 'type', 'icon', 'dialogKey', 'actionType', 'confirm', 'permissionValue'] as const
 const TABLE_BUTTON_KNOWN = [...TOOLBAR_BUTTON_KNOWN, 'position', 'code'] as const
-const ROW_BUTTON_KNOWN = ['key', 'name', 'type', 'icon', 'dialogKey', 'confirm', 'permissionValue', 'hidden'] as const
+const ROW_BUTTON_KNOWN = ['key', 'name', 'type', 'icon', 'dialogKey', 'confirm', 'permissionValue', 'hidden', 'visibleWhen'] as const
 const DIALOG_BUTTON_KNOWN = ['key', 'name', 'type', 'icon', 'action'] as const
 
 function readButton(
@@ -1261,7 +1278,7 @@ function readButton(
     losses.push({
       path: `${path}.hidden`,
       kind: 'not-expressible',
-      detail: '行按钮 hidden 只支持布尔；函数/JSONLogic 条件显隐留给宿主或 P1-2 visibleWhen',
+      detail: '行按钮 hidden 只支持布尔；声明式条件显隐请用 visibleWhen（JSONLogic 子集，P1-2d；函数式条件由宿主写法承担）',
     })
     delete out.hidden
   }

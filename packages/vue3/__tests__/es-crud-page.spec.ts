@@ -445,7 +445,7 @@ describe('EsCrudPage', () => {
 
     // 回归：显式 operationColumn.btns 里除 name/type/permissionValue 之外的契约键
     // （尤其是文档化的 `hidden`）此前被「三键重建」静默丢掉 —— 行内动态隐藏永远不生效。
-    it('透传 operationColumn.btns 的 hidden / icon（es-table 逐行消费 hidden）', () => {
+    it('透传 operationColumn.btns 的 hidden / icon / visibleWhen（es-table 逐行消费 hidden + visibleWhen）', () => {
       const hidden = (row: Record<string, unknown>) => row.status !== 'pending'
       const wrapper = mountCrudPage({
         schema: {
@@ -453,7 +453,7 @@ describe('EsCrudPage', () => {
           operationColumn: {
             btns: [
               { name: '编辑', type: 'primary', dialogKey: 'edit' },
-              { name: '审批', type: 'warning', key: 'approve', icon: 'Check', hidden }
+              { name: '审批', type: 'warning', key: 'approve', icon: 'Check', hidden, visibleWhen: { '==': [{ var: 'row.status' }, 'pending'] } }
             ]
           }
         }
@@ -463,6 +463,7 @@ describe('EsCrudPage', () => {
       const btn = actionCol.btns.find((b: any) => b.name === '审批')
       expect(btn.hidden).toBe(hidden)
       expect(btn.icon).toBe('Check')
+    expect(btn.visibleWhen).toEqual({ '==': [{ var: 'row.status' }, 'pending'] })
       // 点击始终由 CRUD 页接管（clickEvent 覆盖用户的 click，但不丢其余键）
       expect(typeof btn.clickEvent).toBe('function')
     })

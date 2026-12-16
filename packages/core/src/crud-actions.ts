@@ -34,6 +34,7 @@
  */
 import { CRUD_PAGE_DIALOG_KEYS } from './constants.js'
 import type { CrudActionLiteral } from './constants.js'
+import { evalExpr } from './expr.js'
 
 /** 解析所需的最小 schema 结构（三端 `CrudPageSchema` 都满足）。 */
 export interface CrudActionsSource {
@@ -78,4 +79,36 @@ export function resolveCrudActions(
 
   // 4. 只读
   return []
+}
+
+/**
+ * P1-2d：行按钮是否**可见**（三端 es-table operate 列共用）。
+ *
+ * - `hidden`（布尔 / 按行函数）：`true` 或函数返回 `true` = 隐藏（既有契约，语义不变）；
+ * - `visibleWhen`（JSONLogic 子集，P1-2d）：真值 = 可见；求值模型 `{ ...row, row }`，
+ *   `var: 'status'` 与 `var: 'row.status'` 都可用；求值抛错按 fail-closed **隐藏**；
+ * - 两者同时存在：`hidden` 优先（任一判隐藏即隐藏）。
+ */
+export function isRowButtonVisible(
+  button: unknown,
+  row: Record<string, unknown>,
+): boolean {
+  const b = (button ?? {}) as { hidden?: unknown; visibleWhen?: unknown }
+  if (typeof b.hidden === 'function') {
+    try {
+      if ((b.hidden as (r: Record<string, unknown>) => boolean)(row)) return false
+    } catch {
+      return false
+    }
+  } else if (b.hidden === true) {
+    return false
+  }
+  if (b.visibleWhen !== undefined) {
+    try {
+      return !!evalExpr(b.visibleWhen, { ...row, row })
+    } catch {
+      return false
+    }
+  }
+  return true
 }

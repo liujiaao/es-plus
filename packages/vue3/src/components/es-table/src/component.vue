@@ -183,6 +183,7 @@ import {
   sameSortState,
   buildSortParams,
   checkPermissionValue,
+  isRowButtonVisible,
   exportTableCsv,
   buildColumnFilterMethod,
   withAutoFilters,
@@ -625,8 +626,8 @@ const filteredColumns = computed(() => {
           el.btns
             ?.filter((btn: any) => {
               if (!checkPermission(btn.permissionValue)) return false
-              if (typeof btn.hidden === 'function') return !btn.hidden(row)
-              return !btn.hidden
+              // P1-2d：hidden（布尔/函数）与 visibleWhen（JSONLogic，真值可见）统一走 core 单一实现。
+              return isRowButtonVisible(btn, row)
             })
             .map((btn: any) =>
             h(ElButton, {

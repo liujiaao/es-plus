@@ -885,9 +885,19 @@ changeset；随后 P1-3 `handoff@1`。
 | 生成物 | ✅ 因生成器输出变化重生成 `composition-gallery` / `ai-workflows` / `fragment-dashboard`，并 `cases:sync`（40 份案例 / 120 站点副本） | 5 条生成物守卫 + cases:check / ai-cases 绿 |
 | 全量 | ✅ shared **1141/1141**；MCP **456/456**；vue3 27/27；antdv 15/15；vue2 **470/470**；一致性链 **186/186** | — |
 
-**剩余（P1-2d-2b）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐：IR 行按钮 `visibleWhen` + 三端 operate 列求值 + 显式行按钮/SFC 派生按钮消费；schema/IR 派生按钮需显式声明）。
-**P1-2 其余外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale。
-**P1-2 其余外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale。
+## visibleWhen 行按钮条件显隐 P1-2d-2b 落地（2026-12-16 · 第 110 轮）：P1-2d 收尾
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 契约（core/IR） | ✅ `CrudRowButtonSpec.visibleWhen?: JsonValue`；IR 白名单纳入 `visibleWhen`（`ROW_BUTTON_KEYS` / `ROW_BUTTON_KNOWN`）；`validateCrudIR` 要求单个 JSONLogic 表达式（非法入口报错）；`hidden` 仍只收布尔；schema↔IR 往返保留 | `actions-detail-wiring.spec` / core 778 |
+| 运行时（三端） | ✅ core `isRowButtonVisible(btn,row)`：`hidden` 布尔/函数（旧契约）+ `visibleWhen` 真值可见（模型 `{...row,row}`、坏表达式 fail-closed、`hidden` 优先）；vue3 / vue2 / antdv（vxe + getOperateBtns 两处）operate 列统一走该 helper | 三端 crud 透传测试 + 全量 |
+| 生成器 | ✅ 显式 `operationColumn.btns` 合并 visibleWhen（按钮自带值优先+冲突告警）；SFC `view`/`edit`/`delete` 派生行按钮发射 visibleWhen；schema/IR 派生行按钮与工具栏动作显式告警；按钮级字段告警改为独立遍历全部 `actionsDetail` key | shared 1146/1146 |
+| 工具面 | ✅ `RowBtnSchema.visibleWhen` 用宽松 record + superRefine（避免递归 JSONLogic schema 重复膨胀）；full **354.6 KB / 355**、front **29.2 KB / 30**；snapshot 刷新 | `check:surface-budget` 绿 |
+| 文档 | ✅ `crud-page.md` actionsDetail 按钮级字段 + 行按钮示例/属性表（`visibleWhen`、`hidden` 语义）；`ActionDetailSchema.visibleWhen` 描述；IR loss 文案 | doc 守卫绿 |
+| 全量 | ✅ shared **1146/1146**；core **778/778**；MCP **456/456**；vue3 **770/770**；antdv **802/802**；vue2 **470/470**；eval-freshness/prd/doc 守卫绿；一致性链 **186/186** | — |
+
+**P1-2d 全部完成**（`actionsDetail.confirm/permissionValue/visibleWhen` + fragment 对话框显式请求覆盖）。
+**P1-2 仅剩外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、`LLM_API_KEY` eval 重测、vue2 host locale。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

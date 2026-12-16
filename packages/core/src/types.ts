@@ -700,6 +700,10 @@ export interface TableColumn {
     type?: EsButtonType
     icon?: string
     permissionValue?: string
+    /** 是否隐藏（布尔 / 按行函数；函数返回 true = 隐藏）。 */
+    hidden?: boolean | ((row: ModelData) => boolean)
+    /** P1-2d：JSONLogic 条件显隐（真值 = 可见；模型 = { ...row, row }；与 isHidden 同一套算子）。 */
+    visibleWhen?: Record<string, unknown>
     clickEvent?: (row: ModelData) => void
     [key: string]: unknown
   }>

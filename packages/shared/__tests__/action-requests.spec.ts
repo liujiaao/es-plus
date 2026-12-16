@@ -152,7 +152,7 @@ describe('planActionRequests — 显式优先 + 旧约定回退', () => {
     expect(warn).toContain('actionsDetail.delete.confirm 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="delete" 的按钮才生效')
     expect(warn).toContain('actionsDetail.delete.permissionValue 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="delete" 的按钮才生效')
     // visibleWhen 仍待运行支持
-    expect(warn).toContain('actionsDetail.delete.visibleWhen 已登记但尚未接线')
+    expect(warn).toContain('actionsDetail.delete.visibleWhen 已登记：schema/IR 模式需要在 operationColumn.btns 显式声明 key="delete" 的行按钮才生效')
     expect(warn).not.toContain('actionsDetail.delete.confirm 已登记但 P1-2b 尚未接线')
     // request 仍生效
     expect(plan.entries.delete).toEqual({ method: 'DELETE', url: '/api/orders/:id' })

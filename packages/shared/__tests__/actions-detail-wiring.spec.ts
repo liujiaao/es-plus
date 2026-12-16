@@ -13,6 +13,7 @@
 import { describe, it, expect } from 'vitest'
 import { generateFromConfig } from '../src/structured-generator.js'
 import { crudIrFromConfig } from '../src/crud-ir-from-config.js'
+import { isRowButtonVisible, validateCrudIR } from '@es-plus/core'
 import type { StructuredCrudConfig } from '../src/structured-config.schema.js'
 
 function config(extra: Partial<StructuredCrudConfig> = {}): StructuredCrudConfig {
@@ -119,7 +120,7 @@ describe('P1-2d — actionsDetail.confirm / permissionValue 接线（显式按�
     const warn = res.warnings.join('\n')
     expect(warn).toContain('actionsDetail.delete.confirm 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="delete"')
     expect(warn).toContain('actionsDetail.delete.permissionValue 已登记：schema/IR 模式需要')
-    expect(warn).toContain('actionsDetail.delete.visibleWhen 已登记但尚未接线')
+    expect(warn).toContain('actionsDetail.delete.visibleWhen 已登记：schema/IR 模式需要在 operationColumn.btns 显式声明 key="delete" 的行按钮才生效')
   })
 })
 
@@ -185,5 +186,107 @@ describe('P1-2d — actionsDetail 应用到 SFC 派生按钮', () => {
     )
     expect(off.isError).toBeFalsy()
     expect(off.wrapperCode ?? '').toContain('async function handleDelete(')
+  })
+})
+
+
+describe('P1-2d-2b — actionsDetail.visibleWhen（行按钮 JSONLogic 条件显隐）', () => {
+  const expr = { '==': [{ var: 'status' }, 'pending'] }
+
+  it('显式行按钮：schema / wrapper / IR 均带 visibleWhen；无「未接线」告警', () => {
+    const cfg = config({
+      operationColumn: { label: '操作', btns: [{ name: '审批', type: 'primary', key: 'approve' }, { name: '删除', type: 'danger', key: 'delete' }] },
+      actionsDetail: { approve: { visibleWhen: expr }, delete: { visibleWhen: { '!=': [{ var: 'row.status' }, 'closed'] } } },
+    } as never)
+    const res = generateFromConfig(cfg)
+    expect(res.isError).toBeFalsy()
+    const schema = res.schema as any
+    const approve = schema.operationColumn.btns.find((b: any) => b.key === 'approve')
+    expect(approve.visibleWhen).toEqual(expr)
+    const del = schema.operationColumn.btns.find((b: any) => b.key === 'delete')
+    expect(del.visibleWhen).toEqual({ '!=': [{ var: 'row.status' }, 'closed'] })
+    const warn = res.warnings.join('\n')
+    expect(warn).not.toContain('visibleWhen 已登记')
+    expect(warn).not.toContain('不接线')
+
+    const ir = crudIrFromConfig(cfg).ir
+    expect(ir.buttons!.row!.find((b: any) => b.key === 'approve')!.visibleWhen).toEqual(expr)
+    expect(() => validateCrudIR(ir)).not.toThrow()
+  })
+
+  it('按钮自带 visibleWhen 优先：不被 actionsDetail 覆盖，并给出冲突告警', () => {
+    const own = { '==': [{ var: 'status' }, 'own'] }
+    const cfg = config({
+      operationColumn: { label: '操作', btns: [{ name: '审批', type: 'primary', key: 'approve', visibleWhen: own }] },
+      actionsDetail: { approve: { visibleWhen: expr } },
+    } as never)
+    const res = generateFromConfig(cfg)
+    expect(res.isError).toBeFalsy()
+    expect((res.schema as any).operationColumn.btns[0].visibleWhen).toEqual(own)
+    expect(res.warnings.join('\n')).toContain('actionsDetail.approve.visibleWhen 已登记，但显式行按钮自带 visibleWhen')
+  })
+
+  it('非单个 JSONLogic 表达式（数组 / 旧条件）不接线并明确告警；IR 入口拒绝非法 visibleWhen', () => {
+    const arr = generateFromConfig(
+      config({ operationColumn: { label: '操作', btns: [{ name: '审批', key: 'approve' }] }, actionsDetail: { approve: { visibleWhen: [expr] } } } as never),
+    )
+    expect(arr.isError).toBeFalsy()
+    expect(arr.warnings.join('\n')).toContain('actionsDetail.approve.visibleWhen 不接线：仅支持单个 JSONLogic 表达式对象')
+    expect((arr.schema as any).operationColumn.btns[0].visibleWhen).toBeUndefined()
+
+    const legacy = generateFromConfig(
+      config({ operationColumn: { label: '操作', btns: [{ name: '审批', key: 'approve' }] }, actionsDetail: { approve: { visibleWhen: { field: 'status', op: 'eq', value: 'pending' } } } } as never),
+    )
+    expect(legacy.warnings.join('\n')).toContain('actionsDetail.approve.visibleWhen 不接线')
+
+    const badIr = {
+      contract: 'es-plus.crud@4',
+      data: { list: { method: 'GET', url: '/api/orders' }, write: {} },
+      fields: [{ prop: 'status', label: '状态', inQuery: true, inTable: true, inForm: true }],
+      buttons: { row: [{ name: '审批', key: 'approve', visibleWhen: { bogus: [1] } }] },
+    }
+    expect(() => validateCrudIR(badIr)).toThrow(/visibleWhen 非法/)
+  })
+
+  it('SFC 派生行按钮（view/edit/delete）消费 visibleWhen；工具栏动作（add/export/import）不支持行条件并告警', () => {
+    const res = generateFromConfig(
+      config({
+        mode: 'sfc',
+        actions: ['add', 'edit', 'delete', 'view', 'export'],
+        actionsDetail: {
+          view: { visibleWhen: expr },
+          edit: { visibleWhen: { '==': [{ var: 'status' }, 'editable'] } },
+          delete: { visibleWhen: { '!=': [{ var: 'status' }, 'locked'] } },
+          add: { visibleWhen: expr },
+          export: { visibleWhen: expr },
+        },
+      } as never),
+    )
+    expect(res.isError).toBeFalsy()
+    expect(res.code).toContain('visibleWhen: {"==":[{"var":"status"},"pending"]}')
+    expect(res.code).toContain('visibleWhen: {"!=":[{"var":"status"},"locked"]}')
+    const warn = res.warnings.join('\n')
+    expect(warn).toContain('actionsDetail.add.visibleWhen 已登记：schema/IR 模式需要在 operationColumn.btns 显式声明 key="add" 的行按钮才生效')
+    expect(warn).toContain('actionsDetail.export.visibleWhen 已登记：schema/IR 模式需要在 operationColumn.btns 显式声明 key="export" 的行按钮才生效')
+    // view/edit/delete 已由 SFC 派生行按钮消费 → 不告警
+    expect(warn).not.toContain('actionsDetail.view.visibleWhen')
+    expect(warn).not.toContain('actionsDetail.edit.visibleWhen')
+    expect(warn).not.toContain('actionsDetail.delete.visibleWhen')
+  })
+
+  it('核心 isRowButtonVisible：hidden（布尔/函数）+ visibleWhen（真值可见 / 坏表达式 fail-closed / {row} 模型）', () => {
+    const row = { status: 'pending', row: undefined as unknown }
+    expect(isRowButtonVisible({}, row)).toBe(true)
+    expect(isRowButtonVisible({ hidden: false }, row)).toBe(true)
+    expect(isRowButtonVisible({ hidden: true }, row)).toBe(false)
+    expect(isRowButtonVisible({ hidden: (r: any) => r.status === 'pending' }, row)).toBe(false)
+    expect(isRowButtonVisible({ hidden: (r: any) => r.status === 'closed' }, row)).toBe(true)
+    expect(isRowButtonVisible({ visibleWhen: expr }, row)).toBe(true)
+    expect(isRowButtonVisible({ visibleWhen: { '==': [{ var: 'row.status' }, 'closed'] } }, row)).toBe(false)
+    expect(isRowButtonVisible({ visibleWhen: { bogus: [1] } }, row)).toBe(false)
+    // hidden 优先：hidden=true 时即使 visibleWhen 为真也隐藏
+    expect(isRowButtonVisible({ hidden: true, visibleWhen: expr }, row)).toBe(false)
+    // 坏函数 fail-closed
+    expect(isRowButtonVisible({ hidden: () => { throw new Error('x') } }, row)).toBe(false)
   })
 })

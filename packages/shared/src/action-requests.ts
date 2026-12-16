@@ -11,10 +11,13 @@
  *   - `confirm` / `permissionValue`（P1-2d 接线）：合并进**显式按钮面**（toolbarBtns / tableBtns /
  *     operationColumn.btns，按钮自带值优先）；SFC 模式同时应用到派生按钮（新增/导出/导入/查看/编辑/删除）。
  *     无显式按钮的 schema/IR 派生按钮暂不接线，仍显式告警（给出可操作修法）；
- *   - `visibleWhen`（P1-2d 之后）：行按钮条件显隐需运行支持，当前仍显式告警（不静默）；
+ *   - `visibleWhen`（P1-2d-2b）：行按钮 JSONLogic 条件显隐已接线 —— 显式 `operationColumn.btns` 行按钮
+ *     直接合并；SFC 模式 `view`/`edit`/`delete` 派生行按钮直接消费；schema/IR 派生行按钮需显式声明；
+ *     JS 函数/数组/旧条件形态不接线（显式告警）；
  *   - `onSuccess`（P1-2c 起）：生成 wrapper/SFC 与 :ir 同语义（refresh 保留页码 / reload 回第 1 页 /
  *     patch-row 就地合并 / none 不动）。
  */
+import { isExprNode, validateExpr } from '@es-plus/core'
 import type { CrudHttpMethod, CrudRequestOnSuccess, RequestSpec } from '@es-plus/core'
 import type { StructuredCrudConfig } from './structured-config.schema.js'
 
@@ -79,6 +82,39 @@ type ActionDetailFields = { request?: unknown; visibleWhen?: unknown; confirm?: 
 /** SFC 模式会从 actions 派生按钮的标准动作 key（这些 key 的 confirm/permissionValue 由 buildActionBtns / queryBtns 消费）。 */
 const SFC_DERIVED_ACTION_KEYS = new Set(['add', 'view', 'edit', 'delete', 'export', 'import'])
 
+/** SFC 模式下按行派生的行按钮 key（visibleWhen 只对这些行按钮有意义）。 */
+const SFC_ROW_DERIVED_ACTION_KEYS = new Set(['view', 'edit', 'delete'])
+
+/** 单个 JSONLogic 表达式校验（visibleWhen 语义：真值 = 可见；模型 { ...row, row }）。 */
+function normalizeRowVisibleWhen(
+  raw: unknown,
+): { ok: true; value: Record<string, unknown> } | { ok: false; reason: string } {
+  if (!isExprNode(raw)) {
+    return {
+      ok: false,
+      reason: '仅支持单个 JSONLogic 表达式对象（如 {"==":[{"var":"status"},"pending"]}）；数组 / 旧 {field,op,value} 条件不接线',
+    }
+  }
+  try {
+    validateExpr(raw)
+    return { ok: true, value: raw as Record<string, unknown> }
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+/** 显式行按钮面（仅 operationColumn.btns）的动作 key 集合。 */
+export function explicitRowButtonKeys(config: StructuredCrudConfig): Set<string> {
+  const keys = new Set<string>()
+  const oc = config.operationColumn
+  if (!isObject(oc) || !Array.isArray((oc as { btns?: unknown }).btns)) return keys
+  for (const raw of (oc as { btns: unknown[] }).btns) {
+    if (!isObject(raw)) continue
+    for (const k of buttonCandidates(raw)) keys.add(k)
+  }
+  return keys
+}
+
 function actionDetailMap(config: StructuredCrudConfig): Record<string, ActionDetailFields> {
   return (config.actionsDetail ?? {}) as Record<string, ActionDetailFields>
 }
@@ -114,11 +150,13 @@ export function explicitButtonKeys(config: StructuredCrudConfig): Set<string> {
 }
 
 /**
- * P1-2d：把 `actionsDetail[key].confirm / permissionValue` 应用到**显式按钮面**（返回克隆后的 config，不改入参）。
+ * P1-2d：把 `actionsDetail[key].confirm / permissionValue / visibleWhen` 应用到**显式按钮面**（返回克隆后的 config，不改入参）。
  *
  * - 匹配：按钮的 key / dialogKey / actionType / name 任一等于动作 key；
  * - 按钮已有同名值 → **按钮值优先**（记入 warnings，不覆盖）；
- * - `visibleWhen` 不在这里处理（行按钮条件显隐需运行支持；planActionRequests 仍告警）。
+ * - `visibleWhen` 只合并到 **行按钮**（`operationColumn.btns`）—— 行条件显隐对工具栏/表格按钮无意义；
+ *   仅接受单个 JSONLogic 表达式；数组/旧条件/非法表达式不接线并告警；
+ * - toolbar/table 按钮的 `visibleWhen` 不作为接线目标（保持行语义）。
  */
 export function applyActionsDetailToButtons(config: StructuredCrudConfig): {
   config: StructuredCrudConfig
@@ -151,8 +189,27 @@ export function applyActionsDetailToButtons(config: StructuredCrudConfig): {
     })
   }
   const next: Record<string, unknown> = { ...(config as unknown as Record<string, unknown>) }
+  const mergeRowVisibleWhen = (
+    list: unknown[],
+    path: string,
+    key: string,
+    value: Record<string, unknown>,
+  ): unknown[] =>
+    list.map((raw, i) => {
+      if (!isObject(raw) || !buttonCandidates(raw).includes(key)) return raw
+      const next: Record<string, unknown> = { ...raw }
+      if (next.visibleWhen === undefined) {
+        next.visibleWhen = value
+        applied.push(`${path}[${i}].visibleWhen`)
+      } else if (JSON.stringify(next.visibleWhen) !== JSON.stringify(value)) {
+        warnings.push(
+          `actionsDetail.${key}.visibleWhen 已登记，但显式行按钮自带 visibleWhen（按钮值优先，未覆盖）`,
+        )
+      }
+      return next
+    })
   for (const [key, d] of Object.entries(details)) {
-    if (!isObject(d) || (d.confirm === undefined && d.permissionValue === undefined)) continue
+    if (!isObject(d) || (d.confirm === undefined && d.permissionValue === undefined && d.visibleWhen === undefined)) continue
     // 逐个动作 key 累积合并：第二次起要从**已合并的数组**继续（否则后一个 key 会把前一个 key 的合并结果覆回原值）。
     const curToolbar = (next.toolbarBtns as unknown[] | undefined) ?? config.toolbarBtns
     if (Array.isArray(curToolbar)) {
@@ -170,20 +227,41 @@ export function applyActionsDetailToButtons(config: StructuredCrudConfig): {
         btns: mergeList((curOc as { btns?: unknown }).btns, 'operationColumn.btns', key, d),
       }
     }
+    // visibleWhen 只合并进行按钮（operationColumn.btns）
+    if (d.visibleWhen !== undefined) {
+      const vw = normalizeRowVisibleWhen(d.visibleWhen)
+      if (!vw.ok) {
+        warnings.push(`actionsDetail.${key}.visibleWhen 不接线：${vw.reason}`)
+      } else {
+        const ocNow =
+          (next.operationColumn as { btns?: unknown } | undefined) ??
+          (config.operationColumn as { btns?: unknown } | undefined)
+        if (isObject(ocNow) && Array.isArray((ocNow as { btns?: unknown }).btns)) {
+          next.operationColumn = {
+            ...(ocNow as Record<string, unknown>),
+            btns: mergeRowVisibleWhen((ocNow as { btns: unknown[] }).btns, 'operationColumn.btns', key, vw.value),
+          }
+        }
+      }
+    }
   }
   return { config: next as unknown as StructuredCrudConfig, applied, warnings }
 }
 
-/** 读取某个动作 key 的 `confirm` / `permissionValue`（供 SFC 派生按钮直接消费）。 */
+/** 读取某个动作 key 的 `confirm` / `permissionValue` / `visibleWhen`（供 SFC 派生按钮直接消费）。 */
 export function actionDetailAttrs(
   config: StructuredCrudConfig,
   key: string,
-): { confirm?: string | boolean; permissionValue?: string } {
+): { confirm?: string | boolean; permissionValue?: string; visibleWhen?: Record<string, unknown> } {
   const d = actionDetailMap(config)[key]
-  const out: { confirm?: string | boolean; permissionValue?: string } = {}
+  const out: { confirm?: string | boolean; permissionValue?: string; visibleWhen?: Record<string, unknown> } = {}
   if (!isObject(d)) return out
   if (typeof d.confirm === 'string' || typeof d.confirm === 'boolean') out.confirm = d.confirm
   if (typeof d.permissionValue === 'string' && d.permissionValue) out.permissionValue = d.permissionValue
+  if (d.visibleWhen !== undefined) {
+    const vw = normalizeRowVisibleWhen(d.visibleWhen)
+    if (vw.ok) out.visibleWhen = vw.value
+  }
   return out
 }
 
@@ -267,35 +345,70 @@ export function planActionRequests(config: StructuredCrudConfig): ActionRequestP
         `actionsDetail.${key} 缺少 request：该自定义动作不会生成写请求（confirm/visibleWhen/permissionValue 本身不产生请求）`,
       )
     }
-    // P1-2d：confirm / permissionValue 已接线（显式按钮面 + SFC 派生按钮）；visibleWhen 仍待运行支持。
+  }
+
+  // P1-2d：按钮级字段告警（对所有 actionsDetail key；含 view/export/import 等非写动作 —— 不依赖写请求候选）
+  for (const key of Object.keys(detail)) {
     const d = detail[key]
-    if (d) {
-      const keys = explicitButtonKeys(config)
-      // SFC 模式：标准动作（add/view/edit/delete/export/import）的派生按钮直接消费 actionsDetail → 无需显式按钮。
-      const sfcDerived = (config.mode ?? 'schema') === 'sfc' && SFC_DERIVED_ACTION_KEYS.has(key)
-      for (const field of ['confirm', 'permissionValue'] as const) {
-        const want = d[field]
-        if (want === undefined) continue
-        if (sfcDerived) continue
-        if (!keys.has(key)) {
+    if (!d) continue
+    const keys = explicitButtonKeys(config)
+    // SFC 模式：标准动作（add/view/edit/delete/export/import）的派生按钮直接消费 actionsDetail → 无需显式按钮。
+    const sfcDerived = (config.mode ?? 'schema') === 'sfc' && SFC_DERIVED_ACTION_KEYS.has(key)
+    for (const field of ['confirm', 'permissionValue'] as const) {
+      const want = d[field]
+      if (want === undefined) continue
+      if (sfcDerived) continue
+      if (!keys.has(key)) {
+        warnings.push(
+          `actionsDetail.${key}.${field} 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="${key}" 的按钮才生效（派生按钮暂不接线）；SFC 模式已应用到派生按钮`,
+        )
+      } else {
+        const conflicts = explicitButtons(config).filter(
+          ({ button }) => buttonCandidates(button).includes(key) && button[field] !== undefined && button[field] !== want,
+        )
+        if (conflicts.length) {
           warnings.push(
-            `actionsDetail.${key}.${field} 已登记：schema/IR 模式需要在 toolbarBtns / tableBtns / operationColumn.btns 显式声明 key="${key}" 的按钮才生效（派生按钮暂不接线）；SFC 模式已应用到派生按钮`,
+            `actionsDetail.${key}.${field} 已登记，但显式按钮（${conflicts.map((c) => c.path).join(', ')}）自带 ${field}（按钮值优先，未覆盖）`,
           )
-        } else {
-          const conflicts = explicitButtons(config).filter(
-            ({ button }) => buttonCandidates(button).includes(key) && button[field] !== undefined && button[field] !== want,
-          )
-          if (conflicts.length) {
-            warnings.push(
-              `actionsDetail.${key}.${field} 已登记，但显式按钮（${conflicts.map((c) => c.path).join(', ')}）自带 ${field}（按钮值优先，未覆盖）`,
-            )
-          }
         }
       }
-      if (d.visibleWhen !== undefined) {
-        warnings.push(
-          `actionsDetail.${key}.visibleWhen 已登记但尚未接线（行按钮条件显隐需要运行支持，当前不生效；request 仍生效）—— 请改用按钮的 hidden 或由宿主过滤`,
-        )
+    }
+    if (d.visibleWhen !== undefined) {
+      const vw = normalizeRowVisibleWhen(d.visibleWhen)
+      if (!vw.ok) {
+        warnings.push(`actionsDetail.${key}.visibleWhen 不接线：${vw.reason}`)
+      } else {
+        const mode = config.mode ?? 'schema'
+        const sfcRowDerived = mode === 'sfc' && SFC_ROW_DERIVED_ACTION_KEYS.has(key)
+        const rowKeys = explicitRowButtonKeys(config)
+        if (!sfcRowDerived) {
+          if (!rowKeys.has(key)) {
+            warnings.push(
+              `actionsDetail.${key}.visibleWhen 已登记：schema/IR 模式需要在 operationColumn.btns 显式声明 key="${key}" 的行按钮才生效（派生行按钮暂不接线）` +
+                (mode === 'sfc'
+                  ? `；SFC 模式仅对 view/edit/delete 派生行按钮自动生效`
+                  : `；SFC 模式已应用到 view/edit/delete 派生行按钮`),
+            )
+          } else {
+            const conflicts = explicitButtons(config).filter(
+              ({ path, button }) =>
+                path.startsWith('operationColumn.btns') &&
+                buttonCandidates(button).includes(key) &&
+                button.visibleWhen !== undefined &&
+                JSON.stringify(button.visibleWhen) !== JSON.stringify(vw.value),
+            )
+            if (conflicts.length) {
+              warnings.push(
+                `actionsDetail.${key}.visibleWhen 已登记，但显式行按钮（${conflicts.map((c) => c.path).join(', ')}）自带 visibleWhen（按钮值优先，未覆盖）`,
+              )
+            }
+            if (mode === 'sfc') {
+              warnings.push(
+                `actionsDetail.${key}.visibleWhen：SFC 模式不消费 operationColumn 行按钮（schema/IR 生效；SFC 仅 view/edit/delete 派生行按钮自动生效）`,
+              )
+            }
+          }
+        }
       }
     }
   }

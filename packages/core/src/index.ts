@@ -126,7 +126,7 @@ export {
 export type { NestedFormItemLike, NestedRenderItem } from './form-nested.js'
 
 // ─── EsCrudPage action 面解析（三端共用，AN-06）───────────────
-export { resolveCrudActions, LEGACY_CRUD_ACTIONS } from './crud-actions.js'
+export { resolveCrudActions, LEGACY_CRUD_ACTIONS, isRowButtonVisible } from './crud-actions.js'
 export type { CrudActionsSource } from './crud-actions.js'
 
 // ─── 表格高度计算（纯算法层，三端 use-table-resize 的单源）─────────────

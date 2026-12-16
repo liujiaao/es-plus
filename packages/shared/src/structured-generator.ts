@@ -2883,11 +2883,12 @@ function sourceExtensionParts(field: FieldConfig, warnings?: string[]): string[]
 
 export function buildActionBtns(config: StructuredCrudConfig): string[] {
   const btns: string[] = []
-  // P1-2d：actionsDetail[key].confirm / permissionValue 应用到 SFC 派生行按钮（actionsDetail 优先于 permissions）。
+  // P1-2d：actionsDetail[key].confirm / permissionValue / visibleWhen 应用到 SFC 派生行按钮
+  // （actionsDetail 优先于 permissions；visibleWhen 为 JSONLogic 行条件显隐，由三端 operate 列求值）。
   const attrs = (key: string): string => {
     const d = actionDetailAttrs(config, key)
     const perm = d.permissionValue ?? (config.permissions as Record<string, string | undefined> | undefined)?.[key]
-    return `${perm ? `, permissionValue: ${q(perm)}` : ''}${d.confirm !== undefined ? `, confirm: ${JSON.stringify(d.confirm)}` : ''}`
+    return `${perm ? `, permissionValue: ${q(perm)}` : ''}${d.confirm !== undefined ? `, confirm: ${JSON.stringify(d.confirm)}` : ''}${d.visibleWhen !== undefined ? `, visibleWhen: ${JSON.stringify(d.visibleWhen)}` : ''}`
   }
   if (config.actions.includes('view')) {
     btns.push(`{ name: '查看', type: 'primary', clickEvent: (row) => openForm(${q(DIALOG_TITLES.view)}, row)${attrs('view')} }`)
