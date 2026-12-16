@@ -806,7 +806,20 @@ changeset；随后 P1-3 `handoff@1`。
 | 边界 | ✅ 缺省 layout → 默认 stack warning；tabs 首 region 为默认 `activeTab`；多表无 master / form 死分支告警沿用；无 component/slot 的 @4 也成立 | 测试 2 |
 | 全量 | ✅ shared **1133/1133**；一致性链 **185/185** | — |
 
-**下一步（P1-4b-2c）**：`generate_composition` MCP 工具形状（kind/component/slot/layout/guard + 路由 v4）、`read_page` 回放路由、vue2 @4 内联页面、工具面快照/预算与文档、`check-composition-contract` @4 扩展；随后 P1-4c 组合 eval 腿（≥20 条）。
+---
+
+## generate_composition MCP @4 P1-4b-2c-1 落地（2026-12-16 · 第 103 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 工具入参 | ✅ `kind`（fragment/component/slot）、`component`/`importFrom`/`manifest`、`slot`；`layout`（stack/grid/tabs + regions）；wire `guard`；旧形状继续接受 | tool spec |
+| 路由 | ✅ 显式 kind/component/slot/layout → `emitCompositionV4`（@4 信封含 layout/components/slots）；纯旧形状 → `emitComposition`（@3，逐字节不变）；结构化拒绝原样透出 | 用例 1/3/4 |
+| 回放 | ✅ `read_page` 回读 v4 `compositionPlan` 原样喂回工具 → `Page.vue` 逐字节相同 | 用例 2 |
+| 工具面/文档 | ✅ 实测 29.1 / 353.7 KB；预算重定 30 / 355；snapshot、README(.en)、server.json、mcp-server.md、AI-NATIVE 同步 | budget/tool-surface/doc 守卫 |
+| 全量 | ✅ MCP **455/455**；一致性链 **185/185** | — |
+
+**下一步（P1-4b-2c-2）**：vue2 的 @4 内联页面（layout/slot/component + inline guard）、`check-composition-contract` 的 @4 扩展；
+随后 **P1-4c**：组合页 AI eval 腿（≥20 条）+ 逐通道守卫进一致性链。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

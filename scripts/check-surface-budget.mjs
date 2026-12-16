@@ -44,8 +44,10 @@ const BUDGETS = {
     // 注意：27 是**回归线**，40 仍是产品口径 —— 回归线应当贴近实测，否则它守的不是回归。
     // 2026-12（P1-3b）：新增 esplus_claim / esplus_eject 两个 handoff 工具 + generate_scene 的
     // handoff/base 入参，实测 26.3 KB → 按实测重定线 26 → 27（余量 ~0.7 KB；棘轮照旧只许降）。
-    total: 27,
-    // 单工具上限：当前最大的是 generate_composition 7.3 KB（它同时是前门的「怎么接线」手册）。
+    // 2026-12（P1-4b-2c）：generate_composition @4（kind/component/slot/layout/guard）入参与描述
+    // 实测 29.1 KB → 按实测重定线 27 → 30（余量 ~0.9 KB；棘轮照旧只许降；最大单工具 9.7 KB）。
+    total: 30,
+    // 单工具上限：当前最大的是 generate_composition 9.7 KB（它同时是前门的「怎么接线」手册）。
     perTool: 10,
   },
   full: {
@@ -85,8 +87,12 @@ const BUDGETS = {
     // 按实测重定线：front-door 26 → 27、full 349 → 352（余量各 ~0.7 / ~1.1 KB；棘轮照旧只许降）。
     // handoff 是「托管分区 + 重生成保留宿主区」的必要宿主闭环；欠账 A6（generate_crud 三面内联同一份
     // SurfaceFieldSchema）收敛后应一次性大幅下调。
-    total: 352,
-    perTool: 136, // 当前最大 generate_crud 133.1 KB（UTF-8 字节，shared 权威文案三面各内联一次）
+    // 2026-12（P1-4b-2c）：generate_composition 支持 @4（kind/component/slot/layout/wire guard）——
+    // 工具是 front-door 公开面，nodeShape/wireShape/compositionShape 与描述实测增长约 2.3 KB（front-door
+    // 26.8 → 29.1、full 351.3 → 353.7；最大单工具 generate_composition 9.7 KB）。
+    // 按实测重定线：front-door 27 → 30、full 352 → 355（余量 ~0.9 / ~1.3 KB；棘轮照旧只许降）。
+    total: 355,
+    perTool: 136, // 当前最大 generate_crud ≈132 KB（UTF-8 字节，shared 权威文案三面各内联一次）；front-door 最大 generate_composition ≈9.7 KB
   },
 }
 

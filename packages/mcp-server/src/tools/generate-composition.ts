@@ -3,8 +3,10 @@ import { z } from "zod";
 import {
   collectUnknownKeys,
   emitComposition,
+  emitCompositionV4,
   formatUnknownKey,
   type CompositionPlan,
+  type CompositionPlanV4,
 } from "@es-plus/shared";
 import { registerArtifactTool, withEnvelope } from "./_artifact-content.js";
 import { SCENE_INTENT_SCHEMAS } from "./generate-scene.js";
@@ -47,16 +49,44 @@ const nodeShape = z
       .string()
       .optional()
       .describe(
-        "Optional role label (kebab-case, unique per scene). `master` marks the table that form query/reset and dialog success default to in a multi-table page. Which row button loads a detail table is a product decision — express it in `wires`, not as a role.",
+        "Optional role label (kebab-case, unique per scene/kind). `master` marks the table that form query/reset and dialog success default to in a multi-table page.",
+      ),
+    kind: z
+      .enum(["fragment", "component", "slot"])
+      .optional()
+      .describe(
+        "Node kind (P1-4 @4): 'fragment' (default — needs scene+intent), 'component' (opaque host component: component+importFrom+manifest), 'slot' (slot name). Omitting kind keeps the legacy fragment shape.",
       ),
     scene: z
       .enum(COMPOSABLE_SCENES as unknown as [string, ...string[]])
-      .describe("Which standalone fragment this node is. 'crud' is not composable (it is already a full page)."),
+      .optional()
+      .describe("kind:'fragment' only — which standalone fragment this node is. 'crud' is not composable (it is already a full page)."),
     intent: z
       .record(z.string(), z.any())
+      .optional()
       .describe(
-        "The node's intent table: exactly that scene's standalone intent object (scene='table'|'form'|'dialog' — the same vocabulary the scene router takes). For a dialog, `defaultTitle` is the title used by the composed page's open().",
+        "kind:'fragment' only — the node's intent table: exactly that scene's standalone intent object. For a dialog, `defaultTitle` is the title used by the composed page's open().",
       ),
+    component: z
+      .string()
+      .optional()
+      .describe("kind:'component' only — component identifier, e.g. 'HostChart' or '<HostChart>'."),
+    importFrom: z
+      .string()
+      .optional()
+      .describe("kind:'component' only — import path, e.g. '@/components/HostChart' or './HostChart.vue' (no URLs / drive letters / '..')."),
+    manifest: z
+      .object({
+        exposes: z.array(z.string()).optional().describe("Callable methods the page may invoke on the component ref (wire targets)."),
+        emits: z.array(z.string()).optional().describe("Events the component emits; unwired emits are auto-upgraded to page events '<node>:<emit>'."),
+      })
+      .passthrough()
+      .optional()
+      .describe("kind:'component' only — channel manifest { exposes?, emits? }; channels come only from here (no introspection, no generated logic)."),
+    slot: z
+      .string()
+      .optional()
+      .describe("kind:'slot' only — slot name ('default' renders <slot />)."),
   })
   // 节点层的未知键（`roles` 拼成 `role` 的反面、把 `intent` 的键写到节点层）必须活到
   // 闸门：handler 只对 `intent` 做 collectUnknownKeys，裸 `z.object` 会让这些键在 SDK
@@ -109,6 +139,12 @@ const wireShape = z.object({
     .describe(
       "Required for row-action sources: the button key this wire applies to. It must match a rowButtons key declared in the source table's intent — an undeclared key would generate a branch that never fires.",
     ),
+  guard: z
+    .any()
+    .optional()
+    .describe(
+      "Optional JSONLogic-subset condition (same operators as isHidden, e.g. {'==':[{'var':'row.status'},'open']}) evaluated at runtime with {action, node, row, payload}; the wire is skipped when falsy.",
+    ),
 }).passthrough();
 
 const compositionShape = {
@@ -138,6 +174,23 @@ const compositionShape = {
     .describe(
       "Explicit wiring, validated against the same runtime contract as derived wiring. An explicit wire overrides the derived wire for the same source (node + channel + rowAction key). Row-action targets receive the clicked row by default (e.g. master row → detail table reload(row)); set `to.model` to pass only chosen fields (e.g. { departmentId: '$row.departmentId' }) instead of the whole row.",
     ),
+  layout: z
+    .object({
+      type: z.enum(["stack", "grid", "tabs"]),
+      regions: z.array(
+        z
+          .object({
+            id: z.string().describe("Region id (kebab-case)."),
+            children: z.array(z.string()).describe("Node ids and/or '@slot' (default slot placeholder)."),
+          })
+          .passthrough(),
+      ),
+    })
+    .passthrough()
+    .optional()
+    .describe(
+      "P1-4 @4 layout: stack | grid | tabs + regions[{id, children}]; children are node ids and/or '@slot' (default slot, at most once); every node must be placed exactly once. Omit for the default stack layout (one region per node).",
+    ),
 } as const;
 
 function nodeError(id: string, lines: string[]): string {
@@ -150,7 +203,7 @@ export function registerGenerateComposition(server: McpServer) {
   registerArtifactTool(
     server,
     "generate_composition",
-    "PAGE COMPOSER — assemble several standalone fragments into ONE working page (Page.vue + one file per node). Give it 1+ nodes, each `{ id, role?, scene, intent }` where scene is 'table' / 'form' / 'dialog' (at most one form; tables and dialogs may repeat) and intent is exactly that scene's standalone intent object. The wiring is derived deterministically from the artifact runtime contract: a row button whose key equals a dialog node id opens that dialog (title from the dialog intent's defaultTitle); the query form reloads the default table from page 1; reset reloads it with cleared filters; submit becomes a page event 'save'; a successful dialog submit refreshes the default table. The form fragment only emits the events its `buttons` render — `buttons` defaults to 'none' (no buttons at all: query/submit/reset never fire), 'query' emits query+reset, 'submit' emits submit+reset. Composition does NOT rewrite a node's intent, so wires from a channel that form cannot emit are reported in `warnings` (they would never fire — e.g. page 'save' with no save button). The default table is the node with role 'master', else the only table; in a multi-table page with neither, data channels become page events instead of guessing (and the artifact/envelope warnings name the upgrade and both remedies: the page's per-node `<nodeCamel>Refresh`/`<nodeCamel>Reload` methods — node `order-list` exposes `orderListRefresh`/`orderListReload` — or declare role 'master'). Pass `wires` to declare master-detail style links yourself (e.g. master row-action key 'view' → detail table reload, where the row is passed as the model; use to.model to pass only chosen row fields); an explicit wire overrides the derived one for the same source. Wire targets must be callable by the generated page: table refresh/reload, form validate/resetFields, component-dialog open/close; `open` is only reachable from a row-action (it carries the row), and a row-action key must match a declared rowButtons key. `behavior: 'ui-only'` wires only the UI (row button → dialog open) and turns query/reset/success into page events so the host performs its own requests; the default `data-wiring` only derives table reload/refresh (no HTTP requests — use scene 'crud' on `generate_scene` for built-in add/edit/delete). Use this when the user wants these pieces TOGETHER in one page but the request is not a CRUD page (use `generate_scene` with scene='crud' for a CRUD page). The page exposes refresh/reload/open and emits row-action/save (+ query/reset/success when there is no default table or behavior is ui-only). When the client supports MCP structured output, the composition envelope (nodes/wires/faces/page/fingerprint) is also returned as `structuredContent`; the text content is unchanged.",
+    "PAGE COMPOSER — assemble several standalone fragments into ONE working page (Page.vue + one file per node). Give it 1+ nodes, each `{ id, role?, scene, intent }` where scene is 'table' / 'form' / 'dialog' (at most one form; tables and dialogs may repeat) and intent is exactly that scene's standalone intent object. The wiring is derived deterministically from the artifact runtime contract: a row button whose key equals a dialog node id opens that dialog (title from the dialog intent's defaultTitle); the query form reloads the default table from page 1; reset reloads it with cleared filters; submit becomes a page event 'save'; a successful dialog submit refreshes the default table. The form fragment only emits the events its `buttons` render — `buttons` defaults to 'none' (no buttons at all: query/submit/reset never fire), 'query' emits query+reset, 'submit' emits submit+reset. Composition does NOT rewrite a node's intent, so wires from a channel that form cannot emit are reported in `warnings` (they would never fire — e.g. page 'save' with no save button). The default table is the node with role 'master', else the only table; in a multi-table page with neither, data channels become page events instead of guessing (and the artifact/envelope warnings name the upgrade and both remedies: the page's per-node `<nodeCamel>Refresh`/`<nodeCamel>Reload` methods — node `order-list` exposes `orderListRefresh`/`orderListReload` — or declare role 'master'). Pass `wires` to declare master-detail style links yourself (e.g. master row-action key 'view' → detail table reload, where the row is passed as the model; use to.model to pass only chosen row fields); an explicit wire overrides the derived one for the same source. Wire targets must be callable by the generated page: table refresh/reload, form validate/resetFields, component-dialog open/close; `open` is only reachable from a row-action (it carries the row), and a row-action key must match a declared rowButtons key. `behavior: 'ui-only'` wires only the UI (row button → dialog open) and turns query/reset/success into page events so the host performs its own requests; the default `data-wiring` only derives table reload/refresh (no HTTP requests — use scene 'crud' on `generate_scene` for built-in add/edit/delete). Use this when the user wants these pieces TOGETHER in one page but the request is not a CRUD page (use `generate_scene` with scene='crud' for a CRUD page). The page exposes refresh/reload/open and emits row-action/save (+ query/reset/success when there is no default table or behavior is ui-only). P1-4 (@4, vue3/antdv): nodes may be opaque `{kind:'component', component, importFrom, manifest:{exposes,emits}}` or `{kind:'slot', slot}` (fragment nodes then use `kind:'fragment'`); pass `layout` (stack/grid/tabs + regions) and optional wire `guard` (JSONLogic subset) for conditional wiring; component emits without a wire become page events `<node>:<emit>`; the envelope contract is `es-plus.composition@4` (vue2 still uses @3). When the client supports MCP structured output, the composition envelope (nodes/wires/faces/page/fingerprint) is also returned as `structuredContent`; the text content is unchanged.",
     compositionShape,
     async (args: any) => {
       const nodes = Array.isArray(args.nodes) ? args.nodes : [];
@@ -161,9 +214,45 @@ export function registerGenerateComposition(server: McpServer) {
         };
       }
 
-      const parsedNodes: Array<{ id: string; role?: string; plan: any }> = [];
-      for (const node of nodes) {
+      // P1-4：显式 kind / component / slot / layout 任一出现即走 @4 发射器（emitCompositionV4）。
+      // 纯旧形状（无 kind、无 layout、无 component/slot）继续走 @3 的 emitComposition，行为逐字节不变。
+      const inferKind = (node: any): "fragment" | "component" | "slot" | undefined => {
+        if (node?.kind !== undefined) return node.kind;
+        if (node?.component !== undefined || node?.importFrom !== undefined) return "component";
+        if (node?.slot !== undefined) return "slot";
+        return undefined;
+      };
+      const kinds: Array<"fragment" | "component" | "slot" | undefined> = nodes.map(inferKind);
+      const wantsV4 =
+        args.layout !== undefined || kinds.some((k) => k === "fragment" || k === "component" || k === "slot");
+
+      const legacyNodes: Array<{ id: string; role?: string; plan: any }> = [];
+      const v4Nodes: any[] = [];
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
         const id = String(node?.id ?? "");
+        const kind = kinds[i];
+        if (kind === "component") {
+          v4Nodes.push({
+            id,
+            kind: "component",
+            ...(node.role !== undefined ? { role: String(node.role) } : {}),
+            ...(node.component !== undefined ? { component: node.component } : {}),
+            ...(node.importFrom !== undefined ? { importFrom: node.importFrom } : {}),
+            ...(node.manifest !== undefined ? { manifest: node.manifest } : {}),
+          });
+          continue;
+        }
+        if (kind === "slot") {
+          v4Nodes.push({
+            id,
+            kind: "slot",
+            ...(node.role !== undefined ? { role: String(node.role) } : {}),
+            ...(node.slot !== undefined ? { slot: node.slot } : {}),
+          });
+          continue;
+        }
+        // fragment（kind 省略或 'fragment'）：继续用所属场景的同一份 Zod 形状校验 intent。
         const scene = node?.scene;
         // 先按**可组合场景**判，再取该场景的校验器：`SCENE_INTENT_SCHEMAS` 含 crud，
         // 若直接查表，crud 节点会落到整页意图表校验上，给出「缺 apiUrl/surfaces」这类
@@ -216,11 +305,31 @@ export function registerGenerateComposition(server: McpServer) {
             isError: true,
           };
         }
-        parsedNodes.push({
+        legacyNodes.push({
           id,
           ...(node.role !== undefined ? { role: String(node.role) } : {}),
           plan: { scene: node.scene, intent: parsed.data },
         });
+        v4Nodes.push({
+          id,
+          kind: "fragment",
+          scene: node.scene,
+          intent: parsed.data,
+          ...(node.role !== undefined ? { role: String(node.role) } : {}),
+        });
+      }
+
+      if (wantsV4) {
+        const planV4 = {
+          ...(args.name !== undefined ? { name: String(args.name) } : {}),
+          ...(args.target !== undefined ? { target: args.target } : {}),
+          ...(args.behavior !== undefined ? { behavior: args.behavior } : {}),
+          ...(args.layout !== undefined ? { layout: args.layout } : {}),
+          ...(Array.isArray(args.wires) ? { wires: args.wires } : {}),
+          nodes: v4Nodes,
+        } as unknown as CompositionPlanV4;
+        const result = emitCompositionV4(planV4);
+        return withEnvelope(result.text, result.envelope, result.isError);
       }
 
       const plan = {
@@ -228,10 +337,10 @@ export function registerGenerateComposition(server: McpServer) {
         ...(args.target !== undefined ? { target: args.target } : {}),
         ...(args.behavior !== undefined ? { behavior: args.behavior } : {}),
         ...(Array.isArray(args.wires) ? { wires: args.wires } : {}),
-        nodes: parsedNodes,
+        nodes: legacyNodes,
       } as CompositionPlan;
       const result = emitComposition(plan);
       return withEnvelope(result.text, result.envelope, result.isError);
-    }
+    },
   );
 }

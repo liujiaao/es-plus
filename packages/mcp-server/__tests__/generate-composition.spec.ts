@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { z } from "zod";
 import { emitComposition } from "@es-plus/shared";
+import { buildReadPageResult } from "../src/tools/read-page.js";
 import { registerGenerateComposition } from "../src/tools/generate-composition.js";
 import { SCENE_INTENT_SCHEMAS } from "../src/tools/generate-scene.js";
 
@@ -244,5 +245,101 @@ describe("generate_composition — 组合页入口", () => {
     const result = await tool.handler({ nodes: [] });
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("at least one node");
+  });
+});
+
+/**
+ * P1-4b-2c：generate_composition 接受 @4 计划（component / slot / layout / guard）并路由 emitCompositionV4；
+ * read_page 回读的 compositionPlan 可原样重放（逐字节相同）；旧形状仍走 @3。
+ */
+describe("P1-4b-2c — generate_composition @4（component/slot/layout/guard）", () => {
+  const tool = capture();
+  const v4Args = () => ({
+    name: "OpsDashboard",
+    target: "vue3",
+    nodes: [
+      { id: "filter", kind: "fragment", scene: "form", intent: { fields: [field("keyword", "关键字")], context: "query", buttons: "query", target: "vue3" } },
+      { id: "orders", kind: "fragment", scene: "table", intent: { fields: [field("name", "姓名"), field("status", "状态", "Select")], rowButtons: [{ key: "view", name: "查看" }, { key: "chart", name: "刷新图表" }], target: "vue3" } },
+      { id: "edit", kind: "fragment", scene: "dialog", intent: { fields: [field("name", "姓名")], mode: "component", target: "vue3" } },
+      { id: "chart", kind: "component", component: "<HostChart>", importFrom: "@/components/HostChart", manifest: { exposes: ["refresh"], emits: ["point-click", "drill"] } },
+      { id: "toolbar", kind: "slot", slot: "toolbar" },
+    ],
+    layout: {
+      type: "grid",
+      regions: [
+        { id: "top", children: ["toolbar", "filter", "@slot"] },
+        { id: "main", children: ["chart", "orders", "edit"] },
+      ],
+    },
+    wires: [
+      { from: { node: "chart", channel: "point-click" }, to: { node: "orders", channel: "reload" }, guard: { "==": [{ var: "payload.kind" }, "row"] } },
+      { from: { node: "orders", channel: "row-action" }, to: { node: "edit", channel: "open" }, when: { rowAction: "view" } },
+      { from: { node: "orders", channel: "row-action" }, to: { node: "chart", channel: "refresh" }, when: { rowAction: "chart" } },
+      { from: { node: "chart", channel: "drill" }, to: { page: "emit", event: "chart-drill" } },
+    ],
+  });
+
+  it("接受 v4 计划并返回 @4 信封/页面（component/slot/layout/guard 均在）", async () => {
+    const res = await call(tool, v4Args());
+    expect(res.isError).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.contract).toBe("es-plus.composition@4");
+    expect(env.layout).toEqual(v4Args().layout);
+    expect(env.components).toHaveLength(1);
+    expect(env.slots).toHaveLength(1);
+    expect(env.faces.emit).toEqual(expect.arrayContaining(["chart-drill", "save"]));
+    const text = res.content[0].text as string;
+    expect(text).toContain("es-plus.composition@4");
+    expect(text).toContain("@/components/HostChart");
+    expect(text).toContain('<slot name="toolbar" />');
+    expect(text).toContain("data-layout=\"grid\"");
+    expect(text).toContain("page.componentHandlers['chart']['point-click']");
+    expect(text).toContain('"guard"');
+    expect(env.wires.find((w: any) => w.from.node === "chart" && w.from.channel === "point-click").guard).toEqual({
+      "==": [{ var: "payload.kind" }, "row"],
+    });
+  });
+
+  it("read_page 回读的 compositionPlan 可原样重放：Page.vue 逐字节相同", async () => {
+    const first = await call(tool, v4Args());
+    const page = (first.structuredContent as any).page;
+    const read = buildReadPageResult({ code: page.code, label: "Page.vue" });
+    expect(read.kind).toBe("composition");
+    expect(read.compositionPlan).toBeTruthy();
+    const replay = await call(tool, read.compositionPlan);
+    expect(replay.isError).toBeFalsy();
+    expect((replay.structuredContent as any).page.code).toBe(page.code);
+    expect((replay.structuredContent as any).contract).toBe("es-plus.composition@4");
+  });
+
+  it("v4 的结构化拒绝原样透出：未知 component emit / 漏放节点 / vue2", async () => {
+    const badWire = v4Args();
+    badWire.wires = [{ from: { node: "chart", channel: "ghost" }, to: { node: "orders", channel: "reload" } }] as any;
+    const r1 = await call(tool, badWire);
+    expect(r1.isError).toBe(true);
+    expect(r1.content[0].text).toContain("manifest.emits 未声明通道");
+
+    const missing = v4Args();
+    missing.layout = { type: "grid", regions: [{ id: "top", children: ["toolbar", "filter", "@slot"] }, { id: "main", children: ["chart", "orders"] }] } as any;
+    const r2 = await call(tool, missing);
+    expect(r2.isError).toBe(true);
+    expect(r2.content[0].text).toContain("漏放节点：edit");
+
+    const v2 = { ...v4Args(), target: "vue2" } as any;
+    const r3 = await call(tool, v2);
+    expect(r3.isError).toBe(true);
+    expect(r3.content[0].text).toContain("vue2");
+  });
+
+  it("旧形状（无 kind/layout）仍走 @3 发射器", async () => {
+    const res = await call(tool, {
+      name: "LegacyComposition",
+      target: "vue3",
+      nodes: [
+        { id: "orders", scene: "table", intent: { fields: [field("name", "姓名")], target: "vue3" } },
+      ],
+    });
+    expect(res.isError).toBeFalsy();
+    expect((res.structuredContent as any).contract).toBe("es-plus.composition@3");
   });
 });

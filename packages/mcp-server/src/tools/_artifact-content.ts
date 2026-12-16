@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { ArtifactEnvelope, CompositionEnvelope } from "@es-plus/shared";
+import type { ArtifactEnvelope, CompositionEnvelope, CompositionV4Envelope } from "@es-plus/shared";
 
 /**
  * P8 —— 把产物信封挂到 MCP `structuredContent`。
@@ -27,7 +27,7 @@ interface ToolResult {
 
 export function withEnvelope(
   text: string,
-  envelope?: ArtifactEnvelope | CompositionEnvelope,
+  envelope?: ArtifactEnvelope | CompositionEnvelope | CompositionV4Envelope,
   isError?: true,
 ): ToolResult {
   const result: ToolResult = { content: [{ type: "text", text }] };
@@ -60,7 +60,7 @@ export function withEnvelope(
  */
 export const ARTIFACT_OUTPUT_SCHEMA = z
   .object({
-    contract: z.string().describe("Envelope protocol version: es-plus.artifact@2 or es-plus.composition@3"),
+    contract: z.string().describe("Envelope protocol version: es-plus.artifact@2 or es-plus.composition@3/@4"),
     fingerprint: z.string().describe("Content fingerprint of the artifact / composition"),
   })
   .passthrough();
