@@ -2,7 +2,7 @@
  * 组合 @4（component / slot / layout / guard）的契约守卫 —— 由 `check-composition-contract.mjs` 调用。
  *
  * 钉住：
- *   ① **页面能编译**（三端编译见证复用调用方传入的 `compilePage`；本批 @4 支持 vue3/antdv，vue2 显式拒绝）；
+ *   ① **页面能编译**（三端编译见证复用调用方传入的 `compilePage`：vue3/antdv 运行时页 + vue2 Options API 内联页）；
  *   ② **逐通道「接上或升级为页面事件」**：component 每个 emit 要么有显式接线，要么自动派生 `<node>:<emit>` 页面事件；
  *      slot 节点不得作为任何 wire 端点；component 的 from/to 必须来自 manifest；片段端点仍按 ARTIFACT_RUNTIME；
  *   ③ **layout 完整**：每个节点（含 slot）恰好放置一次；`@slot` 至多一次；
@@ -90,6 +90,47 @@ export const V4_CASES = [
       },
       wires: [
         { from: { node: 'orders', channel: 'row-action' }, to: { node: 'chart', channel: 'refresh' }, when: { rowAction: 'refresh' } },
+      ],
+    },
+  },
+  {
+    label: 'vue2 / component+slot+grid+guard（Options API 内联页）',
+    target: 'vue2',
+    plan: {
+      name: 'Vue2Ops',
+      nodes: [
+        fragment('orders', 'table', {
+          fields: [field('no', '单号'), field('status', '状态')],
+          rowButtons: [
+            { key: 'view', name: '查看' },
+            { key: 'chart', name: '刷新图表' },
+          ],
+        }),
+        fragment('edit', 'dialog', { fields: [field('no', '单号')], mode: 'component' }),
+        {
+          id: 'chart',
+          kind: 'component',
+          component: 'HostChart',
+          importFrom: '@/components/HostChart',
+          manifest: { exposes: ['refresh'], emits: ['point-click', 'ready'] },
+        },
+        { id: 'toolbar', kind: 'slot', slot: 'toolbar' },
+      ],
+      layout: {
+        type: 'grid',
+        regions: [
+          { id: 'top', children: ['toolbar', '@slot'] },
+          { id: 'main', children: ['chart', 'orders', 'edit'] },
+        ],
+      },
+      wires: [
+        {
+          from: { node: 'chart', channel: 'point-click' },
+          to: { node: 'orders', channel: 'reload' },
+          guard: { '==': [{ var: 'payload.kind' }, 'row'] },
+        },
+        { from: { node: 'orders', channel: 'row-action' }, to: { node: 'edit', channel: 'open' }, when: { rowAction: 'view' } },
+        { from: { node: 'orders', channel: 'row-action' }, to: { node: 'chart', channel: 'refresh' }, when: { rowAction: 'chart' } },
       ],
     },
   },
@@ -248,7 +289,7 @@ export async function checkCompositionV4(mod, ctx) {
     const changed = emitCompositionV4(mutated)
     if (!changed.isError && changed.envelope?.fingerprint === env.fingerprint) fail(`${label}: 改字段后指纹未变`)
 
-    // ① 三端编译（本批 @4 仅 vue3/antdv；vue2 结构化拒绝见下）
+    // ① 三端编译（vue3/antdv 运行时页；vue2 Options API 内联页）
     await compilePage(target, page.code, label)
 
     // 页面内容断言：component / slot / layout / handler / guard
@@ -257,15 +298,22 @@ export async function checkCompositionV4(mod, ctx) {
         const name = String(node.component).replace(/^<([^>]+)>$/, '$1')
         if (!page.code.includes(`import ${name} from '${node.importFrom}'`)) fail(`${label}: 页面缺少组件 import ${name}`)
         for (const ch of node.manifest?.emits ?? []) {
-          if (!page.code.includes(`page.componentHandlers['${node.id}']['${ch}']`)) {
-            fail(`${label}: 页面缺少 ${node.id}.${ch} 的 componentHandlers 绑定`)
-          }
+          const binding =
+            target === 'vue2'
+              ? `onComponentEmit('${node.id}', '${ch}', $event)`
+              : `page.componentHandlers['${node.id}']['${ch}']`
+          if (!page.code.includes(binding)) fail(`${label}: 页面缺少 ${node.id}.${ch} 的事件绑定`)
         }
       }
       if (node.kind === 'slot') {
         const expected = node.slot === 'default' ? '<slot />' : `<slot name="${node.slot}" />`
         if (!page.code.includes(expected)) fail(`${label}: 页面缺少 ${expected}`)
       }
+    }
+    if (target === 'vue2') {
+      if (!page.code.includes("import { evalExpr } from '@es-plus/vue2'")) fail(`${label}: vue2 页面缺少 evalExpr 导入`)
+      if (!page.code.includes('__dispatch')) fail(`${label}: vue2 页面缺少内联 __dispatch`)
+      if (page.code.includes('<script setup')) fail(`${label}: vue2 页面不应是 <script setup>`)
     }
     if (!page.code.includes(`data-layout="${env.layout.type}"`)) fail(`${label}: 页面缺少 data-layout`)
     for (const region of env.layout.regions) {
@@ -343,9 +391,14 @@ export async function checkCompositionV4(mod, ctx) {
       /至多出现一次/,
     ],
     [
-      'vue2 + @4',
-      () => ({ ...base(), target: 'vue2' }),
-      /vue2/,
+      'vue2 + composable 弹窗',
+      () => {
+        const p = base()
+        p.target = 'vue2'
+        p.nodes[2].intent = { ...p.nodes[2].intent, mode: 'composable' }
+        return p
+      },
+      /vue2 页面只支持 mode: 'component'/,
     ],
     [
       '非法 importFrom（URL）',

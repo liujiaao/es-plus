@@ -362,7 +362,7 @@ mcp-server-es-plus --help        # 用法说明
 | 工具 | 定位 | front-door |
 |------|------|:----------:|
 | `generate_scene` | **前门 / 场景路由器**：按「要建什么」（crud / table / form / dialog）+ 场景意图表生成，产物与旧工具逐字节相同 | ✅ |
-| `generate_composition` | **组合页**：把多个独立片段（table / form / dialog）装成一张能跑的 `Page.vue`，接线由运行时契约确定，也接受显式 `wires` | ✅ |
+| `generate_composition` | **组合页**：把多个独立片段（table / form / dialog）装成一张能跑的 `Page.vue`，接线由运行时契约确定，也接受显式 `wires`；P1-4 @4 另支持不透明 `component`、`slot`、`layout`（stack/grid/tabs）与 wire `guard`（vue3/antdv 运行时页 + vue2 Options API 内联页；旧形状仍 @3） | ✅ |
 | `generate_crud` | **兼容入口（adapter）**：与 `generate_scene` 的 `scene='crud'` 逐字节相同，保留旧工具名 | ⛔ |
 | `generate_form` | 单面片段：独立 `<es-form>` SFC | ⛔ |
 | `generate_table` | 单面片段：独立 `<es-table>` SFC | ⛔ |
@@ -400,6 +400,14 @@ mcp-server-es-plus --help        # 用法说明
 - 两者都不生成代码，只改页面里的 handoff 元数据；宿主保存返回的源码后再交给 `generate_scene({ scene:'crud', base })`。
 
 ### generate_composition（组合页 / PAGE COMPOSER）
+
+**P1-4 @4 增量**：节点形状扩展到三种 —— `{kind:'fragment', scene, intent}`（旧 `{id, scene, intent}` 仍接受）、
+`{kind:'component', component, importFrom, manifest:{exposes,emits}}`（不透明宿主组件：无意图、无内省、不生成逻辑；未接线的 emit 自动升级为
+页面事件 `<node>:<emit>`）、`{kind:'slot', slot}`（`default` → `<slot />`）。可传 `layout: { type:'stack'|'grid'|'tabs', regions:[{id, children}] }`
+（children = 节点 id 或 `@slot`，每个节点恰好放置一次）；wire 支持 JSONLogic 子集 `guard`（求值上下文 `{action,node,row,payload}`，不满足不执行）。
+@4 的信封 `contract` 为 `es-plus.composition@4`，含 `layout`/`components`/`slots`；vue3/antdv 生成运行时组合页（`useComposition`），
+vue2 生成 Options API 内联页（`$refs` + 内联 `__dispatch`，guard 用 `evalExpr` 现场求值）；旧形状仍输出 `@3`；`read_page` 回读的
+`compositionPlan` 可原样重放（逐字节相同）。
 
 **功能**：把独立片段装配成一张页面 —— 产物是一份 `Page.vue` 加每个节点一个文件。入参 `{ name?, target?, behavior?, nodes: [{ id, role?, scene, intent }], wires? }`，每个节点只放该场景的独立工具入参。`form` 至多一个（多表单的 `submit` 语义无法确定性区分），`table` / `dialog` 可以多个（master-detail、多弹窗）。接线由 `ARTIFACT_RUNTIME` 确定性派生：
 

@@ -6,6 +6,8 @@
  * 4) 用声明的 wires 跑一遍运行时（useComposition）验证 component emit → 片段方法 / 页面事件。
  */
 import { describe, it, expect } from 'vitest'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
 import { useComposition } from '@es-plus/core'
 import {
@@ -62,6 +64,19 @@ function compilePage(code: string): void {
   const script = compileScript(descriptor, { id: 'v4-page' })
   const tpl = compileTemplate({ source: descriptor.template!.content, filename: 'Page.vue', id: 'v4-page', compilerOptions: { bindingMetadata: script.bindings } })
   expect(tpl.errors).toEqual([])
+}
+
+/** vue2：Options API 页面只编译模板（与 check-composition-contract 同一把尺子：vue@2.7 的 compiler-sfc）。 */
+function compileVue2Page(code: string): void {
+  const require = createRequire(fileURLToPath(new URL('../../vue2/package.json', import.meta.url)))
+  const sfc = require('vue/compiler-sfc') as {
+    parse: (o: { source: string; filename: string }) => { template?: { content: string } }
+    compileTemplate: (o: { source: string; filename: string }) => { errors: unknown[] }
+  }
+  const descriptor = sfc.parse({ source: code, filename: 'Page.vue' })
+  expect(descriptor.template).toBeTruthy()
+  const compiled = sfc.compileTemplate({ source: descriptor.template!.content, filename: 'Page.vue' })
+  expect(compiled.errors).toEqual([])
 }
 
 describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）', () => {
@@ -133,11 +148,28 @@ describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）'
     compilePage(stack.files!.find((f) => f.path === 'Page.vue')!.code)
   })
 
-  it('vue2 + @4 显式拒绝（不产半份页面）；旧 @3 emitComposition 仍输出 @3（不受影响）', () => {
-    const v2 = emitCompositionV4(v4Plan({ target: 'vue2' }))
-    expect(v2.isError).toBe(true)
-    expect(v2.files).toBeUndefined()
-    expect(v2.text).toContain('vue2')
+  it('vue2 + @4：生成 Options API 内联页面（layout/slot/component + inline guard），模板可编译；旧 @3 仍输出 @3', () => {
+    const res = emitCompositionV4(v4Plan({ target: 'vue2' }))
+    expect(res.isError).toBeFalsy()
+    expect(res.envelope!.target).toBe('vue2')
+    const page = res.files!.find((f) => f.path === 'Page.vue')!
+    compileVue2Page(page.code)
+    expect(page.code).toContain('<script>')
+    expect(page.code).not.toContain('<script setup')
+    expect(page.code).toContain("import { evalExpr } from '@es-plus/vue2'")
+    expect(page.code).toContain("import HostChart from '@/components/HostChart'")
+    expect(page.code).toContain('onRowAction(&#39;orders&#39;, $event)'.replace(/&#39;/g, "'"))
+    expect(page.code).toContain("onComponentEmit('chart', 'point-click', $event)")
+    expect(page.code).toContain('<slot name="toolbar" />')
+    expect(page.code).toContain('<slot />')
+    expect(page.code).toContain('data-layout="grid"')
+    expect(page.code).toContain('evalExpr(wire.guard, ctx)')
+    expect(page.code).toContain('"guard"')
+    expect(page.code).toContain('DIALOG_TITLES')
+    expect(page.code).toContain('__dispatch')
+    // 片段字节与单独发射一致（vue2）
+    const standalone = emitSceneArtifact({ scene: 'table', intent: { ...((v4Plan().nodes[1] as { intent: Record<string, unknown> }).intent), target: 'vue2' } as never })
+    expect(res.files!.find((f) => f.path === 'orders.vue')!.code).toBe(standalone.envelope!.files[0].code)
 
     const legacy = emitComposition({
       name: 'Legacy',

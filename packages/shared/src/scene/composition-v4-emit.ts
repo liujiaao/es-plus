@@ -9,7 +9,8 @@
  *
  * ## 边界（本批）
  *
- * - 仅 **vue3 / antdv**（运行时组合页）；vue2 的 @4 内联页面在 P1-4b-2c —— 本批显式拒绝，不生成半份页面。
+ * - **vue3 / antdv**：运行时组合页（`useComposition`）；**vue2**：Options API 内联页面（`$refs` + 内联
+ *   `__dispatch`，guard 用 `evalExpr` 现场求值）—— 三端均可生成与编译。
  * - 旧 @3 计划仍走 `emitComposition`（`es-plus.composition@3`，逐字节不变）；本函数是新增的 @4 入口，
  *   也接受旧 `{ id, plan }` 片段节点（归一为 fragment + warning）。
  * - 片段文件字节与单独 `emitSceneArtifact` 相同（只重命名 `<id>.<ext>`）；片段/组件不带任何业务逻辑生成。
@@ -140,15 +141,11 @@ interface V4Plan {
   wires: CompositionWire[]
   faces: CompositionFaces
   warnings: string[]
+  defaultTableId?: string
 }
 
 function planV4(plan: CompositionPlanV4): V4Plan {
   const v4 = normalizeCompositionPlanV4(plan)
-  if (v4.target === 'vue2') {
-    throw new Error(
-      '组合 @4（component / slot / layout）的 vue2 内联页面尚未接线（P1-4b-2c）；请使用 vue3 / antdv，或改用不含这些新能力的 @3 计划。',
-    )
-  }
   const emitted = emitFragments(v4)
   const roles: Record<string, string> = {}
   for (const n of v4.nodes) if (n.role) roles[n.id] = n.role
@@ -201,11 +198,11 @@ function planV4(plan: CompositionPlanV4): V4Plan {
       )
     }
   }
-  return { v4, emitted, descriptors, roles, wires: wiring.wires, faces: wiring.faces, warnings }
+  return { v4, emitted, descriptors, roles, wires: wiring.wires, faces: wiring.faces, warnings, defaultTableId: wiring.defaultTableId }
 }
 
 /** 渲染 layout 的模板主体（vue3/antdv script setup 语法；全部由校验过的 kebab id 组成）。 */
-function layoutTemplate(v4: NormalizedCompositionV4, emitted: EmittedFragment[], wires: readonly CompositionWire[]): string[] {
+function layoutTemplate(v4: NormalizedCompositionV4, emitted: EmittedFragment[], wires: readonly CompositionWire[], vue2 = false): string[] {
   const emittedById = new Map(emitted.map((e) => [e.node.id, e]))
   const nodeById = new Map(v4.nodes.map((n) => [n.id, n]))
   const rowsOf = (id: string): CompositionWire[] => wires.filter((w) => w.from.node === id && w.from.channel === 'row-action')
@@ -217,7 +214,13 @@ function layoutTemplate(v4: NormalizedCompositionV4, emitted: EmittedFragment[],
       return [`${indent}<slot${node.slot === 'default' ? '' : ` name="${node.slot}"`} />`]
     }
     if (node.kind === 'component') {
-      const bindings = (node.manifest?.emits ?? []).map((ch) => ` @${ch}="page.componentHandlers[${sq(node.id)}][${sq(ch)}]"`).join('')
+      const bindings = (node.manifest?.emits ?? [])
+        .map((ch) =>
+          vue2
+            ? ` @${ch}="onComponentEmit(${sq(node.id)}, ${sq(ch)}, $event)"`
+            : ` @${ch}="page.componentHandlers[${sq(node.id)}][${sq(ch)}]"`,
+        )
+        .join('')
       return [`${indent}<${node.component} ref="${refVarById(node.id)}"${bindings} />`]
     }
     const e = emittedById.get(node.id)
@@ -225,10 +228,18 @@ function layoutTemplate(v4: NormalizedCompositionV4, emitted: EmittedFragment[],
     if (e.composableName) return [] // composable 弹窗是 JSX 模块，没有模板标签
     if (e.node.scene === 'table') {
       const hasRow = rowsOf(node.id).length > 0
-      return [`${indent}<${e.componentName} ref="${refVarById(node.id)}"${hasRow ? ` @row-action="page.rowActionHandlers[${sq(node.id)}]"` : ''} />`]
+      const rowBinding = hasRow
+        ? vue2
+          ? ` @row-action="onRowAction(${sq(node.id)}, $event)"`
+          : ` @row-action="page.rowActionHandlers[${sq(node.id)}]"`
+        : ''
+      return [`${indent}<${e.componentName} ref="${refVarById(node.id)}"${rowBinding} />`]
     }
     if (e.node.scene === 'form') {
-      return [`${indent}<${e.componentName} ref="${refVarById(node.id)}" @query="page.onQuery" @submit="page.onSubmit" @reset="page.onReset" />`]
+      const formBindings = vue2
+        ? ` @query="onQuery(${sq(node.id)}, $event)" @submit="onSubmit(${sq(node.id)}, $event)" @reset="onReset(${sq(node.id)})"`
+        : ' @query="page.onQuery" @submit="page.onSubmit" @reset="page.onReset"'
+      return [`${indent}<${e.componentName} ref="${refVarById(node.id)}"${formBindings} />`]
     }
     return [`${indent}<${e.componentName} ref="${refVarById(node.id)}" />`]
   }
@@ -329,6 +340,141 @@ function v4PageCode(p: V4Plan): string {
   return lines.join('\n')
 }
 
+function v4Vue2PageCode(p: V4Plan): string {
+  const { v4, emitted, wires, roles } = p
+  const sourcePlan = { name: v4.name, target: v4.target, behavior: v4.behavior, nodes: v4.nodes, layout: v4.layout, wires: v4.wires }
+  const lines: string[] = []
+  lines.push('<script>')
+  lines.push(compositionSourceLine(buildCompositionSource(sourcePlan)))
+  for (const e of emitted) {
+    if (e.composableName) continue
+    lines.push(`import ${e.componentName} from './${e.renamed.path}'`)
+  }
+  for (const c of v4.components) lines.push(`import ${c.component} from '${c.importFrom}'`)
+  lines.push("import { evalExpr } from '@es-plus/vue2'")
+  lines.push('')
+  const refs: Record<string, string> = {}
+  for (const e of emitted) if (!e.composableName) refs[e.node.id] = refVarById(e.node.id)
+  for (const c of v4.components) refs[c.id] = refVarById(c.id)
+  const dialogTitles: Record<string, string> = {}
+  for (const e of emitted) {
+    if (e.node.scene === 'dialog') dialogTitles[e.node.id] = e.titleDefault ?? dialogTitleFor(e.node.id)
+  }
+  const componentIds = v4.components.map((c) => c.id)
+  const tables = emitted.filter((e) => e.node.scene === 'table')
+  const multi = tables.length > 1
+  lines.push(`const REFS = ${JSON.stringify(refs)}`)
+  lines.push(`const DIALOG_TITLES = ${JSON.stringify(dialogTitles)}`)
+  lines.push(`const COMPONENT_IDS = ${JSON.stringify(componentIds)}`)
+  lines.push(`const MULTI_TABLE = ${multi}`)
+  lines.push(`const WIRES = ${JSON.stringify(wires, null, 2)}`)
+  lines.push('')
+  lines.push('export default {')
+  lines.push("  name: 'ComposedPage',")
+  if (v4.layout.type === 'tabs') {
+    lines.push('  data() {')
+    lines.push(`    return { activeTab: ${q(v4.layout.regions[0].id)} }`)
+    lines.push('  },')
+  }
+  lines.push('  methods: {')
+  lines.push('    __guard(wire, ctx) {')
+  lines.push('      if (wire.guard === undefined) return true')
+  lines.push('      try { return !!evalExpr(wire.guard, ctx) } catch (e) { return false }')
+  lines.push('    },')
+  lines.push('    __dispatch(node, channel, ctx) {')
+  lines.push('      for (let i = 0; i < WIRES.length; i++) {')
+  lines.push('        const w = WIRES[i]')
+  lines.push('        if (w.from.node !== node || w.from.channel !== channel) continue')
+  lines.push("        if (channel === 'row-action') { if (!w.when || w.when.rowAction !== ctx.key) continue } else if (w.when) continue")
+  lines.push('        if (!this.__guard(w, { action: channel, node: node, row: ctx.row, payload: ctx.payload })) continue')
+  lines.push('        if (w.to.page) {')
+  lines.push("          if (channel === 'row-action') this.$emit(w.to.event, MULTI_TABLE ? Object.assign({ table: node }, ctx.payload) : ctx.payload)")
+  lines.push("          else if (channel === 'onSuccess') this.$emit(w.to.event, { id: node, data: ctx.payload })")
+  lines.push('          else if (COMPONENT_IDS.indexOf(node) >= 0) this.$emit(w.to.event, { id: node, data: ctx.payload })')
+  lines.push("          else if (channel === 'reset') this.$emit(w.to.event)")
+  lines.push('          else this.$emit(w.to.event, ctx.payload)')
+  lines.push('          return')
+  lines.push('        }')
+  lines.push('        const handle = this.$refs[REFS[w.to.node]]')
+  lines.push("        if (Object.prototype.hasOwnProperty.call(DIALOG_TITLES, w.to.node) && w.to.channel === 'open') {")
+  lines.push("          if (handle && typeof handle.open === 'function') {")
+  lines.push('            const row = ctx.row !== undefined ? ctx.row : ctx.payload')
+  lines.push("            handle.open(DIALOG_TITLES[w.to.node], row, (data) => this.__dispatch(w.to.node, 'onSuccess', { row: data, payload: data }))")
+  lines.push('          }')
+  lines.push('          return')
+  lines.push('        }')
+  lines.push('        let arg')
+  lines.push("        if (channel === 'row-action') {")
+  lines.push('          if (w.to.model) {')
+  lines.push('            const row = ctx.row || {}')
+  lines.push('            arg = {}')
+  lines.push('            const keys = Object.keys(w.to.model)')
+  lines.push('            for (let k = 0; k < keys.length; k++) arg[keys[k]] = row[w.to.model[keys[k]].slice(5)]')
+  lines.push('          } else arg = ctx.row')
+  lines.push("        } else if (channel === 'onSuccess') arg = undefined")
+  lines.push("        else if (channel === 'reset') arg = ''")
+  lines.push('        else arg = ctx.payload')
+  lines.push("        if (!handle || typeof handle[w.to.channel] !== 'function') return")
+  lines.push('        if (arg === undefined) handle[w.to.channel]()')
+  lines.push('        else handle[w.to.channel](arg)')
+  lines.push('        return')
+  lines.push('      }')
+  lines.push('    },')
+  lines.push("    onRowAction(id, payload) { this.__dispatch(id, 'row-action', { key: payload && payload.key, row: payload && payload.row, payload: payload }) },")
+  lines.push("    onQuery(id, model) { this.__dispatch(id, 'query', { payload: model }) },")
+  lines.push("    onSubmit(id, model) { this.__dispatch(id, 'submit', { payload: model }) },")
+  lines.push("    onReset(id) { this.__dispatch(id, 'reset', { payload: undefined }) },")
+  lines.push('    onComponentEmit(id, channel, payload) { this.__dispatch(id, channel, { payload: payload }) },')
+  const exposeSet = new Set(p.faces.expose)
+  const defaultTable = tables.find((t) => roles[t.node.id] === 'master') ?? (tables.length === 1 ? tables[0] : undefined)
+  if (defaultTable && exposeSet.has('refresh')) {
+    lines.push(
+      `    refresh(model) { const h = this.$refs[REFS[${q(defaultTable.node.id)}]]; return h && typeof h.refresh === 'function' ? h.refresh(model) : undefined },`,
+    )
+  }
+  if (defaultTable && exposeSet.has('reload')) {
+    lines.push(
+      `    reload(model) { const h = this.$refs[REFS[${q(defaultTable.node.id)}]]; return h && typeof h.reload === 'function' ? h.reload(model) : undefined },`,
+    )
+  }
+  for (const t of tables) {
+    const camel = camelOf(pascalOf(t.node.id))
+    if (exposeSet.has(`${camel}Refresh`)) {
+      lines.push(
+        `    ${camel}Refresh(model) { const h = this.$refs[REFS[${q(t.node.id)}]]; return h && typeof h.refresh === 'function' ? h.refresh(model) : undefined },`,
+      )
+    }
+    if (exposeSet.has(`${camel}Reload`)) {
+      lines.push(
+        `    ${camel}Reload(model) { const h = this.$refs[REFS[${q(t.node.id)}]]; return h && typeof h.reload === 'function' ? h.reload(model) : undefined },`,
+      )
+    }
+  }
+  if (exposeSet.has('open')) {
+    lines.push('    open(id, options) {')
+    lines.push('      const opts = options || {}')
+    lines.push('      const handle = this.$refs[REFS[id]]')
+    lines.push('      if (!handle || !Object.prototype.hasOwnProperty.call(DIALOG_TITLES, id)) return false')
+    lines.push('      const onSuccess = (data) => {')
+    lines.push("        this.__dispatch(id, 'onSuccess', { row: data, payload: data })")
+    lines.push('        if (opts.onSuccess) opts.onSuccess(data)')
+    lines.push('      }')
+    lines.push("      if (typeof handle.open === 'function') handle.open(opts.title || DIALOG_TITLES[id], opts.row || {}, onSuccess)")
+    lines.push('      return true')
+    lines.push('    },')
+  }
+  lines.push('  }')
+  lines.push('}')
+  lines.push('</script>')
+  lines.push('')
+  lines.push('<template>')
+  lines.push(`  <div class="es-composed-page" data-layout="${v4.layout.type}">`)
+  lines.push(...layoutTemplate(v4, emitted, wires, true))
+  lines.push('  </div>')
+  lines.push('</template>')
+  return lines.join('\n')
+}
+
 function composeV4Text(p: V4Plan, files: readonly ArtifactFile[], page: ArtifactFile): string {
   const { v4, emitted, wires, roles, warnings } = p
   const out: string[] = []
@@ -375,11 +521,15 @@ function composeV4Text(p: V4Plan, files: readonly ArtifactFile[], page: Artifact
   return out.join('\n')
 }
 
-/** 组合 @4 发射（vue3 / antdv）：component / slot / layout / guard。失败分支只有错误正文、没有文件 / 信封。 */
+/** 组合 @4 发射（三端：vue3/antdv 运行时页 + vue2 Options API 内联页）：component / slot / layout / guard。失败分支只有错误正文、没有文件 / 信封。 */
 export function emitCompositionV4(plan: CompositionPlanV4): CompositionV4Result {
   try {
     const p = planV4(plan)
-    const page: ArtifactFile = { path: 'Page.vue', code: v4PageCode(p), language: 'vue' }
+    const page: ArtifactFile = {
+      path: 'Page.vue',
+      code: p.v4.target === 'vue2' ? v4Vue2PageCode(p) : v4PageCode(p),
+      language: 'vue',
+    }
     const files: ArtifactFile[] = [...p.emitted.map((e) => e.renamed), page]
     if (p.emitted.some((e) => e.renamed.path === page.path)) throw new Error(`组合产物里 ${page.path} 与节点文件重名。`)
     const name = p.v4.name

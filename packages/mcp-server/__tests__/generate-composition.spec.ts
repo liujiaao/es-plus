@@ -325,10 +325,35 @@ describe("P1-4b-2c — generate_composition @4（component/slot/layout/guard）"
     expect(r2.isError).toBe(true);
     expect(r2.content[0].text).toContain("漏放节点：edit");
 
-    const v2 = { ...v4Args(), target: "vue2" } as any;
-    const r3 = await call(tool, v2);
+    const badImport = v4Args();
+    badImport.nodes[3].importFrom = "https://cdn.example.com/x.js";
+    const r3 = await call(tool, badImport as any);
     expect(r3.isError).toBe(true);
-    expect(r3.content[0].text).toContain("vue2");
+    expect(r3.content[0].text).toContain("importFrom");
+  });
+
+  it("vue2 + @4：生成 Options API 内联页面（layout/slot/component + inline guard），信封 @4", async () => {
+    const args = JSON.parse(JSON.stringify(v4Args())) as any;
+    args.target = "vue2";
+    for (const node of args.nodes) if (node.intent) node.intent.target = "vue2";
+    const res = await call(tool, args);
+    expect(res.isError).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.contract).toBe("es-plus.composition@4");
+    expect(env.target).toBe("vue2");
+    const page = env.page.code as string;
+    expect(page).toContain("<script>");
+    expect(page).not.toContain("<script setup");
+    expect(page).toContain("import { evalExpr } from '@es-plus/vue2'");
+    expect(page).toContain("import HostChart from '@/components/HostChart'");
+    expect(page).toContain("onComponentEmit('chart', 'point-click', $event)");
+    expect(page).toContain('data-layout="grid"');
+    expect(page).toContain("__dispatch");
+    const read = buildReadPageResult({ code: page, label: "Page.vue" });
+    expect(read.kind).toBe("composition");
+    const replay = await call(tool, read.compositionPlan);
+    expect(replay.isError).toBeFalsy();
+    expect((replay.structuredContent as any).page.code).toBe(page);
   });
 
   it("旧形状（无 kind/layout）仍走 @3 发射器", async () => {
