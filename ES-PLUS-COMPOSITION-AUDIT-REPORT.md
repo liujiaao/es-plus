@@ -373,6 +373,12 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-1b 已完成（2026-12-16 · 第 117 轮）** —— `artifact@3`：契约 @2→**@3**，信封指纹 16 位 FNV→**SHA-256**（64 hex）；
+> 新增 `regionHashes`（handoff 区域哈希，进指纹）与 `generator: { version, contracts }`（7 项契约；出处不进指纹）；
+> 组合 @3/@4 契约不升版、自身指纹仍 FNV（节点指纹随 artifact@3 变 SHA-256，已注明）。`check:artifact-envelope` 升级为
+> 308/308 golden 信封、308 唯一指纹、regionHashes↔regions、generator↔package/契约真源、region 变则指纹变；shared+mcp 测试
+> **1608** 项通过（`a19` 为既有 cwd 收集问题）；一致性链 **189/189**；快照 front **28.9** / full **354.3 KB**；changeset **104/204**。
+> **P2-1 剩余**：`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口。
 > **P2-2 已完成（2026-12-16 · 第 116 轮）** —— `host-protocol@1` 宿主闭环：三个生成工具成功信封在 `structuredContent.host`
 > 带 `esplus.host@1`（state/ownership/preflight/runtime/preview/verify/next[]/budget；next 工具两档均已注册；不参与 fingerprint）；
 > 新工具 `verify_artifact`（只判不改，两档注册）；状态机 `draft→validated→generated→read→patched→verified`；资源

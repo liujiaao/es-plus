@@ -957,7 +957,19 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-2 落地（2026-12-16 · 第 116 轮）：`host-protocol@1` + `verify_artifact` + 参考宿主闭环
+## P2-1b 落地（2026-12-16 · 第 117 轮）：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 契约/指纹 | ✅ `es-plus.artifact@2` → **`@3`**；`fingerprint` 16 位 FNV → **SHA-256**（64 hex；纯 JS、浏览器安全）；规范化 JSON 覆盖 contract/scene/artifact/target/mode/files(path,code,language)/config/warnings + **regionHashes** | `check:artifact-envelope` 308/308 |
+| `regionHashes` | ✅ `{ regionId: contentHash }` 由 `files[].regions`（handoff@1）派生；无区域 `{}`；**纳入指纹**（改一个 host 区只变对应 region hash 与信封指纹） | 同上 |
+| `generator` | ✅ `{ version: '2.0.0', contracts: { artifact, composition, compositionLegacy, handoff, capability, crudIr, patch } }`；version 与 shared package.json 对账、7 项 contract 与真源对账；**不参与指纹**（出处 ≠ 字节） | 同上 |
+| 组合 | ✅ 组合契约 @3/@4 不升版 → 组合指纹仍 FNV；节点信封指纹随 artifact@3 变 SHA-256；`artifact-content` 断言更新（组合 16 位、节点 64 位） | `check:composition-contract` / `check:composition-eval` 绿 |
+| 测试 | ✅ `scene-artifact` / `artifact-content` / `handoff`（regions 进指纹的新语义）/ `host-protocol`（@3 正则）更新；shared+mcp **1608** 项通过；`a19` 为既有的 cwd 相关收集问题（`../../scripts` / `docs/ai`），不计入 | vitest |
+| 全量 | ✅ 一致性链 **189/189**；快照刷新后 front **28.9 KB** / full **354.3 KB**；changeset **104 / 204**；`guards:index` 170 | — |
+| 交付 | ✅ changeset `feat-artifact3-p2-1b`（`@es-plus/shared` minor + `@es-plus/mcp-server` patch）；`AI-NATIVE-ARCHITECTURE.md` 信封说明补 artifact@3；`config-patch.ts` 注释更新 | `check:delivery-complete` |
+
+## P2-2 落地（2026-12-16 · 第 116 轮）：`host-protocol@1` + `verify_artifact` + 参考宿主闭环：`host-protocol@1` + `verify_artifact` + 参考宿主闭环
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -972,7 +984,7 @@ changeset；随后 P1-3 `handoff@1`。
 
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 剩余**：`artifact@3`、`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口。**P2-2** ✅ 已完成（见下节）。
+**P2-1 剩余**：`fields[].$id`、`check:artifact-ref`、MCP/CLI patch 入口（`artifact@3` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
 
 ---
 

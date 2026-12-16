@@ -10,7 +10,7 @@
  *   5. `ejectPage` → 以它为 base 重生成抛 `ejected`（冲突不覆盖）；
  *   6. `claimRegion`：host 区 = 认领（重生成保留并携带 claimed）；managed 区 = 接管 → 重生成 `region-claimed`；
  *   7. base 缺元数据 → `no-handoff-meta`；缺文件 → `invalid-base`；
- *   8. `ArtifactFile.regions` 附加字段不改变旧产物 fingerprint（P1-3b 才由 emit 填充）。
+ *   8. `ArtifactFile.regions` 在 artifact@3 起进入 `regionHashes` 与 fingerprint（P2-1b；无 regions 时 `{}`，文件不带该字段）。
  */
 import { describe, it, expect } from 'vitest'
 import { generateFromConfig } from '../src/structured-generator.js'
@@ -372,7 +372,7 @@ describe('P1-3a — eject / claim / 冲突语义', () => {
 })
 
 describe('P1-3a — ArtifactFile.regions（预留字段不扰动旧指纹）', () => {
-  it('附加 regions 不改变旧产物 fingerprint；无 regions 时信封逐字节不变', () => {
+  it('P2-1b：regions 进 regionHashes + fingerprint；无 regions 时 regionHashes={} 且文件不带 regions 字段', () => {
     const base = {
       scene: 'crud' as const,
       artifact: 'crud-page' as const,
@@ -396,7 +396,9 @@ describe('P1-3a — ArtifactFile.regions（预留字段不扰动旧指纹）', (
         },
       ],
     })
-    expect(withRegions.fingerprint).toBe(plain.fingerprint)
+    expect(plain.regionHashes).toEqual({})
+    expect(withRegions.regionHashes).toEqual({ page: handoffHash('x') })
+    expect(withRegions.fingerprint).not.toBe(plain.fingerprint)
     expect(withRegions.files[0].regions).toHaveLength(1)
     expect('regions' in plain.files[0]).toBe(false)
   })

@@ -231,6 +231,8 @@ surfaces
 > `wires[]` / `faces` / `page` / `behavior` / `roles`。`content.text` 仍是逐字节不变的旧文本。
 > 这三个工具的 `tools/list` 条目同时声明 `outputSchema`（必填 `contract` + `fingerprint`，
 > 其余字段放行），宿主不必先调一次就能预知信封形状。
+> P2-1b（`artifact@3`）：场景信封指纹为 **SHA-256**（64 位十六进制），带 `regionHashes`（handoff 区域级哈希，进指纹）与
+> `generator: { version, contracts }`（出处，不进指纹）；组合信封 @3/@4 指纹算法不变（节点指纹随 artifact@3 变 SHA-256）。
 > P2-2：成功信封另带 `host` 块（`esplus.host@1`：`state` / `ownership` / `preflight` / `runtime` / `preview` /
 > `verify` / `next[]` / `budget`；`next[].tool` 只在当前 profile 已注册的工具里选）；`host` 不参与 `fingerprint`。
 > 资源 `esplus://host-protocol` 是宿主闭环协议的单一真源（与 host 块构造 / `verify_artifact` 同模块）。

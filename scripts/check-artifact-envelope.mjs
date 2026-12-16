@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 产物信封门禁（P5c）—— `es-plus.artifact@2`。
+ * 产物信封门禁（P5c / P2-1b）—— `es-plus.artifact@3`。
  *
  * ## 判据
  *
@@ -13,7 +13,9 @@
  *      `mode` 与场景/artifact 的轴一致；
  *   ④ `files` 非空、路径唯一、`language` 与扩展名自洽、每份 `code` 都真的出现在
  *      返回文本里（信封不是另编的一份代码）；
- *   ⑤ 指纹 16 位十六进制、同输入两次相同；改一个字节（内存里）指纹必变 —— 非空证明。
+ *   ⑤ 指纹 64 位十六进制（SHA-256）、同输入两次相同；改一个字节 / 改一个 region hash 指纹必变；
+ *   ⑥ P2-1b：信封带 `regionHashes`（与 files[].regions 对账）与 `generator: { version, contracts }`
+ *      （version 与 shared package.json 同步；contract 集合与各契约真源对账；不参与指纹）。
  *
  * 另外在内存里断言 `buildArtifactEnvelope` 拒绝空 `files` / 重复路径 —— 这两类错
  * 会让「信封说有几份文件」与宿主实际拿到的对不上。
@@ -35,7 +37,9 @@ import { ROOT, deriveSurfaces, fieldProjector, frontDoorArgs } from './lib/front
 const CASES_DIR = join(ROOT, '__tests__', 'golden', 'cases')
 const TARGETS = new Set(['vue3', 'vue2', 'antdv'])
 const EXT_OF = { vue: '.vue', typescript: '.ts', javascript: '.js', tsx: '.tsx', jsx: '.jsx' }
-const FINGERPRINT_RE = /^[0-9a-f]{16}$/
+const FINGERPRINT_RE = /^[0-9a-f]{64}$/
+const SHARED_VERSION = JSON.parse(readFileSync(join(ROOT, 'packages', 'shared', 'package.json'), 'utf8')).version
+const CORE_CRUD_IR = /CRUD_PAGE_IR_CONTRACT\s*=\s*'([^']+)'/.exec(readFileSync(join(ROOT, 'packages', 'core', 'src', 'crud-ir.ts'), 'utf8'))?.[1]
 
 let failures = 0
 function fail(message) {
@@ -52,7 +56,12 @@ async function loadShared() {
       [
         "export { emitScene, emitSceneArtifact } from '../../packages/shared/src/scene/emit.ts'",
         "export { ARTIFACT_KINDS, SCENE_REGISTRY, sceneContract } from '../../packages/shared/src/scene/registry.ts'",
-        "export { ARTIFACT_CONTRACT_VERSION, buildArtifactEnvelope, fingerprintArtifact } from '../../packages/shared/src/scene/artifact.ts'",
+        "export { ARTIFACT_CONTRACT_VERSION, GENERATOR_VERSION, GENERATOR_CONTRACTS, buildArtifactEnvelope, fingerprintArtifact, artifactRegionHashes } from '../../packages/shared/src/scene/artifact.ts'",
+        "export { COMPOSITION_CONTRACT_VERSION } from '../../packages/shared/src/scene/composition.ts'",
+        "export { COMPOSITION_V4_CONTRACT } from '../../packages/shared/src/scene/composition-v4.ts'",
+        "export { HANDOFF_CONTRACT } from '../../packages/shared/src/handoff.ts'",
+        "export { CAPABILITY_CONTRACT_VERSION } from '../../packages/shared/src/scene/capability.ts'",
+        "export { CONFIG_PATCH_CONTRACT } from '../../packages/shared/src/config-patch.ts'",
         "export { runtimeOf } from '../../packages/shared/src/scene/runtime.ts'",
         'export { surfaceFieldSchema } from "../../packages/mcp-server/src/tools/_fragment-shapes.ts"',
       ].join('\n'),
@@ -152,7 +161,20 @@ function checkEnvelope(file, plan, envelope, text, mod) {
     }
   }
   if (!FINGERPRINT_RE.test(envelope.fingerprint)) {
-    fail(`${file}: fingerprint=${JSON.stringify(envelope.fingerprint)} 不是 16 位十六进制`)
+    fail(`${file}: fingerprint=${JSON.stringify(envelope.fingerprint)} 不是 64 位十六进制（SHA-256）`)
+  }
+  // ── P2-1b：regionHashes 与 files[].regions 对账；generator 与常量/包版本对账 ──
+  const expectedRegions = {}
+  for (const f of envelope.files) for (const r of f.regions ?? []) expectedRegions[r.id] = r.contentHash
+  if (JSON.stringify(envelope.regionHashes) !== JSON.stringify(expectedRegions)) {
+    fail(`${file}: regionHashes 与 files[].regions 不一致（期望 ${JSON.stringify(expectedRegions)}，实际 ${JSON.stringify(envelope.regionHashes)}）`)
+  }
+  const gen = envelope.generator
+  if (!gen || gen.version !== mod.GENERATOR_VERSION) {
+    fail(`${file}: generator.version=${JSON.stringify(gen?.version)}，期望 ${mod.GENERATOR_VERSION}`)
+  }
+  if (JSON.stringify(gen?.contracts) !== JSON.stringify(mod.GENERATOR_CONTRACTS)) {
+    fail(`${file}: generator.contracts 与 GENERATOR_CONTRACTS 不一致`)
   }
   // ── D7：出处是发射器的产物 ─────────────────────────────────────────────
   // 每个信封都必须带**解析后的输入**（`config`）：这是「产物知道自己从哪来」的最小证据，
@@ -205,6 +227,43 @@ function checkStructuralGuards(mod) {
     fail('结构守卫：未知 artifact 必须抛错')
   }
 
+  // P2-1b：regionHashes 进信封 + 进指纹；generator 是出处（不参与指纹）。
+  const withRegion = (hash) =>
+    buildArtifactEnvelope({
+      ...draft,
+      files: [
+        {
+          ...draft.files[0],
+          regions: [
+            { id: 'toolbar', kind: 'host', contentHash: hash },
+            { id: 'page', kind: 'managed', contentHash: 'aaa' },
+          ],
+        },
+      ],
+    })
+  const r1 = withRegion('1111111111111111')
+  const r2 = withRegion('2222222222222222')
+  if (JSON.stringify(r1.regionHashes) !== JSON.stringify({ toolbar: '1111111111111111', page: 'aaa' })) {
+    fail(`regionHashes 未从 regions 派生：${JSON.stringify(r1.regionHashes)}`)
+  }
+  if (r1.fingerprint === r2.fingerprint) fail('非空证明：改一个 region hash 后信封指纹必须变化')
+  if (JSON.stringify(r1.generator) !== JSON.stringify({ version: mod.GENERATOR_VERSION, contracts: mod.GENERATOR_CONTRACTS })) {
+    fail('buildArtifactEnvelope 未带 generator（version + contracts）')
+  }
+  if (!r1.generator || r1.generator.version !== SHARED_VERSION) {
+    fail(`generator.version=${r1.generator?.version} 与 shared package.json（${SHARED_VERSION}）不一致`)
+  }
+  for (const [key, actual, expected] of [
+    ['artifact', mod.GENERATOR_CONTRACTS.artifact, mod.ARTIFACT_CONTRACT_VERSION],
+    ['composition', mod.GENERATOR_CONTRACTS.composition, mod.COMPOSITION_V4_CONTRACT],
+    ['compositionLegacy', mod.GENERATOR_CONTRACTS.compositionLegacy, mod.COMPOSITION_CONTRACT_VERSION],
+    ['handoff', mod.GENERATOR_CONTRACTS.handoff, mod.HANDOFF_CONTRACT],
+    ['capability', mod.GENERATOR_CONTRACTS.capability, mod.CAPABILITY_CONTRACT_VERSION],
+    ['patch', mod.GENERATOR_CONTRACTS.patch, mod.CONFIG_PATCH_CONTRACT],
+    ['crudIr', mod.GENERATOR_CONTRACTS.crudIr, CORE_CRUD_IR],
+  ]) {
+    if (actual !== expected) fail(`GENERATOR_CONTRACTS.${key}=${actual}，契约真源=${expected}`)
+  }
   // 指纹非空证明：对象键序不同 → 同指纹；改一个字节 → 指纹变。
   const a = buildArtifactEnvelope(draft)
   if ('capability' in a) {
@@ -217,6 +276,8 @@ function checkStructuralGuards(mod) {
     files: [{ ...draft.files[0], code: '<template /> ' }],
   })
   if (a.fingerprint === changed.fingerprint) fail('非空证明：改一个字节后指纹必须变化')
+  if (!FINGERPRINT_RE.test(a.fingerprint)) fail('结构守卫：指纹不是 64 位 SHA-256 十六进制')
+  if (Object.keys(a.regionHashes).length !== 0) fail('结构守卫：无 regions 时 regionHashes 必须是 {}')
   return a.fingerprint
 }
 
@@ -269,7 +330,7 @@ async function main() {
       withEnvelope++
       checkEnvelope(file, plan, rich.envelope, rich.text, mod)
 
-      // @2：`emitSceneArtifact` 的成功信封必须带能力台账（宿主无需探测）。
+      // @2/@3：`emitSceneArtifact` 的成功信封必须带能力台账（宿主无需探测）。
       const capability = rich.envelope.capability
       if (!capability) {
         fail(`${file}: @2 信封缺少 capability（派生视图）`)

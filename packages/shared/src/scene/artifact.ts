@@ -1,5 +1,5 @@
 /**
- * 产物信封 —— `es-plus.artifact@2`。
+ * 产物信封 —— `es-plus.artifact@3`。
  *
  * 版本史：@1（P5）只有身份 + 文件 + 配置 + 告警；@2（P9 补记）把派生视图
  * `capability` 写进协议。字段本身是加法（@1 的消费者仍能解析），但**语义**变了：
@@ -10,6 +10,15 @@
  * 注意 @2 说的是「`emitSceneArtifact` 产出的信封必带 `capability`」；直接调用
  * `buildArtifactEnvelope` 的草稿没有意图可评估，仍然不带。两者都由
  * `check:artifact-envelope` 断言。
+ *
+ * @3（P2-1b）：
+ *   - `fingerprint` 从 16 位 FNV 换成 **SHA-256**（纯 JS，浏览器安全；64 位十六进制）；
+ *   - 指纹纳入 **`regionHashes`**（handoff@1 区域级哈希；无区域时为 `{}`）—— 改一个 host 区
+ *     内容只变对应 region hash，也变信封指纹；
+ *   - 信封新增 **`generator: { version, contracts }`**（生成器版本 + 相关契约集合；**不参与**
+ *     指纹：它是出处，不是产物字节；升级后可判断产物出自哪版生成器/契约）；
+ *   - 组合信封 @3/@4 的指纹仍用 FNV 算法（契约未升版；节点信封指纹已随 artifact@3 变为
+ *     SHA-256，组合只把它当不透明字符串收录在 nodes 里）。
  *
  * ## 为什么需要信封
  *
@@ -44,9 +53,27 @@ import type { TargetFramework } from '../target.js'
 import { ARTIFACT_KINDS, type ArtifactKind, type SceneId, type SceneMode } from './registry.js'
 import type { IntentCapability } from './capability.js'
 import type { HandoffRegion } from '../handoff.js'
+import { sha256Hex } from '../content-hash.js'
 
 /** 协议版本。任何破坏兼容的字段改动都必须换版本号。 */
-export const ARTIFACT_CONTRACT_VERSION = 'es-plus.artifact@2' as const
+export const ARTIFACT_CONTRACT_VERSION = 'es-plus.artifact@3' as const
+
+/** 生成器版本（P2-1b：与 shared 包版本同步；守卫 `check:artifact-envelope` 对账）。 */
+export const GENERATOR_VERSION = '2.0.0' as const
+
+/**
+ * 与产物信封相关的契约集合（P2-1b）。字符串与各契约真源由 `check:artifact-envelope` 对账；
+ * 这里不 import 各模块，避免 `composition → artifact` 的循环依赖。
+ */
+export const GENERATOR_CONTRACTS = Object.freeze({
+  artifact: 'es-plus.artifact@3',
+  composition: 'es-plus.composition@4',
+  compositionLegacy: 'es-plus.composition@3',
+  handoff: 'es-plus.handoff@1',
+  capability: 'es-plus.capabilities@1',
+  crudIr: 'es-plus.crud@4',
+  patch: 'es-plus.patch@1',
+} as const)
 
 /** 信封里的一个产物文件。`language` 与 `path` 的扩展名必须自洽（守卫断言）。 */
 export interface ArtifactFile {
@@ -81,6 +108,10 @@ export interface ArtifactDraft {
 export interface ArtifactEnvelope extends ArtifactDraft {
   contract: typeof ARTIFACT_CONTRACT_VERSION
   fingerprint: string
+  /** P2-1b：handoff@1 区域级哈希（region id → contentHash）；无区域时为 {}；纳入 fingerprint。 */
+  regionHashes: Readonly<Record<string, string>>
+  /** P2-1b：生成器版本 + 契约集合（出处；不参与 fingerprint）。 */
+  generator: { readonly version: typeof GENERATOR_VERSION; readonly contracts: typeof GENERATOR_CONTRACTS }
   /**
    * P9：意图逐键能力判定（`es-plus.capabilities@1`）。**派生字段** —— 由
    * `emitSceneArtifact` 在盖章后附加，不参与 `fingerprint`（同一份产物的身份不因
@@ -144,17 +175,37 @@ export function fingerprintPayload(contract: string, payload: Readonly<Record<st
   return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')
 }
 
-/** 产物信封的指纹 —— 与 `fingerprintPayload` 同一实现，只是固定了字段集。 */
+/** 区域级哈希（P2-1b）：从文件 `regions[].contentHash` 收集；无区域返回 {}。 */
+export function artifactRegionHashes(files: readonly ArtifactFile[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const f of files) {
+    for (const r of f.regions ?? []) {
+      if (r && typeof r.id === 'string' && typeof r.contentHash === 'string') out[r.id] = r.contentHash
+    }
+  }
+  return out
+}
+
+/**
+ * 产物信封的指纹（@3，SHA-256）：与 `fingerprintPayload` 同一种规范化 JSON，但摘要换成 SHA-256，
+ * 并把 `regionHashes` 纳入（P2-1b：区域变化必须改变产物身份）。
+ */
 export function fingerprintArtifact(draft: ArtifactDraft): string {
-  return fingerprintPayload(ARTIFACT_CONTRACT_VERSION, {
-    scene: draft.scene,
-    artifact: draft.artifact,
-    target: draft.target,
-    mode: draft.mode,
-    files: draft.files.map((f) => ({ path: f.path, code: f.code, language: f.language })),
-    config: draft.config,
-    warnings: draft.warnings,
-  })
+  const text = canonical(
+    {
+      contract: ARTIFACT_CONTRACT_VERSION,
+      scene: draft.scene,
+      artifact: draft.artifact,
+      target: draft.target,
+      mode: draft.mode,
+      files: draft.files.map((f) => ({ path: f.path, code: f.code, language: f.language })),
+      config: draft.config,
+      warnings: draft.warnings,
+      regionHashes: artifactRegionHashes(draft.files),
+    },
+    new Set(),
+  )
+  return sha256Hex(text)
 }
 
 function assertDraft(draft: ArtifactDraft): void {
@@ -185,5 +236,7 @@ export function buildArtifactEnvelope(draft: ArtifactDraft): ArtifactEnvelope {
     config: draft.config,
     warnings: Object.freeze([...draft.warnings]),
     fingerprint: fingerprintArtifact(draft),
+    regionHashes: Object.freeze(artifactRegionHashes(draft.files)),
+    generator: Object.freeze({ version: GENERATOR_VERSION, contracts: GENERATOR_CONTRACTS }),
   })
 }

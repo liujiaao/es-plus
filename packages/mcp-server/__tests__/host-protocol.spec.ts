@@ -130,7 +130,7 @@ describe("P2-2 — 生成信封 host 块", () => {
         expect(registeredFront.has(n.tool), `${label}: next[].tool ${n.tool} 在 front-door 未注册`).toBe(true);
       }
       // host 是附加视图：信封原有字段仍在，host 不在旧信封字段集合里
-      expect(env.contract, label).toMatch(/^es-plus\.(artifact@2|composition@[34])$/);
+      expect(env.contract, label).toMatch(/^es-plus\.(artifact@3|composition@[34])$/);
     }
     // 至少有一个生成结果覆盖 read_page / verify_artifact 的 next 建议
     const sceneEnv = results[0][1].structuredContent as any;

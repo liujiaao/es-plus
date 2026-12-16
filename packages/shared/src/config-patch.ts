@@ -23,8 +23,9 @@
  *   出处级稳定标识随 `artifact@3` 落地；本版不猜）；
  * - **原型污染防护**：路径段 `__proto__` / `constructor` / `prototype` 一律拒绝。
  *
- * 未包含（P2-1 后续）：`artifact@3` 内容寻址（SHA-256 替换 FNV、`generator.version`、
- * contract 集合）、`regionHashes` 进产物信封、MCP/CLI 的 patch 入口。
+ * 已由 P2-1b 补齐：`artifact@3` 内容寻址（SHA-256 替换 FNV、`generator.version` + contract 集合、
+ * `regionHashes` 进产物信封，见 `packages/shared/src/scene/artifact.ts`）。
+ * 仍未包含：`fields[].$id` 出处、`check:artifact-ref`、MCP/CLI 的 patch 入口。
  */
 import { sha256Hex, stableStringify } from './content-hash.js'
 import type { StructuredCrudConfig } from './structured-config.schema.js'

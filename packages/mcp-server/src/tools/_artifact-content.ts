@@ -64,7 +64,7 @@ export function withEnvelope(
  * 之前信封只存在于 `structuredContent`，宿主在 `tools/list` 里看不到它，只能先调一次
  * 再猜字段。`outputSchema` 让「结构化输出」成为可预知的契约。
  *
- * 为什么是宽形状 + `passthrough()`：场景信封（`es-plus.artifact@2`）与组合信封
+ * 为什么是宽形状 + `passthrough()`：场景信封（`es-plus.artifact@3`）与组合信封
  * （`es-plus.composition@3`）是两套字段，但都保证 `contract` + `fingerprint`。
  * 这里只钉这两个**所有信封共有**的必填字段，其余原样放行 —— 声明形状不等于
  * 复制一份协议定义；逐字段真源仍在 shared 的 `ArtifactEnvelope` /
@@ -76,7 +76,7 @@ export function withEnvelope(
  */
 export const ARTIFACT_OUTPUT_SCHEMA = z
   .object({
-    contract: z.string().describe("Envelope protocol version: es-plus.artifact@2 or es-plus.composition@3/@4"),
+    contract: z.string().describe("Envelope protocol version: es-plus.artifact@3 or es-plus.composition@3/@4"),
     fingerprint: z.string().describe("Content fingerprint of the artifact / composition"),
   })
   .passthrough();

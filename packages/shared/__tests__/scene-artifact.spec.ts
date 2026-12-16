@@ -1,4 +1,4 @@
-// P5：产物信封 `es-plus.artifact@2`。
+// P5：产物信封 `es-plus.artifact@3`。
 //
 // 这里钉的是信封的**身份语义**：版本字面量、指纹的确定性与敏感性、结构不变量
 // （非空 files / 唯一路径 / 未知 artifact 拒绝），以及「信封是附加视图 —— 不改变
@@ -27,9 +27,9 @@ const draft = (over: Partial<ArtifactDraft> = {}): ArtifactDraft => ({
 describe('buildArtifactEnvelope — 盖章与结构不变量', () => {
   it('contract 是版本字面量，fingerprint 是 16 位十六进制', () => {
     const e = buildArtifactEnvelope(draft())
-    expect(e.contract).toBe('es-plus.artifact@2')
-    expect(ARTIFACT_CONTRACT_VERSION).toBe('es-plus.artifact@2')
-    expect(e.fingerprint).toMatch(/^[0-9a-f]{16}$/)
+    expect(e.contract).toBe('es-plus.artifact@3')
+    expect(ARTIFACT_CONTRACT_VERSION).toBe('es-plus.artifact@3')
+    expect(e.fingerprint).toMatch(/^[0-9a-f]{64}$/)
   })
 
   it('信封字段与草稿一一对应（files 冻结、warnings 复制）', () => {

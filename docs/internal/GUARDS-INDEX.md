@@ -72,7 +72,7 @@
 - `check:capability-ledger`（`scripts/check-capability-ledger.mjs`）：**P9 —— 能力台账守卫（`es-plus.capabilities@1` vs 源码事实）。**
 - `check:vocabulary-parity`（`scripts/check-vocabulary-parity.mjs`）：**P10 —— 片段表格词汇 ↔ CRUD 页 vocabulary parity。**
 - `check:scene-parity`（`scripts/check-scene-parity.mjs`）：**场景路由器字节等价门禁（P2）。**
-- `check:artifact-envelope`（`scripts/check-artifact-envelope.mjs`）：**产物信封门禁（P5c）—— `es-plus.artifact@2`。**
+- `check:artifact-envelope`（`scripts/check-artifact-envelope.mjs`）：**产物信封门禁（P5c / P2-1b）—— `es-plus.artifact@3`。**
 - `check:provenance`（`scripts/check-provenance.mjs`）：**出处两条指标的守卫（R5 / R6）—— 纯确定性、无模型、无付费。**
 - `check:patch-roundtrip`（`scripts/check-patch-roundtrip.mjs`）：**`patch@1` 门禁（P2-1 第一批）—— 配置级 JSON-Patch 子集 + SHA-256 内容哈希。**
 - `check:composition-contract`（`scripts/check-composition-contract.mjs`）：**组合契约门禁 —— `es-plus.composition@3`（P6b 落地，P7 @2，P11 @3）+ P1-4 `es-plus.composition@4`**
