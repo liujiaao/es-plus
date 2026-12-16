@@ -957,6 +957,15 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
+## P2 收尾汇总（2026-12-17）
+
+- 已完成 / 证据 / 未完成项（外部项 + 可选残留）见 [ES-PLUS-P2-CLOSURE-SUMMARY.md](./ES-PLUS-P2-CLOSURE-SUMMARY.md)。
+- 最终门禁：一致性链 **194/194**；shared+mcp+cli **1725**；组合 e2e **11 passed / 48 断言**；visibleWhen e2e **2 passed**；
+  eval **PASS 95.35%**（vxeConfig 100%、重基线 v9）；交付自检 **111 changesets / 209 bumps**；工作区干净。
+- **未做（按约定）**：changeset version/publish、CI 远端、ai-relay 部署、发布三站、vue2 host locale。
+- **可选残留**：4 条新路由截图；P2-2 成本预算 eval 实测记录；`a19-a20-capability-ledger.spec.ts` 的 cwd 敏感收集问题；
+  `check:prerender` 不在一致性链（发布前需先 `vite build`）。
+
 ## P2-3b 组合 e2e（2026-12-17 · 第 124 轮）：11 条 / 48 断言
 
 | 项 | 结果 | 证据 |
