@@ -935,8 +935,8 @@ export function generateDialogBlock(input: DialogBlockInput): FragmentResult {
   // defaultTitle 只改首参的缺省值，不改签名形状（AI-36）。
   const titleDefault = input.defaultTitle !== undefined ? ` = ${q(input.defaultTitle)}` : ''
   const openSig = ts
-    ? `  function open(title: string${titleDefault}, row: any = {}, onSuccess?: (data: any) => void) {`
-    : `  function open(title${titleDefault}, row = {}, onSuccess) {`
+    ? `  function open(title: string${titleDefault}, row: any = {}, onSuccess?: (data: any) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {`
+    : `  function open(title${titleDefault}, row = {}, onSuccess, request) {`
   lines.push(openSig)
 
   const defaults = buildModelInitLiteral(fields as unknown as FieldConfig[])
@@ -976,8 +976,9 @@ export function generateDialogBlock(input: DialogBlockInput): FragmentResult {
   lines.push(`            return // 校验未通过:静默中止,等用户修正`)
   lines.push(`          }`)
   if (input.apiUrl) {
-    lines.push(`          const method = title === ${q(DIALOG_TITLES.add)} ? 'POST' : 'PUT'`)
-    lines.push(`          const url = title === ${q(DIALOG_TITLES.add)} ? ${q(input.apiUrl)} : \`${qBt(input.apiUrl)}/\${formData${qMember(rowkey)}}\``)
+    // P1-2d：显式 request 覆盖标题启发式（默认仍保持 '新增'→POST / 其余 PUT，零回归）。
+    lines.push(`          const method = request?.method ?? (title === ${q(DIALOG_TITLES.add)} ? 'POST' : 'PUT')`)
+    lines.push(`          const url = request?.url ?? (title === ${q(DIALOG_TITLES.add)} ? ${q(input.apiUrl)} : \`${qBt(input.apiUrl)}/\${formData${qMember(rowkey)}}\`)`)
     lines.push(`          await httpRequest({ url, method, data: formData })`)
   }
   lines.push(`          close()`)
@@ -995,8 +996,8 @@ export function generateDialogBlock(input: DialogBlockInput): FragmentResult {
     `Generated standalone dialog composable ${name}() (target=${target}):`,
     `- ${fields.length} form field(s)`,
     input.defaultTitle !== undefined ? `- Default title: ${input.defaultTitle} (used when open() is called without one)` : null,
-    input.apiUrl ? `- Submit via httpRequest: ${input.apiUrl} (POST on 新增, PUT otherwise)` : '- No apiUrl — validate + onSuccess(formData) only',
-    `- Integration: open(title, row?, onSuccess?) — host refreshes its own table in onSuccess`,
+    input.apiUrl ? `- Submit via httpRequest: ${input.apiUrl} (POST on 新增, PUT otherwise; open(title, row, onSuccess, { method, url }) overrides)` : '- No apiUrl — validate + onSuccess(formData) only',
+    `- Integration: open(title, row?, onSuccess?) + optional 4th arg { method?: 'POST'|'PUT', url?: string } — host refreshes its own table in onSuccess`,
     ts ? `- Emit as .tsx (JSX render)` : '- Emit as .jsx (JSX render)',
     isVue2
       ? '- Target: Vue 2 + Element UI (@es-plus/vue2)'
@@ -1023,7 +1024,8 @@ export function generateDialogBlock(input: DialogBlockInput): FragmentResult {
  *    重建，这里靠 `Object.assign(formData, DEFAULTS, row)` 等价达成）；
  *  - 「查看」标题 ⇒ 只出一个「关闭」按钮（沿用 `title === '查看'` 的既有启发式）；
  *  - 校验失败静默中止、成功后 `close()` + `onSuccess(formData)`；
- *  - `apiUrl` 给了才发 `httpRequest`（新增 POST / 否则 PUT）。
+ *  - `apiUrl` 给了才发 `httpRequest`（新增 POST / 否则 PUT）；P1-2d 起 open 第 4 参可显式传
+ *    `{ method, url }` 覆盖标题启发式（默认行为不变）。
  *
  * 边界（house doctrine，与字段级 render 占位同族）：**不生成业务编排**。
  * 提交之外的业务逻辑是宿主的事，骨架里以 `TODO(es-plus)` 槽显式标出；要「按 actionType
@@ -1130,6 +1132,7 @@ function generateDialogComponent(p: {
   lines.push(`const title = ref('')`)
   lines.push(`const formRef = ref${ts ? '<{ validate: () => Promise<unknown> } | null>' : ''}(null)`)
   lines.push(ts ? `let successHandler: ((data: DialogModel) => void) | undefined` : 'let successHandler')
+  lines.push(ts ? `let requestOverride: { method?: 'POST' | 'PUT'; url?: string } | undefined` : 'let requestOverride')
   lines.push('')
 
   const formItemsJson = inlineJson(fields.map((f) => buildFormItem(f as unknown as FieldConfig, 'form', i18n)), 2)
@@ -1139,12 +1142,13 @@ function generateDialogComponent(p: {
   // 集成契约 —— 与 composable 支同形（含「每次 open 重置为默认值再叠 row」）
   const titleDefault = defaultTitle !== undefined ? ` = ${q(defaultTitle)}` : ''
   const openSig = ts
-    ? `function open(t: string${titleDefault}, row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void) {`
-    : `function open(t${titleDefault}, row = {}, onSuccess) {`
+    ? `function open(t: string${titleDefault}, row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {`
+    : `function open(t${titleDefault}, row = {}, onSuccess, request) {`
   lines.push(openSig)
   lines.push('  title.value = t')
   lines.push('  Object.assign(formData, DEFAULTS, row)')
   lines.push('  successHandler = onSuccess')
+  lines.push('  requestOverride = request')
   lines.push('  visible.value = true')
   lines.push('}')
   lines.push('')
@@ -1160,8 +1164,9 @@ function generateDialogComponent(p: {
   lines.push('  }')
   lines.push('  // TODO(es-plus): 宿主编排槽 —— 提交前后的额外业务逻辑写在这里')
   if (apiUrl) {
-    lines.push(`  const method = title.value === ${q(DIALOG_TITLES.add)} ? 'POST' : 'PUT'`)
-    lines.push(`  const url = title.value === ${q(DIALOG_TITLES.add)} ? ${q(apiUrl)} : \`${qBt(apiUrl)}/\${formData${qMember(rowkey)}}\``)
+    // P1-2d：显式 request 覆盖标题启发式（默认仍保持 '新增'→POST / 其余 PUT，零回归）。
+    lines.push(`  const method = requestOverride?.method ?? (title.value === ${q(DIALOG_TITLES.add)} ? 'POST' : 'PUT')`)
+    lines.push(`  const url = requestOverride?.url ?? (title.value === ${q(DIALOG_TITLES.add)} ? ${q(apiUrl)} : \`${qBt(apiUrl)}/\${formData${qMember(rowkey)}}\`)`)
     lines.push(`  await httpRequest({ url, method, data: formData })`)
   }
   lines.push('  close()')
@@ -1195,8 +1200,8 @@ function generateDialogComponent(p: {
     `Generated standalone <es-dialog> SFC (target=${target}):`,
     `- ${fields.length} form field(s)`,
     defaultTitle !== undefined ? `- Default title: ${defaultTitle} (used when open() is called without one)` : null,
-    apiUrl ? `- Submit via httpRequest: ${apiUrl} (POST on 新增, PUT otherwise)` : '- No apiUrl — validate + onSuccess(formData) only',
-    `- Integration: open(title, row?, onSuccess?)${isVue2 ? ' (exposed from setup())' : ' (via defineExpose)'} — host refreshes its own table in onSuccess`,
+    apiUrl ? `- Submit via httpRequest: ${apiUrl} (POST on 新增, PUT otherwise; open(title, row, onSuccess, { method, url }) overrides)` : '- No apiUrl — validate + onSuccess(formData) only',
+    `- Integration: open(title, row?, onSuccess?) + optional 4th arg { method?: 'POST'|'PUT', url?: string }${isVue2 ? ' (exposed from setup())' : ' (via defineExpose)'} — host refreshes its own table in onSuccess`,
     '- No JSX plugin required (template + <es-dialog>)',
     ts ? '- TypeScript enabled' : '- Plain JavaScript',
     isVue2

@@ -874,7 +874,19 @@ changeset；随后 P1-3 `handoff@1`。
 | 派生按钮边界 | ✅ schema/IR 无显式按钮时不静默：告警要求显式声明 key；SFC 标准动作不再误报；`visibleWhen` 仍告警（待运行支持） | 测试 3/4 |
 | 全量 | ✅ shared **1140/1140**；MCP **456/456**；eval-freshness/prd/eval-prompt 绿；surface snapshot/budget/doc 守卫绿；一致性链 **186/186** | — |
 
-**剩余（P1-2d-2）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐需三端运行支持）；fragment 对话框 `open(title,row)` 的「`新增`→POST」标题约定兼容路径（在不改已测量 fragment prompt 输入的前提下提供显式请求覆盖）。
+---
+
+## fragment 对话框显式请求覆盖 P1-2d-2a 落地（2026-12-16 · 第 109 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 显式请求覆盖 | ✅ composable / component 两支 `open(title, row?, onSuccess?, request?)`：`request?: { method?: 'POST'|'PUT'; url?: string }`；提交用 `request?.method ?? (标题==='新增' ? POST : PUT)` 与 `request?.url ?? ...`；缺省行为逐字节不变（`新增`→POST、其余 PUT、`查看`→只读） | `fragment-generator.spec` 66/66 |
+| 告警/文档 | ✅ `emit.ts` 标题启发式告警补充显式覆盖修法；`AI-NATIVE` `generate_dialog` 章节 + `mcp-server.md` 同步；`generate_dialog` 工具描述/入参**未改**（fragment prompt 指纹不变） | eval-freshness 绿 |
+| 生成物 | ✅ 因生成器输出变化重生成 `composition-gallery` / `ai-workflows` / `fragment-dashboard`，并 `cases:sync`（40 份案例 / 120 站点副本） | 5 条生成物守卫 + cases:check / ai-cases 绿 |
+| 全量 | ✅ shared **1141/1141**；MCP **456/456**；vue3 27/27；antdv 15/15；vue2 **470/470**；一致性链 **186/186** | — |
+
+**剩余（P1-2d-2b）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐：IR 行按钮 `visibleWhen` + 三端 operate 列求值 + 显式行按钮/SFC 派生按钮消费；schema/IR 派生按钮需显式声明）。
+**P1-2 其余外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale。
 **P1-2 其余外部项**：changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、

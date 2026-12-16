@@ -356,7 +356,7 @@ export function emitCrudScene(intent: CrudIntent, handoff?: SceneHandoffOptions)
       if (intent.apiUrl && key === 'add' && title !== DIALOG_TITLES.add) {
         allWarnings.push(
           `surfaces.dialog['add'].title='${title}'：composable 按标题判别提交方法（'新增'→POST，其余→PUT），` +
-            `该弹窗将以 PUT 提交。不想要这个语义就省略 title，或在 open() 时显式传 '新增'。`,
+            `该弹窗将以 PUT 提交。不想要这个语义就省略 title、在 open() 时显式传 '新增'，或传第 4 参 { method: 'POST', url } 覆盖。`,
         )
       }
       if (key === 'view' && title !== DIALOG_TITLES.view) {

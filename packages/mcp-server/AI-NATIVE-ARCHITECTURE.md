@@ -329,8 +329,11 @@ surfaces
 - **内部**：`generateDialogBlock`。
   - `mode:'composable'`（默认）→ `.tsx`，弹窗体是 JSX render，需 JSX 插件；
   - `mode:'component'` → 自包含 `<es-dialog>` SFC，无 JSX 依赖。
-- **契约**：`open(title, row?, onSuccess?)`；提交成功后调 `onSuccess`，由宿主刷新自己的表格。
-- **已知边界**：标题字面量启发式（`'新增'`→POST、`'查看'`→只读）；自定义标题会失准（前门会告警）。
+- **契约**：`open(title, row?, onSuccess?, request?)`；提交成功后调 `onSuccess`，由宿主刷新自己的表格。
+  - **P1-2d 显式请求覆盖**：第 4 参 `request?: { method?: 'POST' | 'PUT'; url?: string }` 可直接覆盖标题启发式（例：
+    `open('编辑', row, cb, { method: 'POST', url: '/api/orders' })`）；缺省不传时**保持既有行为**（`'新增'`→POST、其余 PUT）。
+- **已知边界**：标题字面量启发式（`'新增'`→POST、`'查看'`→只读）；自定义标题会失准（前门会告警）—— 用第 4 参显式
+  `request` 可绕过提交方法/地址的标题依赖；`'查看'` 标题仍只出「关闭」按钮（只读形态语义不变）。
 
 #### 6) `generate_crud_from_config`（ADVANCED）
 

@@ -30,6 +30,7 @@ const visible = ref(false)
 const title = ref('')
 const formRef = ref<{ validate: () => Promise<unknown> } | null>(null)
 let successHandler: ((data: DialogModel) => void) | undefined
+let requestOverride: { method?: 'POST' | 'PUT'; url?: string } | undefined
 
 const formItems = [
   {
@@ -87,10 +88,11 @@ const formItems = [
   }
 ]
 
-function open(t: string = '新增订单', row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void) {
+function open(t: string = '新增订单', row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {
   title.value = t
   Object.assign(formData, DEFAULTS, row)
   successHandler = onSuccess
+  requestOverride = request
   visible.value = true
 }
 
@@ -105,8 +107,8 @@ async function handleConfirm() {
     return // 校验未通过:静默中止,等用户修正
   }
   // TODO(es-plus): 宿主编排槽 —— 提交前后的额外业务逻辑写在这里
-  const method = title.value === '新增' ? 'POST' : 'PUT'
-  const url = title.value === '新增' ? '/api/demo/orders' : `/api/demo/orders/${formData.id}`
+  const method = requestOverride?.method ?? (title.value === '新增' ? 'POST' : 'PUT')
+  const url = requestOverride?.url ?? (title.value === '新增' ? '/api/demo/orders' : `/api/demo/orders/${formData.id}`)
   await httpRequest({ url, method, data: formData })
   close()
   successHandler?.(formData)

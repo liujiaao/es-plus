@@ -161,8 +161,8 @@
       "tool": "generate_dialog",
       "label": "详情弹窗",
       "file": "OrderDialog.vue",
-      "lines": 126,
-      "bytes": 2895
+      "lines": 128,
+      "bytes": 3106
     }
   },
   "targets": {
@@ -170,7 +170,7 @@
       "bytes": {
         "filter": 1434,
         "table": 1245,
-        "dialog": 2895
+        "dialog": 3106
       },
       "note": "Vue 3 + Element Plus（@es-plus/vue3）—— 主文档站真跑"
     },
@@ -178,7 +178,7 @@
       "bytes": {
         "filter": 1545,
         "table": 1367,
-        "dialog": 3010
+        "dialog": 3221
       },
       "note": "Vue 2 + Element UI（@es-plus/vue2）—— 只做语法编译验证（见 knownGaps）"
     },
@@ -186,7 +186,7 @@
       "bytes": {
         "filter": 1434,
         "table": 1245,
-        "dialog": 2904
+        "dialog": 3115
       },
       "note": "Vue 3 + Ant Design Vue（@es-plus/adapter-antdv）—— es-pc 真跑"
     }

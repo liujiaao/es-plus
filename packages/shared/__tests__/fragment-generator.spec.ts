@@ -383,12 +383,12 @@ describe('generateDialogBlock — vue3', () => {
     expect(code).toContain("import { reactive } from 'vue'")
     expect(code).toContain("import { useDialog, EsForm, httpRequest } from '@es-plus/vue3'")
     expect(code).toContain('export function useUserDialog() {')
-    expect(code).toContain('function open(title: string, row: any = {}, onSuccess?: (data: any) => void) {')
+    expect(code).toContain("function open(title: string, row: any = {}, onSuccess?: (data: any) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {")
     expect(code).toContain('onSuccess?.(formData)')
   })
 
   it('给了 apiUrl → 确定按钮按标题 POST/PUT 提交', () => {
-    expect(code).toContain("const method = title === '新增' ? 'POST' : 'PUT'")
+    expect(code).toContain("const method = request?.method ?? (title === '新增' ? 'POST' : 'PUT')")
     expect(code).toContain('await httpRequest({ url, method, data: formData })')
     expect(code).toContain('${formData.id}')
   })
@@ -398,6 +398,16 @@ describe('generateDialogBlock — vue3', () => {
     expect(code).toContain('"formItemOptions"')
     expect(summary).toContain('useUserDialog()')
     expect(warnings.some((w) => w.includes('plugin-vue-jsx'))).toBe(true)
+  })
+
+  it('P1-2d：composable open 第 4 参显式 { method, url } 覆盖标题启发式；component 同形（requestOverride）', () => {
+    expect(code).toContain("const url = request?.url ?? (title === '新增' ? '/api/users' : `/api/users/${formData.id}`)")
+    expect(summary).toContain('open(title, row, onSuccess, { method, url }) overrides')
+    const comp = generateDialogBlock({ fields: dialogFields, apiUrl: '/api/users', mode: 'component' }).code
+    expect(comp).toContain("function open(t: string, row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {")
+    expect(comp).toContain('requestOverride = request')
+    expect(comp).toContain("const method = requestOverride?.method ?? (title.value === '新增' ? 'POST' : 'PUT')")
+    expect(comp).toContain("const url = requestOverride?.url ?? (title.value === '新增' ? '/api/users' : `/api/users/${formData.id}`)")
   })
 })
 
@@ -585,7 +595,7 @@ describe('generateDialogBlock — defaultTitle（AI-36）', () => {
     expect(code).toContain("function open(title: string = '新增用户', row: any = {}, onSuccess?")
     expect(summary).toContain('- Default title: 新增用户')
     // 首参仍是唯一真源：POST/PUT 判别继续读 title。
-    expect(code).toContain("const method = title === '新增' ? 'POST' : 'PUT'")
+    expect(code).toContain("const method = request?.method ?? (title === '新增' ? 'POST' : 'PUT')")
   })
 
   it('component：SFC 的 open() 同样带缺省标题', () => {
@@ -605,7 +615,7 @@ describe('generateDialogBlock — defaultTitle（AI-36）', () => {
 
   it('JS 模式不带类型标注，缺省值仍发射', () => {
     const { code } = generateDialogBlock({ fields: dialogFields, typescript: false, defaultTitle: '编辑' })
-    expect(code).toContain("function open(title = '编辑', row = {}, onSuccess)")
+    expect(code).toContain("function open(title = '编辑', row = {}, onSuccess, request)")
   })
 })
 

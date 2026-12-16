@@ -435,7 +435,7 @@ vue2 生成 Options API 内联页（`$refs` + 内联 `__dispatch`，guard 用 `e
 | `generate_table` | 自带 columns/options/数据源与分页 ref 的 `<es-table>` SFC | 独立列表；给 `apiUrl` 即经 `apiParams` 自动请求 |
 | `generate_dialog` | `mode='composable'`（默认）→ 可复用的 `useXxxDialog()`；`mode='component'` → 自包含 `<es-dialog>` SFC | 独立新增/编辑弹窗，或与单独生成的表格配套 |
 
-> **不要用片段工具手工拼整页 CRUD**：`generate_crud` 的弹窗是声明式配置，走前门一次成码且有 golden 覆盖。片段工具只适合「用户明确只要一个面」。`generate_dialog` 的 composable 形态需要宿主启用 JSX 插件（弹窗体是 JSX render），`mode='component'` 则不需要。
+> **不要用片段工具手工拼整页 CRUD**：`generate_crud` 的弹窗是声明式配置，走前门一次成码且有 golden 覆盖。片段工具只适合「用户明确只要一个面」。`generate_dialog` 的 composable 形态需要宿主启用 JSX 插件（弹窗体是 JSX render），`mode='component'` 则不需要。`generate_dialog` 的 `open(title, row?, onSuccess?, request?)`（P1-2d）第 4 参可显式传 `{ method, url }` 覆盖「`新增`→POST、其余 PUT」标题启发式；缺省不传仍保持旧行为。
 
 ### detect_project_target
 
