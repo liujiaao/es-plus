@@ -358,8 +358,14 @@
 > operationColumn.btns）按动作 key 合并（按钮自带值优先 + 冲突告警）；SFC 派生按钮（add/export/import、view/edit/delete）
 > 直接消费，`delete.confirm` 字符串改文案 / `false` 跳过确认（SFC + schema wrapper）；schema/IR 派生按钮无显式按钮时明确告警；
 > `visibleWhen` 仍告警。验证：`actions-detail-wiring.spec` **7/7**；shared **1140/1140**；MCP **456/456**；eval-freshness/prd 绿；
-> 一致性链 **186/186**。**剩余（P1-2d-2）**：`actionsDetail.visibleWhen`（行按钮条件显隐运行支持）；fragment 对话框
-> `open(title,row)` 的「`新增`→POST」标题约定兼容路径（显式请求覆盖，不改已测量 prompt）。
+> 一致性链 **186/186**。
+> **P1-2d-2a 已完成（2026-12-16）** —— fragment 对话框显式请求覆盖：`open(title, row?, onSuccess?, request?)` 第 4 参
+> `{ method?: 'POST'|'PUT'; url?: string }` 覆盖「`新增`→POST、其余 PUT」标题启发式；缺省不传保持旧行为（`查看` 仍只读）；
+> `emit` 告警补修法；工具描述/入参未改（fragment prompt 指纹不变）；`composition-gallery` / `ai-workflows` /
+> `fragment-dashboard` 与三站副本重生成。验证：`fragment-generator.spec` **66/66**；shared 1141、MCP 456、vue2 470；
+> 生成物守卫 + `cases:check` / `ai-cases` 绿；一致性链 **186/186**。
+> **剩余（P1-2d-2b）**：`actionsDetail.visibleWhen`（行按钮 JSONLogic 条件显隐：IR 行按钮 `visibleWhen` + 三端 operate 列求值 +
+> 显式行按钮 / SFC 派生按钮消费；schema/IR 派生按钮需显式声明）。
 > **P1-2 其余外部项**（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
