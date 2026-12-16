@@ -7,7 +7,7 @@ import { TOOLBAR_PLACEMENT_TEACHING, TWO_BUTTON_SURFACES_TEACHING, TABLE_BTNS_ON
 import { COLUMNS_ESCAPE_HATCH_TEACHING, COLUMN_FILTERS_TEACHING } from './teaching/columns.js'
 import { THREE_AREAS_TEACHING } from './teaching/three-areas.js'
 import { CHILDREN_TEACHING } from './teaching/children.js'
-import { INLINE_EDITING_TEACHING, RENDER_CONTRACT_TEACHING } from './teaching/table-vxe.js'
+import { INLINE_EDITING_TEACHING, RENDER_CONTRACT_TEACHING, VXE_COLUMN_CONFIG_TEACHING } from './teaching/table-vxe.js'
 import { REACTIONS_TEACHING, FULFILL_REQUIRED_TEACHING, ISHIDDEN_TEACHING } from './teaching/reactions.js'
 import { PERMISSION_VALUE_TEACHING } from './teaching/permission.js'
 import { MERGE_CONFIG_TEACHING, TREE_CONFIG_TEACHING, EXPAND_CONFIG_TEACHING } from './teaching/table-structures.js'
@@ -1035,6 +1035,7 @@ export function buildNlToConfigSystemPrompt(): string {
     TREE_CONFIG_TEACHING,
     MERGE_CONFIG_TEACHING,
     INLINE_EDITING_TEACHING,
+    VXE_COLUMN_CONFIG_TEACHING,
     'Table export with a filename ("把表格导出成 CSV，文件名 sku-report") → `tableOptions.engine: "vxe"` + `tableOptions.exportConfig: { filename: "sku-report", type: "csv" }`. The default engine has no built-in export; without `engine: "vxe"` this request is silently unsupported.',
     'Enum / status cells that show a code as a label ("状态列显示成中文", "按状态用不同颜色的标签展示") → put the mapping on the FIELD as `dataOptions` (`{ label, value, tagType? }`): the generator copies it onto the derived table column and all three renderers display the label natively, with `tagType` (primary/success/warning/danger/info) as a TAG COLOUR — no render function, so the config stays pure JSON and still compiles in schema mode. Add `tagType` only where the description asks for colour in the table (a plain label mapping gets no tagType). Two cases stay on `render`: (a) the description explicitly asks for custom rendering ("需要自定义渲染" / "自定义单元格"), or (b) the cell needs more than a value→label map (icons, several fields, links).',
     '',

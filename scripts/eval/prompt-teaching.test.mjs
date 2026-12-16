@@ -60,6 +60,7 @@ import {
   CHILDREN_SHARED_ANCHORS,
   INLINE_EDITING_TEACHING,
   RENDER_CONTRACT_TEACHING,
+  VXE_COLUMN_CONFIG_TEACHING,
   TABLE_EDIT_CONFIG_DESCRIBE,
   FIELD_RENDER_DESCRIBE,
   EDIT_RENDER_PROPS_DESCRIBE,
@@ -384,6 +385,7 @@ const prompt = buildNlToConfigSystemPrompt()
       promptConsts: [
         ['行内编辑规则', INLINE_EDITING_TEACHING],
         ['render 契约规则', RENDER_CONTRACT_TEACHING],
+        ['vxe 列/工具栏配置规则', VXE_COLUMN_CONFIG_TEACHING],
       ],
       schemaConsts: [
         ['editConfig', 'TABLE_EDIT_CONFIG_DESCRIBE', TABLE_EDIT_CONFIG_DESCRIBE],

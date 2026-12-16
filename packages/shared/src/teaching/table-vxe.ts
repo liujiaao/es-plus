@@ -18,6 +18,9 @@ export const INLINE_EDITING_TEACHING = 'Inline row editing ("表格行内编辑"
 /** prompt 规则原文 */
 export const RENDER_CONTRACT_TEACHING = '- fully custom TABLE CELL → `render` (a function source string; honored as a scoped slot). A form-control render is NOT deliverable — form items are JSON data — so it is kept as a marked TODO(es-plus) marker and the field falls back to its declared control; for custom FORM behaviour prefer the declarative keys (rules/attrs/dataOptions/reactions)'
 
+/** prompt 规则原文（P2-1 后补：prompt 缺 columnConfig 教学 → 194 的「列宽可拖拽」多次漏 columnConfig） */
+export const VXE_COLUMN_CONFIG_TEACHING = 'vxe table options beyond inline editing are pure JSON under `tableOptions` and only take effect with `engine: "vxe"` (the generator warns otherwise): toolbar buttons ("vxe 工具栏", "导出/刷新/自定义列按钮") → `toolbarConfig: { export?: true, refresh?: true, custom?: true }` ("自定义列" → `custom: true`); column width / resizing ("列宽可以拖拽调整", "列宽可调", "列可拖拽") → `columnConfig: { resizable: true }` (other keys: `drag`, `showOverflow`); keyboard / mouse / validation / print / export / sequence → `keyboardConfig` / `mouseConfig` / `validConfig` / `printConfig` / `exportConfig` / `seqConfig`. Emit EVERY option the description asks for in addition to `engine: "vxe"` — a toolbar request does NOT imply `columnConfig`, and a column-drag request MUST emit `columnConfig: { resizable: true }` even when `toolbarConfig` is also emitted; omitting it silently drops the feature.'
+
 /** schema describe 原文 */
 export const TABLE_EDIT_CONFIG_DESCRIBE = "How editing is entered (default 'click')."
 
