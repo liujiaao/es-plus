@@ -2003,6 +2003,8 @@ async function main() {
         // L1 ③：en 腿只做**不下降**棘轮（无绝对值线）。en 的命名自由度不是能力缺口，
         // 但「上一次能到的数这次到不了」是实打实的退步。
         en: { definition95: enStats.definition95.rate, propSet: enStats.propSet.rate },
+        // en 腿分母（A25 噪声容差：n=190 时 2pp 波动是抽样噪声，不是退步）
+        enN: { definition95: enStats.definition95.total, propSet: enStats.propSet.applicable },
       },
       baseline,
       {

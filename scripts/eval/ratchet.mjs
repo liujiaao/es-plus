@@ -377,7 +377,19 @@ export function compareToBaseline(current, baseline, { tol = RATCHET_TOL, rulerV
         failures.push(`${label} 在基线里是 ${pct(base)}，本次却没有数字（en 腿未测到）`)
         continue
       }
-      if (cur < base - tol) failures.push(`${label} 退步：本次 ${pct(cur)} < 基线 ${pct(base)}（容差 ${tol}）`)
+      // A25 的噪声容差此前只作用于 definition95/coreRate/byDimension；en 腿 n=190 时
+      // `75.3% → 73.2%` 这类 2pp 波动会被 0 容差误判成退步（2026-12-16 实测）。en 同样按
+      // 二项分布 95% 置信带给容差；分母缺省（旧调用方/单测）时退回固定 tol（兼容）。
+      const enN = current.enN?.[key] ?? null
+      const curQ = quantizeRate(cur)
+      const baseQ = quantizeRate(base)
+      const effectiveTol = enN ? Math.max(tol, noiseTolerance(baseQ, enN)) : tol
+      if (curQ < baseQ - effectiveTol) {
+        failures.push(
+          `${label} 退步：本次 ${pct(curQ)} < 基线 ${pct(baseQ)}` +
+            `（容差 ${(effectiveTol * 100).toFixed(2)}pp${enN ? `，n=${enN}` : ''}）`,
+        )
+      }
     }
   }
   return { ok: failures.length === 0, failures, warnings }

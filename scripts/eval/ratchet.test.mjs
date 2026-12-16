@@ -171,6 +171,33 @@ function checkFails(result, substr, label) {
     'en definition95 在基线里是 40.0%，本次却没有数字',
     'en 棘轮：en 未测到必须红'
   )
+  // A25 补充：en 腿同样按二项分布给噪声容差（n=190）；2pp 波动不该判红，大幅下滑仍红。
+  const enWideBase = { ...base, en: { definition95: 0.753, propSet: 0.905 } }
+  const enNoise = compareToBaseline(
+    {
+      definition95: 0.95,
+      coreRate: 0.5,
+      byDimension: { membership: 0.9, reactions: 1 },
+      en: { definition95: 0.732, propSet: 0.911 },
+      enN: { definition95: 190, propSet: 190 },
+    },
+    enWideBase
+  )
+  check(enNoise.ok, `en 棘轮：n=190 时 2.1pp 波动在噪声容差内应判过（实际 = ${JSON.stringify(enNoise.failures)}）`)
+  checkFails(
+    compareToBaseline(
+      {
+        definition95: 0.95,
+        coreRate: 0.5,
+        byDimension: { membership: 0.9, reactions: 1 },
+        en: { definition95: 0.65, propSet: 0.905 },
+        enN: { definition95: 190, propSet: 190 },
+      },
+      enWideBase
+    ),
+    'en definition95 退步',
+    'en 棘轮：n=190 时大幅下滑（-10pp）仍必须红'
+  )
   // 基线没有 en 段：只 warn，不红（老基线兼容；首次填数需人工 PR）
   const noEn = compareToBaseline({ definition95: 0.95, coreRate: 0.5, byDimension: { membership: 0.9, reactions: 1 } }, base)
   check(noEn.ok, 'en 棘轮：基线无 en 段不得判红（兼容旧基线）')

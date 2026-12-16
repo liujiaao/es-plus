@@ -1,5 +1,5 @@
 {
-  "commit": "178c21f419cd39728695acb378699abd3d076239",
+  "commit": "e085d12fc8839dfd1dfab6559ccf4c71ac38bbac",
   "runId": null,
   "artifactSource": "local",
   "corpusHash": "98ead2e9d6c56485",
@@ -8,7 +8,7 @@
   "rulerVersion": "label-identity-v1+deco-projection-v1+unmeasured-expand-title-v1+cond-dsl-canonical-v1+edit-config-defaults-v1+reaction-options-v1+edit-render-options-v1+columns-derived-v1+tree-config-defaults-v1+dialog-key-align-v1+condition-value-identity-v1+reaction-encoding-parity-v1+fragment-bool-literal-v1+dialog-formitems-derive-v1+editor-props-view-v1+en-text-agnostic-v1+label-typographic-v1+reaction-value-empty-equiv-v1+en-structural-fallback-v1+filter-value-unmeasured-v1+css-kebab-style-v1+integer-subsumes-number-v1",
   "promptFingerprint": {
     "version": 1,
-    "crud": "71adb975c9288147",
+    "crud": "48093b349bbc2df3",
     "prd": "1eaa380e97d9cad1",
     "fragments": {
       "table": "4f878dd49baabf7e",
@@ -16,7 +16,7 @@
       "dialog": "c9733bddee91d4f9"
     }
   },
-  "measuredAt": "2026-12-16T13:36:41.864Z",
+  "measuredAt": "2026-12-16T14:14:54.265Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
@@ -30,8 +30,8 @@
   "modelFailureRows": 0,
   "degradedCalls": 0,
   "transportRetries": 0,
-  "outageWaits": 1,
-  "outageWaitMs": 30000,
+  "outageWaits": 0,
+  "outageWaitMs": 0,
   "replay": {
     "crud": null,
     "fragments": null
@@ -56,31 +56,31 @@
     "cases": 69,
     "measured": 69,
     "notMeasured": 0,
-    "core": 1,
+    "core": 0.971,
     "scoped": 0.942,
     "scopedMin": 0.93,
     "scopedGateOk": true,
-    "stated": 0.9275,
-    "full": 0.8841,
-    "propNameMatch": 0.7732,
+    "stated": 0.913,
+    "full": 0.8696,
+    "propNameMatch": 0.763,
     "compileRate": 1,
-    "compileMeasured": 69,
-    "compileCompiled": 69,
+    "compileMeasured": 68,
+    "compileCompiled": 68,
     "compileFailure": 0,
     "gateOk": true,
     "gateFailures": [],
     "sceneLeg": {
       "attempted": 69,
-      "landed": 69,
-      "rejected": 0,
-      "rejectedModelSide": 0,
+      "landed": 68,
+      "rejected": 1,
+      "rejectedModelSide": 1,
       "intentRejected": 0,
       "witnessFailures": 0,
       "byScene": {
         "table": {
           "attempted": 27,
-          "landed": 27,
-          "rejected": 0,
+          "landed": 26,
+          "rejected": 1,
           "witnessFailures": 0
         },
         "form": {
@@ -100,18 +100,18 @@
     "byScene": {
       "table": {
         "cases": 27,
-        "core": 1,
-        "scoped": 0.963,
-        "stated": 0.9259,
-        "full": 0.8148,
+        "core": 0.963,
+        "scoped": 0.9259,
+        "stated": 0.8519,
+        "full": 0.7407,
         "compileRate": 1
       },
       "form": {
         "cases": 21,
-        "core": 1,
-        "scoped": 0.8571,
-        "stated": 0.8571,
-        "full": 0.8571,
+        "core": 0.9524,
+        "scoped": 0.9048,
+        "stated": 0.9048,
+        "full": 0.9048,
         "compileRate": 1
       },
       "dialog": {
@@ -126,8 +126,8 @@
     "byDim": {
       "propSet": {
         "applicable": 69,
-        "pass": 69,
-        "rate": 1
+        "pass": 67,
+        "rate": 0.971
       },
       "formtype": {
         "applicable": 42,
@@ -291,8 +291,8 @@
       },
       "reactions": {
         "applicable": 3,
-        "pass": 1,
-        "rate": 0.3333
+        "pass": 3,
+        "rate": 1
       },
       "apiParams": {
         "applicable": 3,
@@ -311,8 +311,8 @@
       },
       "rowButtons": {
         "applicable": 9,
-        "pass": 8,
-        "rate": 0.8889
+        "pass": 9,
+        "rate": 1
       },
       "rowButtonNames": {
         "applicable": 9,
@@ -336,8 +336,8 @@
       },
       "tableOptions.highlightCurrentRow": {
         "applicable": 6,
-        "pass": 5,
-        "rate": 0.8333
+        "pass": 4,
+        "rate": 0.6667
       },
       "tableOptions.multiSelect": {
         "applicable": 6,
@@ -456,8 +456,8 @@
       },
       "columns": {
         "applicable": 3,
-        "pass": 3,
-        "rate": 1
+        "pass": 1,
+        "rate": 0.3333
       },
       "expandConfig": {
         "applicable": 6,
@@ -480,12 +480,12 @@
     "cases": 22,
     "measured": 22,
     "notMeasured": 0,
-    "presenceRate": 0.9545,
-    "membershipRate": 0.9427,
+    "presenceRate": 1,
+    "membershipRate": 0.9526,
     "membershipCorrect": 181,
-    "membershipTotal": 192,
+    "membershipTotal": 190,
     "dialogRate": 1,
-    "exactRate": 0.6818,
+    "exactRate": 0.7273,
     "compileRate": 1,
     "compileMeasured": 22,
     "compileCompiled": 22,
@@ -495,19 +495,19 @@
     "gateFailures": []
   },
   "gateMetric": "definition95",
-  "inSchemaIntentZeroEdit": 0.9628,
-  "coreRate": 0.4884,
-  "inSchemaIntentZeroEditAll": 0.5105,
-  "inSchemaIntentScoped": 0.8558,
-  "inSchemaIntentScopedAll": 0.8661,
-  "exactIntentFull": 0.3163,
-  "exactIntentFullAll": 0.3431,
-  "propSetF1": 0.9936,
-  "propNameMatch": 0.7598,
+  "inSchemaIntentZeroEdit": 0.9535,
+  "coreRate": 0.493,
+  "inSchemaIntentZeroEditAll": 0.5146,
+  "inSchemaIntentScoped": 0.8465,
+  "inSchemaIntentScopedAll": 0.8536,
+  "exactIntentFull": 0.3256,
+  "exactIntentFullAll": 0.3515,
+  "propSetF1": 0.9939,
+  "propNameMatch": 0.7567,
   "propNameMatchRows": 239,
-  "attributeAccuracy": 0.9471,
+  "attributeAccuracy": 0.9483,
   "attributeRows": 239,
-  "actionsF1": 0.998,
+  "actionsF1": 0.9971,
   "compileRate": 1,
   "compileMeasured": 453,
   "compileCompiled": 453,
@@ -524,7 +524,7 @@
       "failure": 0
     }
   },
-  "modelFailureCompile": 56,
+  "modelFailureCompile": 66,
   "compileFailureSamples": [],
   "typecheck": {
     "mode": "full",
@@ -537,10 +537,10 @@
     "coverage": 1,
     "notMeasured": 0,
     "failure": 1,
-    "modelFailureTypecheck": 9,
+    "modelFailureTypecheck": 12,
     "notRun": 0,
     "failureSamples": [
-      "21-audit-readonly-sfc.json [vue3] — page.vue:97:15 — TS2304: Cannot find name 'ACTION_REQUESTS'."
+      "21-audit-readonly-sfc.json [vue3] — page.vue:83:15 — TS2304: Cannot find name 'ACTION_REQUESTS'."
     ]
   },
   "notMeasured": {
@@ -586,20 +586,20 @@
     },
     "schemaRepair": {
       "total": 453,
-      "firstTry": 451,
-      "repaired": 2,
-      "meanRepairs": 0,
-      "extraCalls": 2
+      "firstTry": 450,
+      "repaired": 3,
+      "meanRepairs": 0.01,
+      "extraCalls": 3
     }
   },
   "definition95": {
     "k": 3,
     "source": "heldout",
-    "rate": 0.9628,
-    "pass": 207,
+    "rate": 0.9535,
+    "pass": 205,
     "total": 215,
     "zeroEdit": {
-      "pass": 184,
+      "pass": 182,
       "total": 215
     },
     "convergenceOnly": {
@@ -617,18 +617,18 @@
     },
     "formtype": {
       "applicable": 215,
-      "pass": 188,
-      "rate": 0.8744
+      "pass": 187,
+      "rate": 0.8698
     },
     "membership": {
       "applicable": 215,
-      "pass": 141,
-      "rate": 0.6558
+      "pass": 146,
+      "rate": 0.6791
     },
     "actions": {
       "applicable": 215,
-      "pass": 212,
-      "rate": 0.986
+      "pass": 211,
+      "rate": 0.9814
     },
     "tableBtns": {
       "applicable": 25,
@@ -657,8 +657,8 @@
     },
     "dataOptions": {
       "applicable": 119,
-      "pass": 59,
-      "rate": 0.4958
+      "pass": 62,
+      "rate": 0.521
     },
     "i18n": {
       "applicable": 11,
@@ -682,8 +682,8 @@
     },
     "target": {
       "applicable": 86,
-      "pass": 86,
-      "rate": 1
+      "pass": 85,
+      "rate": 0.9884
     },
     "mode": {
       "applicable": 46,
@@ -712,8 +712,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 27,
+      "rate": 0.7941
     },
     "expandConfig": {
       "applicable": 15,
@@ -737,13 +737,13 @@
     },
     "vxeConfig": {
       "applicable": 3,
-      "pass": 2,
-      "rate": 0.6667
+      "pass": 3,
+      "rate": 1
     },
     "defaultSort": {
       "applicable": 1,
-      "pass": 1,
-      "rate": 1
+      "pass": 0,
+      "rate": 0
     },
     "extPoints": {
       "applicable": 23,
@@ -760,8 +760,8 @@
     },
     "formtype": {
       "applicable": 19,
-      "pass": 13,
-      "rate": 0.6842
+      "pass": 15,
+      "rate": 0.7895
     },
     "membership": {
       "applicable": 11,
@@ -770,8 +770,8 @@
     },
     "actions": {
       "applicable": 193,
-      "pass": 190,
-      "rate": 0.9845
+      "pass": 189,
+      "rate": 0.9793
     },
     "tableBtns": {
       "applicable": 25,
@@ -800,8 +800,8 @@
     },
     "dataOptions": {
       "applicable": 7,
-      "pass": 6,
-      "rate": 0.8571
+      "pass": 7,
+      "rate": 1
     },
     "i18n": {
       "applicable": 9,
@@ -855,8 +855,8 @@
     },
     "columns": {
       "applicable": 34,
-      "pass": 29,
-      "rate": 0.8529
+      "pass": 27,
+      "rate": 0.7941
     },
     "expandConfig": {
       "applicable": 14,
@@ -880,8 +880,8 @@
     },
     "vxeConfig": {
       "applicable": 3,
-      "pass": 2,
-      "rate": 0.6667
+      "pass": 3,
+      "rate": 1
     },
     "defaultSort": {
       "applicable": 0,
@@ -895,31 +895,31 @@
     }
   },
   "byLanguage": {
-    "zh": 0.4884,
-    "en": 0.5421
+    "zh": 0.493,
+    "en": 0.5211
   },
   "gate": {
     "schemaVersion": 1,
     "metric": "definition95",
     "target": 0.95,
-    "rate": 0.9628,
+    "rate": 0.9535,
     "passed": false,
     "reasons": [
-      "regression guards: 1 条 —— 维度 vxeConfig 退步：本次 66.670% < 基线 100.000%（容差 0.00pp，n=3）"
+      "regression guards: 1 条 —— en definition95 退步：本次 73.2% < 基线 75.3%（容差 0）"
     ]
   },
   "coverage": {
     "cases": 453,
-    "detected": 1467,
-    "covered": 1466,
+    "detected": 1468,
+    "covered": 1467,
     "missing": 1,
     "unsupported": 0,
     "casesWithMissing": 1,
     "errors": 0,
     "byLanguage": {
       "zh": {
-        "detected": 1467,
-        "covered": 1466,
+        "detected": 1468,
+        "covered": 1467,
         "missing": 1
       },
       "en": {

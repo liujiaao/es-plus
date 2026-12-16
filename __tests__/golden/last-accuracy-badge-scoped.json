@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "scoped accuracy · deepseek-flash · GATE FAILED: regression guards: 1 条 —— 维度 vxeConfig 退步：本次 66.670% < 基线 10",
-  "message": "85.6%",
+  "label": "scoped accuracy · deepseek-flash · GATE FAILED: regression guards: 1 条 —— en definition95 退步：本次 73.2% < 基线 7",
+  "message": "84.7%",
   "color": "red"
 }
