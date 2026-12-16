@@ -924,6 +924,20 @@ changeset；随后 P1-3 `handoff@1`。
 `fields[].$id` 出处、`check:artifact-ref`、MCP/CLI patch 入口。**P2-2**：`host-protocol@1` + `verify_artifact`。
 **P2-3**：recipes / 示例单源 / 页面壳 / 调试视图（尚未开始）。
 
+## 本地 deepseek-flash 全量 `eval:llm`（2026-12-16 · 第 113 轮）：准确率门 PASS / 回归门红（vxeConfig）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 环境 | 本机 key + `ANTHROPIC_BASE_URL=https://newapi-devops.szlanyou.com`（取自本机 `~/.claude/settings.json`，不落仓）；`ESPLUS_EVAL_MODEL=deepseek-flash`；`--require-key --dump-pred .tmp-eval/pred.jsonl` | 全量完成：239 例 / heldout 215 / scoredRows 453 / notMeasured 0；1 次中继冷却 30s |
+| 准确率门 | ✅ **definition95 96.28%（207/215；zeroEdit 184 + convergence 23；基线 95.81%）**；en leg 76.8%（146/190）；fragments scoped 94.2%（floor 93%）；PRD presence 95.5% / membership 94.3% / exact 68.2%（gate PASS）；coreRate 0.4884 | `last-accuracy.json` |
+| 回归门 | ❌ **vxeConfig 66.67%（2/3）< 基线 100%（3/3，容差 0.00pp）**；`gate.passed=false` | `gate.reasons` |
+| 根因 | 194-user-toolbar-vue3（zh/en）要求「vxe 工具栏 + 列宽可拖拽」→ gold `toolbarConfig` + `columnConfig{resizable:true}`；本次输出漏 `columnConfig`。prompt/corpus/ruler 指纹与基线逐项相同（非代码回归）；定向探针 3 次：zh 2 次仍缺、1 次带上 → 采样波动 + **prompt 缺 `columnConfig` 教学**（只有 schema describe，无 teaching/few-shot）；基线 n=3=100% 本身脆弱 | 探针 + 指纹对比 |
+| 产物 | 按夜间流程（红灯也提交）更新 `last-accuracy.json`（passed:false）、两枚 badge（96.3% / 85.6%，red）；misses 仍本地忽略 | `git show` |
+| 待决策 | A) 补 `columnConfig` 教学/示例 → CRUD prompt 指纹变化 → 全量重跑 + 重设 `accuracy-baseline.json`（promptFingerprint/rates）——推荐；B) 接受 n=3 采样波动（不建议单独放宽 gate） | — |
+
+**说明**：本轮运行起点为 `178c21f4`（P2-1a/cleanup 之前的 HEAD）；prompt/corpus/ruler 指纹与基线一致，P1-2d/P2-1a 改动不触达已测量 prompt；`check:eval-freshness` 绿。
+在决策/重测前不把 badge 当绿灯、不发布；P2 代码工作继续（见下）。
+
 ---
 
 > **历史记录**（以下为 P1-4b 途中与 P1-2d 早期遗留的「下一步 / 剩余」笔记；所列各项均已在后续轮次完成，

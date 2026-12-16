@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "label": "zero-edit 85.1% · heldout 95%-definition (target 95%) · deepseek-flash · GATE FAILED: regression guards: 1 条 —— 基线语料指纹不同，拒绝比较：基线 ac3d5813ef590d3a ",
-  "message": "95.8%",
+  "label": "zero-edit 85.6% · heldout 95%-definition (target 95%) · deepseek-flash · GATE FAILED: regression guards: 1 条 —— 维度 vxeConfig 退步：本次 66.670% < 基线 10",
+  "message": "96.3%",
   "color": "red"
 }

@@ -373,6 +373,12 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **本地 deepseek-flash 全量 `eval:llm`（2026-12-16 · 第 113 轮）**：准确率门 PASS（definition95 **96.28%**，207/215，基线 95.81%；
+> en 76.8%；fragments scoped 94.2%；PRD gate PASS）／**回归门红 1 条：vxeConfig 66.67%（2/3）< 基线 100%（n=3）**。
+> 根因：194-user-toolbar-vue3 的「列宽可拖拽」→ `columnConfig{resizable:true}` 在 zh/en 均被漏；prompt/corpus/ruler 指纹与基线
+> 相同（非代码回归），定向探针 3 次 zh 2 次仍缺、1 次带上 → 采样波动 + prompt 缺 `columnConfig` 教学。产物按夜间流程提交
+> （badge 红 96.3% / 85.6%，passed:false）。**待决策**：补 `columnConfig` 教学后全量重跑并重设基线（推荐）或接受 n=3 波动；
+> 重测前不发布。
 > **P2-1a 已完成（2026-12-16）** —— `patch@1` 配置级 JSON-Patch 子集 + SHA-256 内容哈希：`applyConfigPatch`（add/remove/replace/test、
 > path 限 `/config/...`、原子、`stale-base`、`no-change`、`regionHashes`/`changedRegions`、`fieldDiff`）+ `configHash` /
 > `sha256Hex` / `stableStringify`；新守卫 `check:patch-roundtrip` **27 项**（golden 往返逐字节 / 幂等 / stale-base / 区域最小性 /
