@@ -19,6 +19,7 @@ import { registerValidateIntent } from "./validate-intent.js";
 import { registerCoverageReport } from "./coverage-report.js";
 import { registerReadPage } from "./read-page.js";
 import { registerVerifyArtifact } from "./verify-artifact.js";
+import { registerPatchConfig } from "./patch-config.js";
 import { registerEsplusClaim, registerEsplusEject } from "./esplus-handoff.js";
 import { resolveToolProfile, type ToolProfile } from "../profile.js";
 import { withArgGuard } from "./_arg-guard.js";
@@ -98,6 +99,8 @@ export function registerTools(server: McpServer, profile: ToolProfile = resolveT
   registerReadPage(server, profile);
   // P2-2：宿主闭环确定性校验器（只判不改；两个 profile 都注册）
   registerVerifyArtifact(server);
+  // P2-1：patch@1 MCP 入口（与 CLI / shared applyConfigPatch 同源；只返回新 config，不写盘）
+  registerPatchConfig(server);
   // P1-3b：handoff@1 宿主侧确定性动作（两个 profile 都注册 —— 改宿主区/接管页面与回读-再生成同一闭环）
   registerEsplusClaim(server);
   registerEsplusEject(server);

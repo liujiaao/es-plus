@@ -255,7 +255,7 @@ if (res.status === 'applied') {
 - **已包含**：`applyConfigPatch` / `configHash` / `configRegionHashes` / `CONFIG_PATCH_CONTRACT`（`es-plus.patch@1`）；
   `artifact@3`（SHA-256 指纹 / `regionHashes` / `generator.version` + contract 集合，P2-1b）；
   `fields[].$id` 出处 + `check:artifact-ref`（P2-1b）；`host-protocol@1` + `verify_artifact`（P2-2）。
-- **尚未包含**：MCP/CLI 的 patch 入口（`applyConfigPatch` 目前在 shared 层；宿主/CLI 需自行调用）。
+- **入口**：CLI `es-plus patch <config> --ops <ops.json>`（`--base` / `--out` 只 applied 写 / `--json`）；MCP `patch_config({ config, ops, baseHash? })`（只返回新 config、不写盘；`host.ownership.patch` 指向它）。两者与 `applyConfigPatch` 同源。
 
 ---
 

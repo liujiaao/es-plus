@@ -269,7 +269,7 @@ AI 会自动调用 MCP Server 的 `generate_scene`（前门）工具。你只填
 
 ## 工具 (Tools)
 
-MCP Server 默认（`full` profile）暴露 **22 个工具**，AI 编码工具会根据你的描述自动选择调用。
+MCP Server 默认（`full` profile）暴露 **23 个工具**，AI 编码工具会根据你的描述自动选择调用。
 
 > **生成路径优先级**：`generate_scene` 是**前门 / 场景路由器**（先声明要建什么：crud / table / form / dialog，再填该场景的意图表；产物与对应旧工具逐字节相同）。`generate_composition` 是**组合页**（把多个独立片段装成一张能跑的 `Page.vue`，接线由运行时契约确定，也接受显式 `wires`）。`generate_crud` 是 `scene='crud'` 的**兼容入口（adapter）**，产物逐字节相同，保留旧工具名。`generate_crud_from_config` 是 **ADVANCED**（已持有类型化配置时直通，与前者共用同一生成器）。`generate_crud_schema` 是 **LEGACY FALLBACK**（无 LLM 的正则兜底，准确率受关键词表覆盖度限制）。
 >
@@ -290,6 +290,10 @@ MCP Server 默认（`full` profile）暴露 **22 个工具**，AI 编码工具�
 ### verify_artifact（P2-2 确定性校验 / 只判不改）
 
 `verify_artifact({ files, target?, mode?, compileLog? })` 校验生成物：文件形状、唯一且安全的相对路径、`target`/`mode`、`.vue` 的 `<template>`/`<script>` 结构，以及宿主传入的 `compileLog` 错误特征；返回 JSON `{ contract: 'esplus.verify@1', passed, checks, failures }`。不写文件、不调模型。三个生成工具的成功信封在 `structuredContent.host` 带 `esplus.host@1` 块（状态机 / ownership / verify / next[] / budget），`verify.tool` 与 `next[].tool` 指向它；完整协议见资源 `esplus://host-protocol`。
+
+### patch_config（P2-1 patch@1 入口）
+
+`patch_config({ config, ops, baseHash? })` 对 `StructuredCrudConfig` 打 `patch@1` JSON-Patch 子集（`add/remove/replace/test`，path 限 `/config/...`）：返回 `{ status, config, baseHash, nextHash, regionHashes, changedRegions, fieldDiff, error }`；`stale-base`/`test-failed` 以 `isError` 返回且不带 config；**不写盘**。与 CLI `es-plus patch`、shared `applyConfigPatch` 同源；`host.ownership.patch = { contract, via: "mcp-tool", tool: "patch_config" }`。
 
 ### generate_composition（组合页 / PAGE COMPOSER）
 

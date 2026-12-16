@@ -9,7 +9,9 @@
  *   4. `verify_artifact` 只判不改：好产物 passed，compileLog / 不安全路径 / 缺 template / 非法 target 判失败；
  *   5. 状态机合法迁移 + 非法迁移抛错；
  *   6. 资源 `esplus://host-protocol` 与 host 块 / 文档同源（契约/状态/verify_artifact）；
- *   7. 文档（mcp-server.md / AI-NATIVE / README）提 `esplus://host-protocol`、`esplus.host@1`、`verify_artifact`。
+ *   7. 文档（mcp-server.md / AI-NATIVE / README）提 `esplus://host-protocol`、`esplus.host@1`、`verify_artifact`；
+ *   8. `patch_config`（P2-1）两档注册；`ownership.patch = { contract, via: 'mcp-tool', tool: 'patch_config' }`；
+ *      applied / no-change / stale-base 语义与 shared/CLI 同源。
  */
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -74,6 +76,7 @@ try {
     ['front-door', front],
   ]) {
     check(cap.names.includes('verify_artifact'), `${profile}: 未注册 verify_artifact`)
+    check(cap.names.includes('patch_config'), `${profile}: 未注册 patch_config`)
     check(!!cap.resources['esplus://host-protocol'], `${profile}: 未注册 esplus://host-protocol 资源`)
   }
 
@@ -114,7 +117,16 @@ try {
     check(host.state === 'generated', `${label}: host.state = ${host.state}`)
     check(Array.isArray(host.states) && host.states.join(',') === 'draft,validated,generated,read,patched,verified', `${label}: host.states 不完整`)
     check(host.ownership?.generator === 'es-plus' && host.ownership?.managed === 'generator', `${label}: ownership 缺 generator/managed`)
-    check(host.ownership?.patch?.contract === 'es-plus.patch@1' && host.ownership?.patch?.via === 'host-local', `${label}: ownership.patch 未声明 host-local/es-plus.patch@1`)
+    check(
+      host.ownership?.patch?.contract === 'es-plus.patch@1' &&
+        host.ownership?.patch?.via === 'mcp-tool' &&
+        host.ownership?.patch?.tool === 'patch_config',
+      `${label}: ownership.patch 应为 mcp-tool/patch_config/es-plus.patch@1`,
+    )
+    check(
+      full.names.includes(host.ownership?.patch?.tool) && front.names.includes(host.ownership?.patch?.tool),
+      `${label}: ownership.patch.tool=${host.ownership?.patch?.tool} 未在两档注册`,
+    )
     check(host.preflight?.required === false && Array.isArray(host.preflight?.tools), `${label}: preflight 形状不对`)
     check(!!host.runtime?.entry && Array.isArray(host.runtime?.files) && host.runtime.files.length > 0, `${label}: runtime 缺 entry/files`)
     check(host.preview?.entry === host.runtime?.entry, `${label}: preview.entry 与 runtime.entry 不一致`)
@@ -148,6 +160,34 @@ try {
       calls['generate_composition'].structuredContent?.host.runtime?.mode === 'composition',
     'generate_composition 的 host 应指向 verify_artifact 且 mode=composition',
   )
+
+  // 2b) patch_config：applied / no-change / stale-base（与 shared/CLI 同源）
+  const patchCfg = {
+    name: 'PatchProbe',
+    apiUrl: '/api/x',
+    fields: [{ prop: 'name', label: '名称', formtype: 'Input' }],
+    actions: ['add', 'edit', 'delete'],
+  }
+  const p1 = await full.tools.patch_config.handler({
+    config: patchCfg,
+    ops: [{ op: 'replace', path: '/config/apiUrl', value: '/api/y' }],
+  })
+  const p1j = JSON.parse(p1.content[0].text)
+  check(p1.isError !== true && p1j.status === 'applied' && p1j.config?.apiUrl === '/api/y', `patch_config：applied 应返回新 config（实际 ${p1j.status}）`)
+  check(typeof p1j.nextHash === 'string' && p1j.nextHash !== p1j.baseHash, 'patch_config：applied 应给出新 nextHash')
+  const p2 = await full.tools.patch_config.handler({
+    config: p1j.config,
+    ops: [{ op: 'replace', path: '/config/apiUrl', value: '/api/y' }],
+  })
+  const p2j = JSON.parse(p2.content[0].text)
+  check(p2.isError !== true && p2j.status === 'no-change' && p2j.nextHash === p2j.baseHash, `patch_config：同值再打应 no-change 且 nextHash===baseHash（实际 ${p2j.status}）`)
+  const p3 = await full.tools.patch_config.handler({
+    config: patchCfg,
+    ops: [{ op: 'replace', path: '/config/apiUrl', value: '/api/y' }],
+    baseHash: '0'.repeat(64),
+  })
+  const p3j = JSON.parse(p3.content[0].text)
+  check(p3.isError === true && p3j.status === 'rejected' && p3j.error?.code === 'stale-base' && p3j.config === undefined, `patch_config：--base 不匹配应 stale-base/isError 且不返回 config（实际 ${p3j.status}）`)
 
   // 2) 状态机
   check(mod.canHostTransition('draft', 'validate') && mod.transitionHostState('draft', 'validate') === 'validated', '状态机：draft→validate 不合法')

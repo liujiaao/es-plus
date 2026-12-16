@@ -357,7 +357,7 @@ mcp-server-es-plus --help        # 用法说明
 
 ## MCP Tools（可调用工具）
 
-配置完成后，AI 工具会自动发现并使用以下 **22 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
+配置完成后，AI 工具会自动发现并使用以下 **23 个工具**（默认 `full` profile；设 `ESPLUS_MCP_PROFILE=front-door` 时隐藏 6 个重量级/兼容/legacy 入口，只留场景路由器、组合页与确定性支撑工具）：
 
 | 工具 | 定位 | front-door |
 |------|------|:----------:|
@@ -374,6 +374,7 @@ mcp-server-es-plus --help        # 用法说明
 | `validate_intent` | **生成前校验**：能力报告（accepted/degraded/unsupported/missing）+ 逐字段问题（面归属、重复 prop、缺 formtype、label 不在规格里） | ✅ |
 | `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码 | ✅ |
 | `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异；传 `ir:true` 另返回 `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig` 同源；组合页无单页 IR） | ✅ |
+| `patch_config` | **P2-1 patch@1**：对 `StructuredCrudConfig` 打 JSON-Patch 子集（`add/remove/replace/test`、`stale-base`/`no-change`、`$id` rename）；返回新 config / diff，**不写盘** | ✅ |
 | `verify_artifact` | **P2-2 确定性校验**（只判不改）：文件形状 / 安全相对路径 / target·mode / `.vue` 结构 / `compileLog` 错误特征；返回 JSON `{ passed, checks, failures }`；生成信封的 `host` 块与 `next[]` 指向它 | ✅ |
 | `esplus_claim` | **handoff@1 宿主区认领**：认领 host 区（重生成保留）或声明 managed 区接管（后续重生成冲突） | ✅ |
 | `esplus_eject` | **handoff@1 整页接管**：eject 后以该页为 base 重生成返回 `ejected` 冲突，不覆盖 | ✅ |
@@ -384,7 +385,7 @@ mcp-server-es-plus --help        # 用法说明
 | `generate_crud_from_config` | **ADVANCED**：已持有类型化配置时的直通生成 | ⛔ |
 | `generate_crud_schema` | **LEGACY FALLBACK**：正则 → CrudPageSchema + 包装 SFC | ⛔ |
 
-**宿主闭环（P2-2）**：三个生成工具的成功信封在 `structuredContent.host` 携带 `esplus.host@1` 块（`state` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next[]` / `budget`）；`next[]` 只指向当前 profile 已注册的工具（`read_page` / `verify_artifact` / `generate_composition`）；`host` 不参与 `fingerprint`。完整契约见资源 `esplus://host-protocol` —— 与 `host` 块构造、`verify_artifact` 校验逻辑同一源码模块。
+**宿主闭环（P2-2）**：三个生成工具的成功信封在 `structuredContent.host` 携带 `esplus.host@1` 块（`state` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next[]` / `budget`）；`next[]` 只指向当前 profile 已注册的工具（`read_page` / `verify_artifact` / `generate_composition`）；`host.ownership.patch = { contract: 'es-plus.patch@1', via: 'mcp-tool', tool: 'patch_config' }`；`host` 不参与 `fingerprint`。完整契约见资源 `esplus://host-protocol` —— 与 `host` 块构造、`verify_artifact` 校验逻辑同一源码模块。
 
 > profile 是**工具面**的开关，不是能力差异：被隐藏的兼容入口与三个单面片段，产物都能由 `generate_scene` 的对应 `scene` 逐字节复现（同一组发射器，`check-scene-parity` 断言）；高级/legacy 三个则只在 `full` 档可见。隐藏它们是为了让宿主在前门与旧入口之间没有选择歧义，同时把每轮必读的 `tools/list` 从约 350.8 KB 压到约 26.2 KB。提示词、resources 与工具描述会按同一份 profile 同步调整。
 
@@ -986,4 +987,4 @@ MCP Server 生成的是标准 @es-plus/vue3 配置代码。如果需要调整风
 | 1.1.0 | 新增 `generate_crud_from_config` 工具，支持多弹窗配置生成 |
 | 1.0.0 | 初始发布：5 Tools + 8 Resources + 2 Prompts |
 
-> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 22 / `front-door` 16）。
+> 想看某一版**准确的**工具/资源清单，以运行时为准：`validate_config` 之类的工具名可直接在客户端工具面板查看，或用 `check:tool-surface` 的源码断言（`full` 23 / `front-door` 17）。

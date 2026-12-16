@@ -15,8 +15,9 @@
  *                                                   ├──verify──▶ verified
  *                                                   └──patch───▶ patched ──verify──▶ verified
  *
- * - `patch` 是**宿主本地**步骤（`@es-plus/shared` `applyConfigPatch`，`es-plus.patch@1`）；
- *   MCP 目前不提供 patch 工具 —— `ownership.patch.via = 'host-local'` 明确写出来，不假装有工具。
+ * - `patch` 调 `patch_config`（`es-plus.patch@1`，只返回新 config、不写盘；与 CLI `es-plus patch`、
+ *   shared `applyConfigPatch` 同源）—— `ownership.patch = { contract, via: 'mcp-tool', tool: 'patch_config' }`；
+ *   自定义宿主也可本地调 `applyConfigPatch`（`via: 'host-local'`）。
  * - `verify` 调用 `verify_artifact`（本协议内注册的确定性工具，0 模型调用）。
  *
  * ## 与信封的关系
@@ -78,7 +79,10 @@ export interface HostBlock {
     hostRegions: string[];
     patch: {
       contract: "es-plus.patch@1";
-      via: "host-local";
+      /** 'mcp-tool' = 调 patch_config；'host-local' = 宿主本地调 @es-plus/shared applyConfigPatch。 */
+      via: "mcp-tool" | "host-local";
+      /** 'via: mcp-tool' 时指向 patch_config（两档 profile 均注册）。 */
+      tool?: "patch_config";
       note: string;
     };
   };
@@ -223,9 +227,10 @@ export function buildHostBlock(input: {
       hostRegions: hostRegionsOf(envelope),
       patch: {
         contract: "es-plus.patch@1",
-        via: "host-local",
+        via: "mcp-tool",
+        tool: "patch_config",
         note:
-          "宿主用 @es-plus/shared applyConfigPatch 生成新 config（stale-base/no-change 语义）后再调用生成工具；MCP 目前不提供 patch 工具。",
+          "调 patch_config（只返回新 config、不写盘；stale-base/no-change 语义）改 config 后重新生成；自定义宿主也可本地调 @es-plus/shared applyConfigPatch（via: host-local）。",
       },
     },
     preflight: {
@@ -354,7 +359,7 @@ export const HOST_PROTOCOL_DOC = `# esplus.host-protocol@1
     "generator": "es-plus",
     "managed": "generator",
     "hostRegions": [],
-    "patch": { "contract": "es-plus.patch@1", "via": "host-local", "note": "..." }
+    "patch": { "contract": "es-plus.patch@1", "via": "mcp-tool", "tool": "patch_config", "note": "..." }
   },
   "preflight": { "required": false, "tools": ["validate_intent", "validate_config"], "note": "..." },
   "runtime": { "target": "vue3", "mode": "schema", "entry": "Page.vue", "files": ["Page.vue"] },
@@ -372,8 +377,9 @@ export const HOST_PROTOCOL_DOC = `# esplus.host-protocol@1
   \`generate_composition\`）。\`filesFrom: "envelope.files"\` 表示调用该工具时把信封里的 \`files\` 传过去。
 - \`verify\` 与 \`next\` 里的 \`target\` / \`mode\` 来自产物身份；\`mode\` 对组合页固定为 \`composition\`。
 - \`ownership.hostRegions\` = handoff@1 的 host 区 id（没有 handoff 时为空）。
-- \`ownership.patch.via = "host-local"\`：patch 由宿主用 \`@es-plus/shared\` 的 \`applyConfigPatch\`
-  （\`es-plus.patch@1\`）完成，MCP 目前**不提供** patch 工具；不要按名字调用不存在的工具。
+- ownership.patch = { contract: "es-plus.patch@1", via: "mcp-tool", tool: "patch_config" }：调 patch_config
+  （只返回新 config、不写盘；与 CLI es-plus patch / shared applyConfigPatch 同源）；自定义宿主也可本地调
+  applyConfigPatch（via: "host-local"）。
 - \`preflight\` 只是可选预检建议（确定性、0 模型调用），不是生成前置。
 
 ## 状态机
@@ -390,7 +396,7 @@ draft ──validate──▶ validated ──generate──▶ generated ──
 | validate | draft | validated |
 | generate | draft / validated | generated |
 | read | generated / patched / verified | read |
-| patch | generated / read / verified | patched |
+| patch | generated / read / verified | patched |（调 patch_config 或本地 applyConfigPatch）
 | verify | generated / read / patched | verified |
 
 非法迁移必须报错（\`transitionHostState\`），不允许静默把状态改掉。
@@ -418,8 +424,8 @@ draft ──validate──▶ validated ──generate──▶ generated ──
 2. \`validate\`：可选 \`validate_intent\` / \`validate_config\` → \`validated\`；
 3. \`generate\`：\`generate_scene\` / \`generate_crud\` / \`generate_composition\` → 信封 + \`host\`（\`generated\`）；
 4. \`read\`：\`read_page({ code })\`（或组合页直接读）→ \`read\`；
-5. \`patch\`：宿主本地 \`applyConfigPatch\` 得新 config → \`patched\`；
-6. \`generate\` 重生成（或直接沿用当前产物）；
+5. \`patch\`：\`patch_config({ config, ops, baseHash })\`（或本地 \`applyConfigPatch\`）得新 config → \`patched\`；
+6. 用新 config 重新生成（\`generate_from_config\` / 宿主 \`generateFromConfig\`；或直接沿用当前产物）；
 7. \`verify\`：\`verify_artifact({ files: envelope.files, target, mode, compileLog })\` → \`verified\`。
 
 每一步只依赖上一步的产物与确定性工具；预算 \`budget.maxModelCalls\` 只计生成阶段的模型调用。

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { applyConfigPatch, type StructuredCrudConfig } from "@es-plus/shared";
+import type { StructuredCrudConfig } from "@es-plus/shared";
 import { registerTools } from "../src/tools/index.js";
 import { registerResources } from "../src/resources/index.js";
 import { registerGenerateScene } from "../src/tools/generate-scene.js";
@@ -117,7 +117,8 @@ describe("P2-2 — 生成信封 host 块", () => {
       expect(env.host.states, label).toEqual(HOST_STATES);
       expect(env.host.ownership.generator, label).toBe("es-plus");
       expect(env.host.ownership.patch.contract, label).toBe("es-plus.patch@1");
-      expect(env.host.ownership.patch.via, label).toBe("host-local");
+      expect(env.host.ownership.patch.via, label).toBe("mcp-tool");
+      expect(env.host.ownership.patch.tool, label).toBe("patch_config");
       expect(env.host.verify.tool, label).toBe("verify_artifact");
       expect(env.host.verify.filesFrom, label).toBe("envelope.files");
       expect(env.host.budget.maxModelCalls, label).toBe(1);
@@ -234,10 +235,18 @@ describe("P2-2 — 参考宿主闭环（无模型、无网络）", () => {
     state = transitionHostState(state, "read");
     expect(state).toBe("read");
 
-    // read → patch：宿主本地 applyConfigPatch（es-plus.patch@1，无 MCP patch 工具）
-    const patched = applyConfigPatch(baseConfig, [{ op: "replace", path: "/config/apiUrl", value: "/api/orders/v2" }]);
-    expect(patched.status).toBe("applied");
-    expect(host.ownership.patch.via).toBe("host-local");
+    // read → patch：调 patch_config（es-plus.patch@1；只返回新 config，不写盘）
+    expect(host.ownership.patch.via).toBe("mcp-tool");
+    expect(host.ownership.patch.tool).toBe("patch_config");
+    expect(tools[host.ownership.patch.tool], "patch_config 未注册").toBeTruthy();
+    const patchRes = await tools.patch_config.handler({
+      config: baseConfig,
+      ops: [{ op: "replace", path: "/config/apiUrl", value: "/api/orders/v2" }],
+    });
+    expect(patchRes.isError).toBeFalsy();
+    const patchParsed = JSON.parse(patchRes.content[0].text);
+    expect(patchParsed.status).toBe("applied");
+    expect(patchParsed.config.apiUrl).toBe("/api/orders/v2");
     state = transitionHostState(state, "patch");
     expect(state).toBe("patched");
 

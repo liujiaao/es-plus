@@ -57,6 +57,7 @@ const FULL_TOOLS = [
   'coverage_report',
   'read_page',
   'verify_artifact',
+  'patch_config',
   'esplus_claim',
   'esplus_eject',
   'get_component_api',

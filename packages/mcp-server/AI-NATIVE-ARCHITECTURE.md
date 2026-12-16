@@ -73,7 +73,7 @@ MCP server **不调用模型、不写文件、不持有会话**。所有“理�
                                 │ MCP (stdio)
 ┌───────────────────────────────▼─────────────────────────────────────┐
 │ packages/mcp-server（无状态、无模型、纯函数）                         │
-│  · tools    22 个（full）/ 16 个（front-door）                       │
+│  · tools    23 个（full）/ 17 个（front-door）                       │
 │  · resources 10 族（conventions / types / examples / nl-to-config /   │
 │              surfaces / crud-page-schema / schemas /                │
 │              design-extraction / capabilities）                     │
@@ -172,7 +172,7 @@ surfaces
 
 ---
 
-## 4. 工具手册（full 22 / front-door 16）
+## 4. 工具手册（full 23 / front-door 17）
 
 ### 4.0 工具面 profile（AN-26）
 
@@ -180,13 +180,13 @@ surfaces
 
 | profile | 注册数 | 隐藏 |
 |---|---|---|
-| `full`（**默认**） | 22 | — |
-| `front-door` | 16 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
+| `full`（**默认**） | 23 | — |
+| `front-door` | 17 | `generate_crud`（兼容入口）、`generate_form` / `generate_table` / `generate_dialog`（单面片段）、`generate_crud_from_config`（ADVANCED）、`generate_crud_schema`（LEGACY FALLBACK） |
 
 - 隐藏标准不是「旧不旧」，而是 **`generate_scene` 能否逐字节复现**：四个 scene 复用同一组
   发射器，`check:scene-parity` 证明产物相同。被隐藏的 6 个工具的名称因此**不进入** front-door
   的任何描述/提示词/资源（`check:tool-surface` 反向断言），宿主不会拿到 tool not found。
-  收益是宿主每轮 `tools/list` 从 ~354.3 KB 降到 ~28.8 KB（`check:surface-budget` 守卫，预算 front-door 30 KB / full 355 KB）。
+  收益是宿主每轮 `tools/list` 从 ~354.7 KB 降到 ~29.3 KB（`check:surface-budget` 守卫，预算 front-door 30 KB / full 355 KB）。
 - 默认 `full` 是**刻意**的：§9.4 的废弃流程要求开关「默认关闭」，且存量宿主与本站文档仍在
   调 `generate_crud_from_config`；改默认会让它们在同一个小版本里静默失败。待 AN-25 收敛完成
   后再翻转默认值。
@@ -223,6 +223,7 @@ surfaces
 | 20 | `esplus_claim` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `claimed`） | 否 | 稳定（P1-3b） |
 | 21 | `esplus_eject` | handoff 宿主 | ✅ | 更新后的整页源码（元数据 `ejected`） | 否 | 稳定（P1-3b） |
 | 22 | `verify_artifact` | 校验（宿主闭环） | ✅ | JSON `{ passed, checks, failures }`（只判不改） | 否 | 稳定（P2-2） |
+| 23 | `patch_config` | 补丁（patch@1） | ✅ | JSON `{ status, config?, nextHash, fieldDiff, ... }`（不写盘） | 否 | 稳定（P2-1） |
 
 > 只有**带场景产物的三个工具** —— `generate_scene`、`generate_crud`（compat adapter）、
 > `generate_composition` —— 在客户端支持 MCP 结构化输出时，会把产物信封挂到
@@ -234,6 +235,7 @@ surfaces
 > P2-1b（`artifact@3`）：场景信封指纹为 **SHA-256**（64 位十六进制），带 `regionHashes`（handoff 区域级哈希，进指纹）与
 > `generator: { version, contracts }`（出处，不进指纹）；组合信封 @3/@4 指纹算法不变（节点指纹随 artifact@3 变 SHA-256）。
 > `fields[].$id`（config 出处 id）只进 `CrudPageIR` 与 `fieldDiff`（rename 判定），不渲染；`check:artifact-ref` 21 项守住。
+> P2-1：`patch_config` 对 `StructuredCrudConfig` 打 `patch@1`（与 CLI `es-plus patch` / shared `applyConfigPatch` 同源；`stale-base`/`no-change`；`$id` rename；只返回新 config、不写盘）；`host.ownership.patch` 指向它。
 > P2-2：成功信封另带 `host` 块（`esplus.host@1`：`state` / `ownership` / `preflight` / `runtime` / `preview` /
 > `verify` / `next[]` / `budget`；`next[].tool` 只在当前 profile 已注册的工具里选）；`host` 不参与 `fingerprint`。
 > 资源 `esplus://host-protocol` 是宿主闭环协议的单一真源（与 host 块构造 / `verify_artifact` 同模块）。
@@ -708,8 +710,9 @@ __tests__/golden/cases/
 | 路径 | 职责 |
 |---|---|
 | `src/index.ts` | server 创建、instructions |
-| `src/tools/index.ts` | 22 工具注册（full；front-door 16） |
+| `src/tools/index.ts` | 23 工具注册（full；front-door 17） |
 | `src/host-protocol.ts` | 宿主闭环协议：host 块构造 / 状态机 / `verify_artifact` / 资源正文（P2-2） |
+| `src/tools/patch-config.ts` | `patch_config`：patch@1 MCP 入口（P2-1） |
 | `src/tools/generate-crud.ts` | 前门 + surfaces 形状 |
 | `src/tools/generate-from-config.ts` | 配置直通 + 语义告警 |
 | `src/tools/_fragment-shapes.ts` | 片段/前门字段形状 |

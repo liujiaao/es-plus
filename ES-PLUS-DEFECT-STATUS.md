@@ -957,7 +957,17 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-1d 落地（2026-12-16 · 第 119 轮）：CLI `es-plus patch` 入口
+## P2-1e 落地（2026-12-16 · 第 120 轮）：MCP `patch_config` 入口 —— P2-1 收尾
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 新工具 | ✅ `patch_config({ config, ops, baseHash? })`（full+front-door）：与 CLI / shared `applyConfigPatch` 同源；返回完整 `patch@1` 结果；**不写盘**；`rejected`（stale-base/test-failed/非法 path）→ `isError` 且无 config；`no-change` → base config 且 `nextHash===baseHash` | `host-protocol.spec` 闭环 + `check:host-protocol` 117 项 |
+| host 块 | ✅ `host.ownership.patch = { contract: "es-plus.patch@1", via: "mcp-tool", tool: "patch_config" }`；自定义宿主仍可 `host-local`；`esplus://host-protocol` 状态机/闭环/ownership 示例同步 | 同上 |
+| 工具面/预算 | ✅ 22→**23** / front-door 16→**17**；再瘦身 `patch_config` / `generate_composition` / `generate_crud_from_config` 描述；实测 front **29.3 KB** / full **354.7 KB**（预算 30/355）；快照刷新 | `check:surface-budget` / `check:tool-surface` |
+| 文档 | ✅ `mcp-server.md/.en.md` 工具表 + 闭环段；`AI-NATIVE-ARCHITECTURE.md` 工具手册/矩阵/文件地图；`README`/`why-es-plus` 计数与 KB；`packages/mcp-server/README.md` patch 小节；`server.json`/`cli-flags`；`crud-page.md` 补 CLI/MCP patch 入口；`llms` 镜像 | `check:doc-drift` / `doc-numbers` / `llms` / `docs:check` 绿 |
+| 测试/全量 | ✅ shared+mcp+cli **1725** 通过（`a19` 既有 cwd 问题）；一致性链 **190/190**；changeset **107 / 209** | vitest / `check:delivery-complete` |
+
+## P2-1d 落地（2026-12-16 · 第 119 轮）：CLI `es-plus patch` 入口：CLI `es-plus patch` 入口
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1004,7 +1014,7 @@ changeset；随后 P1-3 `handoff@1`。
 
 **P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
 `check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 剩余**：MCP patch 工具入口（`artifact@3`、`fields[].$id`、`check:artifact-ref`、CLI `es-plus patch` ✅ 见下节）。**P2-2** ✅ 已完成（见下节）。
+**P2-1 全部完成**：`patch@1` / `artifact@3` / `fields[].$id` / `check:artifact-ref` / CLI `es-plus patch` / MCP `patch_config` ✅（见下节）。**P2-2** ✅ 已完成（见下节）。
 
 ---
 
