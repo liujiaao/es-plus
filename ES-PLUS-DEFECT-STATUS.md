@@ -794,7 +794,19 @@ changeset；随后 P1-3 `handoff@1`。
 | 运行时 | ✅ `useComposition` 新 `CompositionComponentNode` + `componentHandlers`：component emit → 片段方法（payload 透传、guard 门控）/ component expose / 页面事件（`{id,data}`）；未接线 emit 走自动事件；`artifacts` 简写支持 `'component'` | 运行时用例 |
 | 全量 | ✅ shared **1129/1129**；core **778/778**；一致性链 **185/185** | — |
 
-**下一步（P1-4b-2b）**：`emitComposition` 页面发射（component 标签/ref/事件绑定、`layout` stack·grid·tabs、`slot`·`@slot`）、`@4` 版本切换与工具形状、vue2 内联页面 component、`composition-source`/provenance 适配。
+---
+
+## 组合 @4 发射器 P1-4b-2b 落地（2026-12-16 · 第 102 轮）：`emitCompositionV4`（vue3 / antdv）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 新 API | ✅ `emitCompositionV4(plan)`：normalizeCompositionPlanV4 → 片段 emitSceneArtifact；component import/ref/事件绑定；slot/`@slot`；layout stack·grid·tabs；wires/guard 走 derive;页面 `useComposition` 同源；信封 @4（layout/components/slots/fingerprint）；来源可回读；vue2 显式拒绝；旧 @3 不变 | `composition-v4-emit.spec` |
+| 页面编译 | ✅ vue3 / antdv 页面过 `@vue/compiler-sfc`（parse + compileScript + compileTemplate） | 测试 1/2 |
+| 运行时一致性 | ✅ 生成的 wires 直接喂 `useComposition`：component emit → 片段 reload（guard 门控）、component → page emit `{id,data}`、row-action → component expose | 测试 4 |
+| 边界 | ✅ 缺省 layout → 默认 stack warning；tabs 首 region 为默认 `activeTab`；多表无 master / form 死分支告警沿用；无 component/slot 的 @4 也成立 | 测试 2 |
+| 全量 | ✅ shared **1133/1133**；一致性链 **185/185** | — |
+
+**下一步（P1-4b-2c）**：`generate_composition` MCP 工具形状（kind/component/slot/layout/guard + 路由 v4）、`read_page` 回放路由、vue2 @4 内联页面、工具面快照/预算与文档、`check-composition-contract` @4 扩展；随后 P1-4c 组合 eval 腿（≥20 条）。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。

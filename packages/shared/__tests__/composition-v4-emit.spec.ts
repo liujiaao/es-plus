@@ -1,0 +1,173 @@
+/**
+ * P1-4b-2b：组合 @4 发射器（vue3 / antdv）—— component / slot / layout / guard。
+ * 1) 页面能编译（@vue/compiler-sfc parse + compileScript + compileTemplate）；
+ * 2) 模板/脚本真的含组件 import、ref、componentHandlers 绑定、slot、layout、guard；
+ * 3) 信封/指纹/来源自洽；vue2 显式拒绝；片段字节与单独发射一致；
+ * 4) 用声明的 wires 跑一遍运行时（useComposition）验证 component emit → 片段方法 / 页面事件。
+ */
+import { describe, it, expect } from 'vitest'
+import { parse, compileScript, compileTemplate } from '@vue/compiler-sfc'
+import { useComposition } from '@es-plus/core'
+import {
+  emitComposition,
+  emitCompositionV4,
+  emitSceneArtifact,
+  readCompositionSource,
+  type CompositionPlanV4,
+} from '../src/index.js'
+
+const field = (prop: string, label: string) => ({ prop, label, formtype: 'Input' })
+
+function v4Plan(extra: Partial<CompositionPlanV4> = {}): CompositionPlanV4 {
+  return {
+    name: 'OpsDashboard',
+    target: 'vue3',
+    nodes: [
+      { id: 'filter', kind: 'fragment', scene: 'form', intent: { fields: [field('status', '状态')], buttons: 'query' } },
+      { id: 'orders', kind: 'fragment', scene: 'table', intent: { fields: [field('no', '单号'), field('status', '状态')], rowButtons: [{ key: 'view', name: '查看' }, { key: 'chart', name: '刷新图表' }] } },
+      { id: 'edit', kind: 'fragment', scene: 'dialog', intent: { fields: [field('no', '单号')], mode: 'component' } },
+      {
+        id: 'chart',
+        kind: 'component',
+        component: '<HostChart>',
+        importFrom: '@/components/HostChart',
+        manifest: { exposes: ['refresh'], emits: ['point-click', 'drill'] },
+      },
+      { id: 'toolbar', kind: 'slot', slot: 'toolbar' },
+    ],
+    layout: {
+      type: 'grid',
+      regions: [
+        { id: 'top', children: ['toolbar', 'filter', '@slot'] },
+        { id: 'main', children: ['chart', 'orders', 'edit'] },
+      ],
+    },
+    wires: [
+      {
+        from: { node: 'chart', channel: 'point-click' },
+        to: { node: 'orders', channel: 'reload' },
+        guard: { '==': [{ var: 'payload.kind' }, 'row'] },
+      },
+      { from: { node: 'orders', channel: 'row-action' }, to: { node: 'edit', channel: 'open' }, when: { rowAction: 'view' } },
+      { from: { node: 'orders', channel: 'row-action' }, to: { node: 'chart', channel: 'refresh' }, when: { rowAction: 'chart' } },
+      { from: { node: 'chart', channel: 'drill' }, to: { page: 'emit', event: 'chart-drill' } },
+    ],
+    ...extra,
+  }
+}
+
+function compilePage(code: string): void {
+  const { descriptor, errors } = parse(code, { filename: 'Page.vue' })
+  expect(errors).toEqual([])
+  const script = compileScript(descriptor, { id: 'v4-page' })
+  const tpl = compileTemplate({ source: descriptor.template!.content, filename: 'Page.vue', id: 'v4-page', compilerOptions: { bindingMetadata: script.bindings } })
+  expect(tpl.errors).toEqual([])
+}
+
+describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）', () => {
+  it('生成 vue3 页面并通过 SFC 编译；component import/ref/componentHandlers/slot/layout 都在', () => {
+    const res = emitCompositionV4(v4Plan())
+    expect(res.isError).toBeFalsy()
+    expect(res.envelope!.contract).toBe('es-plus.composition@4')
+    const page = res.files!.find((f) => f.path === 'Page.vue')!
+    compilePage(page.code)
+    // 片段文件字节与单独发射一致
+    const standalone = emitSceneArtifact({ scene: 'table', intent: { ...((v4Plan().nodes[1] as { intent: Record<string, unknown> }).intent), target: 'vue3' } as never })
+    expect(res.files!.find((f) => f.path === 'orders.vue')!.code).toBe(standalone.envelope!.files[0].code)
+    // component / slot / layout
+    expect(page.code).toContain("import HostChart from '@/components/HostChart'")
+    expect(page.code).toContain('const chartRef = ref(null)')
+    expect(page.code).toContain('@point-click="page.componentHandlers[\'chart\'][\'point-click\']"')
+    expect(page.code).toContain('<slot name="toolbar" />')
+    expect(page.code).toContain('<slot />')
+    expect(page.code).toContain('data-layout="grid"')
+    expect(page.code).toContain('data-region="top"')
+    expect(page.code).toContain('data-region="main"')
+    // guard 进入页面 wires 与信封
+    expect(page.code).toContain('"guard"')
+    expect(page.code).toContain('"payload.kind"')
+    expect(res.envelope!.wires.find((w) => w.from.node === 'chart' && w.from.channel === 'point-click')!.guard).toEqual({
+      '==': [{ var: 'payload.kind' }, 'row'],
+    })
+    // component 未接线的 emit 自动升级为页面事件；faces.emit 投影
+    expect(res.envelope!.faces.emit).toEqual(expect.arrayContaining(['chart-drill', 'save']))
+    expect(res.envelope!.components).toHaveLength(1)
+    expect(res.envelope!.slots).toHaveLength(1)
+    expect(res.envelope!.layout.type).toBe('grid')
+    // 出处可回读
+    const src = readCompositionSource(page.code)
+    expect(src.kind).toBe('ok')
+    if (src.kind === 'ok') expect(src.source.contract).toBe('es-plus.composition-source@1')
+    // 文本摘要
+    expect(res.text).toContain('es-plus.composition@4')
+    expect(res.text).toContain('component "chart"')
+    expect(res.text).toContain('[guard]')
+  })
+
+  it('tabs 布局生成 activeTab 切换；antdv 用 adapter 包；默认/无 component 的 @4 也成立', () => {
+    const tabs = emitCompositionV4(
+      v4Plan({
+        target: 'antdv',
+        nodes: [
+          { id: 'orders', kind: 'fragment', scene: 'table', intent: { fields: [field('no', '单号')] } },
+          { id: 'toolbar', kind: 'slot', slot: 'toolbar' },
+        ],
+        layout: { type: 'tabs', regions: [{ id: 'list', children: ['toolbar', 'orders'] }, { id: 'empty', children: ['@slot'] }] },
+        wires: [],
+      }),
+    )
+    expect(tabs.isError).toBeFalsy()
+    const page = tabs.files!.find((f) => f.path === 'Page.vue')!
+    compilePage(page.code)
+    expect(tabs.envelope!.target).toBe('antdv')
+    expect(page.code).toContain("from '@es-plus/adapter-antdv'")
+    expect(page.code).toContain('const activeTab = ref("list")')
+    expect(page.code).toContain("@click=\"activeTab = 'empty'\"")
+    expect(page.code).toContain('data-layout="tabs"')
+
+    // 省略 layout → 默认 stack（warning）；无 component
+    const stack = emitCompositionV4({ nodes: [{ id: 'orders', kind: 'fragment', scene: 'table', intent: { fields: [field('no', '单号')] } }] })
+    expect(stack.isError).toBeFalsy()
+    expect(stack.envelope!.layout.type).toBe('stack')
+    expect(stack.warnings!.join('\n')).toContain('默认 stack')
+    compilePage(stack.files!.find((f) => f.path === 'Page.vue')!.code)
+  })
+
+  it('vue2 + @4 显式拒绝（不产半份页面）；旧 @3 emitComposition 仍输出 @3（不受影响）', () => {
+    const v2 = emitCompositionV4(v4Plan({ target: 'vue2' }))
+    expect(v2.isError).toBe(true)
+    expect(v2.files).toBeUndefined()
+    expect(v2.text).toContain('vue2')
+
+    const legacy = emitComposition({
+      name: 'Legacy',
+      target: 'vue3',
+      nodes: [{ id: 'orders', plan: { scene: 'table', intent: { fields: [field('no', '单号')] } } }],
+    })
+    expect(legacy.isError).toBeFalsy()
+    expect(legacy.envelope!.contract).toBe('es-plus.composition@3')
+  })
+
+  it('运行时：v4 页面声明的 wires 可直接喂 useComposition（component emit → 片段方法 + guard；row-action → component expose）', () => {
+    const res = emitCompositionV4(v4Plan())
+    const calls: unknown[] = []
+    const events: unknown[] = []
+    const page = useComposition({
+      nodes: {
+        filter: { artifact: 'form', ref: { __v_isRef: true, value: {} } },
+        orders: { artifact: 'table', ref: { __v_isRef: true, value: { reload: (m: unknown) => calls.push(['reload', m]), refresh: () => calls.push('refresh') } }, rowActions: ['view', 'chart'] },
+        edit: { artifact: 'dialog-component', ref: { __v_isRef: true, value: { open: () => {} } } },
+        chart: { artifact: 'component', ref: { __v_isRef: true, value: { refresh: () => calls.push('chart-refresh') } }, manifest: { exposes: ['refresh'], emits: ['point-click', 'drill'] } },
+      },
+      wires: res.wires as never,
+      emit: (event: string, ...args: unknown[]) => events.push([event, ...args]),
+    })
+    page.componentHandlers.chart['point-click']({ kind: 'row', id: 1 })
+    expect(calls).toEqual([['reload', { kind: 'row', id: 1 }]])
+    page.componentHandlers.chart['point-click']({ kind: 'other' })
+    page.componentHandlers.chart.drill({ id: 2 })
+    expect(events).toEqual([['chart-drill', { id: 'chart', data: { id: 2 } }]])
+    page.rowActionHandlers.orders({ key: 'chart', row: { id: 3 } })
+    expect(calls).toEqual([['reload', { kind: 'row', id: 1 }], 'chart-refresh'])
+  })
+})

@@ -304,6 +304,7 @@ export * from './scene/surfaces-to-config.js'
 // 它会拉进生成器，不能让「只要场景常量」的消费者（eval / 守卫）被动加载。
 export * from './scene/composition.js'
 export * from './scene/composition-v4.js'
+export * from './scene/composition-v4-emit.js'
 
 // 教学单源（A33）：formtype 决策规则由 prompt 与 schema.describe() 共用；
 // 导出它同时也是「单源可被独立断言」的前提（check:eval-prompt / prompt-teaching.test）。
