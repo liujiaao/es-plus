@@ -337,8 +337,8 @@
 > `irCommand`）：从生成页（`__esPlusSource`）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`；
 > 与 MCP `read_page({ir:true})` / `crudIrFromConfig` 同一份）；`--full` 带 losses/warnings、`-o` 写文件、组合页与非法
 > 输入明确报错；`cli.md` 命令表与「ir」小节。验证：`ir.spec` **4/4**；CLI 全量；一致性链 **185/185**。
-> **P1-1d 状态**：MCP + CLI 暴露 IR 完成；剩余站点 `:ir` 示例/截图（P1-1d-3）。
-> **当前状态（2026-12-16）**：P1-1d（MCP/CLI 暴露 IR）完成（剩余站点 `:ir` 示例/截图）；P1-3 handoff 三批完成；
+> **P1-1d 状态**：MCP + CLI 暴露 IR + 站点 `:ir` 可运行示例/截图（P1-1d-3）全部完成。
+> **当前状态（2026-12-16）**：P1-1d（MCP/CLI 暴露 IR + 站点 `:ir` 示例/截图）完成；P1-3 handoff 三批完成；
 > P1-4：P1-4a 计划层（@4 类型/归一/校验）、P1-4b-1 wire guard、P1-4b-2a 运行时 component、P1-4b-2b @4 发射器
 > （vue3/antdv）、P1-4b-2c-1 MCP 工具 @4 + 回放、P1-4b-2c-2a @4 契约守卫、**P1-4b-2c-2b vue2 @4 内联页面**均已完成；
 > @4 三端齐备（vue3/antdv 运行时页 + vue2 Options API 内联页；guard 用 core 同源 evalExpr；@4 守卫 4 组用例）。
@@ -348,8 +348,13 @@
 > （`useComposition` 逐源派发 + guard 坏输入无效果）/ 来源·指纹** 五口径计分，并做 4 处外科扰动咬合自检。结果：
 > **24/24 × 5 口径全绿**，咬合 4/4；接入 `check:composition-eval`（链 185 → **186 步**，一致性链 **186/186**）。
 > **P1-4 全部完成**（a 计划层 / b-1 guard / b-2a component 运行时 / b-2b 发射器 / b-2c-1 MCP / b-2c-2a 守卫 /
-> b-2c-2b vue2 / c eval 腿）。**剩余**：P1-1d-3 站点 `:ir` 示例/截图；P1-2d（fragment 对话框标题约定、
-> `actionsDetail.confirm/visibleWhen/permissionValue`）；
+> b-2c-2b vue2 / c eval 腿）。
+> **P1-1d-3 已完成（2026-12-16）** —— 站点 `:ir` 可运行示例：`crud-page/IrMode.vue`（`:ir` + `:http-request`，内存后端
+> 真实执行新增 POST / 编辑 PUT / 批准 POST + `patch-row` / 删除 DELETE + `reload`，页脚显示最近写请求与条数）；
+> `crud-page.md` 挂 `<demo name="crud-ir-mode" />`，component-doc 登记 + feature-coverage 台账 + 截图
+> `docs/internal/assets/ir-mode-demo.png` / `ir-mode-guide.png`；Playwright 真实浏览器 **7/7**（无 console/page error、
+> 无 4xx/5xx）；一致性链 **186/186**。
+> **剩余**：P1-2d（fragment 对话框 `open(title,row)` 标题约定、`actionsDetail.confirm/visibleWhen/permissionValue` 接线）；
 > P1-2 其余外部项（report/publish/CI/ai-relay 等）。
 > **P1-2b**：`actionsDetail` 进 `StructuredCrudConfig`（`request/visibleWhen/confirm/permissionValue`）、
 > 删掉 schema/sfc 的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留 deprecated 回退）、
