@@ -373,6 +373,10 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **P2-3b 组合示例共享单源已完成（2026-12-17 · 第 123 轮）** —— 组合画廊视图抽 `docs/product/composition-example/AiComposition.src.vue` 单源，
+> 生成主站/es-pc（`example:view:gen`）；手写重复行 **487 → 0（-100%）**；`check:example-mirror-rate`（13 项）+ `check:example-self-contained`（50 项）
+> 接链 **192→194**，`guards:index` 176；`check:composition-gallery` / `check:page-meta` 绿；一致性链 **194/194**。
+> **P2-3b 剩余**：页面壳/路由、组合 e2e ≥10（与 4 条新路由截图）。
 > **P2-3b quickstart 双路线已完成（2026-12-17 · 第 122 轮）** —— 单源 `quickstart-cases.json` hero 改「两条主路、四个案例」，
 > 新增「④ 自由组合（useComposition）」案例（三站路由 `/ai-gallery/composition`）；三站首跑页统一消费单源 hero/cases；
 > `getting-started.md` 增「两条主路」小节；`check:quickstart-routes` **70 项**接链 **192 步**；`guards:index` 173；

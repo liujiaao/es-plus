@@ -1,3 +1,11 @@
+<!-- 生成自 docs/product/composition-example/AiComposition.src.vue（scripts/gen-composition-view.mjs）—— 勿手改 -->
+<!--
+  组合画廊视图的**共享单源**（P2-3b）—— 生成到主站（es-plus-docs）与 es-pc：
+    → 运行 `npm run example:view:gen`（或 `node scripts/gen-composition-view.mjs`）
+    → 写 es-plus-docs/src/views/AiComposition.vue 与 es-pc/src/views/AiComposition.vue
+  勿直接改生成物（`check:example-mirror-rate` 守新鲜度）；es-eui 是 Vue 2 语法，单独维护。
+  占位行（仅一行注释）由生成器替换：主站注入 usePageMeta 块，es-pc 不注入。
+-->
 <template>
   <div class="cg" data-testid="composition-page">
     <header class="cg-hero">

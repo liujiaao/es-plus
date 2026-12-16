@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **173** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 97 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **176** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 99 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -170,6 +170,8 @@
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
 - `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
 - `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P2-3b 守卫：quickstart 双路线（整页 CRUD / 自由组合）+ 案例 3→4，三站同源。**
+- `check:example-mirror-rate`（`scripts/check-example-mirror-rate.mjs`）：**P2-3b 守卫：组合示例**镜像率**（主站↔es-pc 组合画廊视图抽共享单源）。** — 背景：`AiComposition.vue` 原先是主站 / es-pc 两份逐行相同的 487 行手写副本。现在抽成
+- `check:example-self-contained`（`scripts/check-example-self-contained.mjs`）：**P2-3b 守卫：组合示例**自包含**（去 mock / 不依赖后端起页）。**
 - `check:playground-table`（`scripts/check-playground-table-validate.mjs`）：**(缺头部注释)**
 - `check:ai-endpoint`（`scripts/check-ai-endpoint.mjs`）：**(缺头部注释)**
 - `check:mcp-flow-shape`（`scripts/check-mcp-flow-shape.mjs`）：**(缺头部注释)**
@@ -286,6 +288,7 @@
 - `scripts/gen-ai-case-artifact.mjs`：**由**冻结配置**确定性产出案例的 pageSchema JSON（零模型）。**
 - `scripts/gen-component-boundaries.mjs`：**生成三站的「组件能力边界」数据（阶段 4 / WP-S5 · S27）。**
 - `scripts/gen-component-catalog.mjs`：**生成三站「组件总览」目录数据（阶段 4 / WP-S1 · S9）。**
+- `scripts/gen-composition-view.mjs`：**P2-3b：把组合画廊视图（`AiComposition.vue`）从共享单源生成到主站与 es-pc。**
 - `scripts/gen-llms.mjs`：**`llms.txt` + 每页 `.md` 镜像（路线图 Wave 3 · 3.4）。** — 为什么一个中后台组件库的文档站要做这件事：我们的用户不是「翻文档的人」，而是 「让 AI 读文档再写代码的人」。SPA 文档站对这种用法是**最坏形状** —— HTML 里只有
 - `scripts/gen-prerender.mjs`：**内容页静态 HTML（路线图 3.1「每个内容页独立 HTML；深链 200；title 静态可见」）。** — 为什么这一步比「换成 history 路由」更值得先做：站点是 hash 路由，`/guide/x` 这种 路径式地址在 GitHub Pages 上没有文件 —— 抓取器、AI 工具、聊天软件的预览卡片拿到的
 - `scripts/gen-product-shots.mjs`：**产品实拍生成器（路线图 2.2）。** — 为什么要有这个脚本，而不是把截图放进仓库就完事： 截图是最容易过期的东西 —— 页面改了文案、改了布局，图还停在上一版，

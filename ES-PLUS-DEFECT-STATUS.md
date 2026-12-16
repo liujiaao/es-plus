@@ -957,7 +957,17 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
-## P2-3b quickstart 双路线（2026-12-17 · 第 122 轮）：整页 CRUD / 自由组合 + 案例 3→4
+## P2-3b 组合示例共享单源（2026-12-17 · 第 123 轮）：镜像率 487→0 + 自包含守卫
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 共享单源 | ✅ `AiComposition.vue` 抽 `docs/product/composition-example/AiComposition.src.vue`，`gen-composition-view.mjs`（`example:view:gen`）生成主站/es-pc（主站注入 `usePageMeta`，es-pc 不注入；带「生成自…」标记）；es-eui 保持 Vue2 手写、同消费 `composition-gallery` 数据 | `check:example-mirror-rate` 13 项 |
+| 镜像率 | ✅ 主站↔es-pc 手写重复行 **487 → 0**（降 **100%**，目标 ≥50%）；基线 487 写死为棘轮；`check:composition-gallery` 双页逐字节比对与 `check:page-meta` 仍绿 | 同上 / `check:composition-gallery` |
+| 自包含 | ✅ `check:example-self-contained` **50 项**：7 个组合示例/片段无 `*.mock` import、无 fetch/axios/XMLHttpRequest、无 mockData；3 站画廊数据内联且 `generatedBy` 同源；`UseComposition` 只用 `@es-plus/vue3` + 本地片段 | 同上 |
+| 守卫/全量 | ✅ 两守卫入 `SITE_CHECKS` + legacy 链 **192→194**；`guards:index` **176**；`guard-wiring` 180 check:*；`check:consistency` **194/194** | — |
+| 交付 | ✅ 空 changeset `docs-composition-example-single-source-p2-3b`（docs/site-only）；下一步 P2-3b 剩余：页面壳/路由、组合 e2e ≥10（与截图） | — |
+
+## P2-3b quickstart 双路线（2026-12-17 · 第 122 轮）：整页 CRUD / 自由组合 + 案例 3→4：整页 CRUD / 自由组合 + 案例 3→4
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
