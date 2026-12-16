@@ -495,6 +495,7 @@ export const docsData: Record<string, any> = {
     ],
     examples: [
       { group: '基础', key: 'basic', title: '基础 CRUD：一行 actions 派生', description: '只写一行 actions：工具栏、操作列、弹窗全部自动派生；增删改真正落到数据源。', component: getComponent('crud-page/01-basic'), code: code('crud-page/01-basic') },
+      { group: '基础', key: 'ir-mode', title: 'IR 模式：一份 CrudPageIR 同时表达渲染与请求', description: '不写 wrapper 的 @btn-click / @delete：data.list / data.write 由运行时自动执行；新增、编辑、批准（patch-row）、删除都真实落到内存数据源。', component: getComponent('crud-page/12-ir-mode'), code: code('crud-page/12-ir-mode') },
       { group: '弹窗', key: 'multi-dialog', title: '多弹窗绑定', description: '一个页面挂新增/编辑/批量分配三个弹窗，按钮到弹窗全靠 dialogKey 绑定。', component: getComponent('crud-page/02-multi-dialog'), code: code('crud-page/02-multi-dialog') },
       { group: '弹窗', key: 'custom-render', title: '自定义弹窗内容', description: 'dialogs.render 接管弹窗：拖拽上传真的入库，统计面板读的是实时数据。', component: getComponent('crud-page/03-custom-render'), code: code('crud-page/03-custom-render') },
       { group: '基础', key: 'dynamic-title', title: '动态标题与回填', description: 'title 写成函数跟着行数据变，编辑弹窗按 prop 路径自动回填选中行。', component: getComponent('crud-page/04-dynamic-title'), code: code('crud-page/04-dynamic-title') },

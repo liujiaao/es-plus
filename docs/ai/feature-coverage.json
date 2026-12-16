@@ -467,6 +467,16 @@
       ]
     },
     {
+      "id": "crud-page/12-ir-mode",
+      "group": "es-crud-page",
+      "title": "IR 模式：一份 CrudPageIR 同时表达渲染与请求",
+      "tokens": [
+        "crudPage",
+        "dialogs",
+        "httpRequestFn"
+      ]
+    },
+    {
       "id": "crud-page/02-multi-dialog",
       "group": "es-crud-page",
       "title": "多弹窗绑定",

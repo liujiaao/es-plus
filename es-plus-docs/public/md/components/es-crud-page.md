@@ -20,6 +20,7 @@ type: 'component'
 ## 示例
 
 - 基础 CRUD：一行 actions 派生 —— 只写一行 actions：工具栏、操作列、弹窗全部自动派生；增删改真正落到数据源。
+- IR 模式：一份 CrudPageIR 同时表达渲染与请求 —— 不写 wrapper 的 @btn-click / @delete：data.list / data.write 由运行时自动执行；新增、编辑、批准（patch-row）、删除都真实落到内存数据源。
 - 多弹窗绑定 —— 一个页面挂新增/编辑/批量分配三个弹窗，按钮到弹窗全靠 dialogKey 绑定。
 - 自定义弹窗内容 —— dialogs.render 接管弹窗：拖拽上传真的入库，统计面板读的是实时数据。
 - 动态标题与回填 —— title 写成函数跟着行数据变，编辑弹窗按 prop 路径自动回填选中行。

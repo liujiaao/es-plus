@@ -850,7 +850,20 @@ changeset；随后 P1-3 `handoff@1`。
 | 咬合 | ✅ 4 处外科扰动全部判红/自动升级（去 guard / layout 漏放 / 死 rowButton / 新增未接线 emit 自动升级） | 咬合 4/4 |
 | 接线 | ✅ `check:composition-eval`；`check:consistency:legacy` + `guard-groups`（链 185 → **186 步**）；`guards:index`（167 脚本）/`check:guard-wiring`（172 check:* / 链内 164） | 一致性链 **186/186** |
 
-**剩余**：P1-1d-3 站点 `:ir` 可运行示例与截图；P1-2d（fragment 对话框标题约定、`actionsDetail.confirm/visibleWhen/permissionValue`）；P1-2 其余外部项（changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale）。
+---
+
+## 站点 :ir 可运行示例 P1-1d-3 落地（2026-12-16 · 第 107 轮）
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| 示例 | ✅ `es-plus-docs/src/components/examples/crud-page/IrMode.vue`：`<es-crud-page :ir="ir" :http-request="httpRequest" />`，不写 schema / `@btn-click` / `@delete`；内存后端支持新增 POST、编辑 PUT、批准 POST + `patch-row`、删除 DELETE + `reload`；页脚显示最近写请求 / 最近请求 / 当前条数 | 浏览器 7/7 |
+| 文档登记 | ✅ `crud-page.md` `:ir` 章节挂 `<demo name="crud-ir-mode" />`（去重 P1-1d bullet）；`component-doc.data.ts` 登记 `crud-page/12-ir-mode`；`docs/ai/feature-coverage.json` 台账（crudPage/dialogs/httpRequestFn） | feature-coverage / data-schemas 绿 |
+| 截图 | ✅ `docs/internal/assets/ir-mode-demo.png`（示例区）/ `ir-mode-guide.png`（指南页） | Playwright 实拍 |
+| 浏览器验收 | ✅ Playwright **7/7**：demo 挂载、初始 GET、新增 POST+refresh 且新行出现、批准 `POST /api/users/1/approve` + `patch-row` 就地变已批准、删除 `DELETE /api/users/3` + reload 行消失、无 console/page error、无 4xx/5xx | 7/7 |
+| 守卫/全量 | ✅ feature-coverage / data-schemas / design-tokens / demo-* / crud-demo-contract / llms；一致性链 **186/186** | — |
+
+**P1-1d 状态**：MCP（`read_page({ir:true})`）+ CLI（`es-plus ir`）+ 站点 `:ir` 可运行示例/截图 全部完成。
+**剩余**：P1-2d（fragment 对话框 `open(title,row)` 标题约定；`actionsDetail.confirm/visibleWhen/permissionValue` 接线）；P1-2 其余外部项（changeset version/publish、CI、ai-relay 部署、发布三站、LLM eval 重测、vue2 host locale）。
 
 **下一步（P1-4b-2）**：component / slot 节点与 `layout` 页面生成（三端）、`es-plus.composition@4` 切换、
 `generate_composition` 工具形状、vue2 内联页面 guard、`composition-source`/provenance 适配。
