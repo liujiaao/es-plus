@@ -256,13 +256,28 @@ function main() {
   }
   const slugSet = (prefix) => new Set(registries[prefix] || [])
 
-  const headerLinks = parseHeaderLinks(headerSrc).map(norm)
-  const sidebarLinks = parseSidebarLinks(sidebarSrc).map(norm)
+  // P1：主站导航单源 docs/product/navigation.json（7 组 45 项 + 顶栏 7 项）→
+  // generated navigation.js → AppSidebar/AppHeader。导航面不再手写在 Vue 里，
+  // 守卫改读单源；组名/顺序/重复/孤儿/落点/三站同名同序由本守卫与 check:navigation 校验。
+  const NAV = JSON.parse(read('docs/product/navigation.json'))
+  const navLinks = NAV.sections.flatMap((x) => x.items.map((i) => norm(i.path)))
+  const headerLinks = NAV.top.map((t) => norm(t.path))
+  const sidebarLinks = navLinks
   const allLinks = new Set([...headerLinks, ...sidebarLinks])
 
   const staticRoutes = routes.filter((r) => !r.path.includes(':') && !r.path.includes('*'))
   const paramRoutes = routes.map((r) => paramPattern(r.path)).filter(Boolean)
   const byPath = new Map(routes.map((r) => [norm(r.path), r]))
+
+  // ── 0. 导航单源结构（7 组 / 组名与顺序 / 无重复）──
+  const GROUPS = ['开始', '整页 CRUD', '自由组合', 'AI 原生', '组件与引擎', '迁移与上线', '对比与关于']
+  if (NAV.sections.length !== 7) fail(`navigation.json 应为 7 组（实际 ${NAV.sections.length}）`)
+  NAV.sections.forEach((sec, i) => {
+    if (sec.title !== GROUPS[i]) fail(`navigation.json 第 ${i + 1} 组应为「${GROUPS[i]}」（实际 ${sec.title}）`)
+    if (!sec.titleEn || !Array.isArray(sec.items) || sec.items.length === 0) fail(`navigation.json 组「${sec.title}」缺 titleEn/items`)
+  })
+  const dupNav = sidebarLinks.filter((p, i) => sidebarLinks.indexOf(p) !== i)
+  if (dupNav.length) fail(`navigation.json 侧栏路径重复：${[...new Set(dupNav)].join(', ')}`)
 
   // ── 1. 每个静态页都要有入口 ──
   const orphans = staticRoutes.filter((r) => !allLinks.has(norm(r.path))).map((r) => `${r.path}（${r.name}）`)

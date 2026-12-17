@@ -1,13 +1,13 @@
 # ES-Plus
 
-> 中后台 CRUD 的配置层：一份 JSON 配置 · 三个渲染器 · 生成即编译。
+> 中后台 CRUD 的配置层：整页 CRUD · 自由组合 · 三端同源 · 可验证交付。
 
 本站每篇文档都有 Markdown 镜像（下面各节直接指向镜像原文），首页与交互页仍是浏览器页面。
 镜像与站点由同一份源生成：指南是原文，组件页是从文档数据渲染出的 API 表 —— 不会出现「索引里一段、页面里另一段」。
 
 ## 指南
 
-- [为什么是 ES-Plus](https://main.esplus-ai.com/md/guide/why-es-plus.md): 一句话总结：ES-Plus 把"表单—表格—弹窗"这条中后台最高频的链路抽象成一份 JSON Schema，把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%），让 AI 写出的代码第一次就能在 CI 里通过 vite build，让同一份配置在 Vue 3 + Element Plus、Vu…
+- [为什么是 ES-Plus](https://main.esplus-ai.com/md/guide/why-es-plus.md): 一句话总结：ES-Plus 把「表单—表格—弹窗」这条中后台最高频的链路抽象成一份 JSON Schema，把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%）；同时支持用组合/组件/布局承载非标多区块页面；让 AI 只写配置/意图，由确定性编译器产出在 Vue 3 + Element Plu…
 - [Why ES-Plus (English)](https://main.esplus-ai.com/md/guide/why-es-plus.en.md): One-liner: ES-Plus abstracts the most repetitive admin-panel chain — form, table, dialog — into a single JSON Schema. 115 lines of markup and event glue collap…
 - [快速开始](https://main.esplus-ai.com/md/guide/getting-started.md): :::warning 发布态（2026-12-17） 本文档对应 main 分支；npm latest 为 @es-plus/shared 2.0.0 / @es-plus/mcp-server 2.0.0 / @es-plus/vue3 1.9.0 / @es-plus/core 1.5.1。文中自由组合（comp…
 - [Getting Started (English)](https://main.esplus-ai.com/md/guide/getting-started.en.md): ES-Plus is the configuration layer for admin CRUD: one JSON config describes the query form, table, form and dialogs, and a renderer produces the page — which …
@@ -56,10 +56,17 @@
 - [旗舰案例 · 合同审批工作台](https://main.esplus-ai.com/flagship-approval/): 一次审批工作台的完整拆解：整页由一份 JSON 驱动，查询表单、明细表格与审批弹窗如何拼在一起。
 - [AI 生成 · 一句话成页](https://main.esplus-ai.com/ai-generated/): 一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。
 - [AI 与配置案例画廊](https://main.esplus-ai.com/ai-gallery/): AI 生成、冻结配置与手写案例合集：每个案例标注 origin、三站 claim、replay 与产物，附可下载配置与复现步骤；只有 origin=ai 的条目由模型生成。
-- [组合画廊 · 三端对照](https://main.esplus-ai.com/ai-gallery/composition/): 组合能力的三端对照：同一份配置在 Vue 3、Vue 2 与 Ant Design Vue 上的一致性证据。
+- [组合画廊 · 18 例事实与三端产物](https://main.esplus-ai.com/ai-gallery/composition/): CRUD 多面归并的组合事实与三端产物检视（18 例；数据页，不运行生成页）：证明字段归属、派生动作/弹窗与三端产物一致；composition@4 布局组合见组合工作台。
 - [MCP 工具工作流](https://main.esplus-ai.com/ai-gallery/workflows/): MCP 工具的真实调用链：输入、输出、校验结果与耗时逐条留档，与 IDE 里看到的一致。
 - [片段拼装 · 分析看板](https://main.esplus-ai.com/fragment-dashboard/): 用片段工具拼出一个非 CRUD 的分析页（片段拼装仪表盘）：宿主取数、原生图表与弹窗如何各归其位。
 - [原生 · 手写 · AI 三栏对照](https://main.esplus-ai.com/native-vs-ai/): 同一功能的三种写法并列：原生模板、手写 ES-Plus 配置、AI 产物，用同一把尺子量成本。
+- [两条主线 · 整页 CRUD 与自由组合](https://main.esplus-ai.com/two-routes/): 一份配置，两条主路：标准页面用整页 CRUD，多区块/自定义布局用自由组合；两条路共享三端渲染与可验证交付底座。
+- [能力地图](https://main.esplus-ai.com/capabilities/): es-plus 能力全景：整页 CRUD、自由组合、AI 可验证交付、三端渲染、迁移与上线，以及明确不支持的边界；每行带演示/文档/证据。
+- [整页 CRUD 完整示例](https://main.esplus-ai.com/demos/crud/): 从一份 StructuredCrudConfig 到可运行、可审、可改、可验、三端可运行的整页 CRUD：真实运行页、配置、生成物、patch、verify 与成本边界。
+- [自由组合工作台](https://main.esplus-ai.com/demos/composition/): 真实运行的 composition@4 工作台：片段 + 手写组件 + slot + layout + wires/guard，附手写 useComposition 等价示例、debug 与 handoff/verify。
+- [组合指南](https://main.esplus-ai.com/guide/composition/): 自由组合完整指南：概念、生成式与手写式两种写法、layout/component/slot/wires/guard、useComposition API、debug、handoff/eject 与边界。
+- [AI 可验证交付](https://main.esplus-ai.com/guide/ai-delivery/): AI 只写配置/意图：artifact@3、patch@1、host-protocol@1、verify_artifact、handoff/eject 与 eval/claim 阶梯——保证什么、不保证什么、如何复跑。
+- [useComposition 手写组合页](https://main.esplus-ai.com/advanced/use-composition/): 不经过生成器，用模板 refs + useComposition 装配多区块页面：节点、wires、emit、componentHandlers 与 debug 三视图。
 - [组件总览](https://main.esplus-ai.com/components/): ES-Plus 六个核心组件一览：每个组件解决什么问题、对应文档与三端支持情况。
 - [版本支持策略](https://main.esplus-ai.com/version-matrix/): 各包的 peerDependencies 与 Node 要求矩阵（由脚本从 package.json 读取生成）、弃用周期与兼容别名策略。
 - [Playground 在线试](https://main.esplus-ai.com/playground/): 在线改 JSON 配置，实时看表单、表格与弹窗的渲染结果，不用装任何依赖。

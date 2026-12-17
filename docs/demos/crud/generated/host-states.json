@@ -1,0 +1,46 @@
+{
+  "$comment": "trail 由 scripts/gen-crud-demo.mjs 逐步调用真实 transitionHostState 得到；非法迁移会抛错。",
+  "contract": "esplus.host@1",
+  "states": [
+    "draft",
+    "validated",
+    "generated",
+    "read",
+    "patched",
+    "verified"
+  ],
+  "envelopeState": "generated",
+  "trail": [
+    {
+      "from": "draft",
+      "action": "validate",
+      "to": "validated"
+    },
+    {
+      "from": "validated",
+      "action": "generate",
+      "to": "generated"
+    },
+    {
+      "from": "generated",
+      "action": "read",
+      "to": "read"
+    },
+    {
+      "from": "read",
+      "action": "patch",
+      "to": "patched"
+    },
+    {
+      "from": "patched",
+      "action": "verify",
+      "to": "verified"
+    }
+  ],
+  "final": "verified",
+  "invalidTransition": {
+    "from": "draft",
+    "action": "verify",
+    "throws": true
+  }
+}

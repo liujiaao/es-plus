@@ -1,0 +1,100 @@
+{
+  "$comment": "AI 来路取自真实冻结案例（docs/cases/ai-cases.json + employee-roster.config.json / .meta.json）；本页没有运行模型，也没有把 AI 案例说成用户管理页的 AI 版本。",
+  "id": "employee-roster",
+  "title": "员工花名册",
+  "origin": "ai",
+  "tier": "S1",
+  "clusters": [
+    "C1",
+    "C3",
+    "C6",
+    "C10"
+  ],
+  "claim": "execute",
+  "sites": {
+    "es-plus-docs": "execute",
+    "es-pc": "compile",
+    "es-eui": "compile"
+  },
+  "host": {
+    "kind": "generic",
+    "route": "/ai-gallery"
+  },
+  "mode": "schema",
+  "targets": [
+    "vue3",
+    "vue2",
+    "antdv"
+  ],
+  "replay": {
+    "kind": "frozen-config"
+  },
+  "provenance": {
+    "nl": "做一个员工花名册页面：查询区有姓名、部门和在职状态；列表展示工号、姓名、部门、在职状态和入职日期，部门列与在职状态列居中对齐。需要三个弹窗：add 新增员工弹窗、edit 编辑员工弹窗、view 查看员工详情弹窗，其中 view 弹窗全屏展示。姓名、工号、部门不能为空，提交前必须有必填校验。在职状态在表格里用彩色标签显示（在职为 success，离职为 danger），取值为 1 和 0；入职日期用日期选择器。",
+    "model": "deepseek-v4-flash",
+    "generatedAt": "2026-10-26",
+    "attempts": 1,
+    "command": "ESPLUS_AI_MODEL=deepseek-v4-flash node packages/cli/build/index.js create employee-roster -d \"<nl>\" --ai -m schema -t vue3 --emit-config docs/cases/generated/employee-roster.config.json --force"
+  },
+  "meta": {
+    "id": "employee-roster",
+    "title": "员工花名册",
+    "nl": "做一个员工花名册页面：查询区有姓名、部门和在职状态；列表展示工号、姓名、部门、在职状态和入职日期，部门列与在职状态列居中对齐。需要三个弹窗：add 新增员工弹窗、edit 编辑员工弹窗、view 查看员工详情弹窗，其中 view 弹窗全屏展示。姓名、工号、部门不能为空，提交前必须有必填校验。在职状态在表格里用彩色标签显示（在职为 success，离职为 danger），取值为 1 和 0；入职日期用日期选择器。",
+    "generator": "es-plus create --ai",
+    "command": "ESPLUS_AI_MODEL=deepseek-v4-flash node packages/cli/build/index.js create employee-roster -d \"<上方 nl>\" --ai -m schema -t vue3 --emit-config docs/cases/generated/employee-roster.config.json --force",
+    "model": "deepseek-v4-flash",
+    "endpoint": "Anthropic Messages 兼容中继（仓库不保存地址与密钥）",
+    "generatedAt": "2026-10-26",
+    "attempts": 1,
+    "target": "vue3",
+    "mode": "schema",
+    "warnings": [],
+    "artifactFrom": "docs/cases/generated/employee-roster.config.json（generateFromConfig 确定性产出，见 scripts/gen-ai-case-artifact.mjs）",
+    "promptTrials": {
+      "count": 4,
+      "note": "前 3 次提示词试跑分别出现：漏 required / 漏 tagType；只生成 1 个弹窗且按钮指向不存在的 dialogKey（生成器给了「点了不会有任何反应」告警）。第 4 次（并显式点出 add/edit/view 三个弹窗键）一次通过，本产物即第 4 次结果 —— 案例**只收录通过的那一次**，失败试跑不隐藏于此条 note 之外，也不当作产物。"
+    }
+  },
+  "artifacts": {
+    "schema": "docs/cases/generated/employee-roster.json",
+    "meta": "docs/cases/generated/employee-roster.meta.json",
+    "mock": "docs/cases/generated/employee-roster.mock.js",
+    "config": "docs/cases/generated/employee-roster.config.json"
+  },
+  "source": "docs/cases/generated/employee-roster.config.json",
+  "configHash": "59ccaaa5263aab32c37ea83e91e8908ae58bf545c3f4cb3e4c6e3677b6dd6de4",
+  "contrast": {
+    "purchase-approval": {
+      "id": "purchase-approval",
+      "title": "采购申请审批页",
+      "origin": "ai",
+      "claim": "compile",
+      "sites": {
+        "es-plus-docs": "compile",
+        "es-pc": "compile",
+        "es-eui": "compile"
+      },
+      "host": {
+        "kind": "custom",
+        "route": "/ai-generated"
+      },
+      "replay": {
+        "kind": "unavailable",
+        "reason": "历史产物：生成于 --emit-config 落地之前，模型输出的 StructuredCrudConfig 未被保存（docs/internal/ai-showcase-matrix-plan.md §3 G5），因此无法机械重放。补一次模型调用重新生成即可升级为 frozen-config；在此之前本案例的可信度由 check:generated-case 的逐条断言承担。"
+      },
+      "provenance": {
+        "nl": "做一个采购申请列表页：查询区有申请单号和状态（待审批/已通过/已驳回）。列表展示申请单号、申请人、金额、状态、申请时间；状态列用中文标签并带颜色；工具栏左侧有一个「新增」按钮，点击打开新增弹窗；操作列「查看」打开采购申请详情弹窗，「驳回」「通过」两个按钮需要审批权限 approval:audit。新增弹窗包含申请单号、申请人、金额、状态、驳回原因；申请单号、申请人、金额必填；驳回原因仅当状态选择「已驳回」时显示且必填。",
+        "model": "deepseek-v4-flash",
+        "generatedAt": "2026-10-25",
+        "attempts": 1
+      },
+      "artifacts": {
+        "schema": "docs/cases/generated/purchase-approval.json",
+        "meta": "docs/cases/generated/purchase-approval.meta.json",
+        "mock": "docs/cases/generated/purchase-approval.mock.js",
+        "story": "docs/cases/generated/purchase-approval.story.json"
+      }
+    }
+  },
+  "note": "员工花名册是 origin=ai 的独立案例：模型只写 StructuredCrudConfig（0 个函数），保存了 config 所以可机械重放；它不是用户管理页的 AI 版本。"
+}

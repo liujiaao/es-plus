@@ -76,6 +76,22 @@ check(state.publishedTools?.frontDoor === 15, 'release-state.publishedTools.fron
 check(has('README.md', '23 tools') || has('README.md', '23 个') || has('README.md', '23 tools / 17 front-door') || has('README.md', '23'), 'README.md 应说明 main 的工具面（当前 23/17），并与发布态提示并存')
 check(JSON.stringify(state.unreleased || []).includes('自由组合') && JSON.stringify(state.unreleased).includes('patch@1'), 'release-state.unreleased 应包含自由组合与 patch@1')
 
+// 三站发布态横幅（用户 2026-12-17 确认：先按 main 未发布提示落地）
+const BANNERS = [
+  ['es-plus-docs/src/components/layout/ReleaseBanner.vue', 'es-plus-docs/src/App.vue'],
+  ['es-pc/src/components/ReleaseBanner.vue', 'es-pc/src/layouts/DocLayout.vue'],
+  ['es-eui/src/components/ReleaseBanner.vue', 'es-eui/src/App.vue'],
+]
+for (const [bannerRel, appRel] of BANNERS) {
+  check(existsSync(join(ROOT, bannerRel)), `${bannerRel} 不存在（main 未发布横幅）`)
+  check(existsSync(join(ROOT, appRel)) && read(appRel).includes('ReleaseBanner'), `${appRel} 未挂载 ReleaseBanner`)
+  check(has(bannerRel, 'main 未发布') && has(bannerRel, 'versionLine'), `${bannerRel} 未从 release-state 生成 main 未发布提示`)
+  check(has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 未说明未发布能力`)
+}
+for (const site of ['es-plus-docs', 'es-pc', 'es-eui']) {
+  check(has(`${site}/src/data/generated/release-state.js`, 'published'), `${site} 未生成 release-state 数据（运行 npm run site-data:gen）`)
+}
+
 // 版本脚注/发布态：当前共享包仍为 2.0.0（未发版）；若 shared 已 bump，则说明已进入发版流程，提示同步
 const sharedVersion = JSON.parse(read('packages/shared/package.json')).version
 if (String(sharedVersion) !== '2.0.0') {

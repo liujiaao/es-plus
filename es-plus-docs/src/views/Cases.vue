@@ -1,16 +1,52 @@
 <template>
   <div class="cases-page">
     <div class="cases-hero">
-      <h1>核心案例</h1>
+      <h1>案例总览</h1>
       <p>
-        按 <strong>L1–L5 学习梯度</strong>组织：从 30 秒上手，到零事件联动、复杂痛点、vxe/virtual 极限场景，
-        再到 render 逃生舱。每个案例回答「<strong>原生怎么写 vs es-plus 怎么写</strong>」。
+        先选<strong>两条主线</strong>（整页 CRUD / 自由组合），再按 <strong>L1–L5 学习梯度</strong>看单个能力：
+        从 30 秒上手，到零事件联动、复杂痛点、vxe/virtual 极限场景，再到 render 逃生舱。
+        每个案例回答「<strong>原生怎么写 vs es-plus 怎么写</strong>」；AI 案例按 <strong>origin</strong>（AI 生成 / 冻结配置 / 手写）如实标注。
       </p>
     </div>
 
     <!-- 旗舰案例：单个组件案例讲「一个能力」，这一页讲它们串成完整业务闭环。
          放在梯度之前 —— 它是三站对照「一份 JSON 三端跑」最直观的入口。 -->
     <div class="cta-stack">
+      <!-- P1：两条主线放在最前：先选路线（整页 CRUD / 自由组合），再看 L1–L5 与专项案例。 -->
+      <router-link to="/two-routes" class="flagship-cta">
+        <span class="flagship-cta-badge">两条主线</span>
+        <span class="flagship-cta-body">
+          <span class="flagship-cta-title">整页 CRUD 与自由组合：先选路线，再看案例</span>
+          <span class="flagship-cta-desc">
+            标准列表页用配置；多区块/自定义布局用组合；两条路共享三端渲染与可验证交付底座 ——
+            决策表、最小代码对比与边界一页看清
+          </span>
+        </span>
+        <span class="flagship-cta-arrow">→</span>
+      </router-link>
+
+      <router-link to="/demos/crud" class="flagship-cta">
+        <span class="flagship-cta-badge">完整示例</span>
+        <span class="flagship-cta-body">
+          <span class="flagship-cta-title">整页 CRUD：从一份配置到运行、patch、verify、三端</span>
+          <span class="flagship-cta-desc">
+            真实运行页（本地 mock）+ 最小/完整配置 + Page.vue/Schema/IR/artifact/host + 真实 patch 与 verify 结果
+          </span>
+        </span>
+        <span class="flagship-cta-arrow">→</span>
+      </router-link>
+
+      <router-link to="/demos/composition" class="flagship-cta">
+        <span class="flagship-cta-badge">完整示例</span>
+        <span class="flagship-cta-body">
+          <span class="flagship-cta-title">自由组合：多区块工作台，生成式 + 手写 useComposition</span>
+          <span class="flagship-cta-desc">
+            composition@4 生成 Page.vue 真实运行 + 手写运行时等价示例 + debug 三视图 + handoff/verify 与边界
+          </span>
+        </span>
+        <span class="flagship-cta-arrow">→</span>
+      </router-link>
+
       <router-link to="/flagship-approval" class="flagship-cta">
         <span class="flagship-cta-badge">旗舰案例</span>
         <span class="flagship-cta-body">
@@ -58,10 +94,10 @@
       <router-link to="/ai-gallery" class="flagship-cta ai-cta">
         <span class="flagship-cta-badge ai-cta-badge">AI 画廊</span>
         <span class="flagship-cta-body">
-          <span class="flagship-cta-title">全部 AI 案例：按能力簇分组，产物可下载、可重放</span>
+          <span class="flagship-cta-title">AI 与配置案例：按能力簇分组，origin / claim / replay 如实标注</span>
           <span class="flagship-cta-desc">
-            每个案例标注 claim 与「是否可机械重放」（产物 = 编译(冻结配置)）—— 清单来自
-            <code>docs/cases/ai-cases.json</code> 单一真源，新增案例不必改页面
+            10 例中只有 origin=ai 的条目由模型生成；冻结配置与手写页不冒充 AI。每个案例标注本端 claim 与是否可机械重放 ——
+            清单来自 <code>docs/cases/ai-cases.json</code> 单一真源，新增案例不必改页面
           </span>
         </span>
         <span class="flagship-cta-arrow">→</span>

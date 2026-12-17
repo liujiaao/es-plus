@@ -6,76 +6,74 @@
 > **它不会悄悄过期**：下面的「机器可读事实块」由 `check:nav-coverage` 逐项核对 ——
 > 三站的静态页数、主站导航目标数与 i18n key 数一旦变化而本文档没同步，守卫立即判红。
 
-## 一、同构的是**骨架**，不是 DOM 结构
+## 一、同构的骨架（P1，2026-12-17）
 
-三站必须覆盖同一套 7 个骨架节点（内容层面同构）：
+三站覆盖同一套 **7 组导航骨架 + 两条主线 + 证据/边界**（内容层面同构）：
 
-| # | 节点 | 内容 | 三站现状 |
+| # | 骨架 | 内容 | 三站现状 |
 | --- | --- | --- | --- |
-| 1 | 首页 | 品牌故事 + 渲染端身份 + 三承诺 + L2 头号案例 | ✅ 三站 |
-| 2 | 快速开始 | 安装 / 注册 / 第一个 CRUD（中英可切） | ✅ 三站 |
-| 3 | 核心案例 | L1–L5 场景化梯度（含 Playground、AI 证据页） | ✅ 三站 |
-| 4 | 组件 API | EsForm / EsTable / EsDialog / EsCrudPage / useDialog / 组件总览 | ✅ 三站 |
-| 5 | 引擎 | vxe / virtual | ✅ 三站 |
-| 6 | AI 工具链 | MCP / CLI / AiCrud / Playground | ✅ 三站 |
-| 7 | 生态 | 迁移指南 / 竞品对比 / FAQ / 基准 / 路线图 / Vue2-EOL | ✅ 三站（2026-12 补齐） |
+| 1 | 首页 | 双主线定位（一份配置，两条主路）+ 首屏证据 + 渲染端身份 + 4 承诺卡（整页 CRUD / 自由组合 / 三端按端适配 / AI 可验证交付） | ✅ 三站（子站 H1 保留品牌定位句） |
+| 2 | 两条主线 | `/two-routes` 决策表；`/demos/crud` 整页 CRUD 完整故事；`/demos/composition` 自由组合工作台；`/guide/composition`、`/advanced/use-composition` | ✅ 主站；es-pc 组合工作台链主站/本端示例；es-eui 组合以本地高级联动 + 片段拼装 + 画廊为主（Vue2 组合工作台未上线，如实标注） |
+| 3 | 整页 CRUD | 完整指南 / 完整示例 / 旗舰案例 / AI 一句话成页；es-pc 完整示例 = EsCrudPage、es-eui = EsCrudPage | ✅ 三站 |
+| 4 | 自由组合 | 组合指南 / 组合工作台 / useComposition / 片段拼装 / 组合画廊（18 例仅事实检视） | ✅ 主站；es-pc 链主站；es-eui 本地组合/片段/画廊 |
+| 5 | AI 原生 | AI 工坊 / 可验证交付 / MCP / CLI / 案例画廊（origin·本端 claim）/ 工具工作流 / 评测 / 三栏对照 | ✅ 三站（主站最全；子站链主站 canonical） |
+| 6 | 组件与引擎 | 组件总览 / EsForm / EsTable / EsDialog / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
+| 7 | 迁移与上线 / 对比与关于 | Vue2 指南 / AntDV 适配 / 迁移 / 权限 i18n / Schema 接入 / Vue2 EOL / 上线检查 / 版本矩阵；对比（含护城河）/ 路线图 / FAQ / 变更 / 贡献 | ✅ 主站；子站按端裁剪并链主站 |
 
-**同构 ≠ 同一份 DOM**。三站的导航模型、布局能力、渲染端限制都不同，强行统一 DOM
-会让每站都写不出最合适的结构。所以规范的是「**骨架节点齐全**」，实现方式允许不同 —— 见第三节。
+**同构 ≠ 同一份 DOM**。三站导航模型、布局能力、渲染端限制不同；规范的是「**7 组同名同序 + 两条主线入口 + 证据可查 + 边界如实**」，实现方式允许不同。
 
-## 二、三站实际结构（2026-12-12 核对）
+## 二、三站实际结构（2026-12-17 核对）
 
 ### 主站 `es-plus-docs`（Vue 3 + Element Plus）
 
-- **路由**：hash 路由（`/#/…`），强调「无需服务端重写」
-- **导航**：顶栏（`AppHeader`：搜索 / 主题 / 语言）+ 侧栏（`AppSidebar`：8 个分组，共 36 项）
-- **侧栏分组**：起步(6) / 核心案例(5) / 组件(7) / 引擎(1) / AI 编码(3) / AI 证据(5) / 生态(6) / 关于(8)
-- **H1 口径**：**能力句** —— 「一份 JSON 配置 生成整页 CRUD」（`home.heroTitleLine1/2`，i18n 单源）
+- **路由**：hash 路由（`/#/…`）；21 个静态页（含 `/two-routes`、`/capabilities`、`/demos/crud`、`/demos/composition`、`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition`）
+- **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 45 项**
+- **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件与引擎(8) / 迁移与上线(8) / 对比与关于(5)
+- **H1 口径**：能力句 —— 「一份配置，两条主路 / 整页 CRUD 与自由组合」（`home.heroTitleLine1/2`，i18n 单源）
+- **发布态**：顶部 `ReleaseBanner`（main 未发布；版本由 `docs/product/release-state.json` 生成）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/vue3`
 
 ### `es-pc`（Vue 3 + Ant Design Vue）
 
-- **路由**：hash 路由
-- **导航**：**纯侧栏**（`DocLayout`；顶部只有搜索/主题，不做主导航）—— 因为 Ant Design Vue 的
-  信息密度更依赖侧栏分组，顶栏主导航会与之打架
-- **侧栏分组**：首页 / 核心案例 / 案例与证据 / 组件总览 / 快速上手 / 上线检查清单 /
-  生态与对比（FAQ·对比·基准·路线图·Vue2-EOL）/ 组件 / 高级 / 高级联动
-- **H1 口径**：**品牌定位句** —— 「中后台 CRUD 的配置层」（`brand.positioning`，`docs/brand/slogan.json` 单源）
+- **路由**：hash 路由；29 个静态页
+- **导航**：**纯侧栏 7 组**（`DocLayout`）；顶栏仅搜索/主题，landing **保留侧栏**（P1 修：此前 landing 隐藏侧栏且无顶栏主导航 → 桌面无导航）
+- **侧栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于（与主站同名同序；本端没有的页链主站 canonical）
+- **H1 口径**：品牌定位句「中后台 CRUD 的配置层」
+- **发布态**：`ReleaseBanner`（顶部）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/adapter-antdv` + 一行安装命令
 
 ### `es-eui`（Vue 2 + Element UI）
 
-- **路由**：hash 路由
-- **导航**：**顶栏 7 项 + 页内目录**（`App.vue` 顶栏；`DocShell` 依据 `utils/doc-nav.js` 的
-  DOC_NAV 27 条生成子页侧栏）—— 因为 Element UI 2.x 的侧栏在窄屏表现差，且 Vue 2 站的
-  页面层级更深（`/guide/*`、`/component/*`）
-- **H1 口径**：同 `es-pc`（`brand.positioning` 单源）
+- **路由**：hash 路由；38 个静态页（`/component/installation`、`/component/quickstart` 改为重定向，不再作为页面）
+- **导航**：顶栏 7 项（首页 / 两条主线(主站) / 快速开始 / 组件 / AI 原生 / 对比 / Playground）+ 左栏 **7 组**（`utils/nav-groups.js`，与主站同名同序）+ 右栏 TOC
+- **左栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于
+- **H1 口径**：品牌定位句（`brand.positioning` 单源）
+- **发布态**：`ReleaseBanner`（顶部）
 - **渲染端身份**：`hero-identity` 行写明 `@es-plus/vue2` + `element-ui`
 
 ## 三、有意差异（不是不一致，是设计决定）
 
 | # | 差异 | 主站 | es-pc | es-eui | 为什么允许 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 导航模型 | 顶栏 + 侧栏 | 纯侧栏 | 顶栏 + 页内目录 | 三站信息量与 UI 库布局能力不同；统一 DOM 会牺牲每站可用性（S8） |
-| 2 | H1 口径 | 能力句（做什么） | 品牌定位句（是什么） | 品牌定位句 | 主站是入口、需要立刻说清价值；子站先回答「我是哪一端」（S24，本节即该约定的落点） |
-| 3 | 组件文档深度 | 全量 API 表 + 能力边界 | 渲染端差异 + 能力边界 | 渲染端差异 + 能力边界 | 子站不重复主站全量 API（避免索引稀释），差异在子站强制列出 |
+| 1 | 导航模型 | 顶栏 7 + 侧栏 7 组/45 项 | 纯侧栏 7 组 | 顶栏 7 + 左栏 7 组 + 右栏 TOC | 三站信息量与 UI 库布局能力不同；7 组同名同序保证可迁移 |
+| 2 | H1 口径 | 能力句（两条主路） | 品牌定位句 | 品牌定位句 | 主站是入口、先讲价值；子站先回答「我是哪一端」 |
+| 3 | 内容深度 | 完整两条主线 demo + 全部指南 | 本端完整页 + 主站 canonical 组合/交付 | Vue2 本端页 + 主站 canonical 组合/交付 | 子站不重复全量内容，差异强制列出；主站是 canonical |
 | 4 | 代码示例语法 | Vue 3 + Element Plus | Vue 3 + AntDV | Vue 2 + Element UI | 示例必须能直接抄进本站渲染端 |
-| 5 | 主题 | 浅色 + 深色 | 浅色 + 深色 | **仅浅色** | Element UI 2.x 无官方深色方案，硬做会「半深半浅」（已在页脚声明） |
-| 7 | 按钮主色 | 品牌色 `#3b82f6` | 品牌色 + AntDV 默认主色 | 品牌色 + Element UI 默认主色 | `--es-brand-primary` **三站同源**（`sync-tokens` 分发）；但组件库按钮沿用各库主色 —— 保留平台原生观感，硬改会与库的 hover/disabled 态错配（D35） |
-| 6 | 中英双语 | 全站 i18n | 关键页（快速开始等）中英切换 | 同 es-pc | 翻译量 vs 收益；未翻译页不假装支持 |
+| 5 | 主题 | 浅色 + 深色 | 浅色 + 深色 | **仅浅色** | Element UI 2.x 无官方深色方案（页脚已声明） |
+| 6 | 中英双语 | 全站 i18n | 关键页中英切换 | 同 es-pc | 未翻译页不假装支持 |
+| 7 | 发布态 | 三站统一 `ReleaseBanner` | 同左 | 同左 | 防「文档能力领先 npm」；发版后统一撤下 |
 
-> 差异 1/2 曾被审计列为「不一致」（S8/S24）。**处理方式是把它写进规范**（本节），
-> 而不是强行统一 —— 统一 DOM 的代价大于收益，而无记录的差异会让下一个人反复"修"它。
+> 差异 1/2 是设计决定（S8/S24），不是待修缺陷；P1 把它们统一到 **7 组同名同序**，同时保留各端导航模型。
 
 ## 四、机器可读事实块（由 `check:nav-coverage` 核对）
 
 ```
 <!-- structure-facts:start -->
-main.staticPages = 14
-main.navTargets = 43
-main.i18nKeys = 57
-es-pc.staticPages = 29
-es-eui.staticPages = 39
+main.staticPages = 21
+main.navTargets = 46
+main.i18nKeys = 1
+es-pc.staticPages = 30
+es-eui.staticPages = 38
 <!-- structure-facts:end -->
 ```
 

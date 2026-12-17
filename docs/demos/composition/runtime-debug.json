@@ -1,0 +1,175 @@
+{
+  "resolution": {
+    "behavior": "data-wiring",
+    "nodes": [
+      {
+        "id": "filters",
+        "artifact": "form"
+      },
+      {
+        "id": "orders",
+        "artifact": "table",
+        "role": "master"
+      },
+      {
+        "id": "edit",
+        "artifact": "dialog-component"
+      },
+      {
+        "id": "chart",
+        "artifact": "component"
+      }
+    ],
+    "defaultTableId": "orders",
+    "faces": {
+      "expose": [
+        "refresh",
+        "reload",
+        "open"
+      ],
+      "emit": [
+        "chart-point-click",
+        "save"
+      ]
+    }
+  },
+  "wiring": {
+    "wires": [
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "edit",
+          "channel": "open"
+        },
+        "when": {
+          "rowAction": "edit"
+        },
+        "guard": {
+          "==": [
+            {
+              "var": "row.status"
+            },
+            "pending"
+          ]
+        }
+      },
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "chart",
+          "channel": "refresh"
+        },
+        "when": {
+          "rowAction": "sync-chart"
+        }
+      },
+      {
+        "from": {
+          "node": "chart",
+          "channel": "point-click"
+        },
+        "to": {
+          "page": "emit",
+          "event": "chart-point-click"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "query"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "reload"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "submit"
+        },
+        "to": {
+          "page": "emit",
+          "event": "save"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "reset"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "reload"
+        }
+      },
+      {
+        "from": {
+          "node": "edit",
+          "channel": "onSuccess"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "refresh"
+        }
+      }
+    ],
+    "rowRoutes": [
+      {
+        "from": "orders:row-action",
+        "to": "edit:open",
+        "when": "edit",
+        "guard": {
+          "==": [
+            {
+              "var": "row.status"
+            },
+            "pending"
+          ]
+        }
+      },
+      {
+        "from": "orders:row-action",
+        "to": "chart:refresh",
+        "when": "sync-chart"
+      }
+    ],
+    "componentRoutes": [
+      {
+        "from": "chart:point-click",
+        "to": "page:emit:chart-point-click"
+      }
+    ],
+    "formRoutes": [
+      {
+        "from": "filters:query",
+        "to": "orders:reload"
+      },
+      {
+        "from": "filters:submit",
+        "to": "page:emit:save"
+      },
+      {
+        "from": "filters:reset",
+        "to": "orders:reload"
+      }
+    ],
+    "dialogSuccessRoutes": [
+      {
+        "from": "edit:onSuccess",
+        "to": "orders:refresh"
+      }
+    ],
+    "pageEvents": [
+      "chart-point-click",
+      "save"
+    ]
+  },
+  "note": "由真实 useComposition({debug:true}) 在同源 wires 上计算（Node 侧、无 DOM）。生成页内嵌的 wires 与 envelope.wires 逐字相同；页面运行时未开 debug（见页面「边界」）。"
+}

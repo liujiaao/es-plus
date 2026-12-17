@@ -79,9 +79,9 @@ ES-Plus 不做平台，也不自带组件：它渲染在 Element Plus / Element 
 
 ## 我们的护城河（截至 2026-12-17；也是风险清单）
 
-1. **可验证的 AI 交付闭环**（最强）：受限配置/意图 → 确定性编译 → `artifact@3`（SHA-256/regionHashes/generator）→ `read_page` → `patch@1`（`$id`/diff/nextHash）→ `host-protocol@1`/`verify_artifact` → handoff/eject → eval/claim。**风险**：多数能力尚未发布（published `shared@2.0.0` 仍是 composition@3/artifact@2）；评测为单模型、固定语料、非业务正确率（`exactIntentFull 32.56%`）；通用模型/竞品会追赶。
+1. **可验证的 AI 交付闭环**（最强）：受限配置/意图 → 确定性编译 → `artifact@3`（SHA-256/regionHashes/generator）→ `read_page` → `patch@1`（`$id`/diff/nextHash）→ `host-protocol@1`/`verify_artifact` → handoff/eject（整页 CRUD）→ eval/claim。**风险**：多数能力尚未发布（published `shared@2.0.0` 仍是 composition@3/artifact@2）；评测为单模型、固定语料、非业务正确率（`exactIntentFull 32.56%`）；通用模型/竞品会追赶。
 2. **同一份配置跨 Vue2 / Vue3 / AntDV**：不是「只差一行 import/一致界面」——schema/行为契约一致，wrapper/组件/能力按端适配（tri-render 中位差 antdv 17 行、Vue2 78 行；能力矩阵有 virtual/editConfig 差异）；**风险**：fast-crud 等也支持多 UI；Vue2 EOL 窗口期变窄。
-3. **两条主线 + 逃生舱**：整页 CRUD 不锁死；多区块/自定义布局走组合（stack/grid/tabs、component/slot、wires/guard）；可 handoff/eject 接管、render 逃生舱。**风险**：自由组合的站点演示尚未上线（P1）；页面壳/多页路由/登录明确不做。
+3. **两条主线 + 逃生舱**：整页 CRUD 不锁死；多区块/自定义布局走组合（stack/grid/tabs、component/slot、wires/guard）；整页 CRUD 支持 handoff/eject 接管，组合页以 `read_page(compositionPlan)` + 重生成/人工接管；render 逃生舱。**风险**：组合页在 es-eui（Vue 2.6）不可直接运行（需 Vue 2.7 或构建期映射）；页面壳/多页路由/登录明确不做。
 4. **迁移与离线**：Vue2 EOL 路径、离线 CLI/本地 MCP、开源可自部署；**风险**：迁移只覆盖包重命名/原生 Element→es-plus/Vue2 EOL，无其它 CRUD 框架/存量 SFC 自动迁移；不能写「换一行 import 成本接近 0」。
 5. **工程可信度**：180 余条 `check:*`、e2e、eval、单源文档、claim/replay 阶梯、benchmark 的诚实口径；**风险**：守卫不保证叙事正确（本仓库自己曾出现三端口径、AI origin、死链与旧文档）；「守卫多」不等于用户价值。
 

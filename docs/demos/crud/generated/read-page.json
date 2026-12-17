@@ -1,0 +1,185 @@
+{
+  "$comment": "read_page 的真实回读：handler 输出与 buildReadPageResult 的结构化结果；IR 不携带 __esPlusSource（irLosses 如实列出）。",
+  "tool": "read_page",
+  "profile": "full",
+  "input": {
+    "code": "generated/schema.ts",
+    "label": "schema.ts",
+    "ir": true
+  },
+  "handler": {
+    "isError": false,
+    "textBytes": 15206,
+    "textSha256": "2ab13131e27988857cd2ed507b49a3bd26d6b81fe54c2c026e29d1496f5915da",
+    "hasIrSection": true,
+    "includesFullConfig": true,
+    "includesIr": true
+  },
+  "result": {
+    "ok": true,
+    "kind": "page",
+    "contract": "es-plus.page-source@1",
+    "target": "vue3",
+    "mode": "schema",
+    "lossy": [],
+    "surfacesLossy": [],
+    "irLosses": [
+      {
+        "path": "__esPlusSource",
+        "kind": "ignored-in-mode",
+        "detail": "生成出处由 read_page/readCompositionSource 管理，IR 不携带"
+      }
+    ],
+    "configHash": "0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2",
+    "ir": {
+      "contract": "es-plus.crud@4",
+      "data": {
+        "list": {
+          "method": "GET",
+          "url": "/api/demo/users"
+        },
+        "write": {
+          "add": {
+            "method": "POST",
+            "url": "/api/demo/users",
+            "body": "form",
+            "onSuccess": "refresh"
+          },
+          "edit": {
+            "method": "PUT",
+            "url": "/api/demo/users/:id",
+            "body": "form",
+            "onSuccess": "refresh"
+          },
+          "delete": {
+            "method": "DELETE",
+            "url": "/api/demo/users/:id",
+            "onSuccess": "refresh"
+          }
+        }
+      },
+      "fields": [
+        {
+          "prop": "name",
+          "label": "姓名",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "minWidth": 100,
+          "required": true
+        },
+        {
+          "prop": "dept",
+          "label": "部门",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "formtype": "Select",
+          "dataOptions": [
+            {
+              "label": "研发中心",
+              "value": "研发中心"
+            },
+            {
+              "label": "产品部",
+              "value": "产品部"
+            },
+            {
+              "label": "市场部",
+              "value": "市场部"
+            },
+            {
+              "label": "财务部",
+              "value": "财务部"
+            },
+            {
+              "label": "运营部",
+              "value": "运营部"
+            }
+          ],
+          "align": "center",
+          "required": true
+        },
+        {
+          "prop": "status",
+          "label": "状态",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "formtype": "Select",
+          "dataOptions": [
+            {
+              "label": "在职",
+              "value": 1,
+              "tagType": "success"
+            },
+            {
+              "label": "离职",
+              "value": 0,
+              "tagType": "danger"
+            }
+          ],
+          "align": "center"
+        },
+        {
+          "prop": "phone",
+          "label": "手机号",
+          "inQuery": false,
+          "inTable": true,
+          "inForm": true,
+          "width": 140
+        },
+        {
+          "prop": "createTime",
+          "label": "创建时间",
+          "inQuery": false,
+          "inTable": true,
+          "inForm": false
+        }
+      ],
+      "buttons": {},
+      "dialogs": {
+        "add": {
+          "title": "新增"
+        },
+        "edit": {
+          "title": "编辑"
+        }
+      },
+      "actions": [
+        "add",
+        "edit",
+        "delete",
+        "export"
+      ],
+      "pagination": {
+        "pageSize": 8
+      }
+    },
+    "irHost": {
+      "list": {
+        "method": "GET",
+        "url": "/api/demo/users"
+      },
+      "write": {
+        "add": {
+          "method": "POST",
+          "url": "/api/demo/users",
+          "body": "form",
+          "onSuccess": "refresh"
+        },
+        "edit": {
+          "method": "PUT",
+          "url": "/api/demo/users/:id",
+          "body": "form",
+          "onSuccess": "refresh"
+        },
+        "delete": {
+          "method": "DELETE",
+          "url": "/api/demo/users/:id",
+          "onSuccess": "refresh"
+        }
+      }
+    }
+  }
+}

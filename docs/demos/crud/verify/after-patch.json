@@ -1,0 +1,70 @@
+{
+  "$comment": "rename 后重新生成（patch/regenerate.json 的产物）再 verify 的结果。",
+  "scenario": "after-patch",
+  "title": "改完重新生成 verify：通过",
+  "files": [
+    {
+      "path": "schema.ts",
+      "language": "typescript",
+      "bytes": 12858,
+      "lines": 567,
+      "sha256": "fd73b9a9a36b9ec15f6909697dd7e8e69cef982bbd820e3e4eaa09caaf216bf1"
+    },
+    {
+      "path": "Page.vue",
+      "language": "vue",
+      "bytes": 3900,
+      "lines": 114,
+      "sha256": "145dd60ee7c34ebc7a67c8d1e4b04a736890a83277999eddb7944cd1c75fd52d"
+    }
+  ],
+  "args": {
+    "target": "vue3",
+    "mode": "schema"
+  },
+  "result": {
+    "contract": "esplus.verify@1",
+    "passed": true,
+    "checks": [
+      {
+        "id": "files.shape",
+        "ok": true,
+        "detail": "2 file(s)"
+      },
+      {
+        "id": "files.unique",
+        "ok": true
+      },
+      {
+        "id": "files.safePath",
+        "ok": true
+      },
+      {
+        "id": "target.valid",
+        "ok": true
+      },
+      {
+        "id": "mode.valid",
+        "ok": true
+      },
+      {
+        "id": "vue.shape",
+        "ok": true,
+        "detail": "1 个 .vue 通过结构检查"
+      },
+      {
+        "id": "compileLog.clean",
+        "ok": true,
+        "detail": "未提供 compileLog（跳过编译日志扫描）"
+      }
+    ],
+    "failures": [],
+    "summary": {
+      "files": 2,
+      "target": "vue3",
+      "mode": "schema"
+    }
+  },
+  "via": "MCP verify_artifact handler → verifyArtifact()（两路结果交叉校验一致）",
+  "boundary": "同 verify/pass.json：只证明文件形状与传入日志；真正编译由宿主执行。"
+}

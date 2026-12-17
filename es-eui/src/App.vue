@@ -5,6 +5,7 @@
   >
     <!-- 键盘用户的第一站：Tab 一下跳过导航直达正文（路线图 1.7） -->
     <a class="es-skip-link" href="#es-main">跳到主内容</a>
+    <ReleaseBanner />
 
     <!-- 顶部导航栏 -->
     <header class="header">
@@ -38,6 +39,13 @@
           >
             首页
           </router-link>
+          <a
+            href="https://main.esplus-ai.com/#/two-routes"
+            target="_blank"
+            rel="noopener"
+          >
+            两条主线
+          </a>
           <router-link
             to="/quickstart"
             :class="{ 'active': isQuickStart }"
@@ -54,7 +62,13 @@
             to="/ai-tools"
             :class="{ 'active': isAiTools }"
           >
-            AI 工具链
+            AI 原生
+          </router-link>
+          <router-link
+            to="/guide/comparison"
+            :class="{ 'active': isCompare }"
+          >
+            对比
           </router-link>
           <router-link
             to="/playground"
@@ -193,6 +207,7 @@
 
 <script>
 // 三端站点清单：与案例卡跨端互链共用一份（见 utils/sites.js 的说明）
+import ReleaseBanner from './components/ReleaseBanner.vue'
 import { SITES, SITE_KEY } from '@/utils/sites'
 import { bindSkipLink } from '@/utils/doc-chrome'
 import { NAV_GROUPS } from '@/utils/nav-groups'
@@ -201,7 +216,8 @@ import DocSearch from '@/components/doc/DocSearch.vue'
 
 export default {
   name: 'App',
-  components: { DocFooter, DocSearch },
+  components: {
+    ReleaseBanner, DocFooter, DocSearch },
   data() {
     return {
       bannerClosed: false,
@@ -254,7 +270,14 @@ export default {
       return this.$route.path !== '/'
     },
     isAiTools() {
-      return this.$route.path.startsWith('/ai-tools')
+      return (
+        this.$route.path.startsWith('/ai-tools') ||
+        this.$route.path.startsWith('/ai-gallery') ||
+        this.$route.path === '/native-vs-ai'
+      )
+    },
+    isCompare() {
+      return this.$route.path === '/guide/comparison'
     },
     currentSite() {
       return SITE_KEY

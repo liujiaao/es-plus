@@ -91,7 +91,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **权限控制** — `permissionValue` 声明式按钮权限，无需 v-if
 - **国际化** — `labelKey` + 自定义翻译函数，兼容任意 i18n 方案
 - **TypeScript** — 完整类型定义 + 44 个跨渲染器契约类型（CI 强制三端同构导出，数量由 `check:readme` 校验）
-- **自由组合** — `useComposition` / `composition@4`：多区块/自定义布局（stack/grid/tabs + component/slot + wires/guard），可生成也可手写，可 handoff/eject 接管
+- **自由组合** — `useComposition` / `composition@4`：多区块/自定义布局（stack/grid/tabs + component/slot + wires/guard），可生成也可手写；整页 CRUD 支持 handoff/eject 接管，组合页以 read_page(plan) + 重生成/人工接管
 - **可验证交付** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval 与 claim 阶梯（发布态见上）
 - **AI 原生支持** — MCP Server（23 tools / 17 front-door）与 CLI：LLM 只写配置/意图，es-plus 负责约束校验 + 确定性编译 + 可验证交付；AI 案例画廊按 origin（AI 生成/冻结配置/手写）如实标注
 

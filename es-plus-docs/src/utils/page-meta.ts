@@ -24,7 +24,7 @@ import { techArticle, useJsonLd, webPage } from './json-ld'
 export const SITE_TAGLINE = '中后台 CRUD 的配置层'
 
 export const DEFAULT_DESCRIPTION =
-  'ES-Plus —— 中后台 CRUD 的配置层：一份 JSON 配置，Vue 2 / Vue 3 / Ant Design Vue 三端通用，AI 生成即编译。'
+  'ES-Plus —— 中后台 CRUD 的配置层：整页 CRUD 与自由组合；同一配置/同一 pageSchema 在三端可运行（按端适配）；AI 只写配置，产物可审、可改、可验证。'
 
 export interface PageMeta {
   title: string
@@ -68,8 +68,8 @@ export const PAGE_META: Record<string, PageMeta> = {
     description: 'AI 生成、冻结配置与手写案例合集：每个案例标注 origin、三站 claim、replay 与产物，附可下载配置与复现步骤；只有 origin=ai 的条目由模型生成。',
   },
   'ai-gallery-composition': {
-    title: '组合画廊 · 三端对照',
-    description: '组合能力的三端对照：同一份配置在 Vue 3、Vue 2 与 Ant Design Vue 上的一致性证据。',
+    title: '组合画廊 · 18 例事实与三端产物',
+    description: 'CRUD 多面归并的组合事实与三端产物检视（18 例；数据页，不运行生成页）：证明字段归属、派生动作/弹窗与三端产物一致；composition@4 布局组合见组合工作台。',
   },
   'ai-gallery-workflows': {
     title: 'MCP 工具工作流',
@@ -91,6 +91,34 @@ export const PAGE_META: Record<string, PageMeta> = {
   'ai-crud': {
     title: 'AI CRUD 生成器',
     description: '自然语言转完整 CRUD 页面配置：支持 OpenAI 兼容接口，也可以不填 Key 用本地规则引擎。',
+  },
+  'two-routes': {
+    title: '两条主线 · 整页 CRUD 与自由组合',
+    description: '一份配置，两条主路：标准页面用整页 CRUD，多区块/自定义布局用自由组合；两条路共享三端渲染与可验证交付底座。',
+  },
+  capabilities: {
+    title: '能力地图',
+    description: 'es-plus 能力全景：整页 CRUD、自由组合、AI 可验证交付、三端渲染、迁移与上线，以及明确不支持的边界；每行带演示/文档/证据。',
+  },
+  'demos-crud': {
+    title: '整页 CRUD 完整示例',
+    description: '从一份 StructuredCrudConfig 到可运行、可审、可改、可验、三端可运行的整页 CRUD：真实运行页、配置、生成物、patch、verify 与成本边界。',
+  },
+  'demos-composition': {
+    title: '自由组合工作台',
+    description: '真实运行的 composition@4 工作台：片段 + 手写组件 + slot + layout + wires/guard，附手写 useComposition 等价示例、debug 与 handoff/verify。',
+  },
+  'guide-composition': {
+    title: '组合指南',
+    description: '自由组合完整指南：概念、生成式与手写式两种写法、layout/component/slot/wires/guard、useComposition API、debug、handoff/eject 与边界。',
+  },
+  'guide-ai-delivery': {
+    title: 'AI 可验证交付',
+    description: 'AI 只写配置/意图：artifact@3、patch@1、host-protocol@1、verify_artifact、handoff/eject 与 eval/claim 阶梯——保证什么、不保证什么、如何复跑。',
+  },
+  'advanced-use-composition': {
+    title: 'useComposition 手写组合页',
+    description: '不经过生成器，用模板 refs + useComposition 装配多区块页面：节点、wires、emit、componentHandlers 与 debug 三视图。',
   },
   'not-found': {
     title: '页面不存在',

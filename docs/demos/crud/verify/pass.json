@@ -1,0 +1,70 @@
+{
+  "$comment": "verify_artifact 对 generate_scene 产出的真实文件的结果；handler 与 verifyArtifact 交叉校验一致。",
+  "scenario": "generated",
+  "title": "生成物 verify：通过",
+  "files": [
+    {
+      "path": "schema.ts",
+      "language": "typescript",
+      "bytes": 12789,
+      "lines": 566,
+      "sha256": "b0442535feafd04b60cd61ee37d7390c202ccacb761bf7acddbf6155f7548323"
+    },
+    {
+      "path": "Page.vue",
+      "language": "vue",
+      "bytes": 3900,
+      "lines": 114,
+      "sha256": "145dd60ee7c34ebc7a67c8d1e4b04a736890a83277999eddb7944cd1c75fd52d"
+    }
+  ],
+  "args": {
+    "target": "vue3",
+    "mode": "schema"
+  },
+  "result": {
+    "contract": "esplus.verify@1",
+    "passed": true,
+    "checks": [
+      {
+        "id": "files.shape",
+        "ok": true,
+        "detail": "2 file(s)"
+      },
+      {
+        "id": "files.unique",
+        "ok": true
+      },
+      {
+        "id": "files.safePath",
+        "ok": true
+      },
+      {
+        "id": "target.valid",
+        "ok": true
+      },
+      {
+        "id": "mode.valid",
+        "ok": true
+      },
+      {
+        "id": "vue.shape",
+        "ok": true,
+        "detail": "1 个 .vue 通过结构检查"
+      },
+      {
+        "id": "compileLog.clean",
+        "ok": true,
+        "detail": "未提供 compileLog（跳过编译日志扫描）"
+      }
+    ],
+    "failures": [],
+    "summary": {
+      "files": 2,
+      "target": "vue3",
+      "mode": "schema"
+    }
+  },
+  "via": "MCP verify_artifact handler → verifyArtifact()（两路结果交叉校验一致）",
+  "boundary": "verify 只判文件形状 / 路径安全 / target·mode / SFC 结构 / compileLog；它不运行编译器、不改文件。pass 不等于「已通过 tsc / vite 构建」——构建由宿主执行，本页 pass 未传 compileLog（该检查项为跳过）。"
+}

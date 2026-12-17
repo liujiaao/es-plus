@@ -1,20 +1,24 @@
 /**
- * es-eui 的左栏导航模型（2026-12-12 顶栏瘦身后）。
+ * es-eui 的左栏导航模型（P1：7 组，与主站/子站同名同序）。
  *
- * 为什么单独一个文件而不是塞进 doc-nav.js：
- * `check:doc-nav` 用「源码里的 key: 出现次数」与 DOC_NAV 的条目数比对，
- * 把左栏条目放进 doc-nav.js 会被当成 DOC_NAV 的条目（实测 37 vs 27 直接判红）。
- * 两者的职责也不同：DOC_NAV = **文档页**清单（面包屑/上下篇/最后更新都依赖它），
- * NAV_GROUPS = **左栏显示什么**（还包含案例/证据等非文档页）。
- *
- * 分组的约束：同一个页面只能在左栏出现一次（第一版把「快速开始/安装/上线检查清单」
- * 同时放进两个组，左栏里就出现了重复条目）。文档页标题统一从 DOC_NAV 取。
+ * 分组：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于。
+ * 同一页面只出现一次；主站有而本端没有的页面不在这里伪造，链主站 canonical 的入口放在
+ * 顶栏或正文（见 App.vue / guide）。
  */
 import { DOC_NAV } from './doc-nav'
 
-/** 不在 DOC_NAV 的页面：标题在这里显式给，别回退成路径（/quickstart 曾显示成 "/quickstart"） */
 const EXTERNAL_TITLES = {
-  '/quickstart': '30 秒上手',
+  '/quickstart': '30 秒看懂',
+  '/cases': '案例总览',
+  '/flagship-approval': '旗舰案例 · 合同审批',
+  '/ai-generated': 'AI 一句话成页',
+  '/playground': 'Playground',
+  '/fragment-dashboard': '片段拼装看板',
+  '/ai-gallery': 'AI 案例画廊',
+  '/ai-gallery/composition': '组合画廊 · 18 例',
+  '/ai-gallery/workflows': 'MCP 工具工作流',
+  '/native-vs-ai': '原生 · 手写 · AI 对照',
+  '/ai-tools': 'AI 工具链',
 }
 
 const fromDocNav = (keys) =>
@@ -26,53 +30,63 @@ const fromDocNav = (keys) =>
 
 export const NAV_GROUPS = [
   {
-    title: '快速上手',
-    items: fromDocNav(['/quickstart', '/guide/quickstart', '/guide/installation', '/guide/go-live-checklist', '/guide/recipes']),
-  },
-  {
-    title: '核心案例',
+    title: '开始',
     items: [
+      { key: '/quickstart', title: '30 秒看懂' },
+      ...fromDocNav(['/guide', '/guide/quickstart', '/guide/recipes']),
       { key: '/cases', title: '案例总览' },
-      { key: '/flagship-approval', title: '旗舰案例 · 合同审批' },
-      { key: '/ai-generated', title: 'AI 生成 · 一句话成页' },
-      { key: '/playground', title: 'Playground 演练场' },
     ],
   },
   {
-    title: '案例与证据',
+    title: '整页 CRUD',
     items: [
-      { key: '/ai-gallery', title: 'AI 案例画廊' },
-      { key: '/ai-gallery/composition', title: '组合画廊 · 三端对照' },
-      { key: '/ai-gallery/workflows', title: 'MCP 工具工作流' },
+      { key: '/flagship-approval', title: '旗舰案例 · 合同审批' },
+      { key: '/ai-generated', title: 'AI 一句话成页' },
+      ...fromDocNav(['/component/escrudpage']),
+      { key: '/playground', title: 'Playground' },
+    ],
+  },
+  {
+    title: '自由组合',
+    items: [
+      ...fromDocNav(['/component/combination']),
       { key: '/fragment-dashboard', title: '片段拼装看板' },
+      { key: '/ai-gallery/composition', title: '组合画廊 · 18 例' },
+    ],
+  },
+  {
+    title: 'AI 原生',
+    items: [
+      { key: '/ai-tools', title: 'AI 工具链' },
+      { key: '/ai-gallery', title: 'AI 案例画廊' },
+      { key: '/ai-gallery/workflows', title: 'MCP 工具工作流' },
       { key: '/native-vs-ai', title: '原生 · 手写 · AI 对照' },
     ],
   },
   {
-    title: '开发指南',
+    title: '组件与引擎',
+    items: [
+      ...fromDocNav(['/guide/installation', '/components']),
+      ...DOC_NAV.filter(
+        (item) =>
+          item.group === '组件' &&
+          !['/component/escrudpage', '/component/combination', '/component/quickstart'].includes(item.key),
+      ).map(({ key, title }) => ({ key, title })),
+    ],
+  },
+  {
+    title: '迁移与上线',
     items: fromDocNav([
-      '/guide',
-      '/guide/faq',
-      '/guide/comparison',
-      '/guide/benchmark',
-      '/guide/roadmap',
       '/guide/vue2-eol',
       '/guide/configuration',
+      '/guide/theme',
+      '/guide/i18n',
+      '/guide/developer-guide',
+      '/guide/go-live-checklist',
     ]),
   },
   {
-    title: '进阶',
-    items: fromDocNav(['/guide/theme', '/guide/i18n', '/guide/developer-guide']),
-  },
-  {
-    title: '组件',
-    items: DOC_NAV.filter((item) => item.group === '起步' || item.group === '组件').map(({ key, title }) => ({
-      key,
-      title,
-    })),
-  },
-  {
-    title: 'AI 工具链',
-    items: [{ key: '/ai-tools', title: 'AI 工具链总览' }],
+    title: '对比与关于',
+    items: fromDocNav(['/guide/comparison', '/guide/benchmark', '/guide/roadmap', '/guide/faq']),
   },
 ]

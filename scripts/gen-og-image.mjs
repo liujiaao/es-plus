@@ -76,9 +76,10 @@ function inputHash() {
 
 function cardHtml({ brand, accent }) {
   const s = JSON.parse(readText(SLOGAN))
-  const p = s.promises.find((x) => x.key === 'one-config')
-  const cross = s.promises.find((x) => x.key === 'cross-renderer')
-  const ai = s.promises.find((x) => x.key === 'ai-native')
+  const p = s.promises.find((x) => x.key === 'one-config') || s.promises[0]
+  const comp = s.promises.find((x) => x.key === 'free-composition') || s.promises[1]
+  const cross = s.promises.find((x) => x.key === 'cross-renderer') || s.promises[2]
+  const ai = s.promises.find((x) => x.key === 'verifiable-ai') || s.promises[3] || p
   const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -104,10 +105,10 @@ function cardHtml({ brand, accent }) {
     -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
   .sub { font-size:27px; color:#a9b4c4; margin-bottom:14px; }
   .en { font-size:22px; color:#7d8899; margin-bottom:auto; }
-  .promises { display:flex; gap:18px; }
+  .promises { display:flex; gap:14px; }
   .card {
-    flex:1; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.12);
-    border-radius:16px; padding:20px 22px;
+    flex:1; min-width:0; background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.12);
+    border-radius:16px; padding:16px 18px;
   }
   .card .t { font-size:21px; font-weight:700; margin-bottom:8px; color:#fff; }
   .card .c { font-size:19px; color:${accent}; font-weight:700; margin-bottom:6px; }
@@ -121,6 +122,7 @@ function cardHtml({ brand, accent }) {
     <div class="en">${esc(s.slogan.en)}</div>
     <div class="promises">
       <div class="card"><div class="t">${esc(p.title)}</div><div class="c">${esc(p.claim)}</div><div class="d">${esc(p.desc)}</div></div>
+      <div class="card"><div class="t">${esc(comp.title)}</div><div class="c">${esc(comp.claim)}</div><div class="d">${esc(comp.desc)}</div></div>
       <div class="card"><div class="t">${esc(cross.title)}</div><div class="c">${esc(cross.claim)}</div><div class="d">${esc(cross.desc)}</div></div>
       <div class="card"><div class="t">${esc(ai.title)}</div><div class="c">${esc(ai.claim)}</div><div class="d">${esc(ai.desc)}</div></div>
     </div>

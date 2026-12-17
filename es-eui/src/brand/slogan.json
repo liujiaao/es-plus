@@ -4,38 +4,47 @@
   "positioning": "中后台 CRUD 的配置层",
   "positioningEn": "The Configuration Layer for Admin CRUD",
   "slogan": {
-    "en": "Write once, render everywhere.",
-    "zh": "中后台 CRUD 的配置层",
-    "subtitle": "一份 JSON 配置 · 三个渲染器 · 生成即编译",
-    "subtitleEn": "One JSON config · Three renderers · Generate then compile"
+    "en": "One config, two routes.",
+    "zh": "一份配置，两条主路",
+    "subtitle": "整页 CRUD · 自由组合 · 三端同源 · 可验证交付",
+    "subtitleEn": "Full-page CRUD · Free composition · Three renderers · Verifiable delivery"
   },
   "promises": [
     {
       "key": "one-config",
-      "title": "一份配置",
-      "titleEn": "One Config",
+      "title": "整页 CRUD，一份配置",
+      "titleEn": "Full CRUD, One Config",
       "claim": "模板与事件胶水代码减少 76.5%",
       "claimEn": "76.5% less markup + glue code",
-      "desc": "同一页面、同一功能范围：模板 + 事件胶水代码 115 → 27 行（−76.5%）；整页 151 → 90 行（含空行，−40.4%）。数字由构建脚本从展示的源码实测得出。",
-      "descEn": "Same page, same scope: markup + event glue code 115 → 27 lines (-76.5%); whole file 151 → 90 lines incl. blank (-40.4%). Figures are measured from the code shown."
+      "desc": "同一页面、同一功能范围：模板 + 事件胶水 115 → 27 行（−76.5%）；整页 151 → 90 行（含空行，−40.4%）；小场景反例 +19.4% 也公开。数字由构建脚本从展示源码实测。",
+      "descEn": "Same page, same scope: markup + event glue 115 → 27 lines (-76.5%); whole file 151 → 90 lines incl. blank (-40.4%). The +19.4% small-case counterexample is published too. Figures are measured from the code shown."
+    },
+    {
+      "key": "free-composition",
+      "title": "自由组合，不被 DSL 锁死",
+      "titleEn": "Free Composition, No DSL Lock-in",
+      "claim": "片段 + 组件 + slot + layout + wires/guard",
+      "claimEn": "fragments + components + slot + layout + wires/guard",
+      "desc": "多区块/自定义布局走 composition@4（stack/grid/tabs + component/slot + wires/guard）或手写 useComposition；整页 CRUD 支持 handoff/eject 接管；组合页以 read_page(compositionPlan) + 重生成/人工接管（不冒充 handoff）。不做自由画布/BI 大屏。",
+      "descEn": "Multi-block / custom layouts use composition@4 (stack/grid/tabs + component/slot + wires/guard) or hand-written useComposition; full-page CRUD supports handoff/eject takeover; composition pages use read_page(compositionPlan) + regeneration/manual takeover (not handoff). No free canvas / BI dashboards."
     },
     {
       "key": "cross-renderer",
-      "title": "三端通用",
-      "titleEn": "Cross-Renderer",
-      "claim": "单 Schema → Vue2 / Vue3 / AntDV",
-      "claimEn": "One Schema → Vue2 / Vue3 / AntDV",
-      "desc": "同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，换一行 import 即切换。",
-      "descEn": "One JSON Schema renders an identical UI across Vue 2 / Vue 3 / Ant Design Vue — switch by changing one import."
+      "title": "三端同源，按端适配",
+      "titleEn": "Three Renderers, One Source",
+      "claim": "同一配置 / 同一 pageSchema 三端可运行",
+      "claimEn": "Same config / same pageSchema on three renderers",
+      "desc": "Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI：wrapper/事件/组件按端适配，能力差异见三端矩阵；视觉随组件库。不是「只差一行 import / 界面一致」。",
+      "descEn": "Vue 3 + Element Plus, Vue 3 + Ant Design Vue, Vue 2 + Element UI: wrappers/events/components adapt per renderer, capability differences are in the matrix, visuals follow the UI library. Not \"one import line / identical UI\"."
     },
     {
-      "key": "ai-native",
-      "title": "AI 原生生成",
-      "titleEn": "AI-Native Generation",
-      "claim": "MCP + 确定性编译 + CI 可编译保证",
-      "claimEn": "MCP + deterministic compile + CI guarantee",
-      "desc": "JSON Schema 是 AI 能可靠生成的载体，MCP / CLI 生成即编译，CI 保证真的能跑。",
-      "descEn": "JSON Schema is the substrate AI can reliably generate; MCP / CLI produce compilable code, guaranteed by CI."
+      "key": "verifiable-ai",
+      "title": "AI 可验证交付",
+      "titleEn": "Verifiable AI Delivery",
+      "claim": "只写配置/意图 → artifact/patch/verify/eval",
+      "claimEn": "config/intent → artifact/patch/verify/eval",
+      "desc": "LLM 只写配置/意图，确定性编译产出可运行页面；artifact@3 指纹、patch@1/$id 可审 diff、host-protocol@1/verify_artifact 与 eval/claim 阶梯。评测是单模型/固定语料，不是业务正确率保证。",
+      "descEn": "The LLM writes config/intent only; deterministic compilation emits runnable pages; artifact@3 fingerprints, patch@1/$id reviewable diffs, host-protocol@1/verify_artifact and eval/claim ladder. Eval is single-model/fixed-corpus, not a business-correctness guarantee."
     }
   ]
 }

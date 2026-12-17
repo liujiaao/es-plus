@@ -74,6 +74,42 @@ const routes: RouteRecordRaw[] = [
     name: 'ai-gallery-case',
     component: () => import('@/views/AiGallery.vue')
   },
+  // ── P1 两条主线 / 组合 / AI 交付 / 能力地图（新增）────────────────────
+  {
+    path: '/two-routes',
+    name: 'two-routes',
+    component: () => import('@/views/TwoRoutes.vue'),
+  },
+  {
+    path: '/capabilities',
+    name: 'capabilities',
+    component: () => import('@/views/Capabilities.vue'),
+  },
+  {
+    path: '/demos/crud',
+    name: 'demos-crud',
+    component: () => import('@/views/DemosCrud.vue'),
+  },
+  {
+    path: '/demos/composition',
+    name: 'demos-composition',
+    component: () => import('@/views/DemosComposition.vue'),
+  },
+  {
+    path: '/guide/composition',
+    name: 'guide-composition',
+    component: () => import('@/views/GuideComposition.vue'),
+  },
+  {
+    path: '/guide/ai-delivery',
+    name: 'guide-ai-delivery',
+    component: () => import('@/views/GuideAiDelivery.vue'),
+  },
+  {
+    path: '/advanced/use-composition',
+    name: 'advanced-use-composition',
+    component: () => import('@/views/UseComposition.vue'),
+  },
   {
     path: '/guide/:name',
     name: 'guide',

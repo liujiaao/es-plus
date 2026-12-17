@@ -235,9 +235,11 @@ const LANDINGS = [
     drawerBreakpoint: 'bp.$nav-collapse',
   },
   {
+    // P1：es-pc landing 不再隐藏侧栏 —— 该站没有顶栏主导航，隐藏侧栏会让桌面首页
+    // 完全没有导航可达（审查 §4.2.2 / §5.2.3）。正文仍收在 1200 内居中。
     app: 'es-pc/src/layouts/DocLayout.vue',
     header: '@media (min-width: 992px)',
-    hides: ['.doc-layout.is-landing .doc-sider'],
+    hides: [],
     also: ['.doc-layout.is-landing .content-wrapper'],
     navbar: 'es-pc/src/layouts/DocLayout.vue',
     drawerBreakpoint: '@media (max-width: 991px)',
@@ -260,6 +262,13 @@ for (const site of LANDINGS) {
   } else {
     for (const sel of [...site.hides, ...site.also]) {
       if (!block.includes(sel)) fail(`${site.app}：${site.header} 里缺少 ${sel}`)
+    }
+  }
+
+  // es-pc：landing 保留侧栏后，断点内也不允许再 display:none 藏掉它
+  if (site.hides.length === 0) {
+    if (/\.is-landing[^{]*\.doc-sider[^{]*\{[^}]*display:\s*none/.test(source)) {
+      fail(`${site.app}：P1 要求 landing 保留侧栏（本端无顶栏主导航），不要再隐藏 .doc-sider`)
     }
   }
 

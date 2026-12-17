@@ -1,0 +1,226 @@
+{
+  "name": "UserManageDemo",
+  "apiUrl": "/api/demo/users",
+  "fields": [
+    {
+      "prop": "name",
+      "label": "姓名",
+      "formtype": "Input",
+      "required": true,
+      "minWidth": 100,
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true
+    },
+    {
+      "prop": "dept",
+      "label": "部门",
+      "formtype": "Select",
+      "dataOptions": [
+        {
+          "label": "研发中心",
+          "value": "研发中心"
+        },
+        {
+          "label": "产品部",
+          "value": "产品部"
+        },
+        {
+          "label": "市场部",
+          "value": "市场部"
+        },
+        {
+          "label": "财务部",
+          "value": "财务部"
+        },
+        {
+          "label": "运营部",
+          "value": "运营部"
+        }
+      ],
+      "required": true,
+      "align": "center",
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true
+    },
+    {
+      "prop": "status",
+      "label": "状态",
+      "formtype": "Select",
+      "dataOptions": [
+        {
+          "label": "在职",
+          "value": 1,
+          "tagType": "success"
+        },
+        {
+          "label": "离职",
+          "value": 0,
+          "tagType": "danger"
+        }
+      ],
+      "align": "center",
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true
+    },
+    {
+      "prop": "phone",
+      "label": "手机号",
+      "formtype": "Input",
+      "width": 140,
+      "inQuery": false,
+      "inTable": true,
+      "inForm": true
+    },
+    {
+      "prop": "createTime",
+      "label": "创建时间",
+      "formtype": "DatePicker",
+      "inQuery": false,
+      "inTable": true,
+      "inForm": false
+    }
+  ],
+  "actions": [
+    "add",
+    "edit",
+    "delete",
+    "export"
+  ],
+  "target": "vue3",
+  "mode": "schema",
+  "typescript": true,
+  "i18n": false,
+  "tableOptions": {
+    "rowkey": "id"
+  },
+  "pagination": {
+    "pageSize": 8
+  },
+  "dialogs": {
+    "add": {
+      "title": "新增",
+      "formItems": [
+        {
+          "prop": "name",
+          "label": "姓名",
+          "formtype": "Input",
+          "required": true
+        },
+        {
+          "prop": "dept",
+          "label": "部门",
+          "formtype": "Select",
+          "required": true,
+          "dataOptions": [
+            {
+              "label": "研发中心",
+              "value": "研发中心"
+            },
+            {
+              "label": "产品部",
+              "value": "产品部"
+            },
+            {
+              "label": "市场部",
+              "value": "市场部"
+            },
+            {
+              "label": "财务部",
+              "value": "财务部"
+            },
+            {
+              "label": "运营部",
+              "value": "运营部"
+            }
+          ]
+        },
+        {
+          "prop": "status",
+          "label": "状态",
+          "formtype": "Select",
+          "dataOptions": [
+            {
+              "label": "在职",
+              "value": 1,
+              "tagType": "success"
+            },
+            {
+              "label": "离职",
+              "value": 0,
+              "tagType": "danger"
+            }
+          ]
+        },
+        {
+          "prop": "phone",
+          "label": "手机号",
+          "formtype": "Input"
+        }
+      ]
+    },
+    "edit": {
+      "title": "编辑",
+      "formItems": [
+        {
+          "prop": "name",
+          "label": "姓名",
+          "formtype": "Input",
+          "required": true
+        },
+        {
+          "prop": "dept",
+          "label": "部门",
+          "formtype": "Select",
+          "required": true,
+          "dataOptions": [
+            {
+              "label": "研发中心",
+              "value": "研发中心"
+            },
+            {
+              "label": "产品部",
+              "value": "产品部"
+            },
+            {
+              "label": "市场部",
+              "value": "市场部"
+            },
+            {
+              "label": "财务部",
+              "value": "财务部"
+            },
+            {
+              "label": "运营部",
+              "value": "运营部"
+            }
+          ]
+        },
+        {
+          "prop": "status",
+          "label": "状态",
+          "formtype": "Select",
+          "dataOptions": [
+            {
+              "label": "在职",
+              "value": 1,
+              "tagType": "success"
+            },
+            {
+              "label": "离职",
+              "value": 0,
+              "tagType": "danger"
+            }
+          ]
+        },
+        {
+          "prop": "phone",
+          "label": "手机号",
+          "formtype": "Input"
+        }
+      ]
+    }
+  }
+}

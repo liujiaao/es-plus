@@ -2021,7 +2021,7 @@
       "site": "es-pc",
       "root": "es-pc/src/views",
       "refs": 102,
-      "uncovered": 40,
+      "uncovered": 41,
       "cases": [
         {
           "id": "Advanced",
@@ -2087,6 +2087,15 @@
         },
         {
           "id": "ComponentsIndex",
+          "demo": null,
+          "tokens": [
+            "siteUncovered"
+          ],
+          "tier": "D",
+          "reason": "站点骨架 / 未收录视图：非单配置页（首页、指南、工具页）或尚无同名单源演示"
+        },
+        {
+          "id": "DemosComposition",
           "demo": null,
           "tokens": [
             "siteUncovered"

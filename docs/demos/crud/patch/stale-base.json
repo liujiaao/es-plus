@@ -1,0 +1,37 @@
+{
+  "$comment": "stale-base：拿上一版（补 $id 之前）的 baseHash 打 rename 补丁 → 拒绝且不返回 config。",
+  "scenario": "stale-base",
+  "title": "拿旧 baseHash 打补丁 → 拒绝（stale-base）",
+  "why": "乐观并发：调用方把上次的 nextHash 作为 baseHash 传回；不匹配说明配置已变，必须基于最新配置重来。",
+  "base": "patch/step1.config.json",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/config/fields/1/prop",
+      "value": "department"
+    },
+    {
+      "op": "replace",
+      "path": "/config/dialogs/add/formItems/1/prop",
+      "value": "department"
+    },
+    {
+      "op": "replace",
+      "path": "/config/dialogs/edit/formItems/1/prop",
+      "value": "department"
+    }
+  ],
+  "receivedBaseHash": "0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2",
+  "currentBaseHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d",
+  "result": {
+    "contract": "es-plus.patch@1",
+    "status": "rejected",
+    "error": {
+      "code": "stale-base",
+      "message": "stale-base: baseHash 不匹配（当前 33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d，收到 0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2）—— 请基于最新配置重新生成补丁"
+    },
+    "baseHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d"
+  },
+  "hasConfig": false,
+  "via": "MCP patch_config handler（isError=true）→ @es-plus/shared applyConfigPatch（两路结果交叉校验一致）"
+}

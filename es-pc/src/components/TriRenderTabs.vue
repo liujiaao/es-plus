@@ -4,7 +4,7 @@
     <div class="tri-schema">
       <div class="tri-schema-header">
         <span class="tri-badge">同一份 Schema</span>
-        <span class="tri-schema-tip">换一行 import，Vue 2 / Vue 3 / AntDV 零成本切换</span>
+        <span class="tri-schema-tip">同一配置三端可运行；wrapper / 能力按端适配，视觉随组件库</span>
       </div>
       <pre class="tri-schema-code"><code>{{ schemaCode }}</code></pre>
     </div>

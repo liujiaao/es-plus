@@ -45,7 +45,6 @@ export const DOC_NAV = [
   // ── 起步（组件站的安装/快速开始）──
   // 分组从「开发指南」改成「起步」：这两页讲的是组件怎么装、怎么跑第一屏，
   // 归在「开发指南」下会让面包屑出现「开发指南 / 组件安装」这种自相矛盾的层级。
-  { key: '/component/quickstart', route: 'ComponentQuickstart', title: '组件快速开始', group: '起步', source: 'es-eui/src/views/guide/quickstart.vue' },
 
   // ── 组件 ──
   // 组件总览：组件组第一篇（S9）

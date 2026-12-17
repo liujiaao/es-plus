@@ -38,6 +38,7 @@ npm i @es-plus/adapter-antdv ant-design-vue
 ## 页面
 
 - [30 秒上手](https://antdv.esplus-ai.com/quickstart/)
+- [组合工作台 · AntDV](https://antdv.esplus-ai.com/demos/composition/)
 - [核心案例](https://antdv.esplus-ai.com/cases/)
 - [旗舰案例：合同审批工作台](https://antdv.esplus-ai.com/flagship-approval/)
 - [片段拼装仪表盘](https://antdv.esplus-ai.com/fragment-dashboard/)

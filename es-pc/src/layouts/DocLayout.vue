@@ -1,5 +1,6 @@
 <template>
-  <a-layout class="doc-layout" :class="{ 'is-landing': isLanding }">
+  <ReleaseBanner />
+    <a-layout class="doc-layout" :class="{ 'is-landing': isLanding }">
     <!-- 键盘用户的第一站：Tab 一下跳过顶部导航 + 侧栏，直达正文（路线图 1.7）。
          a-layout-content 渲染出的就是 <main>，落点 id 挂在它身上。 -->
     <a class="es-skip-link" href="#es-main">跳到主内容</a>
@@ -89,152 +90,176 @@
           :style="{ borderInlineEnd: 'none' }"
         >
           <!-- 概览 -->
-          <a-menu-item key="home">
-            <template #icon><HomeOutlined /></template>
-            <router-link to="/" class="menu-link">首页</router-link>
-          </a-menu-item>
+        <a-menu-item key="home">
+          <template #icon><HomeOutlined /></template>
+          <router-link to="/" class="menu-link">首页</router-link>
+        </a-menu-item>
 
-          <!-- 核心案例（L1–L5 场景化梯度） -->
-          <a-menu-item key="cases">
-            <template #icon><ThunderboltOutlined /></template>
-            <router-link to="/cases" class="menu-link">核心案例</router-link>
-          </a-menu-item>
-
-          <!-- 案例与证据：画廊 / 片段看板 / 三栏对照此前只有路由、没有入口，
-               只能从 /cases 卡片绕进去（check:nav-coverage 会盯着孤儿页）。 -->
-          <a-sub-menu key="evidence-group">
-            <template #icon><ExperimentOutlined /></template>
-            <template #title>案例与证据</template>
-            <a-menu-item key="ai-gallery">
-              <router-link to="/ai-gallery" class="menu-link">AI 案例画廊</router-link>
-            </a-menu-item>
-            <a-menu-item key="ai-gallery-composition">
-              <router-link to="/ai-gallery/composition" class="menu-link">片段组合画廊</router-link>
-            </a-menu-item>
-            <a-menu-item key="ai-gallery-workflows">
-              <router-link to="/ai-gallery/workflows" class="menu-link">工具调用工作流</router-link>
-            </a-menu-item>
-            <a-menu-item key="fragment-dashboard">
-              <router-link to="/fragment-dashboard" class="menu-link">片段拼装看板</router-link>
-            </a-menu-item>
-            <a-menu-item key="native-vs-ai">
-              <router-link to="/native-vs-ai" class="menu-link">原生 vs AI 三栏对照</router-link>
-            </a-menu-item>
-          </a-sub-menu>
-
-          <!-- 旗舰案例：一份纯 JSON 的完整审批闭环（三站同源） -->
-          <a-menu-item key="flagship-approval">
-            <template #icon><TrophyOutlined /></template>
-            <router-link to="/flagship-approval" class="menu-link">旗舰案例 · 合同审批</router-link>
-          </a-menu-item>
-
-          <!-- 一句话生成的产物页：模型只写 schema，三站加载同一份字节 -->
-          <a-menu-item key="ai-generated">
-            <template #icon><RobotOutlined /></template>
-            <router-link to="/ai-generated" class="menu-link">AI 生成 · 一句话成页</router-link>
-          </a-menu-item>
-
-          <!-- 快速上手 -->
-          <!-- 组件总览（S9）：侧栏组件组入口 -->
-          <a-menu-item key="components-index">
-            <template #icon><AppstoreOutlined /></template>
-            <router-link to="/components" class="menu-link">组件总览</router-link>
+        <!-- 开始（与主站/子站同名同序的 7 组骨架；本端没有的页链主站 canonical） -->
+        <a-sub-menu key="start-group">
+          <template #icon><RocketOutlined /></template>
+          <template #title>开始</template>
+          <a-menu-item key="two-routes">
+            <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener" class="menu-link">两条主线（主站）</a>
           </a-menu-item>
           <a-menu-item key="guide">
-            <template #icon><RocketOutlined /></template>
             <router-link to="/guide" class="menu-link">快速上手</router-link>
           </a-menu-item>
-          <!-- 实战配方（P2-3b）：导航面在 DocLayout（守卫 check:nav-coverage 只认这里），
-               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加。 -->
+          <a-menu-item key="quickstart">
+            <router-link to="/quickstart" class="menu-link">30 秒看懂</router-link>
+          </a-menu-item>
+          <a-menu-item key="cases">
+            <router-link to="/cases" class="menu-link">案例总览</router-link>
+          </a-menu-item>
           <a-menu-item key="recipes">
-            <template #icon><ReadOutlined /></template>
             <router-link to="/recipes" class="menu-link">实战配方</router-link>
           </a-menu-item>
+        </a-sub-menu>
 
-          <!-- 上线检查清单：导航面在 DocLayout（守卫 check:nav-coverage 只认这里），
-               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加。 -->
-          <a-menu-item key="go-live-checklist">
-            <template #icon><CheckCircleOutlined /></template>
-            <router-link to="/go-live-checklist" class="menu-link">上线检查清单</router-link>
+        <!-- 整页 CRUD -->
+        <a-sub-menu key="crud-group">
+          <template #icon><ThunderboltOutlined /></template>
+          <template #title>整页 CRUD</template>
+          <a-menu-item key="es-crud-page">
+            <router-link to="/es-crud-page" class="menu-link">完整示例 · EsCrudPage</router-link>
           </a-menu-item>
-
-          <!-- 生态与对比（S23）：正文与主站同一份 markdown 单源（gen-subsite-docs.mjs），
-               与 DOC_NAV 是两份数据 —— 新增文档页两处都要加（check:nav-coverage 只认这里）。 -->
-          <a-sub-menu key="ecosystem-group">
-            <template #icon><ReadOutlined /></template>
-            <template #title>生态与对比</template>
-            <a-menu-item key="faq">
-              <router-link to="/faq" class="menu-link">常见问题</router-link>
-            </a-menu-item>
-            <a-menu-item key="comparison">
-              <router-link to="/comparison" class="menu-link">与其它方案对比</router-link>
-            </a-menu-item>
-            <a-menu-item key="benchmark">
-              <router-link to="/benchmark" class="menu-link">性能与准确率基准</router-link>
-            </a-menu-item>
-            <a-menu-item key="roadmap">
-              <router-link to="/roadmap" class="menu-link">路线图与版本策略</router-link>
-            </a-menu-item>
-            <a-menu-item key="vue2-eol">
-              <router-link to="/vue2-eol" class="menu-link">Vue 2 支持周期</router-link>
-            </a-menu-item>
-          </a-sub-menu>
-
-          <!-- 30 秒上手：此前只有路由、没有入口（孤儿页），从侧栏找不到 -->
-          <a-menu-item key="quickstart">
-            <template #icon><ThunderboltOutlined /></template>
-            <router-link to="/quickstart" class="menu-link">30 秒上手</router-link>
+          <a-menu-item key="flagship-approval">
+            <router-link to="/flagship-approval" class="menu-link">旗舰案例 · 合同审批</router-link>
           </a-menu-item>
-
-          <!-- 组件 -->
-          <a-sub-menu key="components-group">
-            <template #icon><ThunderboltOutlined /></template>
-            <template #title>组件</template>
-
-            <a-menu-item key="es-form">
-              <router-link to="/es-form" class="menu-link">EsForm 动态表单</router-link>
-            </a-menu-item>
-            <a-menu-item key="es-table">
-              <router-link to="/es-table" class="menu-link">EsTable 动态表格</router-link>
-            </a-menu-item>
-            <a-menu-item key="es-dialog">
-              <router-link to="/es-dialog" class="menu-link">EsDialog 动态弹窗</router-link>
-            </a-menu-item>
-            <a-menu-item key="es-crud-page">
-              <router-link to="/es-crud-page" class="menu-link">EsCrudPage CRUD页面</router-link>
-            </a-menu-item>
-            <a-menu-item key="es-error-boundary">
-              <router-link to="/es-error-boundary" class="menu-link">EsErrorBoundary 错误边界</router-link>
-            </a-menu-item>
-            <a-menu-item key="svg-icon">
-              <router-link to="/svg-icon" class="menu-link">SvgIcon 图标</router-link>
-            </a-menu-item>
-          </a-sub-menu>
-
-          <!-- 高级 -->
-          <a-sub-menu key="advanced-group">
-            <template #icon><ExperimentOutlined /></template>
-            <template #title>高级</template>
-
-            <a-menu-item key="advanced">
-              <router-link to="/advanced" class="menu-link">高级联动</router-link>
-            </a-menu-item>
-            <a-menu-item key="es-vxe-table">
-              <router-link to="/es-vxe-table" class="menu-link">vxe 高性能引擎</router-link>
-            </a-menu-item>
-          </a-sub-menu>
-
-          <!-- AI 工具链 -->
-          <a-menu-item key="ai-tools">
-            <template #icon><RobotOutlined /></template>
-            <router-link to="/ai-tools" class="menu-link">AI 工具链</router-link>
+          <a-menu-item key="ai-generated">
+            <router-link to="/ai-generated" class="menu-link">AI 一句话成页</router-link>
           </a-menu-item>
-          <!-- S15：Playground（iframe 嵌主站，带 ?renderer=antdv） -->
           <a-menu-item key="playground">
-            <template #icon><CodeOutlined /></template>
             <router-link to="/playground" class="menu-link">Playground</router-link>
           </a-menu-item>
-        </a-menu>
+        </a-sub-menu>
+
+        <!-- 自由组合 -->
+        <a-sub-menu key="composition-group">
+          <template #icon><ExperimentOutlined /></template>
+          <template #title>自由组合</template>
+          <a-menu-item key="composition-lab">
+            <router-link to="/demos/composition" class="menu-link">组合工作台 · AntDV 接入页</router-link>
+          </a-menu-item>
+          <a-menu-item key="composition-main-run">
+            <a href="https://main.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener" class="menu-link">主站运行实例（Element Plus）</a>
+          </a-menu-item>
+          <a-menu-item key="composition-guide">
+            <a href="https://main.esplus-ai.com/#/guide/composition" target="_blank" rel="noopener" class="menu-link">组合指南（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="use-composition">
+            <a href="https://main.esplus-ai.com/#/advanced/use-composition" target="_blank" rel="noopener" class="menu-link">useComposition 手写组合页（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="fragment-dashboard">
+            <router-link to="/fragment-dashboard" class="menu-link">片段拼装看板</router-link>
+          </a-menu-item>
+          <a-menu-item key="ai-gallery-composition">
+            <router-link to="/ai-gallery/composition" class="menu-link">组合画廊 · 18 例</router-link>
+          </a-menu-item>
+        </a-sub-menu>
+
+        <!-- AI 原生 -->
+        <a-sub-menu key="ai-group">
+          <template #icon><RobotOutlined /></template>
+          <template #title>AI 原生</template>
+          <a-menu-item key="ai-tools">
+            <router-link to="/ai-tools" class="menu-link">AI 工具链</router-link>
+          </a-menu-item>
+          <a-menu-item key="ai-gallery">
+            <router-link to="/ai-gallery" class="menu-link">AI 案例画廊</router-link>
+          </a-menu-item>
+          <a-menu-item key="ai-gallery-workflows">
+            <router-link to="/ai-gallery/workflows" class="menu-link">MCP 工具工作流</router-link>
+          </a-menu-item>
+          <a-menu-item key="native-vs-ai">
+            <router-link to="/native-vs-ai" class="menu-link">原生 · 手写 · AI 对照</router-link>
+          </a-menu-item>
+          <a-menu-item key="ai-delivery">
+            <a href="https://main.esplus-ai.com/#/guide/ai-delivery" target="_blank" rel="noopener" class="menu-link">可验证交付（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="benchmark">
+            <router-link to="/benchmark" class="menu-link">评测与基准</router-link>
+          </a-menu-item>
+        </a-sub-menu>
+
+        <!-- 组件与引擎 -->
+        <a-sub-menu key="components-group">
+          <template #icon><AppstoreOutlined /></template>
+          <template #title>组件与引擎</template>
+          <a-menu-item key="components-index">
+            <router-link to="/components" class="menu-link">组件总览</router-link>
+          </a-menu-item>
+          <a-menu-item key="es-form">
+            <router-link to="/es-form" class="menu-link">EsForm 动态表单</router-link>
+          </a-menu-item>
+          <a-menu-item key="es-table">
+            <router-link to="/es-table" class="menu-link">EsTable 动态表格</router-link>
+          </a-menu-item>
+          <a-menu-item key="es-dialog">
+            <router-link to="/es-dialog" class="menu-link">EsDialog 动态弹窗</router-link>
+          </a-menu-item>
+          <a-menu-item key="advanced">
+            <router-link to="/advanced" class="menu-link">高级联动</router-link>
+          </a-menu-item>
+          <a-menu-item key="es-vxe-table">
+            <router-link to="/es-vxe-table" class="menu-link">vxe 高性能引擎</router-link>
+          </a-menu-item>
+          <a-menu-item key="es-error-boundary">
+            <router-link to="/es-error-boundary" class="menu-link">EsErrorBoundary 错误边界</router-link>
+          </a-menu-item>
+          <a-menu-item key="svg-icon">
+            <router-link to="/svg-icon" class="menu-link">SvgIcon 图标</router-link>
+          </a-menu-item>
+        </a-sub-menu>
+
+        <!-- 迁移与上线 -->
+        <a-sub-menu key="migration-group">
+          <template #icon><CheckCircleOutlined /></template>
+          <template #title>迁移与上线</template>
+          <a-menu-item key="go-live-checklist">
+            <router-link to="/go-live-checklist" class="menu-link">上线检查清单</router-link>
+          </a-menu-item>
+          <a-menu-item key="vue2-eol">
+            <router-link to="/vue2-eol" class="menu-link">Vue 2 支持周期</router-link>
+          </a-menu-item>
+          <a-menu-item key="migration">
+            <a href="https://main.esplus-ai.com/#/guide/migration" target="_blank" rel="noopener" class="menu-link">迁移指南（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="permission-i18n">
+            <a href="https://main.esplus-ai.com/#/guide/permission-i18n" target="_blank" rel="noopener" class="menu-link">权限与 i18n（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="schema-setup">
+            <a href="https://main.esplus-ai.com/#/guide/schema-setup" target="_blank" rel="noopener" class="menu-link">Schema 接入（主站）</a>
+          </a-menu-item>
+        </a-sub-menu>
+
+        <!-- 对比与关于 -->
+        <a-sub-menu key="about-group">
+          <template #icon><ReadOutlined /></template>
+          <template #title>对比与关于</template>
+          <a-menu-item key="comparison">
+            <router-link to="/comparison" class="menu-link">对比与护城河</router-link>
+          </a-menu-item>
+          <a-menu-item key="roadmap">
+            <router-link to="/roadmap" class="menu-link">路线图</router-link>
+          </a-menu-item>
+          <a-menu-item key="faq">
+            <router-link to="/faq" class="menu-link">常见问题</router-link>
+          </a-menu-item>
+          <a-menu-item key="main-docs">
+            <a href="https://main.esplus-ai.com/" target="_blank" rel="noopener" class="menu-link">主站完整文档</a>
+          </a-menu-item>
+          <a-menu-item key="contributing">
+            <a href="https://main.esplus-ai.com/#/guide/contributing" target="_blank" rel="noopener" class="menu-link">贡献指南（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="changelog">
+            <a href="https://main.esplus-ai.com/#/guide/changelog" target="_blank" rel="noopener" class="menu-link">变更日志（主站）</a>
+          </a-menu-item>
+          <a-menu-item key="github">
+            <a href="https://github.com/liujiaao/es-plus" target="_blank" rel="noopener" class="menu-link">GitHub</a>
+          </a-menu-item>
+        </a-sub-menu>
+      </a-menu>
       </a-layout-sider>
 
       <!-- 内容区域 -->
@@ -300,6 +325,7 @@
 </template>
 
 <script setup>
+import ReleaseBanner from '@/components/ReleaseBanner.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -377,8 +403,8 @@ const routeNameToMenuKey = (name) => {
 }
 
 const selectedKeys = ref([routeNameToMenuKey(route.name)])
-// 默认展开的分组：组件 / 高级 / 生态与对比（新增文档页要能在侧栏直接看到）
-const openKeys = ref(['components-group', 'advanced-group', 'ecosystem-group'])
+// 默认展开全部分组（7 组与主站同名同序；本端共 29 个静态页均有入口）
+const openKeys = ref(['start-group', 'crud-group', 'composition-group', 'ai-group', 'components-group', 'migration-group', 'about-group'])
 
 // 窄屏抽屉：宽屏下侧栏常驻（a-layout-sider 的 breakpoint="lg" 在 >=992px 会自动展开），
 // 点菜单跳转后收起，否则抽屉会遮住刚打开的页面。
@@ -463,14 +489,8 @@ const onTocClick = (id) => {
    992px 以下侧栏本来就是抽屉（首页唯一的导航入口），不能藏。
    侧栏是 sticky 的流内元素，display:none 之后正文自然铺满，不需要补偿左边距。 */
 @media (min-width: 992px) {
-  .doc-layout.is-landing .doc-sider {
-    display: none;
-  }
-
-  /* 正文上限原本是「外壳宽度 − 260px 侧栏」，侧栏不在时这条减法会把首页的
-     白卡片缩在左半边、右边空出 240px。Landing 换成 1200 并居中 ——
-     与本站其它页的正文宽度（1400 − 260 = 1140）和主站首屏（1200）都挨得着，
-     切页时不会有一次宽度跳变。 */
+  /* P1：landing 保留侧栏（此前 landing 隐藏侧栏且没有顶栏主导航 → 桌面无导航）。
+     侧栏 7 组与主站同名同序；正文仍收在 1200 内居中。 */
   .doc-layout.is-landing .content-wrapper {
     max-width: 1200px;
     margin: 0 auto;

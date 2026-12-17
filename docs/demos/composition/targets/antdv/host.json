@@ -1,0 +1,71 @@
+{
+  "contract": "esplus.host@1",
+  "state": "generated",
+  "states": [
+    "draft",
+    "validated",
+    "generated",
+    "read",
+    "patched",
+    "verified"
+  ],
+  "ownership": {
+    "generator": "es-plus",
+    "managed": "generator",
+    "hostRegions": [],
+    "patch": {
+      "contract": "es-plus.patch@1",
+      "via": "mcp-tool",
+      "tool": "patch_config",
+      "note": "调 patch_config（只返回新 config、不写盘；stale-base/no-change 语义）改 config 后重新生成；自定义宿主也可本地调 @es-plus/shared applyConfigPatch（via: host-local）。"
+    }
+  },
+  "preflight": {
+    "required": false,
+    "tools": [
+      "validate_intent",
+      "validate_config"
+    ],
+    "note": "可选预检（确定性、0 模型调用）：validate_intent 校验意图，validate_config 校验配置；均非生成前置。"
+  },
+  "runtime": {
+    "target": "antdv",
+    "mode": "composition",
+    "entry": "Page.vue",
+    "files": [
+      "Page.vue",
+      "FormBlock.vue",
+      "TableBlock.vue",
+      "useFormDialog.vue"
+    ]
+  },
+  "preview": {
+    "entry": "Page.vue",
+    "hint": "宿主在自己的框架里挂载 entry 预览；本工具不启动预览服务，也不写宿主工程目录。"
+  },
+  "verify": {
+    "tool": "verify_artifact",
+    "contract": "esplus.verify@1",
+    "filesFrom": "envelope.files",
+    "target": "antdv",
+    "mode": "composition"
+  },
+  "next": [
+    {
+      "tool": "verify_artifact",
+      "reason": "确定性校验组合页与节点文件（只判不改，0 模型调用）",
+      "filesFrom": "envelope.files",
+      "target": "antdv",
+      "mode": "composition"
+    },
+    {
+      "tool": "generate_composition",
+      "reason": "改节点 / 接线 / 布局后重新组合（组合页不消费单页 IR）"
+    }
+  ],
+  "budget": {
+    "maxModelCalls": 1,
+    "maxTokens": 8000,
+    "note": "本次生成 1 次模型调用；read / verify / patch 为确定性步骤（0 模型调用）。"
+  }
+}

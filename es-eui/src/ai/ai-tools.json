@@ -1,7 +1,7 @@
 {
   "$schema": "https://liujiaao.github.io/es-plus/ai/ai-tools.schema.json",
   "title": "AI 工具链",
-  "subtitle": "ES-Plus 是「中后台 CRUD 的配置层」——因为配置是数据，AI 才能可靠地生成。配套 MCP Server 与 CLI，AI 生成的代码真的能编译。 生成的配置**三端通用**：同一份 JSON 换渲染端只需换包名，业务配置不变。",
+  "subtitle": "ES-Plus 是「中后台 CRUD 的配置层」——因为配置是数据，AI 才能可靠地生成。配套 MCP Server 与 CLI，AI 生成的代码真的能编译。 生成的配置**三端通用**：同一份 JSON/同一 pageSchema 在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；换渲染端时包名与注册按端切换，业务配置基本不变，能力差异见三端矩阵。",
   "sections": [
     {
       "id": "mcp",

@@ -33,6 +33,9 @@ export const PKG_OF = {
 /** 数据键 → 单源 JSON 路径 */
 export const SITE_DATA_SOURCES = {
   'quickstart-cases': 'docs/product/quickstart-cases.json',
+  'two-routes': 'docs/product/two-routes.json',
+  'capability-map': 'docs/product/capability-map.json',
+  'release-state': 'docs/product/release-state.json',
   // 「适用 / 不适用」决策卡片（S24）：三站首页底部共用同一份内容
   'fit-guide': 'docs/product/fit-guide.json',
 }
@@ -40,6 +43,9 @@ export const SITE_DATA_SOURCES = {
 /** 数据键 → 消费它的站点 */
 export const SITE_OF = {
   'quickstart-cases': ['es-plus-docs', 'es-pc', 'es-eui'],
+  'two-routes': ['es-plus-docs'],
+  'capability-map': ['es-plus-docs'],
+  'release-state': ['es-plus-docs', 'es-pc', 'es-eui'],
   'fit-guide': ['es-plus-docs', 'es-pc', 'es-eui'],
 }
 

@@ -41,24 +41,55 @@ export const FOOTER_NPM_BY_SITE = {
 export const SITE_ROUTES = {
   'es-plus-docs': {
     quickstart: '/quickstart',
-    components: '/components/es-form',
-    cases: '/cases',
     guide: '/guide/getting-started',
-    ai: '/ai-gallery',
+    components: '/components',
+    cases: '/cases',
+    ai: '/ai-crud',
+    aiCrud: '/ai-crud',
+    twoRoutes: '/two-routes',
+    crudDemo: '/demos/crud',
+    compositionDemo: '/demos/composition',
+    capabilities: '/capabilities',
+    comparison: '/guide/comparison',
+    aiDelivery: '/guide/ai-delivery',
+    mcp: '/guide/mcp-server',
+    cli: '/guide/cli',
+    benchmark: '/guide/benchmark',
+    recipes: '/guide/recipes',
+    migration: '/guide/migration',
+    goLive: '/guide/go-live-checklist',
+    roadmap: '/guide/roadmap',
+    faq: '/guide/faq',
+    contributing: '/guide/contributing',
   },
   'es-pc': {
     quickstart: '/quickstart',
-    components: '/es-form',
-    cases: '/cases',
     guide: '/guide',
+    components: '/components',
+    cases: '/cases',
     ai: '/ai-tools',
+    aiCrud: '/ai-tools',
+    crudDemo: '/es-crud-page',
+    benchmark: '/benchmark',
+    recipes: '/recipes',
+    goLive: '/go-live-checklist',
+    roadmap: '/roadmap',
+    faq: '/faq',
+    comparison: '/comparison',
   },
   'es-eui': {
     quickstart: '/quickstart',
-    components: '/component/esform',
-    cases: '/cases',
     guide: '/guide/quickstart',
+    components: '/components',
+    cases: '/cases',
     ai: '/ai-tools',
+    aiCrud: '/ai-tools',
+    benchmark: '/guide/benchmark',
+    recipes: '/guide/recipes',
+    goLive: '/guide/go-live-checklist',
+    roadmap: '/guide/roadmap',
+    faq: '/guide/faq',
+    comparison: '/guide/comparison',
   },
 }
 
@@ -82,7 +113,7 @@ export const FOOTER_SITES = [
 export function buildFooterColumns({ siteKey, locale = 'zh', rendererZh = '', rendererEn = '' } = {}) {
   const en = String(locale).toLowerCase().startsWith('en')
   const routes = SITE_ROUTES[siteKey] || SITE_ROUTES['es-plus-docs']
-  const route = (key) => routes[key] || '/'
+  const CANON = 'https://main.esplus-ai.com/#'
 
   const item = (textZh, textEn, href, { external = false, current = false } = {}) => ({
     text: en ? textEn : textZh,
@@ -90,31 +121,54 @@ export function buildFooterColumns({ siteKey, locale = 'zh', rendererZh = '', re
     external,
     current,
   })
+  /** 本站有该页 → 站内路由；否则链主站 canonical（并标 external）。 */
+  const link = (key, zh, textEn, fallbackPath) => {
+    const local = routes[key]
+    if (local) return item(zh, textEn, local)
+    return item(zh, textEn, CANON + fallbackPath, { external: true })
+  }
 
   return [
     {
       title: en ? 'Product' : '产品',
       links: [
-        item('快速开始', 'Quick start', route('quickstart')),
-        item('组件 API', 'Components', route('components')),
-        item('核心案例', 'Core cases', route('cases')),
-        item('更新日志', 'Changelog', 'https://main.esplus-ai.com/#/guide/changelog', { external: true }),
+        link('twoRoutes', '两条主线', 'Two routes', '/two-routes'),
+        link('crudDemo', '整页 CRUD', 'Full-page CRUD', '/demos/crud'),
+        link('compositionDemo', '自由组合', 'Free composition', '/demos/composition'),
+        link('capabilities', '能力地图', 'Capability map', '/capabilities'),
+        link('comparison', '对比与护城河', 'Compare & moat', '/guide/comparison'),
       ],
     },
     {
-      title: en ? 'Renderers' : '渲染端',
-      links: FOOTER_SITES.map((site) =>
-        item(site.zh, site.en, site.href, { external: true, current: site.key === siteKey })
-      ),
+      title: en ? 'AI-native' : 'AI 原生',
+      links: [
+        link('aiCrud', 'AI 工坊', 'AI workshop', '/ai-crud'),
+        link('mcp', 'MCP Server', 'MCP Server', '/guide/mcp-server'),
+        link('cli', 'CLI', 'CLI', '/guide/cli'),
+        link('aiDelivery', '可验证交付', 'Verifiable delivery', '/guide/ai-delivery'),
+        link('benchmark', '评测与基准', 'Eval & benchmarks', '/guide/benchmark'),
+      ],
     },
     {
-      title: en ? 'Resources' : '资源',
+      title: en ? 'Developers' : '开发者',
       links: [
+        link('quickstart', '快速开始', 'Quick start', '/quickstart'),
+        link('components', '组件', 'Components', '/components'),
+        link('recipes', '实战配方', 'Recipes', '/guide/recipes'),
+        link('migration', '迁移指南', 'Migration guide', '/guide/migration'),
+        link('goLive', '上线检查清单', 'Go-live checklist', '/guide/go-live-checklist'),
+      ],
+    },
+    {
+      title: en ? 'About' : '关于',
+      links: [
+        link('roadmap', '路线图', 'Roadmap', '/guide/roadmap'),
+        link('faq', '常见问题', 'FAQ', '/guide/faq'),
+        link('contributing', '贡献指南', 'Contributing', '/guide/contributing'),
+        ...FOOTER_SITES.map((site) =>
+          item(site.zh, site.en, site.href, { external: true, current: site.key === siteKey })
+        ),
         item('GitHub 仓库', 'GitHub', FOOTER_REPO, { external: true }),
-        item('讨论区', 'Discussions', FOOTER_DISCUSSIONS, { external: true }),
-        item('npm 包', 'npm package', FOOTER_NPM_BY_SITE[siteKey] || FOOTER_NPM, { external: true }),
-        item('AI 工具链', 'AI toolchain', route('ai')),
-        item('报告问题', 'Report an issue', FOOTER_ISSUES, { external: true }),
       ],
     },
   ]

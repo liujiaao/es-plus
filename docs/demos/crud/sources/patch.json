@@ -1,0 +1,6 @@
+{
+  "field": "dept",
+  "id": "f-dept",
+  "toProp": "department",
+  "label": "部门"
+}

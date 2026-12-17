@@ -19,7 +19,7 @@ ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份配置
 | `/#/ai-gallery/:id` | 通用宿主案例的产物**真的能跑**（查询、分页、弹窗、批量、树表、行内编辑；按案例） | Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`）；只有挂了 e2e 的端才标 execute |
 | `/#/ai-generated` | 一句话 → 采购申请审批页，产物未手改 | `check:generated-case` 逐条断言（reactions / permissionValue / 操作列 / dataOptions） |
 | `/#/ai-gallery/workflows` | 工作流覆盖的 15 个工具各被**真调用**一次（含 `generate_scene(handoff:true)` / `esplus_claim` / `esplus_eject` 的 handoff 链），出参即页面证据 | `check:ai-workflows`（调用记录与页面逐项对账） |
-| `/#/ai-gallery/composition` | 18 例 CRUD 多面归并的**组合事实与三端产物检视**（数据页，不运行生成页；不是 composition@4 布局组合） | `check:composition` + `check:composition-gallery`；运行中的自由组合见 `/demos/composition`（P1 上线） |
+| `/#/ai-gallery/composition` | 18 例 CRUD 多面归并的**组合事实与三端产物检视**（数据页，不运行生成页；不是 composition@4 布局组合） | `check:composition` + `check:composition-gallery`；运行中的自由组合见 `/demos/composition` 与 `/advanced/use-composition` |
 | `/#/fragment-dashboard` | 片段工具（表单 / 表格 / 弹窗）拼进**非 CRUD** 页面，宿主自己搭布局 | `check:fragment-dashboard`（9 份产物重算逐字节 + 语法解析） |
 | `/#/native-vs-ai` | 同一场景三种写法的**实测**成本：原生 / 手写 es-plus / AI 产物 | `cases:metrics:check`（数字与源码同源，改示例即改数字） |
 | `/#/flagship-approval` | 手写 JSON 也能三端跑（对照组：证明能力不依赖模型）；当前 claim=compile（无浏览器 e2e；专属静态守卫不计 execute） | `check:flagship-case` 的 13 条断言 |
@@ -87,4 +87,4 @@ npm run drift:ai-cases
   代码库，按页摊薄但确实存在；
 - **`/#/native-vs-ai` 的第三栏不是严格同场景产物**：它是同能力的**超集**（多查询项 / 多列 / 多弹窗），
   偏差方向对 AI 不利，所以保留；
-- **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南与 `/demos/composition`，P1 上线）——「没有编排契约」不再是事实。
+- **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南 `/guide/composition`、`/demos/composition` 与 `/advanced/use-composition`）——「没有编排契约」不再是事实。

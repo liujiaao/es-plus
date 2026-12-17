@@ -33,7 +33,7 @@
  * 用法：node scripts/check-cases-links.mjs
  * 退出码：0 = 全部解析；1 = 有链接指向不存在的页面 / 锚点 / 解析失败。
  */
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, relative } from 'node:path'
 
@@ -54,15 +54,29 @@ const read = (p) => {
   return readFileSync(abs, 'utf-8')
 }
 
-/** 主文档站：侧栏列出的页面路径就是「真实存在的页面」集合 */
+/** 主文档站：P1 起侧栏是生成物，页面集合来自 navigation.json 单源 + 路由/文档注册表 */
 function docsPages() {
-  const src = read('es-plus-docs/src/components/layout/AppSidebar.vue')
-  if (!src) return null
-  const paths = new Set()
-  for (const m of src.matchAll(/path:\s*'([^']+)'/g)) paths.add(m[1])
-  // 侧栏之外的静态路由（首页 / 案例 / Playground / AI 生成器）
-  for (const p of ['/', '/cases', '/quickstart', '/playground', '/ai-crud']) paths.add(p)
-  if (!paths.size) fail('未能从 AppSidebar.vue 解析出任何页面路径（侧栏结构变了请同步本脚本）')
+  const paths = new Set(['/', '/cases', '/quickstart', '/playground', '/ai-crud'])
+  try {
+    const nav = JSON.parse(read('docs/product/navigation.json'))
+    for (const t of nav.top || []) paths.add(t.path)
+    for (const sec of nav.sections || []) for (const it of sec.items || []) paths.add(it.path)
+  } catch (e) {
+    fail('读取 docs/product/navigation.json 失败：' + e.message)
+  }
+  // 动态路由的真实 slug：指南 md / 组件文档 / 高级文档
+  try {
+    for (const f of readdirSync(join(ROOT, 'es-plus-docs/src/docs'))) {
+      if (f.endsWith('.md') && !f.endsWith('.en.md')) paths.add('/guide/' + f.replace(/\.md$/, ''))
+    }
+  } catch {
+    /* 读取失败不致命：后续路径校验会报告缺失 */
+  }
+  for (const m of read('es-plus-docs/src/views/component-doc.data.ts')?.matchAll(/key:\s*'([a-z0-9-]+)'/g) || []) paths.add('/components/' + m[1])
+  paths.add('/components')
+  for (const m of read('es-plus-docs/src/views/advanced-doc.data.ts')?.matchAll(/^ {2}'?([a-z0-9-]+)'?: \{/gm) || []) paths.add('/advanced/' + m[1])
+  paths.add('/advanced/use-composition')
+  if (!paths.size) fail('未能解析出任何主站页面路径（navigation.json / 注册表结构变了请同步本脚本）')
   return paths
 }
 

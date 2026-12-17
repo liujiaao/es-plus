@@ -1,0 +1,62 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 调真实 patch_config handler 算出；config 另存 patch/renamed.config.json。",
+  "step": 2,
+  "title": "rename prop：dept → department",
+  "why": "fields 与 dialogs 的 formItems 一起改：只改 fields 会让查询/列叫 department、弹窗还叫 dept。base 里已有 $id，所以 fieldDiff 报 renamed 而不是 remove + add。",
+  "base": "patch/step1.config.json",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/config/fields/1/prop",
+      "value": "department"
+    },
+    {
+      "op": "replace",
+      "path": "/config/dialogs/add/formItems/1/prop",
+      "value": "department"
+    },
+    {
+      "op": "replace",
+      "path": "/config/dialogs/edit/formItems/1/prop",
+      "value": "department"
+    }
+  ],
+  "result": {
+    "contract": "es-plus.patch@1",
+    "status": "applied",
+    "baseHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d",
+    "nextHash": "f10907366720acf9f58c122d0a99a003a0a195a9224a1652650fb01dcf7847a2",
+    "regionHashes": {
+      "actions": "515d34b40bf953b7d0b8ef58f0bfce875db2a5e83ea85f86bb8f790cde67d97b",
+      "apiUrl": "90b9ebc9d0301b7f00c71af90515b59468a44dc034dc30b95e253858bb1e4129",
+      "dialogs": "be47f45aae676a5f014ac9ca5af775f74bf9f16e964453cfcf39d68e46c7c025",
+      "fields": "f4a2827055ff530d845b9dd629d282e10bbe6b139961f2fce83a526649644a29",
+      "i18n": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "mode": "a50dde9a71a786a7f314d0c04853ccdd8b67680fee3304e4a5a4f905e65e1714",
+      "name": "3d7d0bc1d18bda41bd1992e34e49ff5cbe5461536933b346bc03f4d6ad6cced4",
+      "pagination": "638d17a82439217d99149cd595bb913cca6ca4fca9c6119247246d17392bba8c",
+      "tableOptions": "0955df2485182604fd935b41628a6ea28fdeab83fc49ef216b292d20995afbdb",
+      "target": "2340f96a5f9007d3490f966647c4c9307c582ad2c6cc5f896bdb2bb78a02f25a",
+      "typescript": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    "changedRegions": [
+      "dialogs",
+      "fields"
+    ],
+    "fieldDiff": {
+      "added": [],
+      "removed": [],
+      "changed": [],
+      "renamed": [
+        {
+          "$id": "f-dept",
+          "from": "dept",
+          "to": "department"
+        }
+      ]
+    },
+    "appliedOps": 3
+  },
+  "nextConfig": "patch/renamed.config.json",
+  "via": "MCP patch_config handler → @es-plus/shared applyConfigPatch（两路结果交叉校验一致）"
+}

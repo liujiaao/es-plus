@@ -1,0 +1,17 @@
+[
+  {
+    "op": "replace",
+    "path": "/config/fields/1/prop",
+    "value": "department"
+  },
+  {
+    "op": "replace",
+    "path": "/config/dialogs/add/formItems/1/prop",
+    "value": "department"
+  },
+  {
+    "op": "replace",
+    "path": "/config/dialogs/edit/formItems/1/prop",
+    "value": "department"
+  }
+]

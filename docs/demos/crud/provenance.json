@@ -1,0 +1,303 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 生成；记录本次冻结用到的输入哈希、真实工具调用与交叉校验。没有时间戳/机器路径，便于逐字节对比。",
+  "generator": "scripts/gen-crud-demo.mjs",
+  "commands": {
+    "generate": "node scripts/gen-crud-demo.mjs",
+    "check": "node scripts/gen-crud-demo.mjs --check",
+    "patchRenameCli": "es-plus patch docs/demos/crud/patch/step1.config.json --ops docs/demos/crud/patch/step2.ops.json --base 33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d --json",
+    "patchStaleCli": "es-plus patch docs/demos/crud/patch/step1.config.json --ops docs/demos/crud/patch/step2.ops.json --base 0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2 --json"
+  },
+  "origin": {
+    "full": {
+      "kind": "handwritten-intent",
+      "source": "docs/demos/crud/sources/intent.json",
+      "note": "intent 由人填写（不是模型产物）；generate_scene 只做确定性组合与生成。"
+    },
+    "minimal": {
+      "kind": "handwritten-config",
+      "source": "docs/demos/crud/sources/minimal.config.json",
+      "note": "StructuredCrudConfig 高级入口；validate = 零告警、零自动修复。"
+    },
+    "aiOrigin": {
+      "kind": "ai",
+      "id": "employee-roster",
+      "source": "docs/cases/generated/employee-roster.config.json",
+      "note": "独立 AI 案例（冻结配置可重放），不是本页用户管理的 AI 版本。"
+    }
+  },
+  "sources": [
+    {
+      "path": "docs/demos/crud/sources/intent.json",
+      "bytes": 3181,
+      "sha256": "3c1970088c522dd563ead440b5fb73969991c4773628d2e8553cd2ca20e91c9d"
+    },
+    {
+      "path": "docs/demos/crud/sources/minimal.config.json",
+      "bytes": 2126,
+      "sha256": "6ac092982a7b744a7e81a749439e0975644192a5a8be4a259c3e8c2101bc7ab3"
+    },
+    {
+      "path": "docs/demos/crud/sources/users.data.json",
+      "bytes": 1689,
+      "sha256": "db7d8db8689d4102366f9e65e6135146bfe85e9b1251f041693423611fb0370a"
+    },
+    {
+      "path": "docs/demos/crud/sources/patch.json",
+      "bytes": 87,
+      "sha256": "7cd4886c7091aa94bb5e872dd61574452670c78711448998ca181530eb5773e9"
+    },
+    {
+      "path": "docs/cases/ai-cases.json",
+      "bytes": 16659,
+      "sha256": "6f9cd97017f6c427bc14d0553e8abc55e7506adee552737e3c01dc703ebd5c0f"
+    },
+    {
+      "path": "docs/cases/generated/employee-roster.config.json",
+      "bytes": 5619,
+      "sha256": "41ec289dbe3f662015430c4d1eb49f0dea9f920721d3edab4b6e7c75b204e8f9"
+    },
+    {
+      "path": "docs/cases/generated/employee-roster.meta.json",
+      "bytes": 1703,
+      "sha256": "88cd1282605026cdadebb2f4f52d06f39acd88fdb7f430130702ea5c4fb1eef4"
+    },
+    {
+      "path": "es-plus-docs/package.json",
+      "bytes": 1656,
+      "sha256": "4b6fa241bbe58b6c70f092386dd29eca441b47e40d1870d3a9993107a3ee629d"
+    }
+  ],
+  "contracts": {
+    "artifact": "es-plus.artifact@3",
+    "generatorVersion": "2.0.0",
+    "generatorContracts": {
+      "artifact": "es-plus.artifact@3",
+      "composition": "es-plus.composition@4",
+      "compositionLegacy": "es-plus.composition@3",
+      "handoff": "es-plus.handoff@1",
+      "capability": "es-plus.capabilities@1",
+      "crudIr": "es-plus.crud@4",
+      "patch": "es-plus.patch@1"
+    },
+    "patch": "es-plus.patch@1",
+    "verify": "esplus.verify@1",
+    "host": "esplus.host@1",
+    "hostProtocol": "esplus.host@1",
+    "readPage": "es-plus.page-source@1",
+    "crudIr": "es-plus.crud@4"
+  },
+  "toolCalls": [
+    {
+      "tool": "detect_project_target",
+      "profile": "full",
+      "input": "es-plus-docs/package.json",
+      "summary": "target=vue3 · confidence=high",
+      "outcome": {
+        "target": "vue3",
+        "confidence": "high"
+      }
+    },
+    {
+      "tool": "generate_scene",
+      "profile": "full",
+      "input": "sources/intent.json",
+      "summary": "fingerprint 2aa968f7a746… · files schema.ts + Page.vue · warnings 0 · host.state=generated",
+      "outcome": {
+        "isError": false,
+        "fingerprint": "2aa968f7a746cd6c70dd02f328397e1b1162016bd492bd74f49fd35f2e033a54",
+        "files": [
+          "schema.ts",
+          "Page.vue"
+        ],
+        "warnings": 0,
+        "hostState": "generated"
+      }
+    },
+    {
+      "tool": "read_page",
+      "profile": "full",
+      "input": "generated/schema.ts",
+      "summary": "ok=true · lossy 0 · surfacesLossy 0 · irLosses 1",
+      "outcome": {
+        "isError": false,
+        "ok": true,
+        "lossy": 0,
+        "surfacesLossy": 0,
+        "irLosses": 1
+      }
+    },
+    {
+      "tool": "patch_config",
+      "profile": "full",
+      "scenario": "step1-add-id",
+      "summary": "applied · base 0715750b… → next 33676011… · changedRegions fields · fieldDiff.changed dept",
+      "outcome": {
+        "status": "applied",
+        "baseHash": "0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2",
+        "nextHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d",
+        "changedRegions": [
+          "fields"
+        ]
+      }
+    },
+    {
+      "tool": "patch_config",
+      "profile": "full",
+      "scenario": "step2-rename",
+      "summary": "applied · renamed f-dept: dept → department · changedRegions dialogs, fields",
+      "outcome": {
+        "status": "applied",
+        "baseHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d",
+        "nextHash": "f10907366720acf9f58c122d0a99a003a0a195a9224a1652650fb01dcf7847a2",
+        "changedRegions": [
+          "dialogs",
+          "fields"
+        ],
+        "renamed": [
+          {
+            "$id": "f-dept",
+            "from": "dept",
+            "to": "department"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "patch_config",
+      "profile": "full",
+      "scenario": "stale-base",
+      "summary": "rejected/stale-base · hasConfig false · baseHash 未匹配（收到旧版 0715750b…，当前 33676011…）",
+      "outcome": {
+        "isError": true,
+        "status": "rejected",
+        "error": "stale-base",
+        "hasConfig": false
+      }
+    },
+    {
+      "tool": "patch_config",
+      "profile": "full",
+      "scenario": "no-change",
+      "summary": "no-change · appliedOps 0 · nextHash === baseHash (f1090736…)",
+      "outcome": {
+        "status": "no-change",
+        "nextHash": "f10907366720acf9f58c122d0a99a003a0a195a9224a1652650fb01dcf7847a2",
+        "appliedOps": 0
+      }
+    },
+    {
+      "tool": "verify_artifact",
+      "profile": "full",
+      "scenario": "pass",
+      "summary": "passed=true · failures=0 · checks=7",
+      "outcome": {
+        "passed": true,
+        "failures": 0
+      }
+    },
+    {
+      "tool": "verify_artifact",
+      "profile": "full",
+      "scenario": "after-patch",
+      "summary": "passed=true · failures=0 · checks=7",
+      "outcome": {
+        "passed": true,
+        "failures": 0
+      }
+    },
+    {
+      "tool": "verify_artifact",
+      "profile": "full",
+      "scenario": "compileLog-fail",
+      "summary": "passed=false · failures: compileLog.clean: compileLog 命中编译错误：TypeScript error",
+      "outcome": {
+        "passed": false,
+        "failures": [
+          "compileLog.clean: compileLog 命中编译错误：TypeScript error"
+        ]
+      }
+    }
+  ],
+  "crossChecks": [
+    {
+      "name": "generate_scene 信封 ≡ emitSceneArtifact（fingerprint / files / config / warnings）",
+      "ok": true
+    },
+    {
+      "name": "generate_scene 文本 ≡ emitSceneArtifact 文本",
+      "ok": true
+    },
+    {
+      "name": "generate_scene 两次调用 fingerprint 相同",
+      "ok": true
+    },
+    {
+      "name": "generate_scene 两次调用 host 相同",
+      "ok": true
+    },
+    {
+      "name": "artifact@3 且文件为 schema.ts + Page.vue",
+      "ok": true
+    },
+    {
+      "name": "generateFromConfig(envelope.config, schema) 逐字节复现 Page.vue / schema.ts",
+      "ok": true
+    },
+    {
+      "name": "完整配置 generateFromConfig 零告警",
+      "ok": true
+    },
+    {
+      "name": "generateFromConfig 附带的 IR 与 crudIrFromConfig 同源",
+      "ok": true
+    },
+    {
+      "name": "read_page handler 输出含 CrudPageIR 段",
+      "ok": true
+    },
+    {
+      "name": "read_page 回读 config 哈希 ≡ 完整配置哈希",
+      "ok": true
+    },
+    {
+      "name": "read_page 回读逐键无损（lossy / surfacesLossy 均为空）",
+      "ok": true
+    },
+    {
+      "name": "read_page 的 IR ≡ crudIrFromConfig(config).ir",
+      "ok": true
+    },
+    {
+      "name": "patch_config（补 $id）≡ applyConfigPatch",
+      "ok": true
+    },
+    {
+      "name": "patch_config（rename）≡ applyConfigPatch",
+      "ok": true
+    },
+    {
+      "name": "patch_config（stale-base）≡ applyConfigPatch",
+      "ok": true
+    },
+    {
+      "name": "patch_config（no-change）≡ applyConfigPatch",
+      "ok": true
+    },
+    {
+      "name": "verify_artifact（pass）≡ verifyArtifact",
+      "ok": true
+    },
+    {
+      "name": "verify_artifact（改后重生成）≡ verifyArtifact",
+      "ok": true
+    },
+    {
+      "name": "verify_artifact（compileLog 失败样例）≡ verifyArtifact",
+      "ok": true
+    }
+  ],
+  "frozen": {
+    "manifest": "manifest.json",
+    "note": "所有输出由本脚本一次产出；--check 重算并逐字节比对（含 manifest），任何手改或源码漂移都会变红。"
+  }
+}

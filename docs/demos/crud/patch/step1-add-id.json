@@ -1,0 +1,47 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 调真实 patch_config handler 算出；config 另存 patch/step1.config.json。",
+  "step": 1,
+  "title": "补出处 id（$id）",
+  "why": "先给字段一个稳定出处 id。之后按 $id 匹配，rename 才不会误报成 remove + add。",
+  "base": "configs/full.json",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/config/fields/1/$id",
+      "value": "f-dept"
+    }
+  ],
+  "result": {
+    "contract": "es-plus.patch@1",
+    "status": "applied",
+    "baseHash": "0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2",
+    "nextHash": "33676011e7676a759f5ab64b5dbc29e033f5a3502b2be4f5063d9468d39ed44d",
+    "regionHashes": {
+      "actions": "515d34b40bf953b7d0b8ef58f0bfce875db2a5e83ea85f86bb8f790cde67d97b",
+      "apiUrl": "90b9ebc9d0301b7f00c71af90515b59468a44dc034dc30b95e253858bb1e4129",
+      "dialogs": "43568f7fdaa7246eb4260025bf887fa390938d4862c7d7c89ed8dd9c235676ad",
+      "fields": "c4fe68ccd73a9d2ce88ded6fb502694d747cfbea1de67560c90336b9a86f1440",
+      "i18n": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "mode": "a50dde9a71a786a7f314d0c04853ccdd8b67680fee3304e4a5a4f905e65e1714",
+      "name": "3d7d0bc1d18bda41bd1992e34e49ff5cbe5461536933b346bc03f4d6ad6cced4",
+      "pagination": "638d17a82439217d99149cd595bb913cca6ca4fca9c6119247246d17392bba8c",
+      "tableOptions": "0955df2485182604fd935b41628a6ea28fdeab83fc49ef216b292d20995afbdb",
+      "target": "2340f96a5f9007d3490f966647c4c9307c582ad2c6cc5f896bdb2bb78a02f25a",
+      "typescript": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    "changedRegions": [
+      "fields"
+    ],
+    "fieldDiff": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        "dept"
+      ],
+      "renamed": []
+    },
+    "appliedOps": 1
+  },
+  "nextConfig": "patch/step1.config.json",
+  "via": "MCP patch_config handler → @es-plus/shared applyConfigPatch（两路结果交叉校验一致）"
+}

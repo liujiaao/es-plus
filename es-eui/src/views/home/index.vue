@@ -29,8 +29,8 @@
             <!-- 渲染端身份由上面的 hero-identity 承载，这里只讲「三端一致」这件事，
                  不再重复「本站是 Vue 2 + Element UI」（同一屏说三遍渲染端 = 视觉噪音）。 -->
             <p class="hero-desc">
-              同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，
-              换一行 import 即切换。
+              同一份配置 / 同一 pageSchema 在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；
+              wrapper、事件与可用能力按端适配，视觉随组件库。
             </p>
 
             <!-- 操作按钮 -->
@@ -154,10 +154,10 @@
     <div class="tri-section">
       <div class="container">
         <div class="section-header">
-          <h2 class="section-title">三端通用</h2>
+          <h2 class="section-title">三端同源，按端适配</h2>
           <p class="section-desc">
-            同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，
-            <strong>换一行 import 即切换</strong>。
+            同一份配置 / 同一 pageSchema 在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；
+            <strong>wrapper、事件与可用能力按端适配，视觉随组件库</strong> —— 不是「一致界面 / 只换一行 import」。
           </p>
         </div>
         <TriRenderTabs />

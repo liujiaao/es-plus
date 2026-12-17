@@ -129,21 +129,19 @@ const routes = [
     component: () => import('../views/components-index.vue')
   },
   {
-    // 旧安装页入口：无 name、无 meta，仅保住外链，不计入导航/静态页
+    // 旧安装页 / 组件快速开始入口：无 name、无 meta，仅保住外链，不计入导航/静态页
     path: '/component/installation',
     redirect: '/guide/installation'
+  },
+  {
+    path: '/component/quickstart',
+    redirect: '/guide/quickstart'
   },
   {
     path: '/component',
     redirect: '/components',
     component: () => import('../views/component/index.vue'),
     children: [
-      {
-        path: 'quickstart',
-        name: 'ComponentQuickstart',
-        meta: { title: '组件快速开始' },
-        component: () => import('../views/guide/quickstart.vue')
-      },
       {
         path: 'estable',
         name: 'EsTableDocs',

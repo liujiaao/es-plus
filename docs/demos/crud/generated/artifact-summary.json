@@ -1,0 +1,109 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 从完整 artifact@3 信封投影（为可读性省略 files[].code；完整信封见 artifact.json，可下载）。",
+  "contract": "es-plus.artifact@3",
+  "scene": "crud",
+  "artifact": "crud-page",
+  "target": "vue3",
+  "mode": "schema",
+  "fingerprint": "2aa968f7a746cd6c70dd02f328397e1b1162016bd492bd74f49fd35f2e033a54",
+  "regionHashes": {},
+  "generator": {
+    "version": "2.0.0",
+    "contracts": {
+      "artifact": "es-plus.artifact@3",
+      "composition": "es-plus.composition@4",
+      "compositionLegacy": "es-plus.composition@3",
+      "handoff": "es-plus.handoff@1",
+      "capability": "es-plus.capabilities@1",
+      "crudIr": "es-plus.crud@4",
+      "patch": "es-plus.patch@1"
+    }
+  },
+  "warnings": [],
+  "config": {
+    "hash": "0715750b327f04def7b541f8449eb8f65af71389964a4fc2c6452924102c2ab2",
+    "topKeys": [
+      "name",
+      "apiUrl",
+      "fields",
+      "actions",
+      "target",
+      "mode",
+      "typescript",
+      "i18n",
+      "tableOptions",
+      "pagination",
+      "dialogs"
+    ],
+    "bytes": 4746
+  },
+  "files": [
+    {
+      "path": "schema.ts",
+      "language": "typescript",
+      "bytes": 12789,
+      "lines": 566,
+      "sha256": "b0442535feafd04b60cd61ee37d7390c202ccacb761bf7acddbf6155f7548323"
+    },
+    {
+      "path": "Page.vue",
+      "language": "vue",
+      "bytes": 3900,
+      "lines": 114,
+      "sha256": "145dd60ee7c34ebc7a67c8d1e4b04a736890a83277999eddb7944cd1c75fd52d"
+    }
+  ],
+  "capability": {
+    "contract": "es-plus.capabilities@1",
+    "scene": "crud",
+    "target": "vue3",
+    "mode": "schema",
+    "declared": [
+      {
+        "key": "name",
+        "verdict": "accepted"
+      },
+      {
+        "key": "apiUrl",
+        "verdict": "accepted"
+      },
+      {
+        "key": "surfaces",
+        "verdict": "accepted"
+      },
+      {
+        "key": "target",
+        "verdict": "accepted"
+      },
+      {
+        "key": "mode",
+        "verdict": "accepted"
+      },
+      {
+        "key": "typescript",
+        "verdict": "accepted"
+      },
+      {
+        "key": "i18n",
+        "verdict": "accepted"
+      },
+      {
+        "key": "actions",
+        "verdict": "accepted"
+      },
+      {
+        "key": "pagination",
+        "verdict": "accepted"
+      },
+      {
+        "key": "rowkey",
+        "verdict": "accepted"
+      }
+    ],
+    "missing": [],
+    "degraded": [],
+    "unsupported": [],
+    "ok": true
+  },
+  "note": "fingerprint 覆盖 files（path/code/language）、config、warnings、regionHashes；generator 与 capability 是出处/解释视图，不参与指纹。"
+}

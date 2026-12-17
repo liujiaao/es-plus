@@ -1,0 +1,11 @@
+{
+  "note": "handoff@1 目前只覆盖整页 CRUD（generate_scene handoff:true）。组合页没有 host 区 / eject 元数据，esplus_claim / esplus_eject 明确报 no-handoff-meta；以下为真实工具结果，不是成功演示。",
+  "claim": {
+    "ok": false,
+    "text": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+  },
+  "eject": {
+    "ok": false,
+    "text": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+  }
+}

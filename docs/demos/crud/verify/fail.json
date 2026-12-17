@@ -1,0 +1,75 @@
+{
+  "$comment": "构造的失败样例：宿主把真实编译错误作为 compileLog 传入，verify 判失败。不是本页产物真的编译失败。",
+  "scenario": "compileLog",
+  "title": "宿主传入 compileLog 错误 → 判失败",
+  "construct": true,
+  "compileLog": "src/schema.ts(42,15): error TS2304: Cannot find name 'UserManageDemoRow'.",
+  "files": [
+    {
+      "path": "schema.ts",
+      "language": "typescript",
+      "bytes": 12789,
+      "lines": 566,
+      "sha256": "b0442535feafd04b60cd61ee37d7390c202ccacb761bf7acddbf6155f7548323"
+    },
+    {
+      "path": "Page.vue",
+      "language": "vue",
+      "bytes": 3900,
+      "lines": 114,
+      "sha256": "145dd60ee7c34ebc7a67c8d1e4b04a736890a83277999eddb7944cd1c75fd52d"
+    }
+  ],
+  "args": {
+    "target": "vue3",
+    "mode": "schema",
+    "compileLog": "src/schema.ts(42,15): error TS2304: Cannot find name 'UserManageDemoRow'."
+  },
+  "result": {
+    "contract": "esplus.verify@1",
+    "passed": false,
+    "checks": [
+      {
+        "id": "files.shape",
+        "ok": true,
+        "detail": "2 file(s)"
+      },
+      {
+        "id": "files.unique",
+        "ok": true
+      },
+      {
+        "id": "files.safePath",
+        "ok": true
+      },
+      {
+        "id": "target.valid",
+        "ok": true
+      },
+      {
+        "id": "mode.valid",
+        "ok": true
+      },
+      {
+        "id": "vue.shape",
+        "ok": true,
+        "detail": "1 个 .vue 通过结构检查"
+      },
+      {
+        "id": "compileLog.clean",
+        "ok": false,
+        "detail": "compileLog 命中编译错误：TypeScript error"
+      }
+    ],
+    "failures": [
+      "compileLog.clean: compileLog 命中编译错误：TypeScript error"
+    ],
+    "summary": {
+      "files": 2,
+      "target": "vue3",
+      "mode": "schema"
+    }
+  },
+  "via": "MCP verify_artifact handler → verifyArtifact()（两路结果交叉校验一致）",
+  "boundary": "compileLog 由宿主（tsc / vite / vue-tsc）提供；verify 只做确定性扫描（命中 error TS\\d+ / SyntaxError / Failed to compile 等模式），0 模型调用。"
+}

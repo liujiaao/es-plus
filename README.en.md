@@ -67,7 +67,7 @@ And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD �
 - **Permission control** — `permissionValue` on buttons, no `v-if` needed
 - **i18n** — `labelKey` + custom translate function, works with any i18n library
 - **TypeScript** — Full type definitions + 44 cross-renderer contract types (CI-enforced parity across all three renderers, count verified by `check:readme`)
-- **Free composition** — `useComposition` / `composition@4`: multi-block/custom-layout pages (stack/grid/tabs + component/slot + wires/guard); generated or hand-written, with handoff/eject
+- **Free composition** — `useComposition` / `composition@4`: multi-block/custom-layout pages (stack/grid/tabs + component/slot + wires/guard); generated or hand-written; full-page CRUD supports handoff/eject, composition pages use read_page(plan) + regeneration
 - **Verifiable delivery** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval & claim ladder (see the release notice above)
 - **AI-native** — MCP Server (23 tools / 17 front-door) and CLI: the LLM writes config/intent; ES-Plus validates, compiles deterministically and supports a verifiable delivery loop; the AI gallery labels origin (AI-generated / frozen config / hand-written)
 

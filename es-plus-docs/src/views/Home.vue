@@ -36,14 +36,17 @@
 
         <!-- Landing 最多两个主 CTA（主色 + 次色），其余降级为文字链接 -->
         <div class="hero-actions">
-          <el-button type="primary" size="large" class="cta-primary" data-track="cta-start" @click="goToGuide">
+          <el-button type="primary" size="large" class="cta-primary" data-track="cta-start" @click="goToTwoRoutes">
+            <el-icon class="btn-icon"><Connection /></el-icon>
+            {{ t('home.ctaTwoRoutes') }}
+          </el-button>
+          <el-button size="large" class="cta-secondary" @click="goToGuide">
             <el-icon class="btn-icon"><Document /></el-icon>
             {{ t('home.ctaQuickStart') }}
           </el-button>
-          <el-button size="large" class="cta-secondary" @click="goToAiCrud">
-            <el-icon class="btn-icon"><MagicStick /></el-icon>
-            {{ t('home.ctaAiCrud') }}
-          </el-button>
+          <a class="hero-link" href="#/ai-crud" @click.prevent="goToAiCrud">
+            <el-icon class="btn-icon"><MagicStick /></el-icon>{{ t('home.ctaAiCrud') }}
+          </a>
           <a class="hero-link" href="#/playground" @click.prevent="goToPlayground">
             <el-icon class="btn-icon"><Monitor /></el-icon>{{ t('home.ctaPlayground') }}
           </a>
@@ -171,6 +174,51 @@
       <p class="comparison-note" data-reveal>
         {{ t('home.comparisonNote') }}
       </p>
+    </section>
+
+    <!-- ── 2b. 两条主线：整页 CRUD / 自由组合（P1，设计 §5.1.2）────────── -->
+    <section id="two-routes" class="routes-section">
+      <header class="section-head" data-reveal>
+        <span class="eyebrow">{{ t('home.routesEyebrow') }}</span>
+        <h2 class="section-title">{{ t('home.routesTitle') }}</h2>
+        <p class="section-subtitle">{{ t('home.routesSubtitle') }}</p>
+      </header>
+
+      <div class="routes-grid" data-reveal>
+        <article class="route-card route-card--crud">
+          <h3 class="route-card-title">{{ t('home.routesCrudTitle') }}</h3>
+          <p class="route-card-desc">{{ t('home.routesCrudDesc') }}</p>
+          <ul class="route-card-points">
+            <li>{{ t('home.routesCrudPoint1') }}</li>
+            <li>{{ t('home.routesCrudPoint2') }}</li>
+            <li>{{ t('home.routesCrudPoint3') }}</li>
+          </ul>
+          <div class="route-card-actions">
+            <router-link class="route-card-cta" to="/demos/crud">{{ t('home.routesCrudCta') }} →</router-link>
+            <router-link class="route-card-link" to="/guide/crud-page">{{ t('home.routesCrudGuide') }}</router-link>
+          </div>
+        </article>
+
+        <article class="route-card route-card--composition">
+          <h3 class="route-card-title">{{ t('home.routesCompTitle') }}</h3>
+          <p class="route-card-desc">{{ t('home.routesCompDesc') }}</p>
+          <ul class="route-card-points">
+            <li>{{ t('home.routesCompPoint1') }}</li>
+            <li>{{ t('home.routesCompPoint2') }}</li>
+            <li>{{ t('home.routesCompPoint3') }}</li>
+          </ul>
+          <div class="route-card-actions">
+            <router-link class="route-card-cta" to="/demos/composition">{{ t('home.routesCompCta') }} →</router-link>
+            <router-link class="route-card-link" to="/guide/composition">{{ t('home.routesCompGuide') }}</router-link>
+          </div>
+        </article>
+      </div>
+
+      <div class="routes-foot" data-reveal>
+        <router-link class="hero-link" to="/two-routes">{{ t('home.routesAll') }} →</router-link>
+        <router-link class="hero-link" to="/capabilities">{{ t('home.routesMap') }} →</router-link>
+        <span class="routes-boundary">{{ t('home.routesBoundary') }}</span>
+      </div>
     </section>
 
     <!-- ── 3. 三端：同一份配置，三端同时变 ──────────────────────────────── -->
@@ -317,7 +365,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useHead } from '@unhead/vue'
 import { softwareApplication, useJsonLd } from '@/utils/json-ld'
-import { Document, Monitor, Grid, DocumentChecked, List, ChatDotRound, MagicStick } from '@element-plus/icons-vue'
+import { Document, Monitor, Grid, DocumentChecked, List, ChatDotRound, MagicStick, Connection } from '@element-plus/icons-vue'
 import AiLiveDemo from '@/components/home/AiLiveDemo.vue'
 // 品牌文案单一真源：由 scripts/sync-brand.mjs 从 docs/brand/slogan.json 分发，禁止手改本文件
 import brand from '@/brand/slogan.json'
@@ -412,11 +460,15 @@ const installSteps = computed(() => [
 ])
 
 useHead({
-  title: '中后台 CRUD 的配置层',
+  title: '中后台 CRUD 的配置层：整页 CRUD、自由组合、三端同源、可验证交付',
   meta: [
-    { name: 'description', content: 'ES-Plus — 中后台 CRUD 的配置层：一份 JSON 配置，Vue 2 / Vue 3 / Ant Design Vue 三端通用，AI 生成即编译。' },
+    {
+      name: 'description',
+      content:
+        'ES-Plus：一份配置生成整页 CRUD，或自由组合多区块页面；同一份配置在 Vue 3 + Element Plus / Ant Design Vue、Vue 2 + Element UI 三端可运行（wrapper/能力按端适配）；AI 只写配置，产物可审、可改、可验证。',
+    },
     { property: 'og:title', content: 'ES-Plus · 中后台 CRUD 的配置层' },
-    { property: 'og:description', content: '中后台 CRUD 的配置层：一份配置 · 三个渲染器 · 生成即编译。' },
+    { property: 'og:description', content: '一份配置，两条主路：整页 CRUD 与自由组合；三端同源；可验证交付。' },
   ],
 })
 
@@ -430,6 +482,10 @@ useJsonLd(() =>
 )
 
 const router = useRouter()
+
+const goToTwoRoutes = () => {
+  router.push('/two-routes')
+}
 
 const goToGuide = () => {
   router.push('/guide/getting-started')
@@ -781,7 +837,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 .promises-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--es-space-6);
   margin-bottom: var(--es-landing-gap-sm);
 }
@@ -816,6 +872,114 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 .promise-desc {
   margin: 0;
   font-size: var(--es-text-base);
+  line-height: var(--es-leading-relaxed);
+  color: var(--es-text-secondary);
+}
+
+.routes-section {
+  padding-top: var(--es-landing-gap);
+  padding-bottom: var(--es-landing-gap);
+  background: var(--es-bg);
+}
+
+.routes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--es-space-6);
+  max-width: var(--landing-max);
+  margin: 0 auto;
+}
+
+.route-card {
+  padding: var(--es-space-6);
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-bg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--es-space-3);
+}
+
+.route-card--crud {
+  border-top: 3px solid var(--es-brand-primary);
+}
+
+.route-card--composition {
+  border-top: 3px solid var(--es-brand-accent);
+}
+
+.route-card-title {
+  margin: 0;
+  font-size: var(--es-text-xl);
+  font-weight: 700;
+  color: var(--es-text-primary);
+}
+
+.route-card-desc {
+  margin: 0;
+  font-size: var(--es-text-base);
+  line-height: var(--es-leading-relaxed);
+  color: var(--es-text-secondary);
+}
+
+.route-card-points {
+  margin: 0;
+  padding-left: 1.25em;
+  display: grid;
+  gap: var(--es-space-2);
+  font-size: var(--es-text-base);
+  line-height: var(--es-leading-relaxed);
+  color: var(--es-text-regular);
+}
+
+.route-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-4);
+  margin-top: auto;
+  padding-top: var(--es-space-2);
+}
+
+.route-card-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--es-space-2) var(--es-space-4);
+  border: 1px solid var(--es-brand-primary);
+  border-radius: var(--es-radius-full);
+  background: var(--es-brand-tint);
+  color: var(--es-brand-strong);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.route-card-cta:hover {
+  opacity: 0.9;
+}
+
+.route-card-link {
+  font-size: var(--es-text-sm);
+  color: var(--es-accent-text);
+  text-decoration: none;
+}
+
+.route-card-link:hover {
+  text-decoration: underline;
+}
+
+.routes-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-4);
+  max-width: var(--landing-max);
+  margin: var(--es-space-5) auto 0;
+}
+
+.routes-boundary {
+  flex: 1 1 100%;
+  font-size: var(--es-text-sm);
   line-height: var(--es-leading-relaxed);
   color: var(--es-text-secondary);
 }
@@ -1280,6 +1444,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 /* ── 响应式 ───────────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
+  .promises-grid,
   .components-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1322,6 +1487,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 
   .promises-grid,
+  .routes-grid,
   .components-grid,
   .renderer-row {
     grid-template-columns: minmax(0, 1fr);

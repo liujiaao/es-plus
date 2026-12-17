@@ -1,0 +1,117 @@
+{
+  "name": "UserManageMini",
+  "apiUrl": "/api/demo/users",
+  "fields": [
+    {
+      "prop": "name",
+      "label": "姓名",
+      "formtype": "Input",
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true,
+      "required": true
+    },
+    {
+      "prop": "status",
+      "label": "状态",
+      "formtype": "Select",
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true,
+      "dataOptions": [
+        {
+          "label": "在职",
+          "value": 1,
+          "tagType": "success"
+        },
+        {
+          "label": "离职",
+          "value": 0,
+          "tagType": "danger"
+        }
+      ]
+    },
+    {
+      "prop": "createTime",
+      "label": "创建时间",
+      "formtype": "DatePicker",
+      "inQuery": false,
+      "inTable": true,
+      "inForm": false
+    }
+  ],
+  "actions": [
+    "add",
+    "edit"
+  ],
+  "dialogs": {
+    "add": {
+      "title": "新增用户",
+      "formItems": [
+        {
+          "prop": "name",
+          "label": "姓名",
+          "formtype": "Input",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "required": true
+        },
+        {
+          "prop": "status",
+          "label": "状态",
+          "formtype": "Select",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "dataOptions": [
+            {
+              "label": "在职",
+              "value": 1,
+              "tagType": "success"
+            },
+            {
+              "label": "离职",
+              "value": 0,
+              "tagType": "danger"
+            }
+          ]
+        }
+      ]
+    },
+    "edit": {
+      "title": "编辑用户",
+      "formItems": [
+        {
+          "prop": "name",
+          "label": "姓名",
+          "formtype": "Input",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "required": true
+        },
+        {
+          "prop": "status",
+          "label": "状态",
+          "formtype": "Select",
+          "inQuery": true,
+          "inTable": true,
+          "inForm": true,
+          "dataOptions": [
+            {
+              "label": "在职",
+              "value": 1,
+              "tagType": "success"
+            },
+            {
+              "label": "离职",
+              "value": 0,
+              "tagType": "danger"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

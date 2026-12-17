@@ -50,7 +50,7 @@ export default defineConfig({
     },
     {
       name: 'ai-gallery-docs',
-      testMatch: /(ai-gallery|ai-crud|composition|layout|contrast|flagship-dialogs|dialog-cache|stage4-sites)\.spec\.ts/,
+      testMatch: /(ai-gallery|ai-crud|composition|composition-demo|crud-demo|two-routes|capabilities|guide-pages|layout|contrast|flagship-dialogs|dialog-cache|stage4-sites)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${DOCS_PORT}` },
     },
     {
@@ -86,7 +86,7 @@ export default defineConfig({
       // es-pc（Ant Design Vue 站）：打的是**构建产物**（vite preview），不是 dev server ——
       // 子站上线的是 dist，dev server 绿而产物坏是有过的（如静态外壳缺失）。
       name: 'subsite-pc',
-      testMatch: /subsites\.spec\.ts/,
+      testMatch: /(subsites|pc-composition)\.spec\.ts/,
       use: (() => {
         const baseURL = `http://localhost:${PC_PORT}`
         return { ...devices['Desktop Chrome'], baseURL, _site: 'es-pc' }

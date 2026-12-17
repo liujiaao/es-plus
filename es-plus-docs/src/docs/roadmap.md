@@ -54,7 +54,7 @@
 
 ### 4. 两条主线与 AI 可验证交付的站点展示
 
-正在做：新增「两条主线」总览、整页 CRUD 完整故事页、运行中的自由组合工作台（composition@4 + useComposition + debug + handoff/verify）、AI 可验证交付页与能力地图；并把首页/导航重排为两条主线优先。已先完成 quickstart 语义修正、AI 案例 origin/per-site claim/replay 纠错与 `check:ai-evidence`；其余随站点下一批变更落地。
+正在做：新增「两条主线」总览、整页 CRUD 完整故事页、运行中的自由组合工作台（composition@4 + useComposition + debug + verify；handoff 仅整页 CRUD）、AI 可验证交付页与能力地图；并把首页/导航重排为两条主线优先。已先完成 quickstart 语义修正、AI 案例 origin/per-site claim/replay 纠错与 `check:ai-evidence`；其余随站点下一批变更落地。
 
 ## 明确不做的事
 

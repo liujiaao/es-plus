@@ -1,0 +1,157 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 生成；每项为 docs/demos/crud/ 下的产物字节数与 SHA-256（不含 sources/ 与 README）。",
+  "generator": "scripts/gen-crud-demo.mjs",
+  "count": 30,
+  "outputs": [
+    {
+      "path": "configs/ai-origin.json",
+      "bytes": 5619,
+      "sha256": "41ec289dbe3f662015430c4d1eb49f0dea9f920721d3edab4b6e7c75b204e8f9"
+    },
+    {
+      "path": "configs/ai-origin.provenance.json",
+      "bytes": 5745,
+      "sha256": "910802cac3415d90b8f27c1e52c2b5ddd88ed2ae989d9c79fe8ffed6d267e484"
+    },
+    {
+      "path": "configs/full.json",
+      "bytes": 4746,
+      "sha256": "ec772ba43641fde8b8f44a5360391ddac45cd836cbad58e078b79c70f0e0ffe3"
+    },
+    {
+      "path": "configs/minimal.json",
+      "bytes": 2418,
+      "sha256": "b742a368cc0a499338f83ce36447c3498eda186e7dbe061933fcb26e97bfe9f4"
+    },
+    {
+      "path": "generated/artifact-summary.json",
+      "bytes": 2627,
+      "sha256": "b62e69fac2f4c1c3b78227e93f67d0c33c0d699c5e3df7eeb0f8ac0861622356"
+    },
+    {
+      "path": "generated/artifact.json",
+      "bytes": 25447,
+      "sha256": "7c9e294d9763f81306365ece9eb848de6947272cc4a461a60c03ebd7559959bb"
+    },
+    {
+      "path": "generated/field-matrix.json",
+      "bytes": 1926,
+      "sha256": "2c2e75eda7800760a3279a632bd574a78ed6d02ae33918e40b74d8cb0a526eb9"
+    },
+    {
+      "path": "generated/host-states.json",
+      "bytes": 866,
+      "sha256": "fa4d590766a296cde05057ef6bdb553094bdb1da3a0bf2d76c06ac3fccd196a9"
+    },
+    {
+      "path": "generated/host.json",
+      "bytes": 1862,
+      "sha256": "0655e9910628516069b5af9f873167b1d56e55c1eab2a38c29d93840594e6207"
+    },
+    {
+      "path": "generated/minimal-check.json",
+      "bytes": 790,
+      "sha256": "035c7751a005afbac6aa98bd6e73efa2b0be4b5f97c409da1e8428206f46dcec"
+    },
+    {
+      "path": "generated/page-schema.json",
+      "bytes": 12694,
+      "sha256": "f06318e25322f6d1b97f3e83c56acdfb9eb29ad540965261124e69d95f0ea2ed"
+    },
+    {
+      "path": "generated/Page.vue",
+      "bytes": 3900,
+      "sha256": "145dd60ee7c34ebc7a67c8d1e4b04a736890a83277999eddb7944cd1c75fd52d"
+    },
+    {
+      "path": "generated/read-page.json",
+      "bytes": 4433,
+      "sha256": "ee35b5646eea4ccd91046a9dcb8424b87ae06e688661adceb70af0a5eb732903"
+    },
+    {
+      "path": "generated/scene-call.json",
+      "bytes": 5781,
+      "sha256": "c51b0b9fd00223d2d4157a1edfb37b4894298791659b9800ebb7ac65766d9ec1"
+    },
+    {
+      "path": "generated/schema.ts",
+      "bytes": 12789,
+      "sha256": "b0442535feafd04b60cd61ee37d7390c202ccacb761bf7acddbf6155f7548323"
+    },
+    {
+      "path": "mock-data.json",
+      "bytes": 2053,
+      "sha256": "1378c3ff22f11e3e5cf1f9cff6daa94db5e8aa72feddedaddd13a842f6b25990"
+    },
+    {
+      "path": "mock.js",
+      "bytes": 6164,
+      "sha256": "74b7e8f3980ebb4044f05b7b7d9e3f50dc98d18a29079d730b5452c210cf1623"
+    },
+    {
+      "path": "patch/no-change.json",
+      "bytes": 2308,
+      "sha256": "87b4126425c5a80aea3d2d903c7b6905ac48416a609506d45491e59c950e93d4"
+    },
+    {
+      "path": "patch/regenerate.json",
+      "bytes": 1552,
+      "sha256": "3291027bb6746533b59a0bc6ad88c2045424a410905d0fef67f4b0443ae4cb5c"
+    },
+    {
+      "path": "patch/renamed.config.json",
+      "bytes": 4787,
+      "sha256": "ef7e2600dc1321d388f1ba424ddaa9701aa43453c357e63e96715aa0860e472c"
+    },
+    {
+      "path": "patch/stale-base.json",
+      "bytes": 1551,
+      "sha256": "1570d26fd28bfb9d7a523049d4d5da5bc8a34be83a47c63040cdcc25a89df9f4"
+    },
+    {
+      "path": "patch/step1-add-id.json",
+      "bytes": 1990,
+      "sha256": "8f5fe76999ad2b3785f8e4b541eb6a63096068eeeb6e618ebcfc870d889c4c0e"
+    },
+    {
+      "path": "patch/step1.config.json",
+      "bytes": 4769,
+      "sha256": "f041076fe43995d71bf4f17dd6e2e5ef992e7760247b8714ec73a2706b768480"
+    },
+    {
+      "path": "patch/step1.ops.json",
+      "bytes": 87,
+      "sha256": "9ab782d9193204c2d5fc055db3a3465d4d03b15678ad14a35e1d8724353f71cd"
+    },
+    {
+      "path": "patch/step2-rename.json",
+      "bytes": 2449,
+      "sha256": "b3e4aa804565399f549ef7f7862d0c4004aaad3baca070d299cf8548f6402c30"
+    },
+    {
+      "path": "patch/step2.ops.json",
+      "bytes": 313,
+      "sha256": "b42ccb4a0ba622e0df7720e4f037950a9b28af94cb46c2d8d08eca08596f5a38"
+    },
+    {
+      "path": "provenance.json",
+      "bytes": 9446,
+      "sha256": "435141b76d8c404705a18cac11d62ebb9815990650dbb78b878bcb833a7df3c5"
+    },
+    {
+      "path": "verify/after-patch.json",
+      "bytes": 1670,
+      "sha256": "03871354ad02185d8a3f1c0653958a43411147bbbbfbcb995ec9d133a1f8d93e"
+    },
+    {
+      "path": "verify/fail.json",
+      "bytes": 2102,
+      "sha256": "ccd655714817748da3f58076eb2658543412b8c68dbfedf5e9149b0e11b9f9f3"
+    },
+    {
+      "path": "verify/pass.json",
+      "bytes": 1860,
+      "sha256": "dc3c71fb96bc3d8c6e75f16d36269937613861a4085cbc7f186e408c020bb4e7"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "op": "add",
+    "path": "/config/fields/1/$id",
+    "value": "f-dept"
+  }
+]

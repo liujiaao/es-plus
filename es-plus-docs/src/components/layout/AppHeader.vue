@@ -14,14 +14,13 @@
         <span class="logo-icon">ES</span>
         <span class="logo-text">ES-Plus</span>
       </router-link>
-      <nav class="header-nav">
-        <router-link to="/" class="nav-item">{{ t('header.home') }}</router-link>
-        <router-link to="/guide/getting-started" class="nav-item">{{ t('header.guide') }}</router-link>
-        <router-link to="/components/es-form" class="nav-item">{{ t('header.components') }}</router-link>
-        <router-link to="/advanced/use-dialog" class="nav-item">{{ t('header.advanced') }}</router-link>
-        <router-link to="/cases" class="nav-item">{{ t('header.cases') }}</router-link>
-        <router-link to="/ai-crud" class="nav-item">{{ t('header.ai') }}</router-link>
-        <router-link to="/playground" class="nav-item">{{ t('header.playground') }}</router-link>
+      <nav class="header-nav" :aria-label="t('header.nav')">
+        <router-link
+          v-for="link in NAV_TOP"
+          :key="link.path"
+          :to="link.path"
+          class="nav-item"
+        >{{ navLabel(link) }}</router-link>
       </nav>
     </div>
     <div class="header-right">
@@ -73,6 +72,7 @@ import DocSearch from '../doc/DocSearch.vue'
 import { useThemeStore } from '@/stores/theme'
 // 三端站点清单：与案例卡跨端互链共用一份（见 utils/sites.ts 的说明）
 import { SITES, SITE_KEY } from '@/utils/sites'
+import { NAV_TOP } from '@/data/generated/navigation.js'
 
 const themeStore = useThemeStore()
 const isDark = ref(themeStore.isDark)
@@ -94,6 +94,7 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const navLabel = (link) => (locale.value === 'en-US' ? link.labelEn : link.label)
 const currentLocale = computed(() => locale.value)
 const currentLocaleLabel = computed(() => (locale.value === 'en-US' ? 'EN' : '中'))
 const changeLocale = (lang) => {

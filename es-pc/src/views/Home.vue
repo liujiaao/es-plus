@@ -84,18 +84,18 @@
            不写这句，访客会以为本站的「ES-Plus」样例就是 antdv 写法（此前正是如此）。 -->
       <p class="l2-note">
         两段样例都用 Element Plus 语法，比较的是「同一页面、同一功能范围」的代码量（品牌单源实测）。
-        本站是 <strong>Ant Design Vue 渲染端</strong>：同一份配置只需把 import 换成
-        <code>@es-plus/adapter-antdv</code>，字段 / 列 / 按钮配置一字不改 ——
-        三端实际渲染效果见下方「三端通用」。
+        本站是 <strong>Ant Design Vue 渲染端</strong>：同一份配置语义可在
+        <code>@es-plus/adapter-antdv</code> 上运行（包名/注册/wrapper 按端切换，能力差异见三端矩阵）——
+        三端实际渲染效果见下方「三端同源，按端适配」。
       </p>
     </div>
 
     <!-- 三端通用：同一份 Schema 源码 + 三端渲染快照 -->
     <div class="tri-section">
-      <h2 class="section-title">三端通用</h2>
+      <h2 class="section-title">三端同源，按端适配</h2>
       <p class="section-desc">
-        同一份 JSON Schema 在 Vue 2 / Vue 3 / Ant Design Vue 三端渲染出一致界面，
-        <strong>换一行 import 即切换</strong>。
+        同一份配置 / 同一 pageSchema 在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；
+        <strong>wrapper、事件与可用能力按端适配，视觉随组件库</strong> —— 不是「一致界面 / 只换一行 import」。
       </p>
       <TriRenderTabs />
     </div>

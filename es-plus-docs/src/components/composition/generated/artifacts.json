@@ -1,0 +1,2910 @@
+{
+  "meta": {
+    "name": "OrderOps",
+    "target": "vue3",
+    "behavior": "data-wiring",
+    "contract": "es-plus.composition@4",
+    "generatedBy": "scripts/gen-composition-demo.mjs",
+    "note": "本文件由构建期脚本从真实 MCP 工具输出生成；页面不手抄生成物。"
+  },
+  "intent": {
+    "name": "OrderOps",
+    "target": "vue3",
+    "behavior": "data-wiring",
+    "nodes": [
+      {
+        "id": "filters",
+        "kind": "fragment",
+        "scene": "form",
+        "intent": {
+          "fields": [
+            {
+              "prop": "keyword",
+              "label": "关键词",
+              "formtype": "Input"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            }
+          ],
+          "context": "query",
+          "buttons": "query",
+          "formLayout": {
+            "labelWidth": "80px"
+          }
+        }
+      },
+      {
+        "id": "orders",
+        "kind": "fragment",
+        "scene": "table",
+        "role": "master",
+        "intent": {
+          "fields": [
+            {
+              "prop": "orderNo",
+              "label": "订单号",
+              "formtype": "Input"
+            },
+            {
+              "prop": "customer",
+              "label": "客户",
+              "formtype": "Input"
+            },
+            {
+              "prop": "amount",
+              "label": "金额",
+              "formtype": "InputNumber",
+              "align": "right"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            },
+            {
+              "prop": "owner",
+              "label": "负责人",
+              "formtype": "Input"
+            }
+          ],
+          "apiUrl": "/api/demo/ops-orders",
+          "rowkey": "id",
+          "rowButtons": [
+            {
+              "key": "edit",
+              "name": "编辑",
+              "type": "primary"
+            },
+            {
+              "key": "sync-chart",
+              "name": "刷新图表"
+            }
+          ],
+          "tableOptions": {
+            "border": true,
+            "stripe": true,
+            "rowkey": "id",
+            "configTableOut": {
+              "tableData": "data",
+              "total": "total",
+              "current": "pageIndex",
+              "pageSize": "pageSize"
+            }
+          }
+        }
+      },
+      {
+        "id": "edit",
+        "kind": "fragment",
+        "scene": "dialog",
+        "intent": {
+          "fields": [
+            {
+              "prop": "orderNo",
+              "label": "订单号",
+              "formtype": "Input"
+            },
+            {
+              "prop": "customer",
+              "label": "客户",
+              "formtype": "Input"
+            },
+            {
+              "prop": "amount",
+              "label": "金额",
+              "formtype": "InputNumber"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            },
+            {
+              "prop": "owner",
+              "label": "负责人",
+              "formtype": "Input"
+            }
+          ],
+          "apiUrl": "/api/demo/ops-orders",
+          "rowkey": "id",
+          "mode": "component",
+          "defaultTitle": "编辑订单",
+          "options": {
+            "width": 520
+          }
+        }
+      },
+      {
+        "id": "chart",
+        "kind": "component",
+        "component": "HostChart",
+        "importFrom": "@/components/composition/HostChart.vue",
+        "manifest": {
+          "exposes": [
+            "refresh"
+          ],
+          "emits": [
+            "point-click"
+          ]
+        }
+      },
+      {
+        "id": "header",
+        "kind": "slot",
+        "slot": "header"
+      }
+    ],
+    "layout": {
+      "type": "tabs",
+      "regions": [
+        {
+          "id": "orders",
+          "children": [
+            "header",
+            "filters",
+            "orders",
+            "edit"
+          ]
+        },
+        {
+          "id": "insight",
+          "children": [
+            "chart"
+          ]
+        }
+      ]
+    },
+    "wires": [
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "edit",
+          "channel": "open"
+        },
+        "when": {
+          "rowAction": "edit"
+        },
+        "guard": {
+          "==": [
+            {
+              "var": "row.status"
+            },
+            "pending"
+          ]
+        }
+      },
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "chart",
+          "channel": "refresh"
+        },
+        "when": {
+          "rowAction": "sync-chart"
+        }
+      },
+      {
+        "from": {
+          "node": "chart",
+          "channel": "point-click"
+        },
+        "to": {
+          "page": "emit",
+          "event": "chart-point-click"
+        }
+      }
+    ]
+  },
+  "readPage": {
+    "ok": true,
+    "kind": "composition",
+    "contract": "es-plus.composition-source@1",
+    "compositionPlan": {
+      "name": "OrderOps",
+      "target": "vue3",
+      "behavior": "data-wiring",
+      "nodes": [
+        {
+          "id": "filters",
+          "kind": "fragment",
+          "scene": "form",
+          "intent": {
+            "fields": [
+              {
+                "prop": "keyword",
+                "label": "关键词",
+                "formtype": "Input"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              }
+            ],
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "context": "query",
+            "buttons": "query",
+            "formLayout": {
+              "labelWidth": "80px"
+            }
+          }
+        },
+        {
+          "id": "orders",
+          "kind": "fragment",
+          "scene": "table",
+          "intent": {
+            "fields": [
+              {
+                "prop": "orderNo",
+                "label": "订单号",
+                "formtype": "Input"
+              },
+              {
+                "prop": "customer",
+                "label": "客户",
+                "formtype": "Input"
+              },
+              {
+                "prop": "amount",
+                "label": "金额",
+                "formtype": "InputNumber",
+                "align": "right"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              },
+              {
+                "prop": "owner",
+                "label": "负责人",
+                "formtype": "Input"
+              }
+            ],
+            "apiUrl": "/api/demo/ops-orders",
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "tableOptions": {
+              "border": true,
+              "stripe": true,
+              "rowkey": "id",
+              "configTableOut": {
+                "total": "total",
+                "tableData": "data",
+                "pageSize": "pageSize",
+                "current": "pageIndex"
+              }
+            },
+            "rowButtons": [
+              {
+                "name": "编辑",
+                "type": "primary",
+                "key": "edit"
+              },
+              {
+                "name": "刷新图表",
+                "key": "sync-chart"
+              }
+            ],
+            "rowkey": "id"
+          },
+          "role": "master"
+        },
+        {
+          "id": "edit",
+          "kind": "fragment",
+          "scene": "dialog",
+          "intent": {
+            "fields": [
+              {
+                "prop": "orderNo",
+                "label": "订单号",
+                "formtype": "Input"
+              },
+              {
+                "prop": "customer",
+                "label": "客户",
+                "formtype": "Input"
+              },
+              {
+                "prop": "amount",
+                "label": "金额",
+                "formtype": "InputNumber"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              },
+              {
+                "prop": "owner",
+                "label": "负责人",
+                "formtype": "Input"
+              }
+            ],
+            "apiUrl": "/api/demo/ops-orders",
+            "rowkey": "id",
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "mode": "component",
+            "defaultTitle": "编辑订单",
+            "options": {
+              "width": 520
+            }
+          }
+        },
+        {
+          "id": "chart",
+          "kind": "component",
+          "component": "HostChart",
+          "importFrom": "@/components/composition/HostChart.vue",
+          "manifest": {
+            "exposes": [
+              "refresh"
+            ],
+            "emits": [
+              "point-click"
+            ]
+          }
+        },
+        {
+          "id": "header",
+          "kind": "slot",
+          "slot": "header"
+        }
+      ],
+      "layout": {
+        "type": "tabs",
+        "regions": [
+          {
+            "id": "orders",
+            "children": [
+              "header",
+              "filters",
+              "orders",
+              "edit"
+            ]
+          },
+          {
+            "id": "insight",
+            "children": [
+              "chart"
+            ]
+          }
+        ]
+      },
+      "wires": [
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "edit",
+            "channel": "open"
+          },
+          "when": {
+            "rowAction": "edit"
+          },
+          "guard": {
+            "==": [
+              {
+                "var": "row.status"
+              },
+              "pending"
+            ]
+          }
+        },
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "chart",
+            "channel": "refresh"
+          },
+          "when": {
+            "rowAction": "sync-chart"
+          }
+        },
+        {
+          "from": {
+            "node": "chart",
+            "channel": "point-click"
+          },
+          "to": {
+            "page": "emit",
+            "event": "chart-point-click"
+          }
+        }
+      ]
+    }
+  },
+  "envelope": {
+    "contract": "es-plus.composition@4",
+    "name": "OrderOps",
+    "target": "vue3",
+    "behavior": "data-wiring",
+    "nodes": [
+      {
+        "contract": "es-plus.artifact@3",
+        "scene": "form",
+        "artifact": "form",
+        "target": "vue3",
+        "mode": null,
+        "files": [
+          {
+            "path": "FormBlock.vue",
+            "code": "<template>\n  <es-form ref=\"formRef\" :model=\"model\" :form-item-list=\"formItems\" :config-btn=\"configBtn\" :layout-form-props=\"layoutFormProps\" />\n</template>\n\n<script setup lang=\"ts\">\nimport { reactive, ref } from 'vue'\n\nconst emit = defineEmits(['submit', 'query', 'reset'])\ninterface FormModel {\n  keyword: string\n  status: string | number | ''\n}\n\nconst model = reactive<FormModel>({ keyword: '', status: '' })\nconst formRef = ref<{ validate: () => Promise<unknown>; resetFields: () => void } | null>(null)\nconst formItems = [\n  {\n    \"prop\": \"keyword\",\n    \"label\": \"关键词\",\n    \"formtype\": \"Input\",\n    \"span\": 6,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  },\n  {\n    \"prop\": \"status\",\n    \"label\": \"状态\",\n    \"formtype\": \"Select\",\n    \"span\": 6,\n    \"attrs\": {\n      \"clearable\": true\n    },\n    \"dataOptions\": [\n      {\n        \"label\": \"待处理\",\n        \"value\": \"pending\",\n        \"tagType\": \"warning\"\n      },\n      {\n        \"label\": \"处理中\",\n        \"value\": \"processing\",\n        \"tagType\": \"info\"\n      },\n      {\n        \"label\": \"已完成\",\n        \"value\": \"done\",\n        \"tagType\": \"success\"\n      }\n    ]\n  }\n]\nconst layoutFormProps = { formLayProps: {\"labelWidth\":\"80px\"} }\n\nconst configBtn = [\n  { name: '查询', type: 'primary', key: 'query', click: (model) => emit('query', { ...model }) },\n  { name: '重置', key: 'rest', click: () => emit('reset') },\n]\n\nconst validate = () => formRef.value?.validate()\nconst resetFields = () => formRef.value?.resetFields()\n\ndefineExpose({ model, validate, resetFields })\n</script>",
+            "language": "vue"
+          }
+        ],
+        "config": {
+          "fields": [
+            {
+              "prop": "keyword",
+              "label": "关键词",
+              "formtype": "Input"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            }
+          ],
+          "target": "vue3",
+          "typescript": true,
+          "i18n": false,
+          "context": "query",
+          "buttons": "query",
+          "formLayout": {
+            "labelWidth": "80px"
+          }
+        },
+        "warnings": [],
+        "fingerprint": "8401f730583e608732687ca6745573514ef0fa176962161999c420752b2a5bf4",
+        "regionHashes": {},
+        "generator": {
+          "version": "2.0.0",
+          "contracts": {
+            "artifact": "es-plus.artifact@3",
+            "composition": "es-plus.composition@4",
+            "compositionLegacy": "es-plus.composition@3",
+            "handoff": "es-plus.handoff@1",
+            "capability": "es-plus.capabilities@1",
+            "crudIr": "es-plus.crud@4",
+            "patch": "es-plus.patch@1"
+          }
+        },
+        "capability": {
+          "contract": "es-plus.capabilities@1",
+          "scene": "form",
+          "target": "vue3",
+          "mode": null,
+          "declared": [
+            {
+              "key": "fields",
+              "verdict": "accepted"
+            },
+            {
+              "key": "target",
+              "verdict": "accepted"
+            },
+            {
+              "key": "typescript",
+              "verdict": "accepted"
+            },
+            {
+              "key": "i18n",
+              "verdict": "accepted"
+            },
+            {
+              "key": "context",
+              "verdict": "accepted"
+            },
+            {
+              "key": "buttons",
+              "verdict": "accepted"
+            },
+            {
+              "key": "formLayout",
+              "verdict": "accepted"
+            }
+          ],
+          "missing": [],
+          "degraded": [],
+          "unsupported": [],
+          "ok": true
+        }
+      },
+      {
+        "contract": "es-plus.artifact@3",
+        "scene": "table",
+        "artifact": "table",
+        "target": "vue3",
+        "mode": null,
+        "files": [
+          {
+            "path": "TableBlock.vue",
+            "code": "<template>\n  <es-table\n    ref=\"tableRef\"\n    :columns=\"columns\"\n    :options=\"options\"\n    v-model:data-source=\"tableData\"\n    v-model:pagination=\"pagination\"\n  />\n</template>\n\n<script setup lang=\"ts\">\nimport { ref } from 'vue'\n\nconst emit = defineEmits(['row-action'])\nconst columns = [\n  { prop: 'orderNo', label: '订单号' },\n  { prop: 'customer', label: '客户' },\n  { prop: 'amount', label: '金额', align: 'right' },\n  { prop: 'status', label: '状态', dataOptions: [{\"label\":\"待处理\",\"value\":\"pending\",\"tagType\":\"warning\"},{\"label\":\"处理中\",\"value\":\"processing\",\"tagType\":\"info\"},{\"label\":\"已完成\",\"value\":\"done\",\"tagType\":\"success\"}] },\n  { prop: 'owner', label: '负责人' },\n  {\n    prop: 'operate',\n    label: '操作',\n    width: 180,\n    fixed: 'right',\n    btns: [\n      { name: '编辑', type: 'primary', key: 'edit', clickEvent: (row) => emit('row-action', { key: 'edit', row }) },\n      { name: '刷新图表', key: 'sync-chart', clickEvent: (row) => emit('row-action', { key: 'sync-chart', row }) },\n    ]\n  },\n]\n\nconst options = {\n  border: true,\n  stripe: true,\n  highlightCurrentRow: true,\n  apiParams: { url: '/api/demo/ops-orders' },\n  rowkey: 'id',\n  configTableOut: {\"total\":\"total\",\"tableData\":\"data\",\"pageSize\":\"pageSize\",\"current\":\"pageIndex\"},\n}\n\nconst tableData = ref([])\nconst tableRef = ref<any>(null)\nconst pagination = ref({ current: 1, pageSize: 10, total: 0 })\n\nconst refresh = (model) => tableRef.value?.refresh?.(model)\nconst reload = (model) => tableRef.value?.reload?.(model)\n\ndefineExpose({ refresh, reload })\n</script>",
+            "language": "vue"
+          }
+        ],
+        "config": {
+          "fields": [
+            {
+              "prop": "orderNo",
+              "label": "订单号",
+              "formtype": "Input"
+            },
+            {
+              "prop": "customer",
+              "label": "客户",
+              "formtype": "Input"
+            },
+            {
+              "prop": "amount",
+              "label": "金额",
+              "formtype": "InputNumber",
+              "align": "right"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            },
+            {
+              "prop": "owner",
+              "label": "负责人",
+              "formtype": "Input"
+            }
+          ],
+          "apiUrl": "/api/demo/ops-orders",
+          "target": "vue3",
+          "typescript": true,
+          "i18n": false,
+          "tableOptions": {
+            "border": true,
+            "stripe": true,
+            "rowkey": "id",
+            "configTableOut": {
+              "total": "total",
+              "tableData": "data",
+              "pageSize": "pageSize",
+              "current": "pageIndex"
+            }
+          },
+          "rowButtons": [
+            {
+              "name": "编辑",
+              "type": "primary",
+              "key": "edit"
+            },
+            {
+              "name": "刷新图表",
+              "key": "sync-chart"
+            }
+          ],
+          "rowkey": "id"
+        },
+        "warnings": [],
+        "fingerprint": "a9365820ff21969a7d562e1368d827d6c0dff7db441e986b450a49e52aaae2e5",
+        "regionHashes": {},
+        "generator": {
+          "version": "2.0.0",
+          "contracts": {
+            "artifact": "es-plus.artifact@3",
+            "composition": "es-plus.composition@4",
+            "compositionLegacy": "es-plus.composition@3",
+            "handoff": "es-plus.handoff@1",
+            "capability": "es-plus.capabilities@1",
+            "crudIr": "es-plus.crud@4",
+            "patch": "es-plus.patch@1"
+          }
+        },
+        "capability": {
+          "contract": "es-plus.capabilities@1",
+          "scene": "table",
+          "target": "vue3",
+          "mode": null,
+          "declared": [
+            {
+              "key": "fields",
+              "verdict": "accepted"
+            },
+            {
+              "key": "apiUrl",
+              "verdict": "accepted"
+            },
+            {
+              "key": "target",
+              "verdict": "accepted"
+            },
+            {
+              "key": "typescript",
+              "verdict": "accepted"
+            },
+            {
+              "key": "i18n",
+              "verdict": "accepted"
+            },
+            {
+              "key": "tableOptions",
+              "verdict": "accepted"
+            },
+            {
+              "key": "rowButtons",
+              "verdict": "accepted"
+            },
+            {
+              "key": "rowkey",
+              "verdict": "accepted"
+            }
+          ],
+          "missing": [],
+          "degraded": [],
+          "unsupported": [],
+          "ok": true
+        }
+      },
+      {
+        "contract": "es-plus.artifact@3",
+        "scene": "dialog",
+        "artifact": "dialog-component",
+        "target": "vue3",
+        "mode": "component",
+        "files": [
+          {
+            "path": "useFormDialog.vue",
+            "code": "<template>\n  <es-dialog\n    v-model:visible=\"visible\"\n    :title=\"title\"\n    :width=\"520\"\n    :config-btn=\"configBtn\"\n  >\n    <es-form\n      ref=\"formRef\"\n      :model=\"formData\"\n      :form-item-list=\"formItems\"\n      :layout-form-props=\"{ formLayProps: { labelWidth: '100px', isBtnHidden: true } }\"\n    />\n  </es-dialog>\n</template>\n\n<script setup lang=\"ts\">\nimport { computed, reactive, ref } from 'vue'\nimport { httpRequest } from '@es-plus/vue3'\n\ninterface DialogModel {\n  orderNo: string\n  customer: string\n  amount: number | null\n  status: string | number | ''\n  owner: string\n}\n\nconst DEFAULTS: DialogModel = { orderNo: '', customer: '', amount: null, status: '', owner: '' }\nconst formData = reactive<DialogModel>({ ...DEFAULTS })\nconst visible = ref(false)\nconst title = ref('')\nconst formRef = ref<{ validate: () => Promise<unknown> } | null>(null)\nlet successHandler: ((data: DialogModel) => void) | undefined\nlet requestOverride: { method?: 'POST' | 'PUT'; url?: string } | undefined\n\nconst formItems = [\n  {\n    \"prop\": \"orderNo\",\n    \"label\": \"订单号\",\n    \"formtype\": \"Input\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  },\n  {\n    \"prop\": \"customer\",\n    \"label\": \"客户\",\n    \"formtype\": \"Input\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  },\n  {\n    \"prop\": \"amount\",\n    \"label\": \"金额\",\n    \"formtype\": \"InputNumber\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  },\n  {\n    \"prop\": \"status\",\n    \"label\": \"状态\",\n    \"formtype\": \"Select\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    },\n    \"dataOptions\": [\n      {\n        \"label\": \"待处理\",\n        \"value\": \"pending\",\n        \"tagType\": \"warning\"\n      },\n      {\n        \"label\": \"处理中\",\n        \"value\": \"processing\",\n        \"tagType\": \"info\"\n      },\n      {\n        \"label\": \"已完成\",\n        \"value\": \"done\",\n        \"tagType\": \"success\"\n      }\n    ]\n  },\n  {\n    \"prop\": \"owner\",\n    \"label\": \"负责人\",\n    \"formtype\": \"Input\",\n    \"span\": 24,\n    \"attrs\": {\n      \"clearable\": true\n    }\n  }\n]\n\nfunction open(t: string = '编辑订单', row: Partial<DialogModel> = {}, onSuccess?: (data: DialogModel) => void, request?: { method?: 'POST' | 'PUT'; url?: string }) {\n  title.value = t\n  Object.assign(formData, DEFAULTS, row)\n  successHandler = onSuccess\n  requestOverride = request\n  visible.value = true\n}\n\nfunction close() {\n  visible.value = false\n}\n\nasync function handleConfirm() {\n  try {\n    await formRef.value?.validate()\n  } catch {\n    return // 校验未通过:静默中止,等用户修正\n  }\n  // TODO(es-plus): 宿主编排槽 —— 提交前后的额外业务逻辑写在这里\n  const method = requestOverride?.method ?? (title.value === '新增' ? 'POST' : 'PUT')\n  const url = requestOverride?.url ?? (title.value === '新增' ? '/api/demo/ops-orders' : `/api/demo/ops-orders/${formData.id}`)\n  await httpRequest({ url, method, data: formData })\n  close()\n  successHandler?.(formData)\n}\n\nconst isView = computed(() => title.value === '查看')\nconst configBtn = computed(() => isView.value\n  ? [\n    { name: '关闭', click: () => close() }\n  ]\n  : [\n    { name: '取消', click: () => close() },\n    { name: '确定', type: 'primary', click: () => handleConfirm() }\n  ])\n\ndefineExpose({ open, close })\n</script>",
+            "language": "vue"
+          }
+        ],
+        "config": {
+          "fields": [
+            {
+              "prop": "orderNo",
+              "label": "订单号",
+              "formtype": "Input"
+            },
+            {
+              "prop": "customer",
+              "label": "客户",
+              "formtype": "Input"
+            },
+            {
+              "prop": "amount",
+              "label": "金额",
+              "formtype": "InputNumber"
+            },
+            {
+              "prop": "status",
+              "label": "状态",
+              "formtype": "Select",
+              "dataOptions": [
+                {
+                  "label": "待处理",
+                  "value": "pending",
+                  "tagType": "warning"
+                },
+                {
+                  "label": "处理中",
+                  "value": "processing",
+                  "tagType": "info"
+                },
+                {
+                  "label": "已完成",
+                  "value": "done",
+                  "tagType": "success"
+                }
+              ]
+            },
+            {
+              "prop": "owner",
+              "label": "负责人",
+              "formtype": "Input"
+            }
+          ],
+          "apiUrl": "/api/demo/ops-orders",
+          "rowkey": "id",
+          "target": "vue3",
+          "typescript": true,
+          "i18n": false,
+          "mode": "component",
+          "defaultTitle": "编辑订单",
+          "options": {
+            "width": 520
+          }
+        },
+        "warnings": [
+          "mode=component：产物是自包含 <es-dialog> SFC（无需 JSX 插件）。前提是宿主已全局装配 es-plus（app.use(EsPlus)），否则模板里的 <es-dialog>/<es-form> 标签解析不到。"
+        ],
+        "fingerprint": "a6ca1d1c9077af31ea2892f8cd619184d370f3c885b5bcc456186e9a6d89cd7e",
+        "regionHashes": {},
+        "generator": {
+          "version": "2.0.0",
+          "contracts": {
+            "artifact": "es-plus.artifact@3",
+            "composition": "es-plus.composition@4",
+            "compositionLegacy": "es-plus.composition@3",
+            "handoff": "es-plus.handoff@1",
+            "capability": "es-plus.capabilities@1",
+            "crudIr": "es-plus.crud@4",
+            "patch": "es-plus.patch@1"
+          }
+        },
+        "capability": {
+          "contract": "es-plus.capabilities@1",
+          "scene": "dialog",
+          "target": "vue3",
+          "mode": "component",
+          "declared": [
+            {
+              "key": "fields",
+              "verdict": "accepted"
+            },
+            {
+              "key": "apiUrl",
+              "verdict": "accepted"
+            },
+            {
+              "key": "rowkey",
+              "verdict": "accepted"
+            },
+            {
+              "key": "target",
+              "verdict": "accepted"
+            },
+            {
+              "key": "typescript",
+              "verdict": "accepted"
+            },
+            {
+              "key": "i18n",
+              "verdict": "accepted"
+            },
+            {
+              "key": "mode",
+              "verdict": "accepted"
+            },
+            {
+              "key": "defaultTitle",
+              "verdict": "accepted"
+            },
+            {
+              "key": "options",
+              "verdict": "accepted"
+            }
+          ],
+          "missing": [],
+          "degraded": [],
+          "unsupported": [],
+          "ok": true
+        }
+      }
+    ],
+    "components": [
+      {
+        "id": "chart",
+        "kind": "component",
+        "component": "HostChart",
+        "importFrom": "@/components/composition/HostChart.vue",
+        "manifest": {
+          "exposes": [
+            "refresh"
+          ],
+          "emits": [
+            "point-click"
+          ]
+        }
+      }
+    ],
+    "slots": [
+      {
+        "id": "header",
+        "kind": "slot",
+        "slot": "header"
+      }
+    ],
+    "layout": {
+      "type": "tabs",
+      "regions": [
+        {
+          "id": "orders",
+          "children": [
+            "header",
+            "filters",
+            "orders",
+            "edit"
+          ]
+        },
+        {
+          "id": "insight",
+          "children": [
+            "chart"
+          ]
+        }
+      ]
+    },
+    "roles": {
+      "orders": "master"
+    },
+    "wires": [
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "edit",
+          "channel": "open"
+        },
+        "when": {
+          "rowAction": "edit"
+        },
+        "guard": {
+          "==": [
+            {
+              "var": "row.status"
+            },
+            "pending"
+          ]
+        }
+      },
+      {
+        "from": {
+          "node": "orders",
+          "channel": "row-action"
+        },
+        "to": {
+          "node": "chart",
+          "channel": "refresh"
+        },
+        "when": {
+          "rowAction": "sync-chart"
+        }
+      },
+      {
+        "from": {
+          "node": "chart",
+          "channel": "point-click"
+        },
+        "to": {
+          "page": "emit",
+          "event": "chart-point-click"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "query"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "reload"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "submit"
+        },
+        "to": {
+          "page": "emit",
+          "event": "save"
+        }
+      },
+      {
+        "from": {
+          "node": "filters",
+          "channel": "reset"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "reload"
+        }
+      },
+      {
+        "from": {
+          "node": "edit",
+          "channel": "onSuccess"
+        },
+        "to": {
+          "node": "orders",
+          "channel": "refresh"
+        }
+      }
+    ],
+    "faces": {
+      "expose": [
+        "refresh",
+        "reload",
+        "open"
+      ],
+      "emit": [
+        "chart-point-click",
+        "save"
+      ]
+    },
+    "page": {
+      "path": "Page.vue",
+      "code": "<script setup lang=\"ts\">\n// __esPlusCompositionSource: {\"contract\":\"es-plus.composition-source@1\",\"generator\":\"es-plus\",\"scene\":\"composition\",\"plan\":{\"name\":\"OrderOps\",\"target\":\"vue3\",\"behavior\":\"data-wiring\",\"nodes\":[{\"id\":\"filters\",\"kind\":\"fragment\",\"scene\":\"form\",\"intent\":{\"fields\":[{\"prop\":\"keyword\",\"label\":\"关键词\",\"formtype\":\"Input\"},{\"prop\":\"status\",\"label\":\"状态\",\"formtype\":\"Select\",\"dataOptions\":[{\"label\":\"待处理\",\"value\":\"pending\",\"tagType\":\"warning\"},{\"label\":\"处理中\",\"value\":\"processing\",\"tagType\":\"info\"},{\"label\":\"已完成\",\"value\":\"done\",\"tagType\":\"success\"}]}],\"target\":\"vue3\",\"typescript\":true,\"i18n\":false,\"context\":\"query\",\"buttons\":\"query\",\"formLayout\":{\"labelWidth\":\"80px\"}}},{\"id\":\"orders\",\"kind\":\"fragment\",\"scene\":\"table\",\"intent\":{\"fields\":[{\"prop\":\"orderNo\",\"label\":\"订单号\",\"formtype\":\"Input\"},{\"prop\":\"customer\",\"label\":\"客户\",\"formtype\":\"Input\"},{\"prop\":\"amount\",\"label\":\"金额\",\"formtype\":\"InputNumber\",\"align\":\"right\"},{\"prop\":\"status\",\"label\":\"状态\",\"formtype\":\"Select\",\"dataOptions\":[{\"label\":\"待处理\",\"value\":\"pending\",\"tagType\":\"warning\"},{\"label\":\"处理中\",\"value\":\"processing\",\"tagType\":\"info\"},{\"label\":\"已完成\",\"value\":\"done\",\"tagType\":\"success\"}]},{\"prop\":\"owner\",\"label\":\"负责人\",\"formtype\":\"Input\"}],\"apiUrl\":\"/api/demo/ops-orders\",\"target\":\"vue3\",\"typescript\":true,\"i18n\":false,\"tableOptions\":{\"border\":true,\"stripe\":true,\"rowkey\":\"id\",\"configTableOut\":{\"total\":\"total\",\"tableData\":\"data\",\"pageSize\":\"pageSize\",\"current\":\"pageIndex\"}},\"rowButtons\":[{\"name\":\"编辑\",\"type\":\"primary\",\"key\":\"edit\"},{\"name\":\"刷新图表\",\"key\":\"sync-chart\"}],\"rowkey\":\"id\"},\"role\":\"master\"},{\"id\":\"edit\",\"kind\":\"fragment\",\"scene\":\"dialog\",\"intent\":{\"fields\":[{\"prop\":\"orderNo\",\"label\":\"订单号\",\"formtype\":\"Input\"},{\"prop\":\"customer\",\"label\":\"客户\",\"formtype\":\"Input\"},{\"prop\":\"amount\",\"label\":\"金额\",\"formtype\":\"InputNumber\"},{\"prop\":\"status\",\"label\":\"状态\",\"formtype\":\"Select\",\"dataOptions\":[{\"label\":\"待处理\",\"value\":\"pending\",\"tagType\":\"warning\"},{\"label\":\"处理中\",\"value\":\"processing\",\"tagType\":\"info\"},{\"label\":\"已完成\",\"value\":\"done\",\"tagType\":\"success\"}]},{\"prop\":\"owner\",\"label\":\"负责人\",\"formtype\":\"Input\"}],\"apiUrl\":\"/api/demo/ops-orders\",\"rowkey\":\"id\",\"target\":\"vue3\",\"typescript\":true,\"i18n\":false,\"mode\":\"component\",\"defaultTitle\":\"编辑订单\",\"options\":{\"width\":520}}},{\"id\":\"chart\",\"kind\":\"component\",\"component\":\"HostChart\",\"importFrom\":\"@/components/composition/HostChart.vue\",\"manifest\":{\"exposes\":[\"refresh\"],\"emits\":[\"point-click\"]}},{\"id\":\"header\",\"kind\":\"slot\",\"slot\":\"header\"}],\"layout\":{\"type\":\"tabs\",\"regions\":[{\"id\":\"orders\",\"children\":[\"header\",\"filters\",\"orders\",\"edit\"]},{\"id\":\"insight\",\"children\":[\"chart\"]}]},\"wires\":[{\"from\":{\"node\":\"orders\",\"channel\":\"row-action\"},\"to\":{\"node\":\"edit\",\"channel\":\"open\"},\"when\":{\"rowAction\":\"edit\"},\"guard\":{\"==\":[{\"var\":\"row.status\"},\"pending\"]}},{\"from\":{\"node\":\"orders\",\"channel\":\"row-action\"},\"to\":{\"node\":\"chart\",\"channel\":\"refresh\"},\"when\":{\"rowAction\":\"sync-chart\"}},{\"from\":{\"node\":\"chart\",\"channel\":\"point-click\"},\"to\":{\"page\":\"emit\",\"event\":\"chart-point-click\"}}]}}\nimport { ref } from 'vue'\nimport { useComposition } from '@es-plus/vue3'\nimport Filters from './filters.vue'\nimport Orders from './orders.vue'\nimport Edit from './edit.vue'\nimport HostChart from '@/components/composition/HostChart.vue'\n\nconst emit = defineEmits([\"chart-point-click\", \"save\"])\n\nconst chartRef = ref(null)\nconst filtersRef = ref(null)\nconst ordersRef = ref(null)\nconst editRef = ref(null)\nconst activeTab = ref(\"orders\")\n\nconst page = useComposition({\n  behavior: \"data-wiring\",\n  nodes: {\n    \"filters\": { artifact: \"form\", ref: filtersRef },\n    \"orders\": { artifact: \"table\", ref: ordersRef, role: \"master\", rowActions: [\"edit\",\"sync-chart\"] },\n    \"edit\": { artifact: \"dialog-component\", ref: editRef, title: \"编辑订单\" },\n    \"chart\": { artifact: 'component', ref: chartRef, manifest: { exposes: [\"refresh\"], emits: [\"point-click\"] } },\n  },\n  wires: [\n    {\n      \"from\": {\n        \"node\": \"orders\",\n        \"channel\": \"row-action\"\n      },\n      \"to\": {\n        \"node\": \"edit\",\n        \"channel\": \"open\"\n      },\n      \"when\": {\n        \"rowAction\": \"edit\"\n      },\n      \"guard\": {\n        \"==\": [\n          {\n            \"var\": \"row.status\"\n          },\n          \"pending\"\n        ]\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"orders\",\n        \"channel\": \"row-action\"\n      },\n      \"to\": {\n        \"node\": \"chart\",\n        \"channel\": \"refresh\"\n      },\n      \"when\": {\n        \"rowAction\": \"sync-chart\"\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"chart\",\n        \"channel\": \"point-click\"\n      },\n      \"to\": {\n        \"page\": \"emit\",\n        \"event\": \"chart-point-click\"\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"filters\",\n        \"channel\": \"query\"\n      },\n      \"to\": {\n        \"node\": \"orders\",\n        \"channel\": \"reload\"\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"filters\",\n        \"channel\": \"submit\"\n      },\n      \"to\": {\n        \"page\": \"emit\",\n        \"event\": \"save\"\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"filters\",\n        \"channel\": \"reset\"\n      },\n      \"to\": {\n        \"node\": \"orders\",\n        \"channel\": \"reload\"\n      }\n    },\n    {\n      \"from\": {\n        \"node\": \"edit\",\n        \"channel\": \"onSuccess\"\n      },\n      \"to\": {\n        \"node\": \"orders\",\n        \"channel\": \"refresh\"\n      }\n    }\n  ],\n  emit,\n})\n\ndefineExpose({ refresh: page.expose.refresh, reload: page.expose.reload, open: page.expose.open })\n</script>\n\n<template>\n  <div class=\"es-composed-page\" data-layout=\"tabs\">\n    <div class=\"es-tabs-nav\" role=\"tablist\">\n      <button type=\"button\" role=\"tab\" :class=\"{ 'is-active': activeTab === 'orders' }\" @click=\"activeTab = 'orders'\">orders</button>\n      <button type=\"button\" role=\"tab\" :class=\"{ 'is-active': activeTab === 'insight' }\" @click=\"activeTab = 'insight'\">insight</button>\n    </div>\n    <div v-show=\"activeTab === 'orders'\" class=\"es-region es-tab-panel\" data-region=\"orders\" role=\"tabpanel\">\n      <slot name=\"header\" />\n      <Filters ref=\"filtersRef\" @query=\"page.onQuery\" @submit=\"page.onSubmit\" @reset=\"page.onReset\" />\n      <Orders ref=\"ordersRef\" @row-action=\"page.rowActionHandlers['orders']\" />\n      <Edit ref=\"editRef\" />\n    </div>\n    <div v-show=\"activeTab === 'insight'\" class=\"es-region es-tab-panel\" data-region=\"insight\" role=\"tabpanel\">\n      <HostChart ref=\"chartRef\" @point-click=\"page.componentHandlers['chart']['point-click']\" />\n    </div>\n  </div>\n</template>",
+      "language": "vue"
+    },
+    "warnings": [
+      "[edit] mode=component：产物是自包含 <es-dialog> SFC（无需 JSX 插件）。前提是宿主已全局装配 es-plus（app.use(EsPlus)），否则模板里的 <es-dialog>/<es-form> 标签解析不到。",
+      "表单节点 \"filters\" 是 buttons:'query'：片段只渲染 query/reset 按钮，因此 submit 的接线永远不会被触发（页面会照常声明事件/调用，只是等不到）。要让它生效，给该节点 intent 设 buttons:'query' 或 buttons:'submit'。"
+    ],
+    "fingerprint": "e64b821cbf52c9c0"
+  },
+  "host": {
+    "contract": "esplus.host@1",
+    "state": "generated",
+    "states": [
+      "draft",
+      "validated",
+      "generated",
+      "read",
+      "patched",
+      "verified"
+    ],
+    "ownership": {
+      "generator": "es-plus",
+      "managed": "generator",
+      "hostRegions": [],
+      "patch": {
+        "contract": "es-plus.patch@1",
+        "via": "mcp-tool",
+        "tool": "patch_config",
+        "note": "调 patch_config（只返回新 config、不写盘；stale-base/no-change 语义）改 config 后重新生成；自定义宿主也可本地调 @es-plus/shared applyConfigPatch（via: host-local）。"
+      }
+    },
+    "preflight": {
+      "required": false,
+      "tools": [
+        "validate_intent",
+        "validate_config"
+      ],
+      "note": "可选预检（确定性、0 模型调用）：validate_intent 校验意图，validate_config 校验配置；均非生成前置。"
+    },
+    "runtime": {
+      "target": "vue3",
+      "mode": "composition",
+      "entry": "Page.vue",
+      "files": [
+        "Page.vue",
+        "FormBlock.vue",
+        "TableBlock.vue",
+        "useFormDialog.vue"
+      ]
+    },
+    "preview": {
+      "entry": "Page.vue",
+      "hint": "宿主在自己的框架里挂载 entry 预览；本工具不启动预览服务，也不写宿主工程目录。"
+    },
+    "verify": {
+      "tool": "verify_artifact",
+      "contract": "esplus.verify@1",
+      "filesFrom": "envelope.files",
+      "target": "vue3",
+      "mode": "composition"
+    },
+    "next": [
+      {
+        "tool": "verify_artifact",
+        "reason": "确定性校验组合页与节点文件（只判不改，0 模型调用）",
+        "filesFrom": "envelope.files",
+        "target": "vue3",
+        "mode": "composition"
+      },
+      {
+        "tool": "generate_composition",
+        "reason": "改节点 / 接线 / 布局后重新组合（组合页不消费单页 IR）"
+      }
+    ],
+    "budget": {
+      "maxModelCalls": 1,
+      "maxTokens": 8000,
+      "note": "本次生成 1 次模型调用；read / verify / patch 为确定性步骤（0 模型调用）。"
+    }
+  },
+  "verify": {
+    "contract": "esplus.verify@1",
+    "passed": true,
+    "checks": [
+      {
+        "id": "files.shape",
+        "ok": true,
+        "detail": "4 file(s)"
+      },
+      {
+        "id": "files.unique",
+        "ok": true
+      },
+      {
+        "id": "files.safePath",
+        "ok": true
+      },
+      {
+        "id": "target.valid",
+        "ok": true
+      },
+      {
+        "id": "mode.valid",
+        "ok": true
+      },
+      {
+        "id": "vue.shape",
+        "ok": true,
+        "detail": "4 个 .vue 通过结构检查"
+      },
+      {
+        "id": "compileLog.clean",
+        "ok": true,
+        "detail": "未提供 compileLog（跳过编译日志扫描）"
+      }
+    ],
+    "failures": [],
+    "summary": {
+      "files": 4,
+      "target": "vue3",
+      "mode": "composition"
+    }
+  },
+  "handoff": {
+    "note": "handoff@1 目前只覆盖整页 CRUD（generate_scene handoff:true）。组合页没有 host 区 / eject 元数据，esplus_claim / esplus_eject 明确报 no-handoff-meta；以下为真实工具结果，不是成功演示。",
+    "claim": {
+      "ok": false,
+      "text": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+    },
+    "eject": {
+      "ok": false,
+      "text": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+    }
+  },
+  "change": {
+    "description": "把「编辑」行按钮的 guard 从「仅待处理（pending）」放宽为「待处理或处理中（pending / processing）」；其余节点、layout、wires 不变。",
+    "guard": {
+      "before": {
+        "==": [
+          {
+            "var": "row.status"
+          },
+          "pending"
+        ]
+      },
+      "after": {
+        "in": [
+          {
+            "var": "row.status"
+          },
+          [
+            "pending",
+            "processing"
+          ]
+        ]
+      }
+    },
+    "modifiedIntent": {
+      "name": "OrderOps",
+      "target": "vue3",
+      "behavior": "data-wiring",
+      "nodes": [
+        {
+          "id": "filters",
+          "kind": "fragment",
+          "scene": "form",
+          "intent": {
+            "fields": [
+              {
+                "prop": "keyword",
+                "label": "关键词",
+                "formtype": "Input"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              }
+            ],
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "context": "query",
+            "buttons": "query",
+            "formLayout": {
+              "labelWidth": "80px"
+            }
+          }
+        },
+        {
+          "id": "orders",
+          "kind": "fragment",
+          "scene": "table",
+          "intent": {
+            "fields": [
+              {
+                "prop": "orderNo",
+                "label": "订单号",
+                "formtype": "Input"
+              },
+              {
+                "prop": "customer",
+                "label": "客户",
+                "formtype": "Input"
+              },
+              {
+                "prop": "amount",
+                "label": "金额",
+                "formtype": "InputNumber",
+                "align": "right"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              },
+              {
+                "prop": "owner",
+                "label": "负责人",
+                "formtype": "Input"
+              }
+            ],
+            "apiUrl": "/api/demo/ops-orders",
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "tableOptions": {
+              "border": true,
+              "stripe": true,
+              "rowkey": "id",
+              "configTableOut": {
+                "total": "total",
+                "tableData": "data",
+                "pageSize": "pageSize",
+                "current": "pageIndex"
+              }
+            },
+            "rowButtons": [
+              {
+                "name": "编辑",
+                "type": "primary",
+                "key": "edit"
+              },
+              {
+                "name": "刷新图表",
+                "key": "sync-chart"
+              }
+            ],
+            "rowkey": "id"
+          },
+          "role": "master"
+        },
+        {
+          "id": "edit",
+          "kind": "fragment",
+          "scene": "dialog",
+          "intent": {
+            "fields": [
+              {
+                "prop": "orderNo",
+                "label": "订单号",
+                "formtype": "Input"
+              },
+              {
+                "prop": "customer",
+                "label": "客户",
+                "formtype": "Input"
+              },
+              {
+                "prop": "amount",
+                "label": "金额",
+                "formtype": "InputNumber"
+              },
+              {
+                "prop": "status",
+                "label": "状态",
+                "formtype": "Select",
+                "dataOptions": [
+                  {
+                    "label": "待处理",
+                    "value": "pending",
+                    "tagType": "warning"
+                  },
+                  {
+                    "label": "处理中",
+                    "value": "processing",
+                    "tagType": "info"
+                  },
+                  {
+                    "label": "已完成",
+                    "value": "done",
+                    "tagType": "success"
+                  }
+                ]
+              },
+              {
+                "prop": "owner",
+                "label": "负责人",
+                "formtype": "Input"
+              }
+            ],
+            "apiUrl": "/api/demo/ops-orders",
+            "rowkey": "id",
+            "target": "vue3",
+            "typescript": true,
+            "i18n": false,
+            "mode": "component",
+            "defaultTitle": "编辑订单",
+            "options": {
+              "width": 520
+            }
+          }
+        },
+        {
+          "id": "chart",
+          "kind": "component",
+          "component": "HostChart",
+          "importFrom": "@/components/composition/HostChart.vue",
+          "manifest": {
+            "exposes": [
+              "refresh"
+            ],
+            "emits": [
+              "point-click"
+            ]
+          }
+        },
+        {
+          "id": "header",
+          "kind": "slot",
+          "slot": "header"
+        }
+      ],
+      "layout": {
+        "type": "tabs",
+        "regions": [
+          {
+            "id": "orders",
+            "children": [
+              "header",
+              "filters",
+              "orders",
+              "edit"
+            ]
+          },
+          {
+            "id": "insight",
+            "children": [
+              "chart"
+            ]
+          }
+        ]
+      },
+      "wires": [
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "edit",
+            "channel": "open"
+          },
+          "when": {
+            "rowAction": "edit"
+          },
+          "guard": {
+            "in": [
+              {
+                "var": "row.status"
+              },
+              [
+                "pending",
+                "processing"
+              ]
+            ]
+          }
+        },
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "chart",
+            "channel": "refresh"
+          },
+          "when": {
+            "rowAction": "sync-chart"
+          }
+        },
+        {
+          "from": {
+            "node": "chart",
+            "channel": "point-click"
+          },
+          "to": {
+            "page": "emit",
+            "event": "chart-point-click"
+          }
+        }
+      ]
+    },
+    "before": {
+      "fingerprint": "e64b821cbf52c9c0",
+      "pageLines": 134
+    },
+    "after": {
+      "fingerprint": "52d20d684ee0efec",
+      "pageLines": 137,
+      "files": [
+        "filters.vue",
+        "orders.vue",
+        "edit.vue",
+        "Page.vue"
+      ]
+    },
+    "fingerprintChanged": true,
+    "diff": {
+      "changedLines": 9,
+      "hunks": [
+        [
+          {
+            "type": "equal",
+            "a": 38,
+            "b": 38,
+            "text": "      },"
+          },
+          {
+            "type": "equal",
+            "a": 39,
+            "b": 39,
+            "text": "      \"guard\": {"
+          },
+          {
+            "type": "add",
+            "b": 40,
+            "text": "        \"in\": ["
+          },
+          {
+            "type": "del",
+            "a": 40,
+            "text": "        \"==\": ["
+          },
+          {
+            "type": "equal",
+            "a": 41,
+            "b": 41,
+            "text": "          {"
+          },
+          {
+            "type": "equal",
+            "a": 42,
+            "b": 42,
+            "text": "            \"var\": \"row.status\""
+          },
+          {
+            "type": "equal",
+            "a": 43,
+            "b": 43,
+            "text": "          },"
+          },
+          {
+            "type": "add",
+            "b": 44,
+            "text": "          ["
+          },
+          {
+            "type": "add",
+            "b": 45,
+            "text": "            \"pending\","
+          },
+          {
+            "type": "add",
+            "b": 46,
+            "text": "            \"processing\""
+          },
+          {
+            "type": "add",
+            "b": 47,
+            "text": "          ]"
+          },
+          {
+            "type": "del",
+            "a": 44,
+            "text": "          \"pending\""
+          },
+          {
+            "type": "equal",
+            "a": 45,
+            "b": 48,
+            "text": "        ]"
+          },
+          {
+            "type": "equal",
+            "a": 46,
+            "b": 49,
+            "text": "      }"
+          }
+        ]
+      ],
+      "foldedSource": true
+    },
+    "verifyAfter": {
+      "contract": "esplus.verify@1",
+      "passed": true,
+      "checks": [
+        {
+          "id": "files.shape",
+          "ok": true,
+          "detail": "4 file(s)"
+        },
+        {
+          "id": "files.unique",
+          "ok": true
+        },
+        {
+          "id": "files.safePath",
+          "ok": true
+        },
+        {
+          "id": "target.valid",
+          "ok": true
+        },
+        {
+          "id": "mode.valid",
+          "ok": true
+        },
+        {
+          "id": "vue.shape",
+          "ok": true,
+          "detail": "4 个 .vue 通过结构检查"
+        },
+        {
+          "id": "compileLog.clean",
+          "ok": true,
+          "detail": "未提供 compileLog（跳过编译日志扫描）"
+        }
+      ],
+      "failures": [],
+      "summary": {
+        "files": 4,
+        "target": "vue3",
+        "mode": "composition"
+      }
+    },
+    "note": "只展示对比结果，不写盘；生成的 Page.vue 仍是原始（仅 pending 可编辑）版本。"
+  },
+  "replay": {
+    "ok": true,
+    "fingerprintBefore": "e64b821cbf52c9c0",
+    "fingerprintAfter": "e64b821cbf52c9c0",
+    "fingerprintEqual": true,
+    "pageIdentical": true
+  },
+  "runtimeDebug": {
+    "resolution": {
+      "behavior": "data-wiring",
+      "nodes": [
+        {
+          "id": "filters",
+          "artifact": "form"
+        },
+        {
+          "id": "orders",
+          "artifact": "table",
+          "role": "master"
+        },
+        {
+          "id": "edit",
+          "artifact": "dialog-component"
+        },
+        {
+          "id": "chart",
+          "artifact": "component"
+        }
+      ],
+      "defaultTableId": "orders",
+      "faces": {
+        "expose": [
+          "refresh",
+          "reload",
+          "open"
+        ],
+        "emit": [
+          "chart-point-click",
+          "save"
+        ]
+      }
+    },
+    "wiring": {
+      "wires": [
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "edit",
+            "channel": "open"
+          },
+          "when": {
+            "rowAction": "edit"
+          },
+          "guard": {
+            "==": [
+              {
+                "var": "row.status"
+              },
+              "pending"
+            ]
+          }
+        },
+        {
+          "from": {
+            "node": "orders",
+            "channel": "row-action"
+          },
+          "to": {
+            "node": "chart",
+            "channel": "refresh"
+          },
+          "when": {
+            "rowAction": "sync-chart"
+          }
+        },
+        {
+          "from": {
+            "node": "chart",
+            "channel": "point-click"
+          },
+          "to": {
+            "page": "emit",
+            "event": "chart-point-click"
+          }
+        },
+        {
+          "from": {
+            "node": "filters",
+            "channel": "query"
+          },
+          "to": {
+            "node": "orders",
+            "channel": "reload"
+          }
+        },
+        {
+          "from": {
+            "node": "filters",
+            "channel": "submit"
+          },
+          "to": {
+            "page": "emit",
+            "event": "save"
+          }
+        },
+        {
+          "from": {
+            "node": "filters",
+            "channel": "reset"
+          },
+          "to": {
+            "node": "orders",
+            "channel": "reload"
+          }
+        },
+        {
+          "from": {
+            "node": "edit",
+            "channel": "onSuccess"
+          },
+          "to": {
+            "node": "orders",
+            "channel": "refresh"
+          }
+        }
+      ],
+      "rowRoutes": [
+        {
+          "from": "orders:row-action",
+          "to": "edit:open",
+          "when": "edit",
+          "guard": {
+            "==": [
+              {
+                "var": "row.status"
+              },
+              "pending"
+            ]
+          }
+        },
+        {
+          "from": "orders:row-action",
+          "to": "chart:refresh",
+          "when": "sync-chart"
+        }
+      ],
+      "componentRoutes": [
+        {
+          "from": "chart:point-click",
+          "to": "page:emit:chart-point-click"
+        }
+      ],
+      "formRoutes": [
+        {
+          "from": "filters:query",
+          "to": "orders:reload"
+        },
+        {
+          "from": "filters:submit",
+          "to": "page:emit:save"
+        },
+        {
+          "from": "filters:reset",
+          "to": "orders:reload"
+        }
+      ],
+      "dialogSuccessRoutes": [
+        {
+          "from": "edit:onSuccess",
+          "to": "orders:refresh"
+        }
+      ],
+      "pageEvents": [
+        "chart-point-click",
+        "save"
+      ]
+    },
+    "note": "由真实 useComposition({debug:true}) 在同源 wires 上计算（Node 侧、无 DOM）。生成页内嵌的 wires 与 envelope.wires 逐字相同；页面运行时未开 debug（见页面「边界」）。"
+  },
+  "mcp": {
+    "note": "以下调用由构建脚本直接驱动 mcp-server 的真实工具 handler（入参过工具自己的 zod shape）；本页产物没有调用 LLM。完整文本见 docs/demos/composition/mcp-calls.json。",
+    "calls": [
+      {
+        "tool": "generate_composition",
+        "ok": true,
+        "args": {
+          "name": "OrderOps",
+          "target": "vue3",
+          "behavior": "data-wiring",
+          "nodes": [
+            {
+              "id": "filters",
+              "kind": "fragment",
+              "scene": "form",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "keyword",
+                    "label": "关键词",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  }
+                ],
+                "context": "query",
+                "buttons": "query",
+                "formLayout": {
+                  "labelWidth": "80px"
+                }
+              }
+            },
+            {
+              "id": "orders",
+              "kind": "fragment",
+              "scene": "table",
+              "role": "master",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber",
+                    "align": "right"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "rowkey": "id",
+                "rowButtons": [
+                  {
+                    "key": "edit",
+                    "name": "编辑",
+                    "type": "primary"
+                  },
+                  {
+                    "key": "sync-chart",
+                    "name": "刷新图表"
+                  }
+                ],
+                "tableOptions": {
+                  "border": true,
+                  "stripe": true,
+                  "rowkey": "id",
+                  "configTableOut": {
+                    "tableData": "data",
+                    "total": "total",
+                    "current": "pageIndex",
+                    "pageSize": "pageSize"
+                  }
+                }
+              }
+            },
+            {
+              "id": "edit",
+              "kind": "fragment",
+              "scene": "dialog",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "rowkey": "id",
+                "mode": "component",
+                "defaultTitle": "编辑订单",
+                "options": {
+                  "width": 520
+                }
+              }
+            },
+            {
+              "id": "chart",
+              "kind": "component",
+              "component": "HostChart",
+              "importFrom": "@/components/composition/HostChart.vue",
+              "manifest": {
+                "exposes": [
+                  "refresh"
+                ],
+                "emits": [
+                  "point-click"
+                ]
+              }
+            },
+            {
+              "id": "header",
+              "kind": "slot",
+              "slot": "header"
+            }
+          ],
+          "layout": {
+            "type": "tabs",
+            "regions": [
+              {
+                "id": "orders",
+                "children": [
+                  "header",
+                  "filters",
+                  "orders",
+                  "edit"
+                ]
+              },
+              {
+                "id": "insight",
+                "children": [
+                  "chart"
+                ]
+              }
+            ]
+          },
+          "wires": [
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "edit",
+                "channel": "open"
+              },
+              "when": {
+                "rowAction": "edit"
+              },
+              "guard": {
+                "==": [
+                  {
+                    "var": "row.status"
+                  },
+                  "pending"
+                ]
+              }
+            },
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "chart",
+                "channel": "refresh"
+              },
+              "when": {
+                "rowAction": "sync-chart"
+              }
+            },
+            {
+              "from": {
+                "node": "chart",
+                "channel": "point-click"
+              },
+              "to": {
+                "page": "emit",
+                "event": "chart-point-click"
+              }
+            }
+          ]
+        },
+        "summary": {
+          "contract": "es-plus.composition@4",
+          "fingerprint": "e64b821cbf52c9c0",
+          "files": [
+            "filters.vue",
+            "orders.vue",
+            "edit.vue",
+            "Page.vue"
+          ],
+          "warnings": 2
+        },
+        "textPreview": "Composed page \"OrderOps\" (es-plus.composition@4; target=vue3, layout=tabs, 3 fragment(s), 1 component(s), 1 slot(s)):\n- form \"filters\" → filters.vue\n- table \"orders\" [role=master] → orders.vue\n- dialog \"edit\" → edit.vue\n- component \"chart\" (`HostChart` from @/components/composition/HostChart.vue) — exposes: refresh · emits: point-click"
+      },
+      {
+        "tool": "read_page",
+        "ok": true,
+        "args": {
+          "label": "Page.vue",
+          "code": "（Page.vue 全文，见 generated/Page.vue）"
+        },
+        "summary": {
+          "kind": "composition",
+          "contract": "es-plus.composition-source@1",
+          "planKeys": [
+            "name",
+            "target",
+            "behavior",
+            "nodes",
+            "layout",
+            "wires"
+          ]
+        },
+        "textPreview": "✓ 读回组合出处（es-plus.composition-source@1）。\n\n这是一张 `generate_composition` 产出的组合页：它的输入不是一份 CRUD 配置，\n而是下面这份 plan（节点 intent + 接线）。它**不能**投影成 `surfaces` ——\n`role` / `wires.model` / `when` 都表达不了，硬投影会得到一张不同的页面。"
+      },
+      {
+        "tool": "verify_artifact",
+        "ok": true,
+        "args": {
+          "target": "vue3",
+          "mode": "composition",
+          "files": [
+            "filters.vue",
+            "orders.vue",
+            "edit.vue",
+            "Page.vue"
+          ]
+        },
+        "summary": {
+          "passed": true,
+          "checks": 7
+        },
+        "textPreview": "{\n  \"contract\": \"esplus.verify@1\",\n  \"passed\": true,\n  \"checks\": [\n    {"
+      },
+      {
+        "tool": "esplus_claim",
+        "ok": false,
+        "args": {
+          "pageRef": "（Page.vue 全文）",
+          "regionId": "header"
+        },
+        "summary": {
+          "error": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+        },
+        "textPreview": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+      },
+      {
+        "tool": "esplus_eject",
+        "ok": false,
+        "args": {
+          "pageRef": "（Page.vue 全文）"
+        },
+        "summary": {
+          "error": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+        },
+        "textPreview": "✗ [no-handoff-meta] 页面缺少 es-plus.handoff@1 元数据；请先用 handoff 模式生成"
+      },
+      {
+        "tool": "generate_composition",
+        "ok": true,
+        "args": {
+          "name": "OrderOps",
+          "target": "vue3",
+          "behavior": "data-wiring",
+          "nodes": [
+            {
+              "id": "filters",
+              "kind": "fragment",
+              "scene": "form",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "keyword",
+                    "label": "关键词",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  }
+                ],
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "context": "query",
+                "buttons": "query",
+                "formLayout": {
+                  "labelWidth": "80px"
+                }
+              }
+            },
+            {
+              "id": "orders",
+              "kind": "fragment",
+              "scene": "table",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber",
+                    "align": "right"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "tableOptions": {
+                  "border": true,
+                  "stripe": true,
+                  "rowkey": "id",
+                  "configTableOut": {
+                    "total": "total",
+                    "tableData": "data",
+                    "pageSize": "pageSize",
+                    "current": "pageIndex"
+                  }
+                },
+                "rowButtons": [
+                  {
+                    "name": "编辑",
+                    "type": "primary",
+                    "key": "edit"
+                  },
+                  {
+                    "name": "刷新图表",
+                    "key": "sync-chart"
+                  }
+                ],
+                "rowkey": "id"
+              },
+              "role": "master"
+            },
+            {
+              "id": "edit",
+              "kind": "fragment",
+              "scene": "dialog",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "rowkey": "id",
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "mode": "component",
+                "defaultTitle": "编辑订单",
+                "options": {
+                  "width": 520
+                }
+              }
+            },
+            {
+              "id": "chart",
+              "kind": "component",
+              "component": "HostChart",
+              "importFrom": "@/components/composition/HostChart.vue",
+              "manifest": {
+                "exposes": [
+                  "refresh"
+                ],
+                "emits": [
+                  "point-click"
+                ]
+              }
+            },
+            {
+              "id": "header",
+              "kind": "slot",
+              "slot": "header"
+            }
+          ],
+          "layout": {
+            "type": "tabs",
+            "regions": [
+              {
+                "id": "orders",
+                "children": [
+                  "header",
+                  "filters",
+                  "orders",
+                  "edit"
+                ]
+              },
+              {
+                "id": "insight",
+                "children": [
+                  "chart"
+                ]
+              }
+            ]
+          },
+          "wires": [
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "edit",
+                "channel": "open"
+              },
+              "when": {
+                "rowAction": "edit"
+              },
+              "guard": {
+                "in": [
+                  {
+                    "var": "row.status"
+                  },
+                  [
+                    "pending",
+                    "processing"
+                  ]
+                ]
+              }
+            },
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "chart",
+                "channel": "refresh"
+              },
+              "when": {
+                "rowAction": "sync-chart"
+              }
+            },
+            {
+              "from": {
+                "node": "chart",
+                "channel": "point-click"
+              },
+              "to": {
+                "page": "emit",
+                "event": "chart-point-click"
+              }
+            }
+          ]
+        },
+        "summary": {
+          "fingerprint": "52d20d684ee0efec",
+          "changed": true
+        },
+        "textPreview": "Composed page \"OrderOps\" (es-plus.composition@4; target=vue3, layout=tabs, 3 fragment(s), 1 component(s), 1 slot(s)):\n- form \"filters\" → filters.vue\n- table \"orders\" [role=master] → orders.vue\n- dialog \"edit\" → edit.vue\n- component \"chart\" (`HostChart` from @/components/composition/HostChart.vue) — exposes: refresh · emits: point-click"
+      },
+      {
+        "tool": "generate_composition",
+        "ok": true,
+        "args": {
+          "name": "OrderOps",
+          "target": "vue3",
+          "behavior": "data-wiring",
+          "nodes": [
+            {
+              "id": "filters",
+              "kind": "fragment",
+              "scene": "form",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "keyword",
+                    "label": "关键词",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  }
+                ],
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "context": "query",
+                "buttons": "query",
+                "formLayout": {
+                  "labelWidth": "80px"
+                }
+              }
+            },
+            {
+              "id": "orders",
+              "kind": "fragment",
+              "scene": "table",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber",
+                    "align": "right"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "tableOptions": {
+                  "border": true,
+                  "stripe": true,
+                  "rowkey": "id",
+                  "configTableOut": {
+                    "total": "total",
+                    "tableData": "data",
+                    "pageSize": "pageSize",
+                    "current": "pageIndex"
+                  }
+                },
+                "rowButtons": [
+                  {
+                    "name": "编辑",
+                    "type": "primary",
+                    "key": "edit"
+                  },
+                  {
+                    "name": "刷新图表",
+                    "key": "sync-chart"
+                  }
+                ],
+                "rowkey": "id"
+              },
+              "role": "master"
+            },
+            {
+              "id": "edit",
+              "kind": "fragment",
+              "scene": "dialog",
+              "intent": {
+                "fields": [
+                  {
+                    "prop": "orderNo",
+                    "label": "订单号",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "customer",
+                    "label": "客户",
+                    "formtype": "Input"
+                  },
+                  {
+                    "prop": "amount",
+                    "label": "金额",
+                    "formtype": "InputNumber"
+                  },
+                  {
+                    "prop": "status",
+                    "label": "状态",
+                    "formtype": "Select",
+                    "dataOptions": [
+                      {
+                        "label": "待处理",
+                        "value": "pending",
+                        "tagType": "warning"
+                      },
+                      {
+                        "label": "处理中",
+                        "value": "processing",
+                        "tagType": "info"
+                      },
+                      {
+                        "label": "已完成",
+                        "value": "done",
+                        "tagType": "success"
+                      }
+                    ]
+                  },
+                  {
+                    "prop": "owner",
+                    "label": "负责人",
+                    "formtype": "Input"
+                  }
+                ],
+                "apiUrl": "/api/demo/ops-orders",
+                "rowkey": "id",
+                "target": "vue3",
+                "typescript": true,
+                "i18n": false,
+                "mode": "component",
+                "defaultTitle": "编辑订单",
+                "options": {
+                  "width": 520
+                }
+              }
+            },
+            {
+              "id": "chart",
+              "kind": "component",
+              "component": "HostChart",
+              "importFrom": "@/components/composition/HostChart.vue",
+              "manifest": {
+                "exposes": [
+                  "refresh"
+                ],
+                "emits": [
+                  "point-click"
+                ]
+              }
+            },
+            {
+              "id": "header",
+              "kind": "slot",
+              "slot": "header"
+            }
+          ],
+          "layout": {
+            "type": "tabs",
+            "regions": [
+              {
+                "id": "orders",
+                "children": [
+                  "header",
+                  "filters",
+                  "orders",
+                  "edit"
+                ]
+              },
+              {
+                "id": "insight",
+                "children": [
+                  "chart"
+                ]
+              }
+            ]
+          },
+          "wires": [
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "edit",
+                "channel": "open"
+              },
+              "when": {
+                "rowAction": "edit"
+              },
+              "guard": {
+                "==": [
+                  {
+                    "var": "row.status"
+                  },
+                  "pending"
+                ]
+              }
+            },
+            {
+              "from": {
+                "node": "orders",
+                "channel": "row-action"
+              },
+              "to": {
+                "node": "chart",
+                "channel": "refresh"
+              },
+              "when": {
+                "rowAction": "sync-chart"
+              }
+            },
+            {
+              "from": {
+                "node": "chart",
+                "channel": "point-click"
+              },
+              "to": {
+                "page": "emit",
+                "event": "chart-point-click"
+              }
+            }
+          ]
+        },
+        "summary": {
+          "fingerprint": "e64b821cbf52c9c0",
+          "replay": true,
+          "pageIdentical": true
+        },
+        "textPreview": "Composed page \"OrderOps\" (es-plus.composition@4; target=vue3, layout=tabs, 3 fragment(s), 1 component(s), 1 slot(s)):\n- form \"filters\" → filters.vue\n- table \"orders\" [role=master] → orders.vue\n- dialog \"edit\" → edit.vue\n- component \"chart\" (`HostChart` from @/components/composition/HostChart.vue) — exposes: refresh · emits: point-click"
+      }
+    ]
+  },
+  "compat": {
+    "targets": [
+      {
+        "target": "vue3",
+        "files": [
+          "filters.vue",
+          "orders.vue",
+          "edit.vue",
+          "Page.vue"
+        ],
+        "pageLines": 134,
+        "fingerprint": "e64b821cbf52c9c0",
+        "compiled": true,
+        "note": "主站实际运行（Element Plus）；verify_artifact 通过 + SFC 编译见证"
+      },
+      {
+        "target": "antdv",
+        "files": [
+          "filters.vue",
+          "orders.vue",
+          "edit.vue",
+          "Page.vue"
+        ],
+        "pageLines": 134,
+        "fingerprint": "526def36697b7172",
+        "compiled": true,
+        "note": "Ant Design Vue 适配器；同 plan 生成、SFC 编译通过，并已在 es-pc /demos/composition 真实运行"
+      },
+      {
+        "target": "vue2",
+        "files": [
+          "filters.vue",
+          "orders.vue",
+          "edit.vue",
+          "Page.vue"
+        ],
+        "pageLines": 187,
+        "fingerprint": "693fe1a8ab111774",
+        "compiled": true,
+        "note": "Vue 2.7 形状的 Options API 内联页 + 片段；过 vue@2.7 compiler-sfc（es-eui 2.6 见 compat）"
+      }
+    ],
+    "esEui": {
+      "site": "es-eui",
+      "vue": "2.6.14",
+      "compositionApi": "1.7.2",
+      "vueExports": {
+        "defineComponent": "undefined",
+        "ref": "undefined",
+        "reactive": "undefined"
+      },
+      "compositionApiRef": {
+        "ok": true,
+        "hasValue": true,
+        "hasVIsRef": false
+      },
+      "useCompositionRefProbe": {
+        "withoutVIsRef": {
+          "refreshCalls": 0
+        },
+        "withVIsRef": {
+          "refreshCalls": 1
+        }
+      },
+      "generatedVue2FragmentImports": [
+        "defineComponent",
+        "reactive",
+        "ref",
+        "computed"
+      ],
+      "generatedVue2PageUsesCompositionRuntime": false,
+      "verdict": "not-runnable-as-is",
+      "summary": "es-eui 是 Vue 2.6.14 + @vue/composition-api：vue 包不导出 defineComponent/ref，且 composition-api 的 ref 没有 __v_isRef。同 plan 生成的 vue2 片段从 'vue' 导入 defineComponent/ref（Vue 2.7 形状），在 es-eui 里解析不到；手写 useComposition 在 Vue 2.6 上也不会解包 composition-api ref（实测 refreshCalls=0）。",
+      "requirements": [
+        "方案 A（推荐）：es-eui 升级到 Vue 2.7（生成物已按 Vue 2.7 形状产出，测试也在 packages/vue2 的 Vue 2.7 下跑）。",
+        "方案 B：Vue 2.6 宿主构建期为生成片段把 `from 'vue'` 的 Composition API 导入映射到 `@vue/composition-api`（generator 目前没有该选项），并在手写页把 ref 解包成普通句柄或补 `__v_isRef`。",
+        "生成的 vue2 组合页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr），阻塞点在片段对 `vue` 的 Composition API 导入。"
+      ]
+    },
+    "esPc": {
+      "status": "running",
+      "note": "es-pc /demos/composition 真实运行同 plan 的 antdv 生成页（宿主注入 mock、slot header、页面事件）；主站运行 vue3。"
+    }
+  },
+  "files": [
+    {
+      "path": "filters.vue",
+      "lines": 64,
+      "bytes": 1558
+    },
+    {
+      "path": "orders.vue",
+      "lines": 50,
+      "bytes": 1576
+    },
+    {
+      "path": "edit.vue",
+      "lines": 139,
+      "bytes": 3307
+    },
+    {
+      "path": "Page.vue",
+      "lines": 134,
+      "bytes": 6549
+    }
+  ],
+  "warnings": [
+    "[edit] mode=component：产物是自包含 <es-dialog> SFC（无需 JSX 插件）。前提是宿主已全局装配 es-plus（app.use(EsPlus)），否则模板里的 <es-dialog>/<es-form> 标签解析不到。",
+    "表单节点 \"filters\" 是 buttons:'query'：片段只渲染 query/reset 按钮，因此 submit 的接线永远不会被触发（页面会照常声明事件/调用，只是等不到）。要让它生效，给该节点 intent 设 buttons:'query' 或 buttons:'submit'。"
+  ],
+  "claims": {
+    "generated": "Page.vue 与三个片段来自真实 generate_composition（@4）→ 构建期落盘；主站按原字节 import 运行。",
+    "handwritten": "手写等价使用同一批片段 + HostChart + useComposition({debug:true})；布局/接线手写。",
+    "verify": "verify_artifact 真实通过（用实际落盘文件名：<node>.vue + Page.vue）。",
+    "handoff": "claim/eject 真实报 no-handoff-meta（组合页暂无 handoff@1）；未伪造成功。"
+  }
+}

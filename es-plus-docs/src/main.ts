@@ -44,7 +44,7 @@ const head = createHead()
 head.push({
   titleTemplate: (title?: string) => (title ? `${title} · ES-Plus` : 'ES-Plus · 中后台 CRUD 的配置层'),
   meta: [
-    { name: 'description', content: 'ES-Plus — 中后台 CRUD 的配置层：一份 JSON 配置，Vue 2 / Vue 3 / Ant Design Vue 三端通用，AI 生成即编译。' },
+    { name: 'description', content: 'ES-Plus — 中后台 CRUD 的配置层：整页 CRUD 与自由组合；同一配置/同一 pageSchema 在三端可运行（按端适配）；AI 只写配置，产物可审、可改、可验证。' },
     { name: 'keywords', content: 'Vue 3, Vue 2, Ant Design Vue, Element Plus, Element UI, CRUD, 配置化表单, 配置化表格, MCP Server, AI 编码' },
     { property: 'og:type', content: 'website' },
     { property: 'og:title', content: 'ES-Plus · 中后台 CRUD 的配置层' },

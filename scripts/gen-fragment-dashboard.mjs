@@ -185,7 +185,7 @@ const HOST = {
 const KNOWN_GAPS = [
   '表单片段不 emit 任何事件：查询/重置按钮走的是「祖先 es-table 注入」这条路，独立宿主只能用底层 es-form 的 configBtn 契约接管点击。',
   '表格片段在不给 apiUrl 时不声明 props：数据只能由宿主用同名属性覆盖根组件的内部绑定（Vue 的属性透传），契约是隐式的而不是 defineProps。',
-  '片段之间没有编排契约（无 props / emits / provide 约定）：拼装靠底层 es-form / es-table / es-dialog 的既有属性名，换组件就得重接线。',
+  '单独使用片段（本页模式）没有跨片段编排契约：拼装靠底层 es-form / es-table / es-dialog 的既有属性名，换组件就得重接线。需要跨片段自动接线时改用 useComposition / composition@4（见 /guide/composition 与 /demos/composition）；本页证明的是「片段作为组件」的拼装模式。',
   'vue2 目标的片段从 vue 导入 defineComponent / reactive（Vue 2.7 语义），而 es-eui 是 Vue 2.6 + composition-api 插件 —— 故该端只做语法编译验证，不在此运行。',
 ]
 

@@ -1,0 +1,84 @@
+{
+  "targets": [
+    {
+      "target": "vue3",
+      "files": [
+        "filters.vue",
+        "orders.vue",
+        "edit.vue",
+        "Page.vue"
+      ],
+      "pageLines": 134,
+      "fingerprint": "e64b821cbf52c9c0",
+      "compiled": true,
+      "note": "主站实际运行（Element Plus）；verify_artifact 通过 + SFC 编译见证"
+    },
+    {
+      "target": "antdv",
+      "files": [
+        "filters.vue",
+        "orders.vue",
+        "edit.vue",
+        "Page.vue"
+      ],
+      "pageLines": 134,
+      "fingerprint": "526def36697b7172",
+      "compiled": true,
+      "note": "Ant Design Vue 适配器；同 plan 生成、SFC 编译通过，并已在 es-pc /demos/composition 真实运行"
+    },
+    {
+      "target": "vue2",
+      "files": [
+        "filters.vue",
+        "orders.vue",
+        "edit.vue",
+        "Page.vue"
+      ],
+      "pageLines": 187,
+      "fingerprint": "693fe1a8ab111774",
+      "compiled": true,
+      "note": "Vue 2.7 形状的 Options API 内联页 + 片段；过 vue@2.7 compiler-sfc（es-eui 2.6 见 compat）"
+    }
+  ],
+  "esEui": {
+    "site": "es-eui",
+    "vue": "2.6.14",
+    "compositionApi": "1.7.2",
+    "vueExports": {
+      "defineComponent": "undefined",
+      "ref": "undefined",
+      "reactive": "undefined"
+    },
+    "compositionApiRef": {
+      "ok": true,
+      "hasValue": true,
+      "hasVIsRef": false
+    },
+    "useCompositionRefProbe": {
+      "withoutVIsRef": {
+        "refreshCalls": 0
+      },
+      "withVIsRef": {
+        "refreshCalls": 1
+      }
+    },
+    "generatedVue2FragmentImports": [
+      "defineComponent",
+      "reactive",
+      "ref",
+      "computed"
+    ],
+    "generatedVue2PageUsesCompositionRuntime": false,
+    "verdict": "not-runnable-as-is",
+    "summary": "es-eui 是 Vue 2.6.14 + @vue/composition-api：vue 包不导出 defineComponent/ref，且 composition-api 的 ref 没有 __v_isRef。同 plan 生成的 vue2 片段从 'vue' 导入 defineComponent/ref（Vue 2.7 形状），在 es-eui 里解析不到；手写 useComposition 在 Vue 2.6 上也不会解包 composition-api ref（实测 refreshCalls=0）。",
+    "requirements": [
+      "方案 A（推荐）：es-eui 升级到 Vue 2.7（生成物已按 Vue 2.7 形状产出，测试也在 packages/vue2 的 Vue 2.7 下跑）。",
+      "方案 B：Vue 2.6 宿主构建期为生成片段把 `from 'vue'` 的 Composition API 导入映射到 `@vue/composition-api`（generator 目前没有该选项），并在手写页把 ref 解包成普通句柄或补 `__v_isRef`。",
+      "生成的 vue2 组合页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr），阻塞点在片段对 `vue` 的 Composition API 导入。"
+    ]
+  },
+  "esPc": {
+    "status": "running",
+    "note": "es-pc /demos/composition 真实运行同 plan 的 antdv 生成页（宿主注入 mock、slot header、页面事件）；主站运行 vue3。"
+  }
+}

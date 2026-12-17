@@ -20,6 +20,14 @@ const routes = [
     children: [
       { path: '', name: 'Home', meta: { title: '首页' }, component: Home },
       { path: 'quickstart', name: 'QuickStart', meta: { title: '30 秒上手', duplicate: true }, component: () => import('@/views/QuickStart.vue') },
+      {
+        // P1 自由组合工作台（AntDV 端）：同一 intent 经 generate_composition({target:'antdv'}) 真实生成，
+        // Page.vue 与片段原字节落盘并在本端真实运行（查询/编辑/guard/图表/debug/verify）。
+        path: 'demos/composition',
+        name: 'DemosComposition',
+        meta: { title: '组合工作台 · AntDV', duplicate: true },
+        component: () => import('@/views/DemosComposition.vue'),
+      },
       { path: 'cases', name: 'Cases', meta: { title: '核心案例', duplicate: true }, component: () => import('@/views/Cases.vue') },
       {
         // 旗舰案例「合同审批工作台」：整页由 docs/cases/flagship-approval.json 驱动，

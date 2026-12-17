@@ -7,7 +7,7 @@ type: 'guide'
 ---
 # 为什么是 ES-Plus —— 中后台 CRUD 与 AI Coding 时代的配置驱动答卷
 
-> 一句话总结：**ES-Plus 把"表单—表格—弹窗"这条中后台最高频的链路抽象成一份 JSON Schema，把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%），让 AI 写出的代码第一次就能在 CI 里通过 `vite build`，让同一份配置在 Vue 3 + Element Plus、Vue 2 + Element UI 和 Vue 3 + Ant Design Vue 三个渲染器之间零成本切换。**
+> 一句话总结：**ES-Plus 把「表单—表格—弹窗」这条中后台最高频的链路抽象成一份 JSON Schema，把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%）；同时支持用组合/组件/布局承载非标多区块页面；让 AI 只写配置/意图，由确定性编译器产出在 Vue 3 + Element Plus、Vue 2 + Element UI 与 Vue 3 + Ant Design Vue 三端可运行、可审、可改、可验证的页面（同一配置/同一 pageSchema；wrapper 与可用能力按端适配，视觉随组件库）。**
 
 ---
 
@@ -329,6 +329,8 @@ ES-Plus 是社区**为数极少**真正落地了这件事的中后台组件库�
                        └─────────────────────┘
 ```
 
+> 架构补注：上图为 P2 前简图。当前实现还包含 `@es-plus/core`（框架无关的运行时/契约/组合/CRUD 服务）、`@es-plus/adapter-antdv`（第三端）以及 `patch@1` / `artifact@3` / `host-protocol@1` / `verify_artifact`（见第七节）。
+
 ### 4.2 配置驱动 = 把页面变成数据
 
 ES-Plus 不是"另一个组件库"，它是**一层声明式 DSL**。这层 DSL 的产物是 `FormItemOption[]` / `TableColumn[]` / `DialogOptions`，它们是**可序列化的纯数据**。
@@ -353,7 +355,7 @@ ES-Plus 的解法是 **拆出 `@es-plus/core` + 三个渲染器**：
 @es-plus/vue2        ← Vue 2.7 渲染层 + Element UI 适配
 ```
 
-**同一份 `columns`、同一份 `formItemList`、同一份 `dialog options`**，换一行 import 路径就能从 Vue 3 项目搬到 Vue 2 项目（或反过来）。
+**同一份 `columns`、同一份 `formItemList`、同一份 `dialog options`** 在三端语义一致；但「同配置可运行」不等于「只差一行 import / 视觉一致」：wrapper/事件/组件按端适配，能力有差异（virtual 仅 vue3、editConfig 仅 vxe 等），Vue2 存量示例仍在补齐（见 [对比页的三端说明](/guide/comparison) 与 tri-render 实测）。
 
 更进一步：**MCP server 生成的配置可以指定 `target: 'vue3' | 'vue2'`**，AI 自己选择目标渲染器，并生成对应语法的 SFC。
 
@@ -363,11 +365,11 @@ ES-Plus 的解法是 **拆出 `@es-plus/core` + 三个渲染器**：
 
 > **架构澄清（重要）**：ES-Plus 的 MCP Server **自身不调用 LLM**。它是"工具提供者"——暴露 schema、约定、few-shot 示例给**宿主 LLM（Claude Code / Cursor 等）**，由宿主做真正的语义推理（自然语言 → 结构化 config），ES-Plus 负责把推理结果**确定性编译**成多端可运行的代码。所谓"AI 原生"，准确说是"**AI 推理 + 协议约束 + 确定性编译 + CI 可编译保证**"，而不是"组件库自己会写代码"。
 
-1. **MCP server** 暴露 23 个 tools、10 类 resources 与 3 个 prompts（设 `ESPLUS_MCP_PROFILE=front-door` 时收缩到 17 个：隐藏兼容入口、3 个单面片段与 2 个高级/legacy 工具，宿主每轮的 `tools/list` 从 ~345 KB 降到 ~23 KB），AI 通过协议读取
+1. **MCP server** 暴露 23 个 tools、10 类 resources 与 3 个 prompts（设 `ESPLUS_MCP_PROFILE=front-door` 时收缩到 17 个：隐藏兼容入口、3 个单面片段与 2 个高级/legacy 工具；实测 `tools/list` 从 ~354.7 KB 降到 ~29.3 KB），AI 通过协议读取
 2. **配置由 zod schema 强约束**，AI 生成的内容直接校验，错了立即重试
 3. **CI 矩阵**：vue3 × vue2 × schema mode × sfc mode，每次 push 都跑 `vite build`，证明 AI 生成的代码**真的能编**
 
-最后一项是终极保障。社区其他"AI 友好"组件库连一个 e2e 都没有，凭什么说"AI 能写"？
+最后一项是终极保障。不少「AI 友好」方案主要停在演示层，缺少可复跑的 e2e/评测证据；ES-Plus 把 e2e 与评测当作可核验的一部分（不代表其他项目没有，具体以各自公开材料为准）。
 
 ---
 
@@ -575,7 +577,7 @@ import type {
 | 学习曲线 | 低，文档丰富 | 中，要先理解配置驱动思维 |
 | 单页代码量 | 151 行 | 90 行（其中模板与事件胶水 115 → 27） |
 | 横向需求改动 | 改 N 个页面 | 改 1 处配置或全局默认 |
-| 自定义灵活度 | 100% | 95%（5% 的极端定制走 `render` 逃生舱） |
+| 自定义灵活度 | 100% | 高（`render` / component / slot / useComposition 逃生舱；具体边界见能力矩阵） |
 | 适合 | 落地页、营销页、少量后台页 | 中后台、内部系统、CRUD 密集场景 |
 
 **建议**：如果你的项目里 CRUD 页面 < 5 个，直接用 Element 即可。**> 10 个时 ES-Plus 的 ROI 开始压倒一切**。
@@ -591,7 +593,7 @@ import type {
 | 弹窗 | ❌ 不覆盖 | ✅ `useDialog` |
 | 联动 | 表单内字段联动 ✅ | **表单 ↔ 表格 ↔ 弹窗** 全链路 ✅ |
 | 拖拽编辑器 | ✅ 通常有 | ❌ （ES-Plus 是代码 / 配置驱动，不做拖拽） |
-| AI 工具链 | ❌ | ✅ MCP + CLI |
+| AI 工具链 | —（以官方为准） | ✅ MCP + CLI + 可验证交付闭环 |
 
 **结论**：如果你只要表单 + 拖拽编辑器，Form Generator 类合适。如果你要的是**整页 CRUD**，ES-Plus 是完整方案。
 
@@ -621,9 +623,9 @@ Avue 是国内做了多年的配置化后台组件库，vxe-table 是性能极�
 | Vue 3 支持 | ✅ | ✅ | ✅ |
 | Vue 2 支持 | ✅ | ✅ | ✅ **同一份 Schema** |
 | 跨框架 Schema | ❌ | ❌ | ✅ |
-| AI / MCP 集成 | ❌ | ❌ | ✅ **MCP Server + CLI + E2E CI** |
-| 类型完整度 | 中 | 高 | 高（11 接口完整导出） |
-| 文档站 | ✅ | ✅ | ✅ + AI CRUD 演示 + StackBlitz Playground |
+| AI / MCP 集成 | 以官方为准（截至 2026-12 需复核；Avue 已有 AI 开发能力） | —（引擎/合作方） | ✅ **MCP Server + CLI + 可验证交付 + E2E/评测** |
+| 类型完整度 | 中 | 高 | 高（跨端契约类型完整导出） |
+| 文档站 | ✅ | ✅ | ✅ + AI 工坊 + 本仓库 Playground（`/#/playground`） |
 
 ES-Plus 的差异化：**Schema 跨 Vue 2 / Vue 3 / AntDV 共享 + AI 原生工具链 + 持续集成保障**。这三点在同赛道组件库中目前较少见。
 
@@ -639,12 +641,12 @@ ES-Plus 的差异化：**Schema 跨 Vue 2 / Vue 3 / AntDV 共享 + AI 原生工�
 
 | 对比项 | 自研 | ES-Plus |
 |--------|------|---------|
-| 启动成本 | 6-12 人月 | 0 |
-| 维护成本 | 长期占用 1-2 个前端 | 0 |
+| 启动成本（假设） | 6–12 人月（估算） | <1 人周接入（估算；不含页面迁移） |
+| 维护成本（假设） | 长期占用 1–2 个前端（估算） | 主要逻辑在开源侧；配置/升级仍需团队投入（不是 0） |
 | 文档 / 类型 | 取决于团队投入 | 完整 |
 | AI 集成 | 0 → 自己又得做一遍 | 开箱即用 |
 | 离职风险 | 唯一维护者离职就完蛋 | 开源社区 + 多渠道支持 |
-| 自定义灵活度 | 100%（自家代码） | 95%（`render` 逃生舱） |
+| 自定义灵活度 | 100%（自家代码） | 高（`render` / component / slot / useComposition 逃生舱；不可量化为百分比） |
 
 **适合自研的场景只剩一种**：你公司有非常强的特异性需求（如金融行业风控表格、医疗行业 DICOM 表格），通用方案的最后 5% 怎么都满足不了。其余场景**自研的 ROI 基本为负**。
 
@@ -652,7 +654,7 @@ ES-Plus 的差异化：**Schema 跨 Vue 2 / Vue 3 / AntDV 共享 + AI 原生工�
 
 ## 七、AI 时代的核杀技：MCP Server + CLI + E2E 矩阵
 
-这一节是 ES-Plus 区别于其他**所有**中后台组件库的关键。
+这一节是 ES-Plus 区别于**多数**中后台组件库的关键（不是全部；完整对比与「它强在哪」见 [与其它方案对比](/guide/comparison)）。
 
 ### 7.1 MCP Server 暴露的 23 个 Tools
 
@@ -662,7 +664,7 @@ ES-Plus 的差异化：**Schema 跨 Vue 2 / Vue 3 / AntDV 共享 + AI 原生工�
 |------|------|----------|
 | `detect_project_target` | 读 package.json 推断 vue2/vue3 | AI 不再猜你用哪个 Vue 版本 |
 | `generate_scene` | **前门 / 场景路由器**：`scene` + 场景意图表 → 与旧工具逐字节相同的产物 | 按「要建什么」而不是「记得哪个工具」选入口；路由仍由确定性代码完成 |
-| `generate_composition` | **组合页**：多个独立片段（table / form / dialog）→ 一张接好线的 `Page.vue`（多表 master-detail、多弹窗、显式 `wires`） | 不再让宿主手写胶水；接线从运行时契约派生，漏接即失败 |
+| `generate_composition` | **组合页（composition@4）**：片段 + 不透明 `component` + `slot` + `layout`（stack/grid/tabs）+ `wires`/`guard` → 一张 `Page.vue`；旧形状仍兼容 | 不再让宿主手写胶水；接线从运行时契约派生，漏接即失败 |
 | `generate_crud` | **兼容入口**：填 `surfaces` 意图表（query / table / form / dialog 的任意子集）→ 组合并编译，与 `scene:'crud'` 逐字节相同 | 主路径的稳定别名；语义映射由**宿主 LLM** 完成，路由与编译由确定性代码完成 |
 | `generate_form` / `generate_table` / `generate_dialog` | 单组件片段：独立 es-form / es-table / useDialog | 明确只要一个组件，或要嵌在非 es-plus 组件旁边 |
 | `generate_crud_from_config` | **ADVANCED**：完整 `StructuredCrudConfig` → 可运行代码（已持有类型化配置时用） | Schema-first 流程的确定性 codegen 步骤；自然语言请求走前门 |
@@ -677,11 +679,15 @@ ES-Plus 的差异化：**Schema 跨 Vue 2 / Vue 3 / AntDV 共享 + AI 原生工�
 | `scaffold_page` | 多页面脚手架生成 | 一次性创建一组关联页面 |
 | `ingest_schema` | 既有 Schema → 草拟配置（需人审） | 存量项目起步 |
 | `doctor_page` | 静态检查宿主入口的 preflight 清单（UI 库 / 插件注册 / `httpRequest` / `permission` / `t` / JSX） | 「代码生成对了但跑不起来」的最后一公里 |
+| `validate_intent` | 校验 `surfaces` 意图表（前门入参） | 在生成前拦截不完整/冲突意图 |
+| `coverage_report` | 报告生成产物对意图/能力的覆盖与缺口 | 让「哪些没覆盖」可读而不是静默 |
+| `patch_config` | **patch@1**：对 `StructuredCrudConfig` 打 JSON-Patch 子集（stale-base/no-change/`$id` rename），返回新配置/diff，**不写盘** | 生成后改一列/加字段可审、可回滚 |
+| `verify_artifact` | **P2-2 确定性校验**（只判不改）：文件形状/路径/target·mode/.vue 结构/compileLog 错误特征 | 「生成对了但能不能合」的独立校验 |
 
-**所有 tool 的实现都在 `@es-plus/shared`** —— 这意味着：
-- 浏览器里的 [AI CRUD 演示页](https://main.esplus-ai.com/#/ai-crud)直接调同一份代码（无需后端）
+**工具的路由/校验/生成核心在 `@es-plus/shared`，host/verify 与工具注册在 `@es-plus/mcp-server`（同源复用）** —— 这意味着：
+- 浏览器里的 [AI 工坊](https://main.esplus-ai.com/#/ai-crud)直接调同一份代码（无需后端）
 - 测试覆盖一次就同时保障 MCP server / CLI / 浏览器 demo
-- 三个调用方零行为差异
+- 三个调用方共享同一套生成与契约逻辑
 
 ### 7.2 一行配置接入 Claude Code
 
@@ -697,9 +703,9 @@ Claude 的工作流是：
 
 1. 调 `detect_project_target` → 读你的 package.json → 知道你用 Vue 3 + Element Plus
 2. 读 `esplus://conventions` / `esplus://types` → 拿到该 target 的权威约定与组件类型
-3. 调 `generate_crud(name, apiUrl, surfaces, target)` → **自己填 `surfaces`**：把请求里的每个字段按**语义**分配到 query / table / form / dialog
-4. 读返回的 `warnings` → 每条都指向一处可能的映射错误，改完重生成
-5. 写入你的项目，注册路由
+3. 调 `generate_scene({ scene: 'crud', intent })`（或 `generate_composition`）→ **自己填意图表**：把请求里的每个字段按**语义**分配到 query / table / form / dialog（组合页则填 nodes/layout/wires）
+4. 读返回的 `warnings` / `host` → 每条 warning 都指向一处可能的映射错误；`next[]` 指回 `read_page` / `verify_artifact` / `patch_config`
+5. 写入你的项目，注册路由；需要修改时用 `read_page` → `patch_config` → `verify_artifact`（整页 CRUD 可用 handoff/eject 接管；组合页以 read_page(plan) + 重生成/人工接管）
 
 **AI 全程不用猜组件库 API，因为它通过 MCP 协议拿到的就是权威 schema**。
 
@@ -746,7 +752,7 @@ matrix:
 
 打开 [https://main.esplus-ai.com/#/ai-crud](https://main.esplus-ai.com/#/ai-crud)，你能看到：
 
-- 左侧：6 个 preset（用户管理 / 订单弹窗 / 虚拟滚动 / 多步表单 / 跨页审核 / 级联筛选）
+- 左侧：9 个 preset（以页面为准；含用户管理 / 订单弹窗 / 虚拟滚动 / 跨页审核 / 级联筛选等）
 - 右侧 Trace 时间轴：把每一次 MCP tool 调用、AI 请求、zod 校验、代码生成**全部可视化**
 - Preview / Code / JSON tab：直接看到生成结果
 
@@ -754,9 +760,9 @@ matrix:
 
 ---
 
-## 八、真实 ROI 量化
+## 八、ROI 假设推演（非实测）
 
-我们假设一个**有 30 个 CRUD 页面的中后台项目**，团队 3 个前端，6 个月开发周期。
+> 以下是**假设推演**，不是实测或承诺：换团队/页面规模/后端形态，结果会变。可直接核对的是前面的 76.5%/40.4% 行数实测与评测四口径。我们假设一个**有 30 个 CRUD 页面的中后台项目**，团队 3 个前端，6 个月开发周期。
 
 ### 8.1 直接代码量节省
 
@@ -785,8 +791,8 @@ matrix:
 
 | 项 | 不接 MCP | 接 MCP |
 |---|---------|--------|
-| AI 写的代码可用率 | ~40%（猜 API 经常错） | 目标 ≥95%；当前实测见徽章（definition95，heldout） |
-| AI 生成 + 人工修正时长（单页） | 30 分钟 | 8 分钟 |
+| AI 生成质量（对照假设） | 未实测（估 ~40%，猜 API 易错） | 目标 ≥95%；当前实测（见 README 徽章）：definition95 95.35%（2026-12-16 · deepseek-flash · baseline v9；零编辑 84.65%）（corpusHash 98ead2e9d6c56485）；不是「业务可用率」 |
+| AI 生成 + 人工修正时长（单页，假设） | 30 分钟（假设） | 8 分钟（假设，未实测） |
 | 15 个 AI 生成页面工时 | 15 × 30 = 450 min | 15 × 8 = 120 min |
 
 **AI 协作节省：~5.5 小时**（虽然绝对值不大，但**接 MCP 后 AI 写的代码可读性和一致性显著提升**，长期维护成本下降难以量化）
@@ -799,7 +805,7 @@ matrix:
 |---|------------|---------|
 | 接新后端字段映射 | 改 axios 拦截器 + 改受影响页面 | `configTableOut` 配置改一处 |
 | 加新字段到 30 个页面 | 改 30 处模板 | 改 30 处配置（行数少一个量级） |
-| Vue 2 升 Vue 3（如果要） | 整个项目重写 | **保留 schema，换一行 import**，渐进迁移 |
+| Vue 2 升 Vue 3（如果要） | 整个项目重写 | 业务配置可复用（schema/字段/规则），**壳/路由/组件库仍需迁移**；渐进迁移，不是「换一行 import 零成本」 |
 
 **最后一项是潜在的项目救命稻草** —— Vue 2 EOL 后，能不能低成本升级到 Vue 3 决定一个项目活不活。ES-Plus 的三渲染器设计**让升级成本降到接近 0**。
 
@@ -932,7 +938,7 @@ AI 通过 MCP 协议拿到 ES-Plus 的 Schema，生成代码，写入文件，�
 ## 资源链接
 
 - **🌐 在线文档**：<https://main.esplus-ai.com/>
-- **🎮 Playground（StackBlitz 沙箱）**：<https://main.esplus-ai.com/#/playground>
+- **🎮 Playground（本仓库在线配置演练）**：<https://main.esplus-ai.com/#/playground>
 - **🤖 AI CRUD 生成器（活的 MCP 协议演示）**：<https://main.esplus-ai.com/#/ai-crud>
 - **📦 npm 包**：
   - [@es-plus/vue3](https://www.npmjs.com/package/@es-plus/vue3)

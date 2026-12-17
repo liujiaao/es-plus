@@ -1,0 +1,312 @@
+{
+  "contract": "es-plus.artifact@3",
+  "scene": "crud",
+  "artifact": "crud-page",
+  "target": "vue3",
+  "mode": "schema",
+  "files": [
+    {
+      "path": "schema.ts",
+      "code": "import type { CrudPageSchema } from '@es-plus/vue3'\n\nexport const pageSchema: CrudPageSchema = {\n  \"formItems\": [\n    {\n      \"prop\": \"name\",\n      \"label\": \"姓名\",\n      \"formtype\": \"Input\",\n      \"span\": 6,\n      \"attrs\": {\n        \"clearable\": true\n      }\n    },\n    {\n      \"prop\": \"dept\",\n      \"label\": \"部门\",\n      \"formtype\": \"Select\",\n      \"span\": 6,\n      \"attrs\": {\n        \"clearable\": true\n      },\n      \"dataOptions\": [\n        {\n          \"label\": \"研发中心\",\n          \"value\": \"研发中心\"\n        },\n        {\n          \"label\": \"产品部\",\n          \"value\": \"产品部\"\n        },\n        {\n          \"label\": \"市场部\",\n          \"value\": \"市场部\"\n        },\n        {\n          \"label\": \"财务部\",\n          \"value\": \"财务部\"\n        },\n        {\n          \"label\": \"运营部\",\n          \"value\": \"运营部\"\n        }\n      ]\n    },\n    {\n      \"prop\": \"status\",\n      \"label\": \"状态\",\n      \"formtype\": \"Select\",\n      \"span\": 6,\n      \"attrs\": {\n        \"clearable\": true\n      },\n      \"dataOptions\": [\n        {\n          \"label\": \"在职\",\n          \"value\": 1,\n          \"tagType\": \"success\"\n        },\n        {\n          \"label\": \"离职\",\n          \"value\": 0,\n          \"tagType\": \"danger\"\n        }\n      ]\n    }\n  ],\n  \"columns\": [\n    {\n      \"prop\": \"name\",\n      \"label\": \"姓名\",\n      \"minWidth\": 100\n    },\n    {\n      \"prop\": \"dept\",\n      \"label\": \"部门\",\n      \"align\": \"center\",\n      \"dataOptions\": [\n        {\n          \"label\": \"研发中心\",\n          \"value\": \"研发中心\"\n        },\n        {\n          \"label\": \"产品部\",\n          \"value\": \"产品部\"\n        },\n        {\n          \"label\": \"市场部\",\n          \"value\": \"市场部\"\n        },\n        {\n          \"label\": \"财务部\",\n          \"value\": \"财务部\"\n        },\n        {\n          \"label\": \"运营部\",\n          \"value\": \"运营部\"\n        }\n      ]\n    },\n    {\n      \"prop\": \"status\",\n      \"label\": \"状态\",\n      \"align\": \"center\",\n      \"dataOptions\": [\n        {\n          \"label\": \"在职\",\n          \"value\": 1,\n          \"tagType\": \"success\"\n        },\n        {\n          \"label\": \"离职\",\n          \"value\": 0,\n          \"tagType\": \"danger\"\n        }\n      ]\n    },\n    {\n      \"prop\": \"phone\",\n      \"label\": \"手机号\",\n      \"width\": 140\n    },\n    {\n      \"prop\": \"createTime\",\n      \"label\": \"创建时间\"\n    }\n  ],\n  \"tableOptions\": {\n    \"border\": true,\n    \"stripe\": true,\n    \"highlightCurrentRow\": true,\n    \"apiParams\": {\n      \"url\": \"/api/demo/users\"\n    },\n    \"rowkey\": \"id\"\n  },\n  \"dialogs\": {\n    \"add\": {\n      \"title\": \"新增\",\n      \"formItems\": [\n        {\n          \"prop\": \"name\",\n          \"label\": \"姓名\",\n          \"formtype\": \"Input\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"formItemOptions\": {\n            \"rules\": [\n              {\n                \"required\": true,\n                \"message\": \"请输入姓名\",\n                \"trigger\": \"blur\"\n              }\n            ]\n          }\n        },\n        {\n          \"prop\": \"dept\",\n          \"label\": \"部门\",\n          \"formtype\": \"Select\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"dataOptions\": [\n            {\n              \"label\": \"研发中心\",\n              \"value\": \"研发中心\"\n            },\n            {\n              \"label\": \"产品部\",\n              \"value\": \"产品部\"\n            },\n            {\n              \"label\": \"市场部\",\n              \"value\": \"市场部\"\n            },\n            {\n              \"label\": \"财务部\",\n              \"value\": \"财务部\"\n            },\n            {\n              \"label\": \"运营部\",\n              \"value\": \"运营部\"\n            }\n          ],\n          \"formItemOptions\": {\n            \"rules\": [\n              {\n                \"required\": true,\n                \"message\": \"请选择部门\",\n                \"trigger\": \"change\"\n              }\n            ]\n          }\n        },\n        {\n          \"prop\": \"status\",\n          \"label\": \"状态\",\n          \"formtype\": \"Select\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"dataOptions\": [\n            {\n              \"label\": \"在职\",\n              \"value\": 1,\n              \"tagType\": \"success\"\n            },\n            {\n              \"label\": \"离职\",\n              \"value\": 0,\n              \"tagType\": \"danger\"\n            }\n          ]\n        },\n        {\n          \"prop\": \"phone\",\n          \"label\": \"手机号\",\n          \"formtype\": \"Input\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          }\n        }\n      ]\n    },\n    \"edit\": {\n      \"title\": \"编辑\",\n      \"formItems\": [\n        {\n          \"prop\": \"name\",\n          \"label\": \"姓名\",\n          \"formtype\": \"Input\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"formItemOptions\": {\n            \"rules\": [\n              {\n                \"required\": true,\n                \"message\": \"请输入姓名\",\n                \"trigger\": \"blur\"\n              }\n            ]\n          }\n        },\n        {\n          \"prop\": \"dept\",\n          \"label\": \"部门\",\n          \"formtype\": \"Select\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"dataOptions\": [\n            {\n              \"label\": \"研发中心\",\n              \"value\": \"研发中心\"\n            },\n            {\n              \"label\": \"产品部\",\n              \"value\": \"产品部\"\n            },\n            {\n              \"label\": \"市场部\",\n              \"value\": \"市场部\"\n            },\n            {\n              \"label\": \"财务部\",\n              \"value\": \"财务部\"\n            },\n            {\n              \"label\": \"运营部\",\n              \"value\": \"运营部\"\n            }\n          ],\n          \"formItemOptions\": {\n            \"rules\": [\n              {\n                \"required\": true,\n                \"message\": \"请选择部门\",\n                \"trigger\": \"change\"\n              }\n            ]\n          }\n        },\n        {\n          \"prop\": \"status\",\n          \"label\": \"状态\",\n          \"formtype\": \"Select\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          },\n          \"dataOptions\": [\n            {\n              \"label\": \"在职\",\n              \"value\": 1,\n              \"tagType\": \"success\"\n            },\n            {\n              \"label\": \"离职\",\n              \"value\": 0,\n              \"tagType\": \"danger\"\n            }\n          ]\n        },\n        {\n          \"prop\": \"phone\",\n          \"label\": \"手机号\",\n          \"formtype\": \"Input\",\n          \"span\": 24,\n          \"attrs\": {\n            \"clearable\": true\n          }\n        }\n      ]\n    }\n  },\n  \"actions\": [\n    \"add\",\n    \"edit\",\n    \"delete\",\n    \"export\"\n  ],\n  \"pagination\": {\n    \"pageSize\": 8\n  },\n  \"__esPlusSource\": {\n    \"contract\": \"es-plus.page-source@1\",\n    \"generator\": \"es-plus\",\n    \"target\": \"vue3\",\n    \"mode\": \"schema\",\n    \"config\": {\n      \"name\": \"UserManageDemo\",\n      \"apiUrl\": \"/api/demo/users\",\n      \"fields\": [\n        {\n          \"prop\": \"name\",\n          \"label\": \"姓名\",\n          \"formtype\": \"Input\",\n          \"required\": true,\n          \"minWidth\": 100,\n          \"inQuery\": true,\n          \"inTable\": true,\n          \"inForm\": true\n        },\n        {\n          \"prop\": \"dept\",\n          \"label\": \"部门\",\n          \"formtype\": \"Select\",\n          \"dataOptions\": [\n            {\n              \"label\": \"研发中心\",\n              \"value\": \"研发中心\"\n            },\n            {\n              \"label\": \"产品部\",\n              \"value\": \"产品部\"\n            },\n            {\n              \"label\": \"市场部\",\n              \"value\": \"市场部\"\n            },\n            {\n              \"label\": \"财务部\",\n              \"value\": \"财务部\"\n            },\n            {\n              \"label\": \"运营部\",\n              \"value\": \"运营部\"\n            }\n          ],\n          \"required\": true,\n          \"align\": \"center\",\n          \"inQuery\": true,\n          \"inTable\": true,\n          \"inForm\": true\n        },\n        {\n          \"prop\": \"status\",\n          \"label\": \"状态\",\n          \"formtype\": \"Select\",\n          \"dataOptions\": [\n            {\n              \"label\": \"在职\",\n              \"value\": 1,\n              \"tagType\": \"success\"\n            },\n            {\n              \"label\": \"离职\",\n              \"value\": 0,\n              \"tagType\": \"danger\"\n            }\n          ],\n          \"align\": \"center\",\n          \"inQuery\": true,\n          \"inTable\": true,\n          \"inForm\": true\n        },\n        {\n          \"prop\": \"phone\",\n          \"label\": \"手机号\",\n          \"formtype\": \"Input\",\n          \"width\": 140,\n          \"inQuery\": false,\n          \"inTable\": true,\n          \"inForm\": true\n        },\n        {\n          \"prop\": \"createTime\",\n          \"label\": \"创建时间\",\n          \"formtype\": \"DatePicker\",\n          \"inQuery\": false,\n          \"inTable\": true,\n          \"inForm\": false\n        }\n      ],\n      \"actions\": [\n        \"add\",\n        \"edit\",\n        \"delete\",\n        \"export\"\n      ],\n      \"target\": \"vue3\",\n      \"mode\": \"schema\",\n      \"typescript\": true,\n      \"i18n\": false,\n      \"tableOptions\": {\n        \"rowkey\": \"id\"\n      },\n      \"pagination\": {\n        \"pageSize\": 8\n      },\n      \"dialogs\": {\n        \"add\": {\n          \"title\": \"新增\",\n          \"formItems\": [\n            {\n              \"prop\": \"name\",\n              \"label\": \"姓名\",\n              \"formtype\": \"Input\",\n              \"required\": true\n            },\n            {\n              \"prop\": \"dept\",\n              \"label\": \"部门\",\n              \"formtype\": \"Select\",\n              \"required\": true,\n              \"dataOptions\": [\n                {\n                  \"label\": \"研发中心\",\n                  \"value\": \"研发中心\"\n                },\n                {\n                  \"label\": \"产品部\",\n                  \"value\": \"产品部\"\n                },\n                {\n                  \"label\": \"市场部\",\n                  \"value\": \"市场部\"\n                },\n                {\n                  \"label\": \"财务部\",\n                  \"value\": \"财务部\"\n                },\n                {\n                  \"label\": \"运营部\",\n                  \"value\": \"运营部\"\n                }\n              ]\n            },\n            {\n              \"prop\": \"status\",\n              \"label\": \"状态\",\n              \"formtype\": \"Select\",\n              \"dataOptions\": [\n                {\n                  \"label\": \"在职\",\n                  \"value\": 1,\n                  \"tagType\": \"success\"\n                },\n                {\n                  \"label\": \"离职\",\n                  \"value\": 0,\n                  \"tagType\": \"danger\"\n                }\n              ]\n            },\n            {\n              \"prop\": \"phone\",\n              \"label\": \"手机号\",\n              \"formtype\": \"Input\"\n            }\n          ]\n        },\n        \"edit\": {\n          \"title\": \"编辑\",\n          \"formItems\": [\n            {\n              \"prop\": \"name\",\n              \"label\": \"姓名\",\n              \"formtype\": \"Input\",\n              \"required\": true\n            },\n            {\n              \"prop\": \"dept\",\n              \"label\": \"部门\",\n              \"formtype\": \"Select\",\n              \"required\": true,\n              \"dataOptions\": [\n                {\n                  \"label\": \"研发中心\",\n                  \"value\": \"研发中心\"\n                },\n                {\n                  \"label\": \"产品部\",\n                  \"value\": \"产品部\"\n                },\n                {\n                  \"label\": \"市场部\",\n                  \"value\": \"市场部\"\n                },\n                {\n                  \"label\": \"财务部\",\n                  \"value\": \"财务部\"\n                },\n                {\n                  \"label\": \"运营部\",\n                  \"value\": \"运营部\"\n                }\n              ]\n            },\n            {\n              \"prop\": \"status\",\n              \"label\": \"状态\",\n              \"formtype\": \"Select\",\n              \"dataOptions\": [\n                {\n                  \"label\": \"在职\",\n                  \"value\": 1,\n                  \"tagType\": \"success\"\n                },\n                {\n                  \"label\": \"离职\",\n                  \"value\": 0,\n                  \"tagType\": \"danger\"\n                }\n              ]\n            },\n            {\n              \"prop\": \"phone\",\n              \"label\": \"手机号\",\n              \"formtype\": \"Input\"\n            }\n          ]\n        }\n      }\n    },\n    \"lossy\": []\n  }\n}\n",
+      "language": "typescript"
+    },
+    {
+      "path": "Page.vue",
+      "code": "<template>\n  <es-crud-page\n    ref=\"crudRef\"\n    :schema=\"pageSchema\"\n    :http-request=\"fetchData\"\n    @delete=\"handleDelete\"\n    @dialog-confirm=\"handleDialogConfirm\"\n    @dialog-open=\"handleDialogOpen\"\n    @btn-click=\"handleBtnClick\"\n  >\n  </es-crud-page>\n</template>\n\n<script setup lang=\"ts\">\nimport { ref } from 'vue'\nimport { ElMessageBox, ElMessage } from 'element-plus'\nimport { httpRequest } from '@es-plus/vue3'\nimport { pageSchema } from './schema'\n\nconst crudRef = ref(null)\nconst dialogRows = {}\n\nfunction handleDialogOpen(key: string, row: any) {\n  if (row) dialogRows[key] = row\n  else delete dialogRows[key]\n}\n\nasync function fetchData(params: any) {\n  const res = await httpRequest({\n    url: '/api/demo/users',\n    method: 'GET',\n    params: { ...params.formParams, pageIndex: params.pageIndex, pageSize: params.pageSize }\n  })\n  return res\n}\n\n// P1-2c：显式动作请求表（actionsDetail 或旧约定回退；与 IR data.write 同源；method/url 不按 key/title 约定推导）\nconst ACTION_REQUESTS: Record<string, any> = {\n  'add': { method: 'POST', url: '/api/demo/users', body: 'form', onSuccess: 'refresh' },\n  'delete': { method: 'DELETE', url: '/api/demo/users/:id', onSuccess: 'refresh' },\n  'edit': { method: 'PUT', url: '/api/demo/users/:id', body: 'form', onSuccess: 'refresh' },\n}\n\nasync function runAction(key: string, row: any, form: any, successText: string = '操作成功', errorText: string = '操作失败') {\n  const req = ACTION_REQUESTS[key]\n  if (!req) return false\n  try {\n    const url = req.url.replace(/:([A-Za-z_$][\\w$]*)/g, (_m: string, name: string) => {\n      let value = (row || {})[name]\n      if (value === undefined || value === null || value === '') value = (form || {})[name]\n      if (value === undefined || value === null) throw new Error('请求 URL 的 :' + name + ' 无法从 row/form 解析')\n      return encodeURIComponent(String(value))\n    })\n    let data: any\n    if (req.body === 'form') data = form\n    else if (req.body === 'row') data = row\n    else if (req.body) {\n      data = {}\n      for (const [field, expr] of Object.entries(req.body)) {\n        const parts = String(expr).split('.')\n        const src = parts[0] === 'row' ? row : form\n        if (!src || src[parts[1]] === undefined) throw new Error('请求体映射 ' + field + ' 取不到值：' + expr)\n        data[field] = src[parts[1]]\n      }\n    }\n    const res = await httpRequest({ url, method: req.method, ...(data !== undefined ? { data } : {}) })\n    ElMessage.success(successText)\n    const mode = req.onSuccess || 'refresh'\n    if (mode === 'reload') {\n      const tableRef = crudRef.value?.tableRef\n      const table = tableRef?.value ?? tableRef\n      table?.httpRequestInstance?.()\n    } else if (mode === 'patch-row') {\n      const patch = form && Object.keys(form).length ? form : res && typeof res === 'object' ? res : {}\n      if (row && typeof row === 'object') Object.assign(row, patch)\n    } else if (mode !== 'none') {\n      crudRef.value?.refresh?.()\n    }\n    return true\n  } catch {\n    ElMessage.error(errorText)\n    return false\n  }\n}\n\nfunction handleDelete(row: any) {\n  ElMessageBox.confirm('确定删除该条数据吗？', '提示', { type: 'warning' })\n    .then(async () => {\n      try {\n        await runAction('delete', row, row, '删除成功', '删除失败')\n      } catch (err) {\n        ElMessage.error('删除失败')\n      }\n    })\n    .catch(() => {})\n}\n\nfunction handleDialogConfirm(dialogKey: string, data: any) {\n  if (dialogKey === 'add') {\n    runAction('add', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n  if (dialogKey === 'edit') {\n    runAction('edit', dialogRows[dialogKey] || {}, data || {})\n    return\n  }\n}\n\nfunction handleBtnClick(key: string, payload?: any) {\n  if (key === 'export') {\n    window.open(`/api/demo/users/export?${new URLSearchParams(payload || {}).toString()}`)\n  }\n}\n</script>",
+      "language": "vue"
+    }
+  ],
+  "config": {
+    "name": "UserManageDemo",
+    "apiUrl": "/api/demo/users",
+    "fields": [
+      {
+        "prop": "name",
+        "label": "姓名",
+        "formtype": "Input",
+        "required": true,
+        "minWidth": 100,
+        "inQuery": true,
+        "inTable": true,
+        "inForm": true
+      },
+      {
+        "prop": "dept",
+        "label": "部门",
+        "formtype": "Select",
+        "dataOptions": [
+          {
+            "label": "研发中心",
+            "value": "研发中心"
+          },
+          {
+            "label": "产品部",
+            "value": "产品部"
+          },
+          {
+            "label": "市场部",
+            "value": "市场部"
+          },
+          {
+            "label": "财务部",
+            "value": "财务部"
+          },
+          {
+            "label": "运营部",
+            "value": "运营部"
+          }
+        ],
+        "required": true,
+        "align": "center",
+        "inQuery": true,
+        "inTable": true,
+        "inForm": true
+      },
+      {
+        "prop": "status",
+        "label": "状态",
+        "formtype": "Select",
+        "dataOptions": [
+          {
+            "label": "在职",
+            "value": 1,
+            "tagType": "success"
+          },
+          {
+            "label": "离职",
+            "value": 0,
+            "tagType": "danger"
+          }
+        ],
+        "align": "center",
+        "inQuery": true,
+        "inTable": true,
+        "inForm": true
+      },
+      {
+        "prop": "phone",
+        "label": "手机号",
+        "formtype": "Input",
+        "width": 140,
+        "inQuery": false,
+        "inTable": true,
+        "inForm": true
+      },
+      {
+        "prop": "createTime",
+        "label": "创建时间",
+        "formtype": "DatePicker",
+        "inQuery": false,
+        "inTable": true,
+        "inForm": false
+      }
+    ],
+    "actions": [
+      "add",
+      "edit",
+      "delete",
+      "export"
+    ],
+    "target": "vue3",
+    "mode": "schema",
+    "typescript": true,
+    "i18n": false,
+    "tableOptions": {
+      "rowkey": "id"
+    },
+    "pagination": {
+      "pageSize": 8
+    },
+    "dialogs": {
+      "add": {
+        "title": "新增",
+        "formItems": [
+          {
+            "prop": "name",
+            "label": "姓名",
+            "formtype": "Input",
+            "required": true
+          },
+          {
+            "prop": "dept",
+            "label": "部门",
+            "formtype": "Select",
+            "required": true,
+            "dataOptions": [
+              {
+                "label": "研发中心",
+                "value": "研发中心"
+              },
+              {
+                "label": "产品部",
+                "value": "产品部"
+              },
+              {
+                "label": "市场部",
+                "value": "市场部"
+              },
+              {
+                "label": "财务部",
+                "value": "财务部"
+              },
+              {
+                "label": "运营部",
+                "value": "运营部"
+              }
+            ]
+          },
+          {
+            "prop": "status",
+            "label": "状态",
+            "formtype": "Select",
+            "dataOptions": [
+              {
+                "label": "在职",
+                "value": 1,
+                "tagType": "success"
+              },
+              {
+                "label": "离职",
+                "value": 0,
+                "tagType": "danger"
+              }
+            ]
+          },
+          {
+            "prop": "phone",
+            "label": "手机号",
+            "formtype": "Input"
+          }
+        ]
+      },
+      "edit": {
+        "title": "编辑",
+        "formItems": [
+          {
+            "prop": "name",
+            "label": "姓名",
+            "formtype": "Input",
+            "required": true
+          },
+          {
+            "prop": "dept",
+            "label": "部门",
+            "formtype": "Select",
+            "required": true,
+            "dataOptions": [
+              {
+                "label": "研发中心",
+                "value": "研发中心"
+              },
+              {
+                "label": "产品部",
+                "value": "产品部"
+              },
+              {
+                "label": "市场部",
+                "value": "市场部"
+              },
+              {
+                "label": "财务部",
+                "value": "财务部"
+              },
+              {
+                "label": "运营部",
+                "value": "运营部"
+              }
+            ]
+          },
+          {
+            "prop": "status",
+            "label": "状态",
+            "formtype": "Select",
+            "dataOptions": [
+              {
+                "label": "在职",
+                "value": 1,
+                "tagType": "success"
+              },
+              {
+                "label": "离职",
+                "value": 0,
+                "tagType": "danger"
+              }
+            ]
+          },
+          {
+            "prop": "phone",
+            "label": "手机号",
+            "formtype": "Input"
+          }
+        ]
+      }
+    }
+  },
+  "warnings": [],
+  "fingerprint": "2aa968f7a746cd6c70dd02f328397e1b1162016bd492bd74f49fd35f2e033a54",
+  "regionHashes": {},
+  "generator": {
+    "version": "2.0.0",
+    "contracts": {
+      "artifact": "es-plus.artifact@3",
+      "composition": "es-plus.composition@4",
+      "compositionLegacy": "es-plus.composition@3",
+      "handoff": "es-plus.handoff@1",
+      "capability": "es-plus.capabilities@1",
+      "crudIr": "es-plus.crud@4",
+      "patch": "es-plus.patch@1"
+    }
+  },
+  "capability": {
+    "contract": "es-plus.capabilities@1",
+    "scene": "crud",
+    "target": "vue3",
+    "mode": "schema",
+    "declared": [
+      {
+        "key": "name",
+        "verdict": "accepted"
+      },
+      {
+        "key": "apiUrl",
+        "verdict": "accepted"
+      },
+      {
+        "key": "surfaces",
+        "verdict": "accepted"
+      },
+      {
+        "key": "target",
+        "verdict": "accepted"
+      },
+      {
+        "key": "mode",
+        "verdict": "accepted"
+      },
+      {
+        "key": "typescript",
+        "verdict": "accepted"
+      },
+      {
+        "key": "i18n",
+        "verdict": "accepted"
+      },
+      {
+        "key": "actions",
+        "verdict": "accepted"
+      },
+      {
+        "key": "pagination",
+        "verdict": "accepted"
+      },
+      {
+        "key": "rowkey",
+        "verdict": "accepted"
+      }
+    ],
+    "missing": [],
+    "degraded": [],
+    "unsupported": [],
+    "ok": true
+  }
+}

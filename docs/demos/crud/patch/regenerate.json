@@ -1,0 +1,67 @@
+{
+  "$comment": "改名后重新 generateFromConfig 的实测：三面（查询/列/弹窗）一致、IR 带 $id；之后再 verify。",
+  "from": "patch/renamed.config.json",
+  "configHash": "f10907366720acf9f58c122d0a99a003a0a195a9224a1652650fb01dcf7847a2",
+  "generateFromConfig": {
+    "mode": "schema",
+    "warnings": [],
+    "columns": [
+      "name",
+      "department",
+      "status",
+      "phone",
+      "createTime"
+    ],
+    "dialogProps": {
+      "add": [
+        "name",
+        "department",
+        "status",
+        "phone"
+      ],
+      "edit": [
+        "name",
+        "department",
+        "status",
+        "phone"
+      ]
+    },
+    "irField": {
+      "prop": "department",
+      "label": "部门",
+      "inQuery": true,
+      "inTable": true,
+      "inForm": true,
+      "formtype": "Select",
+      "dataOptions": [
+        {
+          "label": "研发中心",
+          "value": "研发中心"
+        },
+        {
+          "label": "产品部",
+          "value": "产品部"
+        },
+        {
+          "label": "市场部",
+          "value": "市场部"
+        },
+        {
+          "label": "财务部",
+          "value": "财务部"
+        },
+        {
+          "label": "运营部",
+          "value": "运营部"
+        }
+      ],
+      "align": "center",
+      "required": true,
+      "$id": "f-dept"
+    },
+    "schemaLines": 567,
+    "pageLines": 114
+  },
+  "verify": "verify/after-patch.json",
+  "note": "没有写回 configs/full.json：patch 只返回新 config；是否落盘由宿主决定。"
+}

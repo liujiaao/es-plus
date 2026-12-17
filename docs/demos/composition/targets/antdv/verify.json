@@ -1,0 +1,43 @@
+{
+  "contract": "esplus.verify@1",
+  "passed": true,
+  "checks": [
+    {
+      "id": "files.shape",
+      "ok": true,
+      "detail": "4 file(s)"
+    },
+    {
+      "id": "files.unique",
+      "ok": true
+    },
+    {
+      "id": "files.safePath",
+      "ok": true
+    },
+    {
+      "id": "target.valid",
+      "ok": true
+    },
+    {
+      "id": "mode.valid",
+      "ok": true
+    },
+    {
+      "id": "vue.shape",
+      "ok": true,
+      "detail": "4 个 .vue 通过结构检查"
+    },
+    {
+      "id": "compileLog.clean",
+      "ok": true,
+      "detail": "未提供 compileLog（跳过编译日志扫描）"
+    }
+  ],
+  "failures": [],
+  "summary": {
+    "files": 4,
+    "target": "antdv",
+    "mode": "composition"
+  }
+}

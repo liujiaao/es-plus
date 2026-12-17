@@ -1,0 +1,30 @@
+{
+  "$comment": "由 scripts/gen-crud-demo.mjs 用真实 prepareConfig + generateFromConfig 算出；禁止手改。",
+  "config": "configs/minimal.json",
+  "configHash": "fc086290df3a387ae011a0a3fb0bc5e9394fe3d35534d8c0244b10e2f5b4a8d8",
+  "prepared": {
+    "valid": true,
+    "errors": [],
+    "warnings": [],
+    "changes": []
+  },
+  "generateFromConfig": {
+    "warnings": [],
+    "semanticWarnings": [],
+    "schema": {
+      "formItems": 2,
+      "columns": 3,
+      "dialogs": [
+        "add",
+        "edit"
+      ],
+      "actions": [
+        "add",
+        "edit"
+      ]
+    },
+    "schemaLines": 290,
+    "pageLines": 97
+  },
+  "note": "最小配置走的是 StructuredCrudConfig 高级入口（不是 intent）；dialog formItems 显式写全，避免自动归一/修复。"
+}

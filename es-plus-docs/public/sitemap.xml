@@ -2,18 +2,25 @@
 <!-- 由 scripts/gen-sitemap.mjs 生成，请勿手改：条目来自路由表与各注册表 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://main.esplus-ai.com/</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/advanced/use-composition</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-crud</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery/composition</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery/workflows</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-generated</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/capabilities</loc></url>
   <url><loc>https://main.esplus-ai.com/#/cases</loc></url>
   <url><loc>https://main.esplus-ai.com/#/components</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/demos/composition</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/demos/crud</loc></url>
   <url><loc>https://main.esplus-ai.com/#/flagship-approval</loc></url>
   <url><loc>https://main.esplus-ai.com/#/fragment-dashboard</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/guide/ai-delivery</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/guide/composition</loc></url>
   <url><loc>https://main.esplus-ai.com/#/native-vs-ai</loc></url>
   <url><loc>https://main.esplus-ai.com/#/playground</loc></url>
   <url><loc>https://main.esplus-ai.com/#/quickstart</loc></url>
+  <url><loc>https://main.esplus-ai.com/#/two-routes</loc></url>
   <url><loc>https://main.esplus-ai.com/#/version-matrix</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/adapter-antdv/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/benchmark/</loc></url>
