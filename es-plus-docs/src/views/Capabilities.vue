@@ -248,7 +248,7 @@ const data = CAPABILITY_MAP as {
 const { meta, domains, statuses, rows } = data
 
 const query = ref('')
-const activeDomain = ref<string>('all')
+const activeDomain = ref<string>(domains[0]?.id ?? 'all')
 const activeStatus = ref<string>('all')
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())

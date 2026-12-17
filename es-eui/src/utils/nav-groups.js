@@ -1,7 +1,7 @@
 /**
  * es-eui 的左栏导航模型（P1：7 组，与主站/子站同名同序）。
  *
- * 分组：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于。
+ * 分组：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于。
  * 同一页面只出现一次；主站有而本端没有的页面不在这里伪造，链主站 canonical 的入口放在
  * 顶栏或正文（见 App.vue / guide）。
  */
@@ -64,7 +64,7 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    title: '组件与引擎',
+    title: '组件',
     items: [
       ...fromDocNav(['/guide/installation', '/components']),
       ...DOC_NAV.filter(

@@ -78,7 +78,8 @@ check(JSON.stringify(state.unreleased || []).includes('自由组合') && JSON.st
 
 // 三站发布态横幅（用户 2026-12-17 确认：先按 main 未发布提示落地）
 const BANNERS = [
-  ['es-plus-docs/src/components/layout/ReleaseBanner.vue', 'es-plus-docs/src/App.vue'],
+  // 主站顶栏是 fixed：横幅挂在 AppContent（main 内、固定头避让之后），否则会被页头盖住
+  ['es-plus-docs/src/components/layout/ReleaseBanner.vue', 'es-plus-docs/src/components/layout/AppContent.vue'],
   ['es-pc/src/components/ReleaseBanner.vue', 'es-pc/src/layouts/DocLayout.vue'],
   ['es-eui/src/components/ReleaseBanner.vue', 'es-eui/src/App.vue'],
 ]

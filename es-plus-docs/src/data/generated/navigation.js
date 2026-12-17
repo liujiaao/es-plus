@@ -213,8 +213,8 @@ export const NAV_SECTIONS = [
   },
   {
     "id": "components",
-    "title": "组件与引擎",
-    "titleEn": "Components & engine",
+    "title": "组件",
+    "titleEn": "Components",
     "items": [
       {
         "path": "/components",

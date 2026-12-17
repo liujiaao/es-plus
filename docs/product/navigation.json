@@ -66,8 +66,8 @@
     },
     {
       "id": "components",
-      "title": "组件与引擎",
-      "titleEn": "Components & engine",
+      "title": "组件",
+      "titleEn": "Components",
       "items": [
         { "path": "/components", "label": "组件总览", "labelEn": "Component overview", "icon": "Menu" },
         { "path": "/components/es-form", "label": "EsForm 动态表单", "labelEn": "EsForm", "icon": "Edit" },

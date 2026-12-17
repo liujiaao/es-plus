@@ -33,9 +33,14 @@
       <div class="case-win">
         <strong>{{ pick('优势：', 'Win:') }}</strong>{{ pick(c.win, c.winEn) }}
       </div>
-      <a-card class="code-block">
-        <pre><code>{{ c.code }}</code></pre>
-      </a-card>
+      <details class="code-details">
+        <summary class="code-summary">
+          {{ pick('展开代码', 'Show code') }}（{{ c.code.split('\n').length }} {{ pick('行', 'lines') }}）
+        </summary>
+        <a-card class="code-block">
+          <pre><code>{{ c.code }}</code></pre>
+        </a-card>
+      </details>
       <a-button type="link" @click="$router.push(c.route)">{{ pick(c.linkText, c.linkTextEn) || pick('查看完整案例', 'Open the full example') }} →</a-button>
     </div>
   </div>
@@ -168,7 +173,7 @@ const pick = (zh, en) => (lang.value === 'en' ? (en ?? zh) : zh)
 }
 
 .code-block {
-  margin: 12px 0;
+  margin: var(--es-space-3) 0;
   background: #1e1e2e;
   border-radius: 8px;
   border: none;
@@ -186,5 +191,20 @@ const pick = (zh, en) => (lang.value === 'en' ? (en ?? zh) : zh)
   font-size: 13px;
   line-height: 1.8;
   white-space: pre;
+}
+.code-details {
+  margin: var(--es-space-3) 0;
+}
+
+.code-summary {
+  cursor: pointer;
+  padding: var(--es-space-1) 0;
+  color: var(--es-accent-text);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+}
+
+.code-details .code-block {
+  margin-top: var(--es-space-2);
 }
 </style>

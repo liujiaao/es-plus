@@ -39,9 +39,14 @@
         <p class="case-win">
           <strong>{{ pickZhEn('优势：', 'Win:') }}</strong>{{ pickZhEn(c.win, c.winEn) }}
         </p>
-        <div class="code-block">
-          <pre><code>{{ c.code }}</code></pre>
-        </div>
+        <details class="code-details">
+          <summary class="code-summary">
+            {{ pickZhEn('展开代码', 'Show code') }}（{{ c.code.split('\n').length }} {{ pickZhEn('行', 'lines') }}）
+          </summary>
+          <div class="code-block">
+            <pre><code>{{ c.code }}</code></pre>
+          </div>
+        </details>
         <router-link
           :to="c.route"
           class="case-link"
@@ -178,7 +183,7 @@ export default {
 }
 
 .code-block {
-  margin: 12px 0;
+  margin: var(--es-space-3) 0;
   background: #1e1e1e;
   border-radius: 8px;
   overflow: hidden;
@@ -207,5 +212,20 @@ export default {
 
 .case-link:hover {
   text-decoration: underline;
+}
+.code-details {
+  margin: var(--es-space-3) 0;
+}
+
+.code-summary {
+  cursor: pointer;
+  padding: var(--es-space-1) 0;
+  color: var(--es-accent-text);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+}
+
+.code-details .code-block {
+  margin-top: var(--es-space-2);
 }
 </style>

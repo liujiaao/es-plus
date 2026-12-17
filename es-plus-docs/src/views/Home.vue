@@ -67,18 +67,49 @@
            不再套假浏览器窗口（圆点 + 地址条）：那是第二层装饰，
            主流产品首页的做法是「大标题 + 一张干净的大图」，框架交给圆角和阴影。 -->
       <figure class="hero-shot" data-reveal>
-        <div class="hero-shot-body">
+        <div class="hero-shot-tabs" role="tablist" :aria-label="t('home.heroTabLabel')">
+          <button
+            type="button"
+            role="tab"
+            class="hero-shot-tab"
+            :class="{ 'is-active': heroShot === 'crud' }"
+            :aria-selected="heroShot === 'crud'"
+            @click="heroShot = 'crud'"
+          >
+            {{ t('home.heroTabCrud') }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="hero-shot-tab"
+            :class="{ 'is-active': heroShot === 'comp' }"
+            :aria-selected="heroShot === 'comp'"
+            @click="heroShot = 'comp'"
+          >
+            {{ t('home.heroTabComp') }}
+          </button>
+        </div>
+        <div class="hero-shot-body" :class="{ 'is-comp': heroShot === 'comp' }">
           <img
+            v-if="heroShot === 'crud'"
             src="/product/docs-flagship-approval-light.png"
             :alt="t('home.heroShotAlt')"
             width="1600"
             height="1000"
             loading="eager"
           />
+          <img
+            v-else
+            src="/product/docs-composition-lab-light.png"
+            :alt="t('home.heroCompAlt')"
+            width="1600"
+            height="1000"
+            loading="eager"
+          />
         </div>
         <figcaption>
-          <strong>{{ t('home.heroShotTitle') }}</strong>
-          <span>{{ t('home.heroShotCaption') }}</span>
+          <strong>{{ heroShot === 'crud' ? t('home.heroShotTitle') : t('home.heroCompTitle') }}</strong>
+          <span>{{ heroShot === 'crud' ? t('home.heroShotCaption') : t('home.heroCompCaption') }}</span>
         </figcaption>
       </figure>
 
@@ -115,23 +146,6 @@
         </div>
       </div>
 
-      <!-- L2 头号案例：不重复贴代码，只给实测的「胶水代码」行数 -->
-      <div class="l2-case" data-reveal>
-        <h3 class="subsection-title">{{ t('home.l2Title') }}</h3>
-        <p class="subsection-desc">{{ t('home.l2Desc') }}</p>
-        <div class="l2-glue">
-          <div class="l2-glue-item">
-            <span class="l2-glue-figure">{{ oneConfig.breakdown.native.glueLines }} {{ t('home.l2Unit') }}</span>
-            <span class="l2-glue-label">{{ t('home.l2NativeLabel') }}</span>
-          </div>
-          <span class="l2-glue-arrow" aria-hidden="true">→</span>
-          <div class="l2-glue-item">
-            <span class="l2-glue-figure good">{{ oneConfig.breakdown.esplus.glueLines }} {{ t('home.l2Unit') }}</span>
-            <span class="l2-glue-label">{{ t('home.l2EsLabel') }}</span>
-          </div>
-        </div>
-      </div>
-
       <div class="comparison-stats" data-reveal>
         <div v-for="m in comparisonStats" :key="m.label" class="comp-stat">
           <span class="comp-stat-value">{{ m.value }}</span>
@@ -139,40 +153,9 @@
         </div>
       </div>
 
-      <!-- 两段代码来自品牌单源（docs/brand/one-config/*.vue），行数徽章是实测值。
-           默认折叠：整页两段源码在 1200px 下是 690px 高，首页承不下；
-           折叠条本身把结论写全（151 行 → 90 行），展开才看逐行对照。 -->
-      <div class="diff-disclosure" data-reveal>
-        <button
-          class="diff-toggle"
-          type="button"
-          :aria-expanded="diffOpen"
-          aria-controls="home-diff-panes"
-          @click="diffOpen = !diffOpen"
-        >
-          <span class="diff-toggle-icon" aria-hidden="true">{{ diffOpen ? '−' : '+' }}</span>
-          <span class="diff-toggle-text">
-            {{ t('home.diffToggle', {
-              native: oneConfig.breakdown.native.totalLines,
-              es: oneConfig.breakdown.esplus.totalLines,
-            }) }}
-          </span>
-          <span class="diff-toggle-hint">{{ diffOpen ? t('home.diffCollapse') : t('home.diffExpand') }}</span>
-        </button>
-        <div v-show="diffOpen" id="home-diff-panes">
-          <CodeDiff
-            :left-title="t('home.traditionalBadge')"
-            :right-title="t('home.esPlusBadge')"
-            :left-lines="`${oneConfig.breakdown.native.totalLines}${t('home.linesSuffix')}`"
-            :right-lines="`${oneConfig.breakdown.esplus.totalLines}${t('home.linesSuffix')}`"
-            :left-code="oneConfig.code.native.text"
-            :right-code="oneConfig.code.esplus.text"
-          />
-        </div>
-      </div>
-
       <p class="comparison-note" data-reveal>
         {{ t('home.comparisonNote') }}
+        <router-link class="comparison-more" to="/native-vs-ai">{{ t('home.comparisonMore') }} →</router-link>
       </p>
     </section>
 
@@ -441,7 +424,8 @@ const promises = computed(() => {
 // ── 「一份配置」对比：两段源码与全部数字都来自品牌单源 ──
 const oneConfig = oneConfigDiff
 // 整页两段源码默认折叠：结论写在折叠条上，展开才看逐行对照
-const diffOpen = ref(false)
+// 首屏双主线实拍切换：整页 CRUD（旗舰）/ 自由组合（OrderOps 工作台）
+const heroShot = ref('crud')
 
 const comparisonStats = computed(() => {
   const m = oneConfig.metrics
@@ -603,8 +587,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   position: relative;
   max-width: var(--landing-max);
   margin: 0 auto;
-  padding-top: var(--es-space-9);
-  padding-bottom: var(--es-space-9);
+  padding-top: var(--es-space-7);
+  padding-bottom: var(--es-space-7);
 }
 
 .hero-copy,
@@ -736,8 +720,32 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 /* 首屏实拍：只留圆角、1px 描边和一层柔和投影，不套浏览器外壳。
    图内顶部是案例页自己的标题与说明，桌面端裁掉它（见下方 media），
    留下的部分就是「产品本体」。 */
+.hero-shot-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  padding: var(--es-space-3) var(--es-space-4) 0;
+  border-bottom: 1px solid var(--es-border-lighter);
+}
+
+.hero-shot-tab {
+  padding: var(--es-space-2) var(--es-space-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hero-shot-tab.is-active {
+  color: var(--es-accent-text);
+  border-bottom-color: var(--es-brand-primary);
+}
+
 .hero-shot {
-  margin: var(--es-space-6) 0 0;
+  margin: var(--es-space-4) 0 0;
   border: 1px solid var(--es-border-light);
   border-radius: var(--es-radius-lg);
   overflow: hidden;
@@ -768,6 +776,15 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   .hero-shot-body img {
     margin-top: -15.625%;
   }
+
+  /* 组合工作台实拍：截的是运行区本身（不是文档页头），只轻裁顶部留白 */
+  .hero-shot-body.is-comp {
+    aspect-ratio: 1600 / 720;
+  }
+
+  .hero-shot-body.is-comp img {
+    margin-top: -4%;
+  }
 }
 
 .hero-shot figcaption {
@@ -791,8 +808,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--es-space-8);
-  margin: var(--es-space-8) 0 0;
-  padding-top: var(--es-space-5);
+  margin: var(--es-space-5) 0 0;
+  padding-top: var(--es-space-4);
   border-top: 1px solid var(--es-border-lighter);
   text-align: center;
 }
@@ -824,8 +841,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 /* ── 2. 证据 ───────────────────────────────────────────────────────── */
 .proof-section {
-  padding-top: var(--es-space-9);
-  padding-bottom: var(--es-space-9);
+  padding-top: var(--es-space-7);
+  padding-bottom: var(--es-space-7);
   background: var(--es-bg-page);
 }
 
@@ -877,21 +894,25 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 }
 
 .routes-section {
-  padding-top: var(--es-landing-gap);
-  padding-bottom: var(--es-landing-gap);
+  padding-top: var(--es-space-6);
+  padding-bottom: var(--es-space-6);
   background: var(--es-bg);
+}
+
+.routes-section .section-head {
+  margin-bottom: var(--es-space-4);
 }
 
 .routes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--es-space-6);
+  gap: var(--es-space-4);
   max-width: var(--landing-max);
   margin: 0 auto;
 }
 
 .route-card {
-  padding: var(--es-space-6);
+  padding: var(--es-space-4);
   border: 1px solid var(--es-border);
   border-radius: var(--es-radius-lg);
   background: var(--es-bg);
@@ -974,7 +995,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   align-items: center;
   gap: var(--es-space-4);
   max-width: var(--landing-max);
-  margin: var(--es-space-5) auto 0;
+  margin: var(--es-space-3) auto 0;
 }
 
 .routes-boundary {
@@ -1122,6 +1143,12 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 }
 
 /* 数字的口径说明：两个口径都给，避免只挑好看的那个 */
+.comparison-more {
+  color: var(--es-accent-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .comparison-note {
   max-width: 900px;
   margin: var(--es-space-4) auto 0;
@@ -1133,8 +1160,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 /* ── 3. 三端 ───────────────────────────────────────────────────────── */
 .cross-section {
-  padding-top: var(--es-space-9);
-  padding-bottom: var(--es-space-9);
+  padding-top: var(--es-space-6);
+  padding-bottom: var(--es-space-6);
 }
 
 .cross-section > * {
@@ -1228,8 +1255,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 /* 两段浅色带（证据 + AI）用同一种底色，但在 AI 段加一层顶部品牌光晕：
    它把「生成」这一屏和上一屏的「对照」分开，又不需要第三种底色。 */
 .ai-section {
-  padding-top: var(--es-space-9);
-  padding-bottom: var(--es-space-9);
+  padding-top: var(--es-space-6);
+  padding-bottom: var(--es-space-6);
   background:
     radial-gradient(900px 320px at 50% 0%, rgba(59, 130, 246, 0.09), rgba(59, 130, 246, 0) 70%),
     var(--es-bg-page);
@@ -1243,8 +1270,8 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 /* ── 5. 上手 ───────────────────────────────────────────────────────── */
 .start-section {
-  padding-top: var(--es-space-9);
-  padding-bottom: var(--es-space-9);
+  padding-top: var(--es-space-7);
+  padding-bottom: var(--es-space-7);
 }
 
 .start-section > * {

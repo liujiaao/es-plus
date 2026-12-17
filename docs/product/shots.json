@@ -42,9 +42,36 @@
       "site": "es-plus-docs",
       "route": "/flagship-approval",
       "theme": "light",
-      "viewport": { "width": 1600, "height": 1000 },
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
       "title": "旗舰案例 · 合同审批工作台",
       "caption": "一份 196 行纯 JSON 驱动的整页：查询联动、跨页勾选、行级权限、审批弹窗"
+    },
+    {
+      "id": "docs-composition-lab-light",
+      "site": "es-plus-docs",
+      "route": "/demos/composition",
+      "theme": "light",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "title": "组合工作台 · OrderOps",
+      "caption": "同一份 intent 生成的 Page.vue 真实运行：查询/表格/弹窗 + 图表组件 + slot + wires/guard"
+    },
+    {
+      "id": "docs-composition-lab-dark",
+      "site": "es-plus-docs",
+      "route": "/demos/composition",
+      "theme": "dark",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "title": "组合工作台 · OrderOps（深色）",
+      "caption": "同一份 intent 的生成页在深色主题下运行；主题随组件库/令牌，不另写一套"
     },
     {
       "id": "docs-flagship-approval-dark",
@@ -139,7 +166,10 @@
       "site": "es-pc",
       "route": "/flagship-approval",
       "theme": "light",
-      "viewport": { "width": 1800, "height": 1125 },
+      "viewport": {
+        "width": 1800,
+        "height": 1125
+      },
       "title": "旗舰案例 · Ant Design Vue 端",
       "caption": "同一份 schema 换整套组件库渲染：表格、弹窗、按钮都来自 antdv"
     },
@@ -148,7 +178,10 @@
       "site": "es-eui",
       "route": "/flagship-approval",
       "theme": "light",
-      "viewport": { "width": 1600, "height": 1000 },
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
       "title": "旗舰案例 · Vue 2 + Element UI 端",
       "caption": "同一份 schema 在 Vue 2.6 / Element UI 下的渲染结果"
     }

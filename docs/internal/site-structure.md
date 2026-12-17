@@ -17,7 +17,7 @@
 | 3 | 整页 CRUD | 完整指南 / 完整示例 / 旗舰案例 / AI 一句话成页；es-pc 完整示例 = EsCrudPage、es-eui = EsCrudPage | ✅ 三站 |
 | 4 | 自由组合 | 组合指南 / 组合工作台 / useComposition / 片段拼装 / 组合画廊（18 例仅事实检视） | ✅ 主站；es-pc 链主站；es-eui 本地组合/片段/画廊 |
 | 5 | AI 原生 | AI 工坊 / 可验证交付 / MCP / CLI / 案例画廊（origin·本端 claim）/ 工具工作流 / 评测 / 三栏对照 | ✅ 三站（主站最全；子站链主站 canonical） |
-| 6 | 组件与引擎 | 组件总览 / EsForm / EsTable / EsDialog / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
+| 6 | 组件 | 组件总览 / EsForm / EsTable / EsDialog / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
 | 7 | 迁移与上线 / 对比与关于 | Vue2 指南 / AntDV 适配 / 迁移 / 权限 i18n / Schema 接入 / Vue2 EOL / 上线检查 / 版本矩阵；对比（含护城河）/ 路线图 / FAQ / 变更 / 贡献 | ✅ 主站；子站按端裁剪并链主站 |
 
 **同构 ≠ 同一份 DOM**。三站导航模型、布局能力、渲染端限制不同；规范的是「**7 组同名同序 + 两条主线入口 + 证据可查 + 边界如实**」，实现方式允许不同。
@@ -28,7 +28,7 @@
 
 - **路由**：hash 路由（`/#/…`）；21 个静态页（含 `/two-routes`、`/capabilities`、`/demos/crud`、`/demos/composition`、`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition`）
 - **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 45 项**
-- **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件与引擎(8) / 迁移与上线(8) / 对比与关于(5)
+- **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件(8) / 迁移与上线(8) / 对比与关于(5)
 - **H1 口径**：能力句 —— 「一份配置，两条主路 / 整页 CRUD 与自由组合」（`home.heroTitleLine1/2`，i18n 单源）
 - **发布态**：顶部 `ReleaseBanner`（main 未发布；版本由 `docs/product/release-state.json` 生成）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/vue3`
@@ -37,7 +37,7 @@
 
 - **路由**：hash 路由；29 个静态页
 - **导航**：**纯侧栏 7 组**（`DocLayout`）；顶栏仅搜索/主题，landing **保留侧栏**（P1 修：此前 landing 隐藏侧栏且无顶栏主导航 → 桌面无导航）
-- **侧栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于（与主站同名同序；本端没有的页链主站 canonical）
+- **侧栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于（与主站同名同序；本端没有的页链主站 canonical）
 - **H1 口径**：品牌定位句「中后台 CRUD 的配置层」
 - **发布态**：`ReleaseBanner`（顶部）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/adapter-antdv` + 一行安装命令
@@ -46,7 +46,7 @@
 
 - **路由**：hash 路由；38 个静态页（`/component/installation`、`/component/quickstart` 改为重定向，不再作为页面）
 - **导航**：顶栏 7 项（首页 / 两条主线(主站) / 快速开始 / 组件 / AI 原生 / 对比 / Playground）+ 左栏 **7 组**（`utils/nav-groups.js`，与主站同名同序）+ 右栏 TOC
-- **左栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 / 迁移与上线 / 对比与关于
+- **左栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于
 - **H1 口径**：品牌定位句（`brand.positioning` 单源）
 - **发布态**：`ReleaseBanner`（顶部）
 - **渲染端身份**：`hero-identity` 行写明 `@es-plus/vue2` + `element-ui`

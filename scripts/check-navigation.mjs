@@ -2,7 +2,7 @@
 /**
  * P1 守卫：三站导航同名同序的 7 组骨架 + 主站单源新鲜度。
  *
- * 设计（审查 §5.2）：主站 7 组 = 开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件与引擎 /
+ * 设计（审查 §5.2）：主站 7 组 = 开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 /
  * 迁移与上线 / 对比与关于；es-pc、es-eui 沿用同名同序骨架（items 按端）。
  * 主站单源：docs/product/navigation.json → es-plus-docs/src/data/generated/navigation.js。
  * 本守卫与 check:nav-coverage 分工：后者管「入口/落点/孤儿」，本守卫管「组名/顺序/单源」。
@@ -21,7 +21,7 @@ const check = (ok, msg) => {
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')
 const has = (rel, s) => existsSync(join(ROOT, rel)) && read(rel).includes(s)
 
-const GROUPS = ['开始', '整页 CRUD', '自由组合', 'AI 原生', '组件与引擎', '迁移与上线', '对比与关于']
+const GROUPS = ['开始', '整页 CRUD', '自由组合', 'AI 原生', '组件', '迁移与上线', '对比与关于']
 
 // ── 1) 主站单源结构 ────────────────────────────────────────────────────
 const nav = JSON.parse(read('docs/product/navigation.json'))

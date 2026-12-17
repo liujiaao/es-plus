@@ -285,7 +285,14 @@
     "routesAll": "看两条主线总览",
     "routesMap": "能力地图",
     "routesBoundary": "边界：整页 schema 不做任意布局；组合只到 stack/grid/tabs + component/slot，不做自由画布/BI 大屏/多页壳。",
-    "crossNote": "以下案例的配置语义在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；包名/注册/wrapper 按端切换，能力差异见三端矩阵 —— 不是「界面一致 / 只换一行 import」。"
+    "crossNote": "以下案例的配置语义在 Vue 2 / Vue 3 / Ant Design Vue 三端可运行；包名/注册/wrapper 按端切换，能力差异见三端矩阵 —— 不是「界面一致 / 只换一行 import」。",
+    "heroTabCrud": "整页 CRUD · 合同审批",
+    "heroTabComp": "自由组合 · OrderOps",
+    "heroTabLabel": "两条主线实拍切换",
+    "heroCompAlt": "组合工作台实拍：OrderOps 生成页的查询区、订单表格、操作列与分页",
+    "heroCompTitle": "组合工作台 · OrderOps",
+    "heroCompCaption": "同一份 composition{'@'}4 intent 生成的 Page.vue：片段 + 图表组件 + slot + wires/guard，在浏览器里真实运行",
+    "comparisonMore": "看 54→9 行完整对照"
   },
   "aiLive": {
     "tag": "AI 一句话生成 CRUD 页面",

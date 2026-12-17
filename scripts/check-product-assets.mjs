@@ -5,7 +5,7 @@
  * 截图是站点的「证据」，也是最容易悄悄变假的东西：拍完就没人再看它一眼。
  * 这一页的主张都能静态断言，所以全部断言：
  *
- *   「核心 8 个页面各 2 张（浅/深）」→ 清单里 8 条 docs 路由各自成对成组，
+ *   「核心 9 个页面各 2 张（浅/深）」→ 清单里 8 条 docs 路由各自成对成组，
  *                                      且深色图与浅色图字节不同（防止「深色图其实是浅色」）；
  *   「每张图都是现拍的真页面」        → route 在对应站点的路由表里真实存在
  *                                      （页面改名/删页后，旧的实拍立刻变红）；
@@ -35,7 +35,7 @@ const MANIFEST = 'docs/product/shots.json'
 
 const SITES = ['es-plus-docs', 'es-pc', 'es-eui']
 
-/** 核心 8 个页面：路线图 2.2 点名的那 8 个（截图清单必须覆盖它们，且浅深成对）。 */
+/** 核心页面：路线图 2.2 的 8 页 + P1 组合工作台（截图清单必须覆盖它们，且浅深成对）。 */
 const DOCS_CORE_ROUTES = [
   '/',
   '/cases',
@@ -45,6 +45,7 @@ const DOCS_CORE_ROUTES = [
   '/components/es-table',
   '/components/es-crud-page',
   '/playground',
+  '/demos/composition',
 ]
 
 /** 每站首屏：产品实拍必须出现在第一屏的 DOM 里（T1 规则）。
@@ -133,7 +134,7 @@ check('清单结构：id 唯一、站点/主题/路由齐全、标题与说明�
   assert.equal(new Set(shots.map((s) => s.site)).size, SITES.length, '有一站完全没拍产品实拍')
 })
 
-check('核心 8 个页面各 2 张（浅/深），且深色与浅色字节不同', () => {
+check('核心 9 个页面各 2 张（浅/深），且深色与浅色字节不同', () => {
   const docsShots = shots.filter((s) => s.site === 'es-plus-docs')
   for (const route of DOCS_CORE_ROUTES) {
     const pair = docsShots.filter((s) => s.route === route)
@@ -239,7 +240,8 @@ check('截图路由在对应站点的路由表里真实存在（页面改名/删
     }
 
     // 首页 route 是 '/'，没有段可匹配，直接找根路由
-    const pattern = last ? new RegExp(`path:\\s*'/?${last}'`) : /path:\s*'\/'/
+    // 路由段可以带父前缀（如 /demos/composition）：匹配以该段结尾的 path 字面量
+    const pattern = last ? new RegExp(`path:\\s*'/?[^']*${last.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`) : /path:\s*'\/'/
     assert.ok(
       pattern.test(routerSrc),
       `${shot.id} 的 route ${shot.route} 在 ${ROUTERS[shot.site]} 里找不到${last ? `（最后一段 ${last}）` : ''}`,

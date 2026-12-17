@@ -212,6 +212,8 @@ test('能力地图：37 行与单源 JSON 对齐，状态徽章、证据与链�
   await gotoApp(page, '/#/capabilities')
 
   await expect(page).toHaveTitle(/能力地图/)
+  // P1 复审批：默认按第一域展示（拆域分页），先切「全部」再断言 37 行全量
+  await page.locator('[data-testid="cap-domain-all"]').click()
   await expect(page.locator('[data-testid="capabilities-title"]')).toHaveText('能力地图')
 
   const rowLocator = page.locator('[data-testid="cap-row"]')

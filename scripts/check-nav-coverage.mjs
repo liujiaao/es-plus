@@ -270,7 +270,7 @@ function main() {
   const byPath = new Map(routes.map((r) => [norm(r.path), r]))
 
   // ── 0. 导航单源结构（7 组 / 组名与顺序 / 无重复）──
-  const GROUPS = ['开始', '整页 CRUD', '自由组合', 'AI 原生', '组件与引擎', '迁移与上线', '对比与关于']
+  const GROUPS = ['开始', '整页 CRUD', '自由组合', 'AI 原生', '组件', '迁移与上线', '对比与关于']
   if (NAV.sections.length !== 7) fail(`navigation.json 应为 7 组（实际 ${NAV.sections.length}）`)
   NAV.sections.forEach((sec, i) => {
     if (sec.title !== GROUPS[i]) fail(`navigation.json 第 ${i + 1} 组应为「${GROUPS[i]}」（实际 ${sec.title}）`)

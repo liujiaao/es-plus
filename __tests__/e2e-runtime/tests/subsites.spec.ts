@@ -49,11 +49,11 @@ test.describe('子站可达性（构建产物）', () => {
     ).toBeVisible()
   })
 
-  test('快速开始：三个案例有真实内容，中英切换生效且刷新后保持', async ({ page }) => {
+  test('快速开始：四个案例有真实内容，中英切换生效且刷新后保持', async ({ page }) => {
     await page.goto('/#/quickstart', { waitUntil: 'domcontentloaded' })
 
     const cases = page.locator('.case')
-    await expect.poll(async () => cases.count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(3)
+    await expect.poll(async () => cases.count(), { timeout: 20_000 }).toBeGreaterThanOrEqual(4)
 
     // 每个案例都要有代码块（不是空壳卡片）
     const codeBlocks = await page.locator('.case pre code').count()

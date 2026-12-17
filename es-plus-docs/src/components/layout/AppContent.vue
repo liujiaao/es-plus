@@ -2,11 +2,18 @@
   <!-- id + tabindex 是 skip link 的落点：没有 tabindex，浏览器只会滚到这里，
        焦点仍留在链接上，再按 Tab 又回到导航。 -->
   <main id="es-main" tabindex="-1" class="app-content">
+    <!-- 发布态横幅：主站顶栏是 fixed，放在 App.vue 的 header 之前会被盖住；放进 main（固定头的避让
+         padding 之内）后位于页头下方、随正文滚动，三站都能看见。 -->
+    <ReleaseBanner />
     <div class="content-wrapper">
       <slot />
     </div>
   </main>
 </template>
+
+<script setup>
+import ReleaseBanner from './ReleaseBanner.vue'
+</script>
 
 <style lang="scss" scoped>
 @use '../../styles/breakpoints' as bp;

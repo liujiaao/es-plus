@@ -3,8 +3,7 @@
     <div class="release-banner-inner">
       <strong class="release-banner-tag">发布态</strong>
       <span class="release-banner-text">
-        main 未发布：npm latest 为 {{ versionLine }}；
-        本页提到的自由组合、patch@1、artifact@3、host-protocol@1、verify_artifact 等能力尚未随 npm 发布。
+        发布态：main 未发布 · npm latest：{{ versionLine }} · 自由组合 / patch@1 / artifact@3 / verify_artifact 等尚未随 npm 发布
       </span>
       <router-link class="release-banner-link" to="/guide/installation">安装说明 →</router-link>
       <button class="release-banner-close" type="button" aria-label="关闭发布态提示" @click="open = false">×</button>

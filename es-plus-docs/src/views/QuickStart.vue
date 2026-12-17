@@ -14,9 +14,12 @@
       </div>
       <p class="case-pain"><strong>痛点：</strong>{{ c.pain }}</p>
       <p class="case-win"><strong>优势：</strong>{{ c.win }}</p>
-      <div class="code-block">
-        <pre><code>{{ c.code }}</code></pre>
-      </div>
+      <details class="code-details">
+        <summary class="code-summary">展开代码（{{ c.code.split('\n').length }} 行） · 可直接复制</summary>
+        <div class="code-block">
+          <pre><code>{{ c.code }}</code></pre>
+        </div>
+      </details>
       <router-link :to="c.route" class="case-link">{{ c.linkText || '查看完整案例' }}<span class="arrow" aria-hidden="true">→</span></router-link>
     </div>
   </div>
@@ -56,7 +59,7 @@ usePageMeta('quickstart')
   }
 
   .qs-sub {
-    margin-top: 8px;
+    margin-top: var(--es-space-2);
     color: var(--text-color-secondary);
   }
 
@@ -67,6 +70,22 @@ usePageMeta('quickstart')
     font-size: 15px;
     line-height: 1.8;
   }
+}
+
+.code-details {
+  margin: var(--es-space-3) 0;
+}
+
+.code-summary {
+  cursor: pointer;
+  padding: var(--es-space-1) 0;
+  color: var(--es-accent-text);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+}
+
+.code-details .code-block {
+  margin-top: var(--es-space-2);
 }
 
 .case {

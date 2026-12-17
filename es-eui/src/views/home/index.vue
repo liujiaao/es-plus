@@ -102,7 +102,20 @@
       </div>
     </div>
 
-    <!-- 三个可验证承诺（文案单一真源 docs/brand/slogan.json） -->
+    <!-- Vue 2.6 兼容边界：组合工作台不可直接运行；如实指向主站实例与升级路径 -->
+    <div class="v2-note">
+      <div class="container">
+        <p>
+          <strong>Vue 2.6 与自由组合：</strong>整页 CRUD 与片段拼装可用；组合工作台（composition@4 / useComposition）在
+          Vue 2.6.14 + @vue/composition-api 1.7.2 下实测<strong>不可直接运行</strong>（生成的片段为 Vue 2.7 形状，ref 也不解包）。
+          请到 <a href="https://main.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">主站运行实例</a> 查看；
+          升级 Vue 2.7 或由构建期映射后可支持。两条主线总览见
+          <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。
+        </p>
+      </div>
+    </div>
+
+    <!-- 四个可验证承诺（文案单一真源 docs/brand/slogan.json） -->
     <div class="promises">
       <div class="container">
         <div class="promises-grid">
@@ -769,15 +782,19 @@ export default {
   }
 }
 
-// 三承诺（品牌单一真源）
+// 四个可验证承诺（品牌单一真源）
 .promises {
   padding: var(--es-space-7) 0 0;
   background: var(--es-bg);
 
   .promises-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: var(--es-space-5);
+
+    @media (max-width: 1023px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
 
     @media (max-width: 767px) {
       grid-template-columns: 1fr;
@@ -1515,5 +1532,25 @@ export default {
   display: block;
   color: var(--es-text-secondary);
   font-size: var(--es-text-xs);
+}
+.v2-note {
+  padding: var(--es-space-5) 0 0;
+  background: var(--es-bg);
+
+  p {
+    margin: 0;
+    padding: var(--es-space-4) var(--es-space-5);
+    border: 1px solid var(--es-border-lighter);
+    border-left: 3px solid var(--es-brand-accent);
+    border-radius: var(--es-radius-md);
+    color: var(--es-text-secondary);
+    line-height: var(--es-leading-relaxed);
+    font-size: var(--es-text-sm);
+  }
+
+  a {
+    color: var(--es-accent-text);
+    font-weight: 600;
+  }
 }
 </style>

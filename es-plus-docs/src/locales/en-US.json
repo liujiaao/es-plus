@@ -285,7 +285,14 @@
     "routesAll": "See both routes",
     "routesMap": "Capability map",
     "routesBoundary": "Boundaries: the full-page schema does not do arbitrary layout; composition only supports stack/grid/tabs + component/slot — no free canvas, BI dashboards or multi-page shell.",
-    "crossNote": "The config semantics below run on Vue 2 / Vue 3 / Ant Design Vue; package/registration/wrappers switch per renderer and capability differences are in the matrix — not \"identical UI / one import line\"."
+    "crossNote": "The config semantics below run on Vue 2 / Vue 3 / Ant Design Vue; package/registration/wrappers switch per renderer and capability differences are in the matrix — not \"identical UI / one import line\".",
+    "heroTabCrud": "Full CRUD · contract approval",
+    "heroTabComp": "Composition · OrderOps",
+    "heroTabLabel": "Switch the two-route live shot",
+    "heroCompAlt": "Composition lab: OrderOps generated page with query bar, orders table, actions and pagination",
+    "heroCompTitle": "Composition lab · OrderOps",
+    "heroCompCaption": "A real composition{'@'}4 intent generated into Page.vue: fragments + chart component + slot + wires/guard, running in the browser",
+    "comparisonMore": "See the 54→9 line comparison"
   },
   "aiLive": {
     "tag": "Generate a CRUD page from one sentence",

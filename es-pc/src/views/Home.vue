@@ -16,7 +16,7 @@
         <code class="hero-identity-install">npm i @es-plus/adapter-antdv ant-design-vue</code>
       </div>
         <p class="hero-desc">
-          同一份 Schema 在 Vue 2 + Element UI / Vue 3 + Element Plus / Vue 3 + Ant Design Vue 三端复用。
+          同一份配置 / 同一 pageSchema 在 Vue 2 + Element UI / Vue 3 + Element Plus / Vue 3 + Ant Design Vue 三端可运行；wrapper、事件与可用能力按端适配，视觉随组件库。
         </p>
         <div class="hero-renderer">
           <span class="renderer-badge">本站渲染器：Ant Design Vue</span>
@@ -50,10 +50,48 @@
       </figure>
     </div>
 
-    <!-- 三个可验证承诺（文案单一真源 docs/brand/slogan.json） -->
+    <!-- 两条主线：本端完整示例入口（CRUD = EsCrudPage；组合 = AntDV 组合工作台） -->
+    <div class="routes">
+      <div class="routes-head">
+        <h2 class="section-title">两条主线：整页 CRUD 与自由组合</h2>
+        <p class="section-desc">
+          标准列表页用配置；多区块/自定义布局用组合（本端 AntDV 已真实运行同一 OrderOps 生成页）。
+        </p>
+      </div>
+      <a-row :gutter="[24, 24]">
+        <a-col :xs="24" :md="12">
+          <a-card class="route-card" hoverable>
+            <h3 class="route-title">整页 CRUD</h3>
+            <p class="route-desc">
+              查询、表格、弹窗、动作、权限、i18n 由一份 StructuredCrudConfig 统一驱动；本端 11 个完整示例可抄。
+            </p>
+            <div class="route-links">
+              <router-link to="/es-crud-page">完整示例 · EsCrudPage</router-link>
+              <router-link to="/flagship-approval">旗舰案例 · 合同审批</router-link>
+              <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">两条主线总览（主站）</a>
+            </div>
+          </a-card>
+        </a-col>
+        <a-col :xs="24" :md="12">
+          <a-card class="route-card" hoverable>
+            <h3 class="route-title">自由组合</h3>
+            <p class="route-desc">
+              同一份 OrderOps composition@4 intent 在本端生成 AntDV Page.vue 并真实运行；片段 + 图表组件 + slot + wires/guard。
+            </p>
+            <div class="route-links">
+              <router-link to="/demos/composition">组合工作台 · AntDV 运行</router-link>
+              <router-link to="/fragment-dashboard">片段拼装看板</router-link>
+              <a href="https://main.esplus-ai.com/#/guide/composition" target="_blank" rel="noopener">组合指南（主站）</a>
+            </div>
+          </a-card>
+        </a-col>
+      </a-row>
+    </div>
+
+    <!-- 四个可验证承诺（文案单一真源 docs/brand/slogan.json） -->
     <div class="promises">
       <a-row :gutter="[24, 24]">
-        <a-col :span="8" :xs="24" :sm="12" :md="8" v-for="p in brand.promises" :key="p.key">
+        <a-col :span="6" :xs="24" :sm="12" :md="6" v-for="p in brand.promises" :key="p.key">
           <a-card class="promise-card" hoverable>
             <h3 class="promise-title">{{ p.title }}</h3>
             <div class="promise-claim">{{ p.claim }}</div>
@@ -641,5 +679,36 @@ const techs = [
 }
 .fit-card--no :deep(.ant-card-head-title) {
   color: var(--es-warning-text);
+}
+.routes {
+  padding: var(--es-space-7) 0 0;
+}
+
+.routes-head {
+  margin-bottom: var(--es-space-5);
+}
+
+.route-card {
+  border-radius: var(--es-radius-md);
+}
+
+.route-title {
+  margin: 0 0 var(--es-space-2);
+  font-size: var(--es-text-lg);
+  color: var(--es-text-primary);
+}
+
+.route-desc {
+  margin: 0;
+  color: var(--es-text-secondary);
+  line-height: var(--es-leading-relaxed);
+}
+
+.route-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-3);
+  margin-top: var(--es-space-4);
+  font-size: var(--es-text-sm);
 }
 </style>

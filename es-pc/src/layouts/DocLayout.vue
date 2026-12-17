@@ -182,10 +182,10 @@
           </a-menu-item>
         </a-sub-menu>
 
-        <!-- 组件与引擎 -->
+        <!-- 组件（与顶栏「组件」同名；引擎与 Playground 归此组） -->
         <a-sub-menu key="components-group">
           <template #icon><AppstoreOutlined /></template>
-          <template #title>组件与引擎</template>
+          <template #title>组件</template>
           <a-menu-item key="components-index">
             <router-link to="/components" class="menu-link">组件总览</router-link>
           </a-menu-item>
