@@ -37,8 +37,16 @@ export function registryText(manifest) {
   for (const c of [...manifest.cases].sort((a, b) => a.id.localeCompare(b.id))) {
     const v = camelCase(c.id)
     const generic = c.host?.kind === 'generic'
-    if (generic) {
+    // P0 证据真实化：origin / sites / e2e 必须进 registry，页面才能按「本端」与「出处」如实显示；
+    // schema 对定制宿主也要能下载（此前 3 个 custom 的「下载 schema」是静默空操作）。
+    const schemaRel = c.artifacts?.schema
+    if (schemaRel) {
+      const schemaImport = schemaRel.startsWith('docs/cases/generated/') ? `./${basename(schemaRel)}` : `../${basename(schemaRel)}`
+      imports.push(`import ${v} from '${schemaImport}'`)
+    } else if (generic) {
       imports.push(`import ${v} from './${c.id}.json'`)
+    }
+    if (generic) {
       imports.push(`import ${v}Meta from './${c.id}.meta.json'`)
       imports.push(`import * as ${v}Mock from './${c.id}.mock.js'`)
     }
@@ -51,12 +59,16 @@ export function registryText(manifest) {
         `  ${JSON.stringify(c.id)}: {`,
         `    id: ${JSON.stringify(c.id)},`,
         `    title: ${JSON.stringify(c.title)},`,
+        `    origin: ${JSON.stringify(c.origin)},`,
         `    claim: ${JSON.stringify(c.claim)},`,
+        `    sites: ${JSON.stringify(c.sites)},`,
+        `    e2e: ${JSON.stringify(c.e2e ?? [])},`,
         `    replay: ${JSON.stringify(c.replay.kind)},`,
         `    clusters: ${JSON.stringify(c.clusters)},`,
         `    tokens: ${JSON.stringify(c.tokens)},`,
         `    host: ${JSON.stringify({ kind: c.host.kind, route: c.host.route })},`,
-        ...(generic ? [`    schema: ${v},`, `    meta: ${v}Meta,`, `    mock: ${v}Mock,`] : []),
+        ...(schemaRel ? [`    schema: ${v},`] : []),
+        ...(generic ? [`    meta: ${v}Meta,`, `    mock: ${v}Mock,`] : []),
         ...(c.artifacts?.config ? [`    config: ${v}Config,`] : []),
         '  },',
       ].join('\n')

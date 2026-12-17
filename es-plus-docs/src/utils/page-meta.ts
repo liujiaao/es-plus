@@ -64,8 +64,8 @@ export const PAGE_META: Record<string, PageMeta> = {
     description: '一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。',
   },
   'ai-gallery': {
-    title: 'AI 案例画廊',
-    description: '自然语言生成的中后台案例集：每个案例都附配置、产物与复现步骤，而不是只有一张截图。',
+    title: 'AI 与配置案例画廊',
+    description: 'AI 生成、冻结配置与手写案例合集：每个案例标注 origin、三站 claim、replay 与产物，附可下载配置与复现步骤；只有 origin=ai 的条目由模型生成。',
   },
   'ai-gallery-composition': {
     title: '组合画廊 · 三端对照',

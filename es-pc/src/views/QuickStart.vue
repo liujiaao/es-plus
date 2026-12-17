@@ -36,7 +36,7 @@
       <a-card class="code-block">
         <pre><code>{{ c.code }}</code></pre>
       </a-card>
-      <a-button type="link" @click="$router.push(c.route)">查看完整案例 →</a-button>
+      <a-button type="link" @click="$router.push(c.route)">{{ pick(c.linkText, c.linkTextEn) || pick('查看完整案例', 'Open the full example') }} →</a-button>
     </div>
   </div>
 </template>

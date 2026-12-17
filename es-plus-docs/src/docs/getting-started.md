@@ -16,10 +16,10 @@ v1.4.0 起，原 `es-plus-ui` 已重命名为 **`@es-plus/vue3`**。旧包仍可
 
 ES-Plus 有两条都能落地的首跑路线，先选一条，不要混着写：
 
-- **整页 CRUD（默认，覆盖大多数列表页）**：用一份 `StructuredCrudConfig` 描述查询 / 表格 / 弹窗，交给 `es-crud-page` 或 `generate_scene({ scene: 'crud', intent })` —— 查询、分页、增删改、弹窗与请求接线都由运行时统一处理。
+- **整页 CRUD（默认，覆盖大多数列表页）**：用一份 `StructuredCrudConfig` 描述查询 / 表格 / 弹窗，经 `generateFromConfig` 编译成 `CrudPageSchema` / `CrudPageIR` 后交给 `es-crud-page`；或直接用 `generate_scene({ scene: 'crud', intent })` 走前门生成整页 `Page.vue` —— 查询、分页、增删改、弹窗与请求接线都由运行时统一处理。
 - **自由组合（多区块 / 自定义布局）**：用 `useComposition`（或 `generate_composition`）把 form / table / dialog 片段与手写 `component` / `slot` 节点装进一张页面；接线（行操作 → 弹窗、查询 → 表格刷新、弹窗成功 → 刷新）由运行时契约确定性派生，复杂区块再按需接 `wires` / `layout`。
 
-两条路**共用同一套片段与运行时契约**：标准列表页先用整页 CRUD；只有「一张页面装多个独立区块 / 需要手写组件」时才拆成组合页。更多可直接抄的配置见 [实战配方](/guide/recipes)。
+两条路**共享基础组件、三端渲染与契约底座**（整页 CRUD 走 `CrudPageSchema`/IR，组合走 `compositionPlan`/`useComposition`，不是同一份运行时契约）：标准列表页先用整页 CRUD；只有「一张页面装多个独立区块 / 需要手写组件」时才拆成组合页。更多可直接抄的配置见 [实战配方](/guide/recipes)。
 
 ## 安装
 

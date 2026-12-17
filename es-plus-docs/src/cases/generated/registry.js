@@ -17,6 +17,8 @@ import expandRow from './expand-row.json'
 import expandRowMeta from './expand-row.meta.json'
 import * as expandRowMock from './expand-row.mock.js'
 import expandRowConfig from './expand-row.config.json'
+import flagshipApproval from '../flagship-approval.json'
+import fragmentDashboard from './fragment-dashboard.json'
 import groupedReport from './grouped-report.json'
 import groupedReportMeta from './grouped-report.meta.json'
 import * as groupedReportMock from './grouped-report.mock.js'
@@ -33,12 +35,16 @@ import orgTreeTable from './org-tree-table.json'
 import orgTreeTableMeta from './org-tree-table.meta.json'
 import * as orgTreeTableMock from './org-tree-table.mock.js'
 import orgTreeTableConfig from './org-tree-table.config.json'
+import purchaseApproval from './purchase-approval.json'
 
 export const AI_CASES = {
   "employee-roster": {
     id: "employee-roster",
     title: "员工花名册",
+    origin: "ai",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C1","C3","C6","C10"],
     tokens: ["formtype","validation","cellDataOptions","columnStyle","dialogs"],
@@ -51,7 +57,10 @@ export const AI_CASES = {
   "engine-lab": {
     id: "engine-lab",
     title: "引擎实验室：一个枚举换引擎，5000 条里原地编辑",
+    origin: "config",
     claim: "compile",
+    sites: {"es-plus-docs":"compile","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C8"],
     tokens: ["virtualScroll","inlineEdit","vxeFirstClass"],
@@ -64,7 +73,10 @@ export const AI_CASES = {
   "expand-row": {
     id: "expand-row",
     title: "展开行明细（纯 JSON 字段表）",
+    origin: "config",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C8"],
     tokens: ["expandConfig"],
@@ -77,25 +89,36 @@ export const AI_CASES = {
   "flagship-approval": {
     id: "flagship-approval",
     title: "合同审批工作台",
-    claim: "execute",
+    origin: "handcrafted",
+    claim: "compile",
+    sites: {"es-plus-docs":"compile","es-pc":"compile","es-eui":"compile"},
+    e2e: [],
     replay: "handcrafted",
     clusters: ["C2","C4","C5","C6"],
     tokens: [],
     host: {"kind":"custom","route":"/flagship-approval"},
+    schema: flagshipApproval,
   },
   "fragment-dashboard": {
     id: "fragment-dashboard",
     title: "片段拼装仪表盘",
+    origin: "handcrafted",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "handcrafted",
     clusters: ["C12","C11"],
     tokens: [],
     host: {"kind":"custom","route":"/fragment-dashboard"},
+    schema: fragmentDashboard,
   },
   "grouped-report": {
     id: "grouped-report",
     title: "分组报表（合并单元格）",
+    origin: "config",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C8"],
     tokens: ["mergeConfig"],
@@ -108,7 +131,10 @@ export const AI_CASES = {
   "legacy-erp-api": {
     id: "legacy-erp-api",
     title: "异构后端接管",
+    origin: "config",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C9"],
     tokens: ["apiParams","configTableOut"],
@@ -121,7 +147,10 @@ export const AI_CASES = {
   "order-batch": {
     id: "order-batch",
     title: "订单批量处理",
+    origin: "config",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C5","C7","C10"],
     tokens: ["tableBtns","configTableOut","formLayout","defaultSort","sortParam"],
@@ -134,7 +163,10 @@ export const AI_CASES = {
   "org-tree-table": {
     id: "org-tree-table",
     title: "组织架构树表（零构树）",
+    origin: "config",
     claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts"],
     replay: "frozen-config",
     clusters: ["C8"],
     tokens: ["treeConfig"],
@@ -147,11 +179,15 @@ export const AI_CASES = {
   "purchase-approval": {
     id: "purchase-approval",
     title: "采购申请审批页",
-    claim: "execute",
+    origin: "ai",
+    claim: "compile",
+    sites: {"es-plus-docs":"compile","es-pc":"compile","es-eui":"compile"},
+    e2e: [],
     replay: "unavailable",
     clusters: ["C2","C3","C4","C5"],
     tokens: ["formtype","validation","reactions","fieldVisibility","permissions","operationColumn","cellDataOptions","toolbarBtns","dialogs"],
     host: {"kind":"custom","route":"/ai-generated"},
+    schema: purchaseApproval,
   },
 }
 

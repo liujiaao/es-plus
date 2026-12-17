@@ -178,6 +178,7 @@ export const GUARD_GROUPS = Object.freeze([
       'cases:check',
       'ai:matrix -- --check',
       'check:ai-cases -- --strict-coverage',
+      'check:ai-evidence',
       'cases:metrics:check',
       'check:cases-metrics',
       'check:cases-links',

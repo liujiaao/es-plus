@@ -2,13 +2,14 @@
   <div class="ai-case-host">
     <header class="ai-case-hero">
       <span class="ai-case-badge">{{ claimLabel }}</span>
+        <span class="ai-case-origin">{{ originLabel }}</span>
       <h1>{{ entry.title }}</h1>
       <p v-if="meta.nl" class="ai-case-nl">「{{ meta.nl }}」</p>
       <div class="ai-case-bar">
         <el-tag v-for="t in entry.tokens" :key="t" size="small" effect="plain">{{ t }}</el-tag>
         <span class="ai-case-provenance">
           <template v-if="meta.model">model {{ meta.model }} · </template>
-          {{ meta.generatedAt }}<template v-if="meta.attempts"> · {{ meta.attempts }} 次尝试</template> ·
+          {{ meta.generatedAt }}<template v-if="meta.attempts"> · {{ meta.attempts }} 次收录尝试</template><template v-if="meta.promptTrials && meta.promptTrials.count">（提示词试跑 {{ meta.promptTrials.count }} 次，含失败）</template> ·
           {{ meta.mode }} 模式
         </span>
         <el-button size="small" @click="schemaVisible = !schemaVisible">
@@ -146,8 +147,12 @@ function onCellEdit(payload) {
   if (message) ElMessage.success(message)
 }
 
-const CLAIM_LABEL = { execute: '三端可交互', compile: '产物可编译', measure: '仅被度量' }
-const claimLabel = computed(() => CLAIM_LABEL[entry.value.claim] ?? entry.value.claim)
+const SITE_CLAIM = 'es-plus-docs'
+const CLAIM_LABEL = { execute: '可交互（有 e2e）', compile: '产物可编译', measure: '仅被度量' }
+const claimLabel = computed(() => CLAIM_LABEL[(entry.value.sites && entry.value.sites[SITE_CLAIM]) ?? entry.value.claim] ?? entry.value.claim)
+const originLabel = computed(
+  () => ({ ai: 'AI 生成', config: '冻结配置 · 非模型', handcrafted: '手写页' }[entry.value.origin] || entry.value.origin),
+)
 </script>
 
 <style lang="scss" scoped>

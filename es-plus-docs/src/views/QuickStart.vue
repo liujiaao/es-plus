@@ -17,7 +17,7 @@
       <div class="code-block">
         <pre><code>{{ c.code }}</code></pre>
       </div>
-      <router-link :to="c.route" class="case-link">查看完整案例<span class="arrow" aria-hidden="true">→</span></router-link>
+      <router-link :to="c.route" class="case-link">{{ c.linkText || '查看完整案例' }}<span class="arrow" aria-hidden="true">→</span></router-link>
     </div>
   </div>
 </template>

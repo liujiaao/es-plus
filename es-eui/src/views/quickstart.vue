@@ -46,7 +46,7 @@
           :to="c.route"
           class="case-link"
         >
-          {{ pickZhEn('查看完整案例 →', 'Open the full example →') }}
+          {{ pickZhEn(c.linkText, c.linkTextEn) || pickZhEn('查看完整案例', 'Open the full example') }} →
         </router-link>
       </div>
     </div>

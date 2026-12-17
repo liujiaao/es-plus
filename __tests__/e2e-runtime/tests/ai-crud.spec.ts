@@ -31,15 +31,16 @@ const CORS = {
 }
 
 /**
- * 可重放案例数直接从 manifest 读（单一真源）：「回放」能选到的条目必须正好是
- * `replay.kind === 'frozen-config'` 且有冻结配置的那些 —— 与画廊的「可机械重放」
- * 徽章同一批。写死数字的话，manifest 一更新这里就假红或假绿。
+ * 可回放案例数直接从 manifest 读（单一真源）：「回放」能选到的条目必须正好是
+ * `origin === 'ai'` 且 `replay.kind === 'frozen-config'` 且有冻结配置的那些 ——
+ * 只回放模型生成并冻结的配置；origin=config 的手写配置不得混进来（审查报告 §4.1.4）。
+ * 写死数字的话，manifest 一更新这里就假红或假绿。
  */
 const MANIFEST = JSON.parse(
   readFileSync(join(__dirname, '../../..', 'docs/cases/ai-cases.json'), 'utf8'),
-) as { cases: Array<{ replay: { kind: string }; artifacts?: { config?: string } }> }
+) as { cases: Array<{ origin: string; replay: { kind: string }; artifacts?: { config?: string } }> }
 const REPLAYABLE = MANIFEST.cases.filter(
-  (c) => c.replay.kind === 'frozen-config' && c.artifacts?.config,
+  (c) => c.origin === 'ai' && c.replay.kind === 'frozen-config' && c.artifacts?.config,
 ).length
 
 // 主站是源码模式（VITE_USE_PROD_PACKAGE=false）下的 vite dev：首屏要现编译
@@ -315,14 +316,14 @@ test('AI vxe：engine:vxe 的产物在预览里真的用 vxe 渲染', async ({ p
  * 回放（B6）—— 零 key、零成本的「AI 路径」演示。
  *
  * 线上零 key 的访客原本只能看到规则引擎（只产 CRUD 整页）：片段、多 tab 弹窗、
- * 树表这些「AI 才做得到」的东西根本无法演示。回放把**录制下来的模型回答**喂进
- * 同一条 mcpFlow（校验 → 信封路由 → 生成 → 预览），于是：
+ * 树表这些「AI 才做得到」的东西根本无法演示。回放把**模型生成的冻结配置（origin=ai）**
+ * 喂进同一条 mcpFlow（校验 → 信封路由 → 生成 → 预览），于是：
  *
- *   · 标签必须写「回放（录制产物）」，不能冒充「AI 引擎」——它不是这一次的模型回答；
+ *   · 标签必须写「回放（AI 冻结配置）」，不能冒充「AI 引擎」——它不是这一次的模型回答；
  *   · 产物必须过完整管线：预览里能看到录制配置里的弹窗/多选等能力，而不是一张平表；
  *   · 全程不发任何模型请求（这一条由「不填 key 也能跑通」本身证明）。
  */
-test('回放：零 key 重放已录制的模型输出，标签如实标注', async ({ page }) => {
+test('回放：零 key 重放 AI 生成的冻结配置，标签如实标注', async ({ page }) => {
   // 任何模型请求都会让这条测试失败：回放不该碰网络
   let modelCalls = 0
   await page.route('**/chat/completions', async (route) => {
@@ -336,23 +337,23 @@ test('回放：零 key 重放已录制的模型输出，标签如实标注', asy
   const dlg = page.locator('.el-dialog:visible')
   await expect(dlg).toBeVisible()
   await expect(dlg).toContainText('不需要 API Key')
-  // 条目来自 manifest 生成的 registry（7 个 frozen-config），不是页面里另写的清单
+  // 条目来自 manifest 生成的 registry（仅 origin=ai 且 frozen-config 的冻结配置），不是页面里另写的清单
   const select = dlg.locator('[data-testid="replay-select"]')
   await expect(select).toBeVisible()
   // 录制元数据必须显示（录制日期 / 模型），否则「回放」和「实时」在界面上分不开。
   // 不钉具体模型名：清单顺序或某个案例换模型时，这条不该假红。
   // 它同时证明动态 import 的 registry 已经加载完 —— 等它再数选项，才不会数到空列表。
-  await expect(dlg.locator('[data-testid="replay-meta"]')).toContainText('录制于')
+  await expect(dlg.locator('[data-testid="replay-meta"]')).toContainText('生成于')
   await expect(dlg.locator('[data-testid="replay-meta"]')).toContainText('模型')
 
-  // 与画廊同一批：可选项数 === manifest 里可机械重放的案例数
+  // 可选项数 === manifest 里「AI 生成 + 可机械重放」的案例数
   await select.click()
   await expect(page.locator('.el-select-dropdown__item')).toHaveCount(REPLAYABLE)
   await page.keyboard.press('Enter')
 
   await dlg.locator('[data-testid="replay-run"]').click()
 
-  await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('回放（录制产物）')
+  await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('回放（AI 冻结配置）')
   // 重放后直接落到预览标签
   await expect(page.locator('[data-testid="preview-area"]')).toBeVisible()
 

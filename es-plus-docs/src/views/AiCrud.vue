@@ -226,9 +226,9 @@
       </div>
     </div>
 
-    <!-- 录制回放：零 key、零成本的「AI 路径」演示。
-         它重放的是之前录下来的模型回答，仍走同一条校验/生成/预览链路 ——
-         所以页面上必须写清「这是录像」，不能让人以为刚刚调用了模型。 -->
+    <!-- 冻结配置回放：零 key、零成本的「AI 路径」演示（只列 origin=ai 的冻结配置）。
+         它重放的是模型生成后冻结下来的配置，仍走同一条校验/生成/预览链路 ——
+         页面上必须写清「这是回放 / 不是刚调用模型」，且不得把 config-origin 手写配置混进来。 -->
     <el-dialog v-model="showReplay" :title="t('aiCrud.replayTitle')" width="560px">
       <el-alert type="info" :closable="false" show-icon style="margin-bottom: 16px">
         {{ t('aiCrud.replayDialogNotice') }}
@@ -548,7 +548,9 @@ const openReplay = async () => {
   try {
     const { AI_CASES } = await import('@/cases/generated/registry.js')
     replayEntries.value = Object.values(AI_CASES as Record<string, any>)
-      .filter((c) => c.replay === 'frozen-config' && c.config)
+      // 只回放「模型生成并冻结」的配置：origin=config 是手写配置（0 次模型调用），
+      // 混进来再叫「回放录制下来的模型输出」就是失实（审查报告 §4.1.4）。
+      .filter((c) => c.origin === 'ai' && c.replay === 'frozen-config' && c.config)
       .map((c) => ({
         id: c.id,
         title: c.title,

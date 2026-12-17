@@ -8,21 +8,21 @@
 
 ## 一分钟版
 
-ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份 JSON 配置，渲染器负责把配置变成页面，三端（Vue 3 + Element Plus / Vue 3 + Ant Design Vue / Vue 2 + Element UI）共用同一份产物。**
-案例页展示的就是这句话的每一段 —— 写配置的那一段、跑起来的那一段、以及「到底省了多少代码」的那一段。
+ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份配置/意图（仅 origin=ai 的案例），确定性生成器把配置变成可运行页面；三端（Vue 3 + Element Plus / Vue 3 + Ant Design Vue / Vue 2 + Element UI）共用同一份配置与产物。**
+案例页同时收录 AI 生成、冻结配置（手写配置，0 次模型调用）与手写页三类对照，并在每张卡片上标明 origin、三站各自 claim 与 replay —— 不会把「手写冻结配置」说成「模型写的」。
 
 ## 页面地图
 
 | 页面 | 它证明什么 | 证据（可机械复查） |
 | --- | --- | --- |
-| `/#/ai-gallery` | manifest 里的全部 AI 案例按能力簇列出，产物可下载 | 清单来自 `docs/cases/ai-cases.json`；新增案例不必改页面 |
-| `/#/ai-gallery/:id` | 单个案例的产物**真的能跑**：查询、分页、弹窗、批量、树表、行内编辑 | 16 条 Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`） |
+| `/#/ai-gallery`（AI 与配置案例画廊） | 全部案例（AI 生成 / 冻结配置 / 手写）按能力簇列出；显示 origin、本端 claim、replay 与产物，可下载 | 清单来自 `docs/cases/ai-cases.json`；新增案例不必改页面；origin/sites/e2e 进 registry |
+| `/#/ai-gallery/:id` | 通用宿主案例的产物**真的能跑**（查询、分页、弹窗、批量、树表、行内编辑；按案例） | Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`）；只有挂了 e2e 的端才标 execute |
 | `/#/ai-generated` | 一句话 → 采购申请审批页，产物未手改 | `check:generated-case` 逐条断言（reactions / permissionValue / 操作列 / dataOptions） |
 | `/#/ai-gallery/workflows` | 工作流覆盖的 15 个工具各被**真调用**一次（含 `generate_scene(handoff:true)` / `esplus_claim` / `esplus_eject` 的 handoff 链），出参即页面证据 | `check:ai-workflows`（调用记录与页面逐项对账） |
-| `/#/ai-gallery/composition` | 组合片段在三端渲染一致，切换渲染端只差包名 | `check:composition` + `check:composition-gallery` |
+| `/#/ai-gallery/composition` | 18 例 CRUD 多面归并的**组合事实与三端产物检视**（数据页，不运行生成页；不是 composition@4 布局组合） | `check:composition` + `check:composition-gallery`；运行中的自由组合见 `/demos/composition`（P1 上线） |
 | `/#/fragment-dashboard` | 片段工具（表单 / 表格 / 弹窗）拼进**非 CRUD** 页面，宿主自己搭布局 | `check:fragment-dashboard`（9 份产物重算逐字节 + 语法解析） |
 | `/#/native-vs-ai` | 同一场景三种写法的**实测**成本：原生 / 手写 es-plus / AI 产物 | `cases:metrics:check`（数字与源码同源，改示例即改数字） |
-| `/#/flagship-approval` | 手写 JSON 也能三端跑（对照组：证明能力不依赖模型） | `check:flagship-case` 的 13 条断言 |
+| `/#/flagship-approval` | 手写 JSON 也能三端跑（对照组：证明能力不依赖模型）；当前 claim=compile（无浏览器 e2e；专属静态守卫不计 execute） | `check:flagship-case` 的 13 条断言 |
 
 ## 三个 claim 词，别混用
 
@@ -34,8 +34,8 @@ ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份 JSON 
 
 规则只有一条：**「跑过的才叫 execute」**。所以：
 
-- `es-pc`（Ant Design Vue 端）与 `es-eui`（Vue 2 端）的页面**人工验证过也得停在 `compile`** ——
-  本仓没有这两端的 e2e project，人工点一遍不算证据；
+- **子站一律封顶 `compile`**：S28 起 es-pc / es-eui 有 subsite e2e project（只跑 `subsites.spec.ts` 的通用断言），但 AI 画廊/案例 e2e 只在主站 `ai-gallery-docs` project 跑，所以子站 AI 页不认领 execute；
+- **`flagship-approval` / `purchase-approval` 当前 `compile`**：无浏览器 e2e，只有静态守卫；补 e2e 后再抬 execute（守卫 `check-ai-cases` 会校验）；
 - `/#/native-vs-ai` 连 `compile` 都只算「源码可解析」：它是一页**数字与源码**，没有可执行的产物，
   所以它标 `measure + compile`，并在页面里明写「本页不认领 execute」。
 
@@ -74,18 +74,17 @@ npm run drift:ai-cases
 ## 新增一个 AI 案例
 
 1. 用工具或模型产出配置，落进 `docs/cases/generated/<id>.json`（纯 JSON，无函数值）；
-2. 在 `docs/cases/ai-cases.json` 里登记：`id` / `shape` / `mode` / `targets` / `claim` / `sites` /
-   `artifacts` / `replay`（能机械重放的写 `frozen-config`，不能的写清原因）；
+2. 在 `docs/cases/ai-cases.json` 里登记：`id` / `origin`（ai/config/handcrafted）/ `shape` / `mode` / `targets` / `claim` / `sites`（逐站）/ `e2e[]` / `artifacts` / `replay`（能机械重放的写 `frozen-config`，不能的写清原因）；
 3. `npm run ai:check` 与 `npm run check:ai-cases -- --strict-coverage` 必须绿 —— 画廊与详情页都是
    manifest 驱动的，登记完不用改页面；
 4. 想让 claim 抬到 `execute`：给该案例补一条 e2e，并在 manifest 的 `e2e[]` 里登记。
 
 ## 已知边界（如实）
 
-- **`es-pc` / `es-eui` 没有 e2e project**：这两端的 AI 页主张封顶 `compile`，根因在这里；
+- **`es-pc` / `es-eui` 有 subsite e2e project（只测通用可达性）**：AI 画廊/案例 e2e 不在子站 project 里，所以子站 AI 页主张封顶 `compile`；
 - **模型那一步不可重放**：可机械重放的只有「产物 → 渲染」这一段；
 - **渲染器的成本不在任何一栏里**：声明式的行数优势来自「把复杂度搬进渲染器」，那是 es-plus 自己的
   代码库，按页摊薄但确实存在；
 - **`/#/native-vs-ai` 的第三栏不是严格同场景产物**：它是同能力的**超集**（多查询项 / 多列 / 多弹窗），
   偏差方向对 AI 不利，所以保留；
-- **片段之间没有编排契约**：片段拼装靠底层组件的既有属性名接线（见 `/#/fragment-dashboard` 的边界清单）。
+- **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南与 `/demos/composition`，P1 上线）——「没有编排契约」不再是事实。

@@ -32,11 +32,14 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'docs/cases/ai-cases.json'),
   cases: Array<{
     id: string
     title: string
+    origin: string
     claim: string
+    sites: Record<string, string>
     clusters: string[]
     // manifest 里 replay 是对象（{kind} 等元数据），registry 把它压成字符串 —— 两种都认
     replay: string | { kind: string }
     host: { kind: string }
+    artifacts?: { schema?: string }
   }>
 }
 const replayKind = (c: { replay: string | { kind: string } }) =>
@@ -69,15 +72,42 @@ test('画廊列出 manifest 里的全部案例，并按能力簇分组', async (
     await expect(page.locator(CARD).filter({ hasText: c.title })).toHaveCount(1)
   }
 
-  // 能力簇标题来自 manifest.clusters，只显示「第一个簇」被用到的分组
+  // 能力簇标题来自 manifest.clusters，只显示「第一个簇」被用到的分组；
+  // 卡片现在会展示全部簇（不再隐藏跨簇能力），所以按分组标题（h2）定位，避免匹配到卡片文字。
   const usedClusters = [...new Set(manifest.cases.map((c) => c.clusters[0]))]
   for (const key of usedClusters) {
-    await expect(page.locator('.ai-gallery-group').filter({ hasText: manifest.clusters[key] })).toHaveCount(1)
+    await expect(page.locator('.ai-gallery-group > h2').filter({ hasText: manifest.clusters[key] })).toHaveCount(1)
   }
 
   // 「可机械重放」徽章只出现在冻结配置的案例上，条数与 manifest 一致
   const replayable = manifest.cases.filter((c) => replayKind(c) === 'frozen-config').length
   await expect(page.locator(CARD).filter({ hasText: '可机械重放' })).toHaveCount(replayable)
+})
+
+test('画廊如实标注 origin、本端 claim 与可下载产物', async ({ page }) => {
+  await gotoApp(page, '/#/ai-gallery')
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+
+  const ORIGIN = { ai: 'AI 生成', config: '冻结配置 · 非模型', handcrafted: '手写页' } as Record<string, string>
+  const CLAIM = { execute: '可交互（有 e2e）', compile: '产物可编译', measure: '仅被度量' } as Record<string, string>
+  for (const c of manifest.cases) {
+    const card = page.locator(CARD).filter({ hasText: c.title })
+    await expect(card.locator('.ai-card-origin')).toHaveText(ORIGIN[c.origin] ?? c.origin)
+    // 本端（主站 es-plus-docs）claim，而不是三站最大值
+    await expect(card.locator('.ai-card-claim')).toHaveText(CLAIM[c.sites['es-plus-docs']] ?? c.sites['es-plus-docs'])
+    await expect(card.locator('.ai-card-sites')).toContainText('三站主张')
+    await expect(card.locator('.ai-card-clusters')).toContainText('C')
+  }
+
+  // 下载 schema：有 schema 产物的案例（含 3 个 custom）都能下载，不能再是空操作
+  const withSchema = manifest.cases.filter((c) => c.artifacts?.schema).length
+  await expect(page.locator(CARD).filter({ has: page.getByRole('button', { name: '下载 schema' }) })).toHaveCount(withSchema)
+  // 手写/不可重放不能被说成「可机械重放」；冻结配置的条数保持与 manifest 一致
+  const replayable = manifest.cases.filter((c) => replayKind(c) === 'frozen-config').length
+  await expect(page.locator(CARD).filter({ hasText: '可机械重放' })).toHaveCount(replayable)
+  await expect(page.locator(CARD).filter({ hasText: '不可重放' })).toHaveCount(
+    manifest.cases.filter((c) => replayKind(c) === 'unavailable').length,
+  )
 })
 
 test('详情页由产物驱动：第一页 10 行、状态列是彩色标签', async ({ page }) => {

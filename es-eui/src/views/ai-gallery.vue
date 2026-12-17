@@ -28,18 +28,15 @@
     <!-- 列表：按能力簇分组（分组标题来自 manifest.clusters，单一真源）。 -->
     <template v-else>
       <header class="ai-gallery-hero">
-        <span class="ai-gallery-badge">AI 案例画廊</span>
-        <h1>一句话 → 页面：每个案例都是一份可下载的纯 JSON</h1>
+        <span class="ai-gallery-badge">AI 与配置案例画廊</span>
+        <h1>每个案例都标清出处：AI 生成 / 冻结配置 / 手写</h1>
         <p>
-          全部条目来自单源 <code>docs/cases/ai-cases.json</code>。每个案例展示三样东西：
-          <strong>模型写出的配置</strong>（可下载）、<strong>确定性生成器编译出的页面</strong>
-          （就在下面这一份 schema 上跑）、以及<strong>宿主补了什么</strong>（请求、权限、副作用）。
-          徽章是该案例在三个站点上的 claim —— 「三端可交互」需要 e2e 或专属守卫背书。
+          全部条目来自单源 <code>docs/cases/ai-cases.json</code>。每张卡片标注 <strong>origin</strong>（AI 生成 / 冻结配置 / 手写页）、
+          <strong>本端 claim</strong> 与 <strong>replay</strong>；只有 origin=ai 的条目由模型生成，其余是手写配置/手写页的确定性产物。
         </p>
         <p class="ai-gallery-legend">
-          可机械重放：<span class="ai-gallery-chip ok">是</span> 表示产物 = 编译(冻结配置)，
-          <code>npm run check:ai-cases</code> 会重算这条等式；<span class="ai-gallery-chip">否</span>
-          表示该案例只由专属守卫承担主张（原因写在条目上）。
+          claim 分级：可交互（有 e2e） &gt; 产物可编译 &gt; 仅被度量；三站各自显示，不用三站最大值代表本端。
+          replay：可机械重放 = 产物 = 编译(冻结配置)；手写页/不可重放的原因见条目。
         </p>
       </header>
 
@@ -71,17 +68,18 @@
         </h2>
         <div class="ai-gallery-grid">
           <article v-for="item in group.items" :key="item.id" class="ai-card">
-            <div class="ai-card-head">
-              <span class="ai-card-claim" :class="'claim-' + item.claim">{{ claimLabel(item.claim) }}</span>
-              <span class="ai-card-replay" :class="{ ok: item.replay === 'frozen-config' }">
-                {{ item.replay === 'frozen-config' ? '可机械重放' : '专属守卫背书' }}
-              </span>
+                        <div class="ai-card-head">
+              <span class="ai-card-origin" :class="'origin-' + item.origin">{{ originLabel(item) }}</span>
+              <span class="ai-card-claim" :class="'claim-' + siteClaim(item)" :title="siteClaimText(item)">{{ claimLabel(siteClaim(item)) }}</span>
+              <span class="ai-card-replay" :class="{ ok: item.replay === 'frozen-config' }">{{ replayLabel(item.replay) }}</span>
             </div>
             <h3>{{ item.title }}</h3>
             <p class="ai-card-id"><code>{{ item.id }}</code></p>
+            <p class="ai-card-sites">{{ siteClaimText(item) }}</p>
             <p class="ai-card-tokens">
               <span v-for="t in item.tokens" :key="t" class="ai-card-token">{{ t }}</span>
             </p>
+            <p class="ai-card-clusters">{{ clusterText(item) }}</p>
             <p class="ai-card-actions">
               <router-link :to="item.route">
                 <el-button size="mini" type="primary">{{ item.host.kind === 'generic' ? '打开案例' : '打开专属页' }}</el-button>
@@ -113,6 +111,11 @@
 import { AI_CASE_LIST, AI_CASES, AI_CLUSTERS } from '@/cases/generated/registry.js'
 import AiCaseHost from '../components/ai-case-host.vue'
 
+const SITE_CLAIM = 'es-eui'
+const CLAIM_LABEL = { execute: '可交互（有 e2e）', compile: '产物可编译', measure: '仅被度量' }
+const ORIGIN_LABEL = { ai: 'AI 生成', config: '冻结配置 · 非模型', handcrafted: '手写页' }
+const SITE_LABEL = { 'es-plus-docs': '主站', 'es-pc': 'es-pc', 'es-eui': 'es-eui' }
+
 export default {
   name: 'AiGallery',
   components: { AiCaseHost },
@@ -139,8 +142,28 @@ export default {
     },
   },
   methods: {
+    originLabel(item) {
+      return ORIGIN_LABEL[item.origin] || item.origin
+    },
     claimLabel(claim) {
-      return { execute: '三端可交互', compile: '产物可编译', measure: '仅被度量' }[claim] || claim
+      return CLAIM_LABEL[claim] || claim
+    },
+    siteClaim(item) {
+      return (item.sites && item.sites[SITE_CLAIM]) || item.claim
+    },
+    siteClaimText(item) {
+      return (
+        '三站主张：' +
+        ['es-plus-docs', 'es-pc', 'es-eui']
+          .map((k) => SITE_LABEL[k] + ' ' + (CLAIM_LABEL[(item.sites && item.sites[k]) || item.claim] || item.claim))
+          .join(' · ')
+      )
+    },
+    replayLabel(kind) {
+      return { 'frozen-config': '可机械重放', handcrafted: '手写页', unavailable: '不可重放' }[kind] || kind
+    },
+    clusterText(item) {
+      return (item.clusters || []).map((k) => (k + ' ' + (AI_CLUSTERS[k] || '')).trim()).join(' · ')
     },
     /** 下载纯 JSON 产物（内存 Blob，不需要把文件发布到 public/）。 */
     download(name, data) {
@@ -363,4 +386,5 @@ export default {
   text-align: center;
   color: #909399;
 }
+
 </style>

@@ -387,8 +387,12 @@ try {
         if (claim !== 'measure') {
           assert.ok(c.targets.includes(target), `${c.id} 在 ${site} 声明 ${claim}，但 targets 里没有 ${target}`)
         }
-        assert.ok(claim !== 'execute' || (c.e2e ?? []).length > 0 || (c.guards ?? []).some((g) => g !== 'check:ai-cases'),
-          `${c.id} 在 ${site} 声明 execute，但既无 e2e、也没有本守卫之外的主张承担者（§6 B2）`)
+        // 「跑过的才叫 execute」（审查报告 §4.1.4）：静态守门/人工点一遍都不算；且子站 AI 画廊
+        // 没有 e2e project（subsites.spec 只测通用可达性），子站一律封顶 compile。
+        assert.ok(claim !== 'execute' || (c.e2e ?? []).length > 0,
+          `${c.id} 在 ${site} 声明 execute，但 e2e[] 为空 —— 静态守卫/专属守卫不计 execute`)
+        assert.ok(site === 'es-plus-docs' || claim !== 'execute',
+          `${c.id} 在 ${site} 声明 execute，但子站 AI 画廊没有 e2e project（subsites.spec 只测通用可达性）；子站封顶 compile`)
         for (const name of c.tokens) {
           const key = matrix.tokens[name]?.capabilityKey
           if (!key) continue // 无 AN-09 行 = 未发现 target 级差异，不构成边界
@@ -465,6 +469,25 @@ await check('8. 宿主接线：路由 → 组件 → 案例产物；通用宿主
     /replay\s*===\s*'frozen-config'/.test(workbench),
     `${workbenchRel} 的回放清单没有按 replay.kind === 'frozen-config' 过滤 —— 可能与 manifest 的可重放声明脱节`
   )
+})
+
+await check('8b. registry 如实带 origin/sites/e2e/schema（页面能显示本源与可下载）', () => {
+  for (const site of SITE_NAMES) {
+    const rel = [site, 'src/cases/generated/registry.js'].join('/')
+    const text = read(rel)
+    for (const c of manifest.cases) {
+      const start = text.indexOf(`  "${c.id}": {`)
+      assert.ok(start >= 0, `${rel} 缺少案例 ${c.id} 条目`)
+      const end = text.indexOf('\n  },', start)
+      const block = text.slice(start, end > 0 ? end : undefined)
+      assert.ok(block.includes('origin: '), `${rel} 的 ${c.id} 未带 origin（画廊无法显示出处）`)
+      assert.ok(block.includes('sites: '), `${rel} 的 ${c.id} 未带 sites（画廊无法显示本端 claim）`)
+      assert.ok(block.includes('e2e: '), `${rel} 的 ${c.id} 未带 e2e`)
+      if (c.artifacts?.schema) {
+        assert.ok(block.includes('schema: '), `${rel} 的 ${c.id} 有 schema 产物但 registry 未 import（下载按钮会空操作）`)
+      }
+    }
+  }
 })
 
 await check('9. 站点副本与单源逐字节一致', () => {

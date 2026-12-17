@@ -43,11 +43,11 @@
         "antdv"
       ],
       "mode": "schema",
-      "claim": "execute",
+      "claim": "compile",
       "sites": {
-        "es-plus-docs": "execute",
-        "es-pc": "execute",
-        "es-eui": "execute"
+        "es-plus-docs": "compile",
+        "es-pc": "compile",
+        "es-eui": "compile"
       },
       "host": {
         "kind": "custom",
@@ -107,11 +107,11 @@
         "antdv"
       ],
       "mode": "schema",
-      "claim": "execute",
+      "claim": "compile",
       "sites": {
-        "es-plus-docs": "execute",
-        "es-pc": "execute",
-        "es-eui": "execute"
+        "es-plus-docs": "compile",
+        "es-pc": "compile",
+        "es-eui": "compile"
       },
       "host": {
         "kind": "custom",
@@ -173,8 +173,8 @@
       "claim": "execute",
       "sites": {
         "es-plus-docs": "execute",
-        "es-pc": "execute",
-        "es-eui": "execute"
+        "es-pc": "compile",
+        "es-eui": "compile"
       },
       "host": {
         "kind": "generic",

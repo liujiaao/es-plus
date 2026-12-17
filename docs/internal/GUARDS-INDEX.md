@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **176** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 99 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **177** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 98 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -169,7 +169,7 @@
 - `check:sitemap`（`scripts/check-sitemap.mjs`）：**sitemap + 404 兜底的一致性检查。**
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
 - `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
-- `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P2-3b 守卫：quickstart 双路线（整页 CRUD / 自由组合）+ 案例 3→4，三站同源。**
+- `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P0 守卫：quickstart 的「两条主路 × 四个案例」必须**真实可运行、代码对得上 API**。** — 背景（审查报告 §4.1.1）：旧版 hero 写「两条主路、四个案例」，实际四例是 form/table/dialog/composition（没有整页 CRUD）且组合/表格代码用错 API、组合链接落到
 - `check:example-mirror-rate`（`scripts/check-example-mirror-rate.mjs`）：**P2-3b 守卫：组合示例**镜像率**（主站↔es-pc 组合画廊视图抽共享单源）。** — 背景：`AiComposition.vue` 原先是主站 / es-pc 两份逐行相同的 487 行手写副本。现在抽成
 - `check:example-self-contained`（`scripts/check-example-self-contained.mjs`）：**P2-3b 守卫：组合示例**自包含**（去 mock / 不依赖后端起页）。**
 - `check:playground-table`（`scripts/check-playground-table-validate.mjs`）：**(缺头部注释)**
@@ -208,6 +208,7 @@
 - `cases:check`（`scripts/sync-cases.mjs`）：**案例目录单源同步：`docs/cases/` 为权威源，分发到三个文档站点。**
 - `ai:matrix -- --check`（`scripts/gen-ai-capability-matrix.mjs`）：**能力级矩阵生成器 —— `token → 配置路径 → 前门可达性 → 三端支持级别`。**
 - `check:ai-cases -- --strict-coverage`（`scripts/check-ai-cases.mjs`）：**AI 展示案例矩阵守卫（`docs/internal/ai-showcase-matrix-plan.md` §4.7）。**
+- `check:ai-evidence`（`scripts/check-ai-evidence.mjs`）：**P0 守卫：AI 证据必须「说真话」—— 画廊/工坊/案例宿主按 origin、per-site claim、** — 背景（审查报告 §4.1.4 / §4.2 / §4.3）： · 10 例里只有 2 例 origin=ai；画廊 H1/文案却整体按「模型写出的配置」叙事；
 - `cases:metrics:check`（`scripts/gen-cases-metrics.mjs`）：**F6「原生 vs es-plus」成本对照的**实测**数字生成。** — 背景：`cases.json` 里每条案例的 `pain` / `win` 是手写文案，「少写 70% 代码」这类说法 无法复查。本脚本把口径落成可复算的东西：
 - `check:cases-metrics`（`scripts/gen-cases-metrics.test.mjs`）：**AI 栏度量口径的单测（无需模型，进 `check:consistency`）。**
 - `check:cases-links`（`scripts/check-cases-links.mjs`）：**案例目录的站内链接 ↔ 各站真实路由 校验** — 背景：docs/cases/cases.json 是三站「核心案例」页的单一真源，每条案例都带三端链接 （vue3 / antdv / vue2）。但此前**没有任何门禁校验这些链接能否解析** ——

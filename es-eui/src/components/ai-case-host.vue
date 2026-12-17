@@ -2,13 +2,14 @@
   <div class="ai-case-host">
     <header class="ai-case-hero">
       <span class="ai-case-badge">{{ claimLabel }}</span>
+        <span class="ai-case-origin">{{ originLabel }}</span>
       <h1>{{ entry.title }}</h1>
       <p v-if="meta.nl" class="ai-case-nl">「{{ meta.nl }}」</p>
       <div class="ai-case-bar">
         <el-tag v-for="t in entry.tokens" :key="t" size="small" type="info">{{ t }}</el-tag>
         <span class="ai-case-provenance">
           <span v-if="meta.model">model {{ meta.model }} · </span>
-          {{ meta.generatedAt }}<span v-if="meta.attempts"> · {{ meta.attempts }} 次尝试</span> ·
+          {{ meta.generatedAt }}<span v-if="meta.attempts"> · {{ meta.attempts }} 次收录尝试</span><span v-if="meta.promptTrials && meta.promptTrials.count">（提示词试跑 {{ meta.promptTrials.count }} 次，含失败）</span> ·
           {{ meta.mode }} 模式
         </span>
         <el-button size="small" @click="schemaVisible = !schemaVisible">
@@ -111,7 +112,11 @@ export default {
       return JSON.stringify(this.entry.schema || {}, null, 2)
     },
     claimLabel() {
-      return { execute: '三端可交互', compile: '产物可编译', measure: '仅被度量' }[this.entry.claim] || this.entry.claim
+      const site = (this.entry.sites && this.entry.sites['es-eui']) || this.entry.claim
+      return { execute: '可交互（有 e2e）', compile: '产物可编译', measure: '仅被度量' }[site] || site
+    },
+    originLabel() {
+      return { ai: 'AI 生成', config: '冻结配置 · 非模型', handcrafted: '手写页' }[this.entry.origin] || this.entry.origin
     },
   },
   watch: {

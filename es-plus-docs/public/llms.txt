@@ -55,7 +55,7 @@
 - [核心案例总览](https://main.esplus-ai.com/cases/): 真实业务场景的完整配置：查询、表格、弹窗、联动与权限，每张卡都能落到可直接复制的页面。
 - [旗舰案例 · 合同审批工作台](https://main.esplus-ai.com/flagship-approval/): 一次审批工作台的完整拆解：整页由一份 JSON 驱动，查询表单、明细表格与审批弹窗如何拼在一起。
 - [AI 生成 · 一句话成页](https://main.esplus-ai.com/ai-generated/): 一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。
-- [AI 案例画廊](https://main.esplus-ai.com/ai-gallery/): 自然语言生成的中后台案例集：每个案例都附配置、产物与复现步骤，而不是只有一张截图。
+- [AI 与配置案例画廊](https://main.esplus-ai.com/ai-gallery/): AI 生成、冻结配置与手写案例合集：每个案例标注 origin、三站 claim、replay 与产物，附可下载配置与复现步骤；只有 origin=ai 的条目由模型生成。
 - [组合画廊 · 三端对照](https://main.esplus-ai.com/ai-gallery/composition/): 组合能力的三端对照：同一份配置在 Vue 3、Vue 2 与 Ant Design Vue 上的一致性证据。
 - [MCP 工具工作流](https://main.esplus-ai.com/ai-gallery/workflows/): MCP 工具的真实调用链：输入、输出、校验结果与耗时逐条留档，与 IDE 里看到的一致。
 - [片段拼装 · 分析看板](https://main.esplus-ai.com/fragment-dashboard/): 用片段工具拼出一个非 CRUD 的分析页（片段拼装仪表盘）：宿主取数、原生图表与弹窗如何各归其位。
