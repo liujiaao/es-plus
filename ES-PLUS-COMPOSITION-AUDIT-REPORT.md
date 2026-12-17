@@ -373,10 +373,15 @@
 > 新 `tests/visible-when.spec.ts` + fixture `#case-visible-when`）；`crud-page.md` patch-row 过期口径修正；
 > `RowBtnSchema.hidden` 纳入配置契约（不再误报未知键）；status 尾部历史段落加「历史记录」标注。
 > 验证：shared **1147/1147**；surface/doc 守卫绿；一致性链 **186/186**。
+> **审阅修复（2026-12-17 · 第 125 轮）** —— 审阅收尾汇总与最近提交时发现：10 个 recipes 中 **4 个 JSON 配方不能过 schema**
+> （缺 `actions` / `actions: []`）、**3 个 TS 配方用了不存在的 API**（`useComposition` 的 `scene/intent` 节点、`defineCrudService` 的旧三件套、
+> `generate_scene` 伪 JS 调用）；已全部修正并把 `check:recipe-catalog` 从 82 项补强到 **110 项**（JSON 过真 schema/生成器零告警 + TS API 断言）。
+> 同时修正 status 章节标题重复后缀 / 旧「P2-3 未完成」结论 / P2-2 历史注；记录 `GENERATOR_VERSION` 升版同步风险。
+> 结论：收尾汇总的提交、计数、eval 数值、e2e 与门禁证据均属实；recipe 文档已从「结构齐全」提升到「可直接抄」。
 > **P2 收尾汇总（2026-12-17）** —— 已完成项 / 证据 / 未完成项（外部项 + 可选残留）统一见
 > [ES-PLUS-P2-CLOSURE-SUMMARY.md](./ES-PLUS-P2-CLOSURE-SUMMARY.md)。最终门禁：一致性链 **194/194**、
 > shared+mcp+cli **1725**、组合 e2e **11 passed**、visibleWhen e2e **2 passed**、eval **PASS 95.35%**、
-> 交付自检 **111 changesets / 209 bumps**。**未做**：changeset version/publish、CI 远端、ai-relay 部署、发布三站、
+> 交付自检 **112 changesets / 209 bumps**。**未做**：changeset version/publish、CI 远端、ai-relay 部署、发布三站、
 > vue2 host locale；**可选残留**：4 条新路由截图、P2-2 成本预算 eval 观测、a19 测试 cwd 收集问题。
 > **P2-3b 组合 e2e 已完成（2026-12-17 · 第 124 轮）** —— 新增 `composition.spec.ts` **11 条 / 48 断言**（组合画廊 `/ai-gallery/composition`：
 > 默认项、形状/案例/渲染端切换、checks+verdict、成员关系矩阵、pageSchema 与模型相等、展开/收起源码、两种产物下载、全量 18 例）；

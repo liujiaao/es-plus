@@ -29,6 +29,7 @@ type: 'guide'
     { "prop": "amount", "label": "金额", "formtype": "InputNumber", "inQuery": false, "inTable": true, "inForm": true },
     { "prop": "status", "label": "状态", "formtype": "Select", "inQuery": true, "inTable": true, "inForm": true }
   ],
+  "actions": ["add", "edit", "delete"],
   "toolbarBtns": [{ "name": "新增", "key": "add", "type": "primary", "dialogKey": "add" }],
   "operationColumn": { "label": "操作", "btns": [{ "name": "编辑", "key": "edit", "dialogKey": "edit" }, { "name": "删除", "key": "delete" }] },
   "dialogs": {
@@ -67,13 +68,14 @@ type: 'guide'
     { "prop": "region", "label": "大区", "formtype": "Select", "inQuery": true, "inTable": true, "inForm": false },
     { "prop": "amount", "label": "销售额", "formtype": "InputNumber", "inQuery": false, "inTable": true, "inForm": false }
   ],
-  "actions": [],
-  "toolbarBtns": []
+  "actions": ["export"],
+  "toolbarBtns": [{ "name": "导出", "key": "export", "actionType": "export" }]
 }
 ```
 
 **常见错误**
-- 保留 `actions: ["add","edit","delete"]` 却删掉 `dialogs` → 工具栏出现按钮但无弹窗；只读页应把 `actions` 置空。
+- 只读页写 `actions: []` 或省略 `actions` → schema 不通过（`actions` 必须是非空数组）；纯只读用 `["export"]`（或 `["view"]` + 查看弹窗），不要保留 add/edit/delete。
+- 保留 `actions: ["add","edit","delete"]` 却删掉 `dialogs` → 工具栏出现按钮但无弹窗。
 - `inQuery: false` 又依赖查询表单的字段做筛选 —— 查询面只渲染 `inQuery: true` 的字段。
 - 金额/日期用 `Input` 展示，失去数值/日期格式与范围筛选。
 
@@ -103,6 +105,7 @@ type: 'guide'
   },
   "dialogs": { "edit": { "title": "编辑工单", "formItems": [{ "prop": "title", "label": "标题", "formtype": "Input" }] } },
   "actionsDetail": {
+    "edit": { "request": { "method": "PUT", "url": "/api/tickets/:id", "body": "form", "onSuccess": "refresh" } },
     "close": { "request": { "method": "POST", "url": "/api/tickets/:id/close", "body": "row", "onSuccess": "refresh" } }
   }
 }
@@ -133,6 +136,7 @@ type: 'guide'
     { "prop": "amount", "label": "金额", "formtype": "InputNumber" },
     { "prop": "remark", "label": "备注", "formtype": "Input" }
   ],
+  "actions": ["add", "edit", "view"],
   "toolbarBtns": [{ "name": "新增", "key": "add", "dialogKey": "add", "type": "primary" }],
   "operationColumn": {
     "label": "操作",
@@ -166,16 +170,25 @@ type: 'guide'
 **什么时候用**：一张页面要放多个独立片段（查询表单 + 列表 + 编辑弹窗），或需要自定义布局/接线。
 
 ```ts
+import { ref } from 'vue'
 import { useComposition } from '@es-plus/vue3'
 
-const { resolution, refresh } = useComposition({
-  name: 'Workbench',
-  nodes: [
-    { id: 'filter', scene: 'form', intent: { fields: [{ prop: 'keyword', label: '关键字', formtype: 'Input' }] } },
-    { id: 'orders', scene: 'table', intent: { fields: [{ prop: 'no', label: '订单号', formtype: 'Input' }] } },
-    { id: 'edit', scene: 'dialog', intent: { fields: [{ prop: 'no', label: '订单号', formtype: 'Input' }] } },
-  ],
+// 片段组件由模板 ref 交给运行时：useComposition 收 artifact + ref（scene/intent 是生成器的入参）
+const filterRef = ref(null)
+const ordersRef = ref(null)
+const editRef = ref(null)
+
+const page = useComposition({
+  nodes: {
+    filter: { artifact: 'form', ref: filterRef },
+    orders: { artifact: 'table', ref: ordersRef, role: 'master', rowActions: ['edit'] },
+    edit: { artifact: 'dialog-component', ref: editRef, title: '编辑订单' },
+  },
+  // 页面事件（submit → save 等）必须由宿主接收；缺 emit 会 setup 期报错
+  emit: (event, payload) => console.log(event, payload),
 })
+// 模板：<EsForm ref="filterRef" /> <EsTable ref="ordersRef" @row-action="page.rowActionHandlers.orders" /> <EsDialog ref="editRef" />
+// 行按钮 key=edit → 自动打开 edit 弹窗；查询/重置/弹窗成功按运行时契约接表
 ```
 
 **常见错误**
@@ -185,39 +198,51 @@ const { resolution, refresh } = useComposition({
 - 多表没有 `role: 'master'` → 数据通道升级为页面事件（不猜主表）；需要派生接线时声明 master。
 
 **上线前要改什么**
-- 检查 `resolution.defaultTableId` / `wiring` 与预期一致（`useComposition({ debug: true })` 可看三视图）。
+- 检查 `debug.resolution.defaultTableId` / `debug.wiring` 与预期一致（`useComposition({ debug: true })` 才返回 `debug` 三视图）。
 - 弹窗成功后刷新哪张表、行操作参数（`to.model`）按真实接口调整。
 - `behavior: 'ui-only'` 时宿主自行发请求：确认 query/submit/reset 的事件处理都接上了。
 
 ---
 
-## 6. 手写组件嵌入组合页（component / slot）〔逃生舱〕
+## 6. 手写组件嵌入组合页（component；slot/layout 在生成侧）〔逃生舱〕
 
 **什么时候用**：图表、富文本、自定义工具栏等生成器不覆盖的区块，和片段拼在同一页。
 
 ```ts
+import { ref } from 'vue'
 import { useComposition } from '@es-plus/vue3'
 
-const { resolution } = useComposition({
-  name: 'Analytics',
-  nodes: [
-    { id: 'filters', scene: 'form', intent: { fields: [{ prop: 'month', label: '月份', formtype: 'Input' }] } },
-    { id: 'chart', kind: 'component', component: 'HostChart', importFrom: '@/components/HostChart', manifest: { exposes: ['refresh'], emits: ['point-click'] } },
-    { id: 'header', kind: 'slot', slot: 'header' },
-  ],
-  layout: { type: 'stack', regions: [{ id: 'top', children: ['@slot', 'filters'] }, { id: 'main', children: ['chart'] }] },
+const filterRef = ref(null)
+const chartRef = ref(null)
+
+const page = useComposition({
+  nodes: {
+    filters: { artifact: 'form', ref: filterRef },
+    // 手写组件：artifact:'component' + ref + manifest（模板里绑 page.componentHandlers.chart）
+    chart: {
+      artifact: 'component',
+      ref: chartRef,
+      manifest: { exposes: ['refresh'], emits: ['point-click'] },
+    },
+  },
+  emit: (event, payload) => console.log(event, payload),
 })
+// 模板：<HostChart ref="chartRef" @point-click="page.componentHandlers.chart['point-click']" />
+// 生成侧（generate_composition / composition@4）才用 kind:'component'|'slot' + importFrom + layout；
+// 不要把生成器节点形状直接传给 useComposition。
 ```
 
 **常见错误**
-- `manifest.exposes` / `emits` 与实际组件不符 → 生成的接线调不到方法、事件不会上抛。
-- `importFrom` 写成 URL / 盘符 / `..` —— 生成器拒绝；只接受组件路径（`@/...` 或 `./...`）。
-- `slot` 节点不生成任何逻辑，宿主必须自己在页面挂载点提供插槽内容。
+- 把生成侧的 `kind:'component'|'slot'` / `importFrom` / `layout` 直接传给 `useComposition` → 运行时只认
+  `{ artifact:'component', ref, manifest }`（手写页）；生成侧节点请交给 `generate_composition`。
+- `manifest.exposes` / `emits` 与实际组件不符 → 接线调不到方法、事件不会上抛。
+- 生成侧 `importFrom` 写成 URL / 盘符 / `..` 会被拒绝（只接受 `@/...` 或 `./...`）；`slot` 节点不生成逻辑，
+  需在生成页/宿主提供插槽内容。
 
 **上线前要改什么**
-- 确认 `HostChart` 的 `ref` 暴露方法与 `emits` 名称（`defineExpose` / `defineEmits`）。
-- 组件 `emits` 没有 wire 时会生成页面事件 `<node>:<emit>`，宿主记得监听；需要条件接线用 `wire.guard`（JSONLogic 子集）。
-- 布局 `regions[].children` 每个节点必须出现一次；`@slot` 最多一次。
+- 确认 `HostChart` 的 `ref` 暴露方法与 `emits` 名称（`defineExpose` / `defineEmits`），模板 ref 已绑。
+- 组件 emits 没有 wire 时升级为页面事件 `<node>:<emit>`，宿主记得监听；生成侧条件接线用 `wire.guard`（JSONLogic 子集）。
+- 生成侧布局 `regions[].children` 每个节点必须出现一次；`@slot` 最多一次。
 
 ---
 
@@ -226,9 +251,15 @@ const { resolution } = useComposition({
 **什么时候用**：生成页里要有一块宿主自己维护的区域（如自定义工具栏），重生成时不被覆盖。
 
 ```ts
-// 生成带 host 区（toolbar）的页面；之后 base 重生成只改 managed 区
-generate_scene({ scene: 'crud', intent, handoff: true })
-generate_scene({ scene: 'crud', intent, base: previousPageSource })
+import { emitSceneArtifact } from '@es-plus/shared'
+
+// intent：CrudIntent（同 generate_scene 的 intent / surfaces 意图表）
+// ① 生成带 host 区（toolbar）的页面：files 里的 Page.vue 带 // __esPlusHandoff
+const first = emitSceneArtifact({ scene: 'crud', intent, handoff: true })
+// ② 以 base 重生成：host 区逐字节保留、managed 区重新生成（base = 上一次认可的整页源码）
+const pageSource = first.envelope?.files.find((f) => f.path === 'Page.vue')?.code ?? ''
+const next = emitSceneArtifact({ scene: 'crud', intent, handoff: { enabled: true, base: pageSource } })
+// MCP 侧等价调用：generate_scene({ scene: 'crud', intent, handoff: true }) / { ..., base: pageSource }
 ```
 
 **常见错误**
@@ -248,6 +279,9 @@ generate_scene({ scene: 'crud', intent, base: previousPageSource })
 **什么时候用**：在已有 config 上改一列/加一个动作，且想区分「重命名」与「增删」。
 
 ```ts
+import { applyConfigPatch } from '@es-plus/shared'
+
+// currentConfig = 上一轮生成的 StructuredCrudConfig；lastNextHash = 上次结果里的 nextHash
 const res = applyConfigPatch(currentConfig, [
   { op: 'replace', path: '/config/fields/0/prop', value: 'orderNo' },
   { op: 'add', path: '/config/fields/-', value: { $id: 'f-remark', prop: 'remark', label: '备注', formtype: 'Input' } },
@@ -281,13 +315,14 @@ if (res.status === 'applied') lastNextHash = res.nextHash
     { "prop": "name", "label": "姓名", "formtype": "Input", "permissionValue": "employee:view" },
     { "prop": "salary", "label": "薪资", "formtype": "InputNumber", "inTable": true, "inForm": false }
   ],
+  "actions": ["edit"],
   "operationColumn": {
     "label": "操作",
     "btns": [
       { "name": "编辑", "key": "edit", "permissionValue": "employee:edit", "dialogKey": "edit" }
     ]
   },
-  "dialogs": { "edit": { "title": "编辑员工", "formItems": [{ "prop": "name", "label": "姓名", "formtype": "Input" }] } }
+  "dialogs": { "edit": { "title": "编辑员工", "formItems": [{ "prop": "name", "label": "姓名", "formtype": "Input", "permissionValue": "employee:edit" }] } }
 }
 ```
 
@@ -305,29 +340,50 @@ if (res.status === 'applied') lastNextHash = res.nextHash
 
 ## 10. 接真实后端（`defineCrudService` + 错误三通道）〔必需〕
 
-**什么时候用**：把生成页从「能跑」接到真实接口 —— 统一 `httpRequest` / `apiParams` / `configTableOut` 与错误处理。
+**什么时候用**：把生成页从「能跑」接到真实接口 —— 用一份 `transport` + 响应映射 + `onError` 声明，产出
+`httpRequest` / `apiParams` / `configTableOut` 三件套（并统一错误三通道），不再在各页手拼 `formParams`。
 
 ```ts
+import { ElMessage } from 'element-plus'
 import { defineCrudService } from '@es-plus/vue3'
 
 const service = defineCrudService({
-  httpRequest: (config) => axios(config),
-  apiParams: { url: '/api/orders', method: 'GET' },
-  configTableOut: 'data',
+  baseUrl: import.meta.env.VITE_API ?? '/api',
+  resource: '/orders', // list/create = /orders；update/remove = /orders/:id
+  rowkey: 'id',
+  response: { total: 'total', tableData: 'list', pageSize: 'pageSize', current: 'pageIndex' },
+  // transport 只收规范化请求：列表的查询/分页/排序已归并进 query；写请求 body 在 data
+  transport: async ({ url, method, query, data }) => {
+    const qs = query && Object.keys(query).length ? `?${new URLSearchParams(query as any)}` : ''
+    const res = await fetch(`${url}${qs}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    })
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
+    return res.json()
+  },
+  // 三类失败（transport / http / business）统一归一为 CrudServiceError；提示/上报只写这一处
   onError: (err) => {
-    if (err.kind === 'transport') message.error('网络异常，请重试')
-    else if (err.kind === 'http') message.error(`请求失败（${err.status}）`)
-    else message.error(err.message || '操作失败')
+    if (err.kind === 'transport') ElMessage.error('网络异常，请重试')
+    else if (err.kind === 'http') ElMessage.error(`请求失败（${err.status}）`)
+    else ElMessage.error(err.message || '操作失败')
   },
 })
+// 全局：app.use(ESPlus, { httpRequest: service.httpRequest })
+// 表格：tableOptions: { ...service.tableOptions }（apiParams + configTableOut）；IR：service.requestSpec('list' / 'add' / ...)
 ```
 
 **常见错误**
+- 把旧三件套 `httpRequest` / `apiParams` / `configTableOut` 直接传给 `defineCrudService` → 缺 `transport` 报错；
+  它**吃** `transport` + 响应映射 `response`，**产出**那三件套（`service.httpRequest` / `tableOptions` / `requestSpec`）。
 - 在业务代码里手拼 `formParams` / `pageIndex` / `pageSize`，绕开 `defineCrudService` 的统一口径。
-- `configTableOut` 写成点号路径（生成器按字段名递归查找，不支持 `a.b`）；先确认返回结构再填。
-- 业务失败码当成功处理：三类失败（transport 抛错 / HTTP 非 2xx / 业务码非 0）要分别走 `onError`。
+- 响应映射写成点号路径（按字段名递归查找，不支持 `a.b`）；先确认真实响应结构再填 `response`。
+- 业务失败码当成功处理：`onError` 收到的 `CrudServiceError.kind` 区分 transport / http / business（带 `status` / `code`）。
 
 **上线前要改什么**
-- `apiParams.url`、分页参数名与 `configTableOut` 按真实接口核对；`baseURL` / 鉴权头在 `httpRequest` 统一加。
-- 错误文案与 traceId（若有）带上；重试用 `httpRequest` 层的重试策略，不要在按钮里递归调用。
+- `baseUrl` / `resource` / `response` 按真实接口核对；鉴权头在 `transport` 统一加（如 `Authorization`）。
+- 把产出物接到页面：`app.use(ESPlus, { httpRequest: service.httpRequest })`、`tableOptions: { ...service.tableOptions }`、
+  `:ir` 的 `data.write` 用 `service.requestSpec(...)`。
+- 错误文案与 traceId（若有）带上；重试放在 `transport` 层，不要在按钮里递归调用。
 - 冒烟：查询、新增、编辑、删除各一次，确认表格刷新策略（`refresh` / `reload` / `patch-row`）符合预期。

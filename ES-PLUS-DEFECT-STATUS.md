@@ -957,11 +957,21 @@ changeset；随后 P1-3 `handoff@1`。
 | 重基线 v9 | definition95 95.81→95.35、coreRate 46.05→47.44、actions 98.14→98.60、columns 88.24→82.35、isHidden 88.89→85.19、en 75.3→75.8 / propSet 90.5→91.1；prompt 48093b34；`source`/`_comment` 记录 prompt 教学 + en 容差 + 噪声带说明 | `accuracy-baseline.json` |
 | 全量 | ✅ 一致性链 **188/188**；`check:rescore-parity` / `check:eval-freshness` / `check:artifact-freshness` / `check:ratchet` / `check:doc-numbers` 等绿；badge 主绿（95.3%）/ scoped 橙（84.7%） | — |
 
+## 审阅修复（2026-12-17 · 第 125 轮）：recipes 语义修正 + 记录整理 + 发布注意
+
+| 项 | 结果 | 证据 |
+| --- | --- | --- |
+| recipes JSON | 原 5 块中 **4 块不能过 schema**：`#1/#4/#9` 缺 `actions`、`#2` 写 `actions: []`（schema 要求 ≥1）。已修：`#1` 补 `["add","edit","delete"]`、`#4` 补 `["add","edit","view"]`、`#9` 补 `["edit"]`、`#2` 只读改 `["export"]` + 导出按钮；`#3` 补 `actionsDetail.edit.request`、`#9` 补弹窗 `permissionValue`。现 5 块全部通过 `generateFromConfig` 且**零告警** | `check:recipe-catalog` **110 项** |
+| recipes TS | 5 块中 3 块 API 不实：`useComposition` 原写 `name`+`nodes` 数组+`scene/intent`（真实 API 是 `{ id: { artifact, ref } }` + `emit`）；`defineCrudService` 原写 `httpRequest/apiParams/configTableOut`（真实 API 是 `transport` + `baseUrl/resource/response` + `onError(err.kind)`）；handoff 原写未定义的 `generate_scene` JS 调用（改 `emitSceneArtifact` + `handoff/base`）；patch 配方补 `import`。均已修正 | 同上 |
+| 守卫补强 | `check:recipe-catalog` **82 → 110 项**：新增 JSON 过真 schema/生成器（零告警）+ TS 对真实 API 形状断言（`useComposition` artifact+ref、`defineCrudService` transport、`emitSceneArtifact` handoff、`applyConfigPatch` baseHash）；子站 recipes 生成物与 `llms` 镜像重生成（`check:subsite-docs` 绿） | 同上 |
+| 记录整理 | 修正 P2 各章节标题重复后缀（9 处）；删除旧结论「**P2-3 未完成**」（改指收尾汇总）；修正「P2-2 已完成（见下节）」错位；P2-2 历史块加注（`via` 在 P2-1e 改为 `mcp-tool`） | 本文件 |
+| 发布注意 | `changeset version` 会把 shared/mcp/cli 升到 **2.1.0**，而 `GENERATOR_VERSION` 仍是 **2.0.0** 且 `check:artifact-envelope` 强校验等于 shared `package.json` → **发布前必须同步 `GENERATOR_VERSION`**；同时同步版本脚注/清单（`check:site-claims` / `check:version-matrix` / `check:distribution`） | `scripts/check-artifact-envelope.mjs` L41/L253；`packages/shared/src/scene/artifact.ts` |
+
 ## P2 收尾汇总（2026-12-17）
 
 - 已完成 / 证据 / 未完成项（外部项 + 可选残留）见 [ES-PLUS-P2-CLOSURE-SUMMARY.md](./ES-PLUS-P2-CLOSURE-SUMMARY.md)。
 - 最终门禁：一致性链 **194/194**；shared+mcp+cli **1725**；组合 e2e **11 passed / 48 断言**；visibleWhen e2e **2 passed**；
-  eval **PASS 95.35%**（vxeConfig 100%、重基线 v9）；交付自检 **111 changesets / 209 bumps**；工作区干净。
+  eval **PASS 95.35%**（vxeConfig 100%、重基线 v9）；交付自检 **112 changesets / 209 bumps**；工作区干净。
 - **未做（按约定）**：changeset version/publish、CI 远端、ai-relay 部署、发布三站、vue2 host locale。
 - **可选残留**：4 条新路由截图；P2-2 成本预算 eval 实测记录；`a19-a20-capability-ledger.spec.ts` 的 cwd 敏感收集问题；
   `check:prerender` 不在一致性链（发布前需先 `vite build`）。
@@ -975,7 +985,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 验证 | ✅ `npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-gallery-docs composition.spec.ts` → **11 passed (20.1s)**；`check:consistency` **194/194** | — |
 | 交付 | ✅ 空 changeset `docs-composition-e2e-p2-3b`（docs/site-only）；P2-3b 验收项 `check:recipe-catalog` / `check:example-self-contained` / `check:example-mirror-rate` / e2e ≥10 均已达成；剩 4 条新路由截图与最终汇总 | — |
 
-## P2-3b 组合示例共享单源（2026-12-17 · 第 123 轮）：镜像率 487→0 + 自包含守卫：镜像率 487→0 + 自包含守卫
+## P2-3b 组合示例共享单源（2026-12-17 · 第 123 轮）：镜像率 487→0 + 自包含守卫
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -985,7 +995,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 守卫/全量 | ✅ 两守卫入 `SITE_CHECKS` + legacy 链 **192→194**；`guards:index` **176**；`guard-wiring` 180 check:*；`check:consistency` **194/194** | — |
 | 交付 | ✅ 空 changeset `docs-composition-example-single-source-p2-3b`（docs/site-only）；下一步 P2-3b 剩余：页面壳/路由、组合 e2e ≥10（与截图） | — |
 
-## P2-3b quickstart 双路线（2026-12-17 · 第 122 轮）：整页 CRUD / 自由组合 + 案例 3→4：整页 CRUD / 自由组合 + 案例 3→4
+## P2-3b quickstart 双路线（2026-12-17 · 第 122 轮）：整页 CRUD / 自由组合 + 案例 3→4
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -995,7 +1005,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 守卫 | ✅ `check:quickstart-routes` **70 项**入 `SITE_CHECKS` + legacy 链 **191→192**；`guards:index` **173**；`guard-wiring` 178 check:*；`check:design-tokens` 绿（去掉新增 13px 字面量） | 一致性链 **192/192** |
 | 交付 | ✅ 空 changeset `docs-quickstart-dual-p2-3b`（docs-only）；下一步 P2-3b 剩余：示例去 mock/单源（`check:example-mirror-rate` / `check:example-self-contained`）、页面壳/路由、组合 e2e ≥10 | — |
 
-## P2-3b recipes 落地（2026-12-16 · 第 121 轮）：10 个实战配方（三站同源）：10 个实战配方（三站同源）
+## P2-3b recipes 落地（2026-12-16 · 第 121 轮）：10 个实战配方（三站同源）
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1004,7 +1014,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 守卫/接线 | ✅ `check:recipe-catalog`（82 项）入 `SITE_CHECKS` + legacy 链 **190→191**；`guards:index` 172；`guard-wiring` 177 check:*；同步 `site-structure.md` 计数（navTargets 43 / i18nKeys 57 / es-pc 29 / es-eui 40）、`feature-coverage.json`（GuideRecipes D）、sites 台账、子站 sitemap/robots、`llms` | 一致性链 **191/191** |
 | 交付 | ✅ changeset `docs-recipes-p2-3b`（空 changeset，docs-only 不虚增包版本）；交付自检（见提交记录）；下一步 P2-3b 剩余：quickstart 双路线 / 示例单源与镜像率 / 页面壳 / 组合 e2e | — |
 
-## P2-1e 落地（2026-12-16 · 第 120 轮）：MCP `patch_config` 入口 —— P2-1 收尾：MCP `patch_config` 入口 —— P2-1 收尾
+## P2-1e 落地（2026-12-16 · 第 120 轮）：MCP `patch_config` 入口 —— P2-1 收尾
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1014,7 +1024,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 文档 | ✅ `mcp-server.md/.en.md` 工具表 + 闭环段；`AI-NATIVE-ARCHITECTURE.md` 工具手册/矩阵/文件地图；`README`/`why-es-plus` 计数与 KB；`packages/mcp-server/README.md` patch 小节；`server.json`/`cli-flags`；`crud-page.md` 补 CLI/MCP patch 入口；`llms` 镜像 | `check:doc-drift` / `doc-numbers` / `llms` / `docs:check` 绿 |
 | 测试/全量 | ✅ shared+mcp+cli **1725** 通过（`a19` 既有 cwd 问题）；一致性链 **190/190**；changeset **107 / 209** | vitest / `check:delivery-complete` |
 
-## P2-1d 落地（2026-12-16 · 第 119 轮）：CLI `es-plus patch` 入口：CLI `es-plus patch` 入口
+## P2-1d 落地（2026-12-16 · 第 119 轮）：CLI `es-plus patch` 入口
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1023,7 +1033,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 测试/文档 | ✅ CLI 全量 **113** 通过；`cli.md` 命令总览 + `patch — 配置补丁` 小节（选项、退出码、与 `create --from-config` 衔接）；`check:doc-drift`/`doc-numbers`/`llms`/`prose-schema` 绿 | `npm test -w @es-plus/cli` |
 | 交付 | ✅ changeset `feat-cli-patch-p2-1`（`@es-plus/cli` minor）；交付自检 **106 changesets / 208 bumps**；一致性链 **190/190** | `check:delivery-complete` |
 
-## P2-1c 落地（2026-12-16 · 第 118 轮）：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`
+## P2-1c 落地（2026-12-16 · 第 118 轮）：`fields[].$id` 出处 + `fieldDiff.renamed` + `check:artifact-ref`
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1034,7 +1044,7 @@ changeset；随后 P1-3 `handoff@1`。
 | 测试/文档 | ✅ shared+mcp **1612** 通过（`a19` 既有 cwd 问题）；`check:eval-freshness` 绿；`crud-page.md` patch@1 小节补 `$id`/rename/已包含清单；`AI-NATIVE-ARCHITECTURE.md` 注释；快照刷新（full 22 工具 352.7 KB），预算/文档守卫绿 | vitest / `check:llms` |
 | 交付 | ✅ changeset `feat-field-id-artifact-ref`（`@es-plus/shared` minor + `@es-plus/core` minor + `@es-plus/mcp-server` patch）；交付自检 **105 changesets / 207 bumps** | `check:delivery-complete` |
 
-## P2-1b 落地（2026-12-16 · 第 117 轮）：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`
+## P2-1b 落地（2026-12-16 · 第 117 轮）：`artifact@3` SHA-256 内容寻址 + `regionHashes` + `generator`
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1046,7 +1056,9 @@ changeset；随后 P1-3 `handoff@1`。
 | 全量 | ✅ 一致性链 **189/189**；快照刷新后 front **28.9 KB** / full **354.3 KB**；changeset **104 / 204**；`guards:index` 170 | — |
 | 交付 | ✅ changeset `feat-artifact3-p2-1b`（`@es-plus/shared` minor + `@es-plus/mcp-server` patch）；`AI-NATIVE-ARCHITECTURE.md` 信封说明补 artifact@3；`config-patch.ts` 注释更新 | `check:delivery-complete` |
 
-## P2-2 落地（2026-12-16 · 第 116 轮）：`host-protocol@1` + `verify_artifact` + 参考宿主闭环：`host-protocol@1` + `verify_artifact` + 参考宿主闭环
+## P2-2 落地（2026-12-16 · 第 116 轮）：`host-protocol@1` + `verify_artifact` + 参考宿主闭环
+
+> 历史注：本块为 P2-2 落地当时记录；`host.ownership.patch` 在下一轮 P2-1e 改为 `via: "mcp-tool"`（`patch_config`），当前口径见 [ES-PLUS-P2-CLOSURE-SUMMARY.md](./ES-PLUS-P2-CLOSURE-SUMMARY.md)。
 
 | 项 | 结果 | 证据 |
 | --- | --- | --- |
@@ -1059,9 +1071,10 @@ changeset；随后 P1-3 `handoff@1`。
 | 测试 | ✅ MCP **462/462**（+6）；`host-protocol.spec` 无模型无网络跑通 validate→generate→read→patch（`applyConfigPatch`）→verify | vitest |
 | 交付 | ✅ changeset `feat-host-protocol-p2-2`（`@es-plus/mcp-server` minor）；交付自检 **103 changesets / 202 bumps** | `check:delivery-complete` |
 
-**P2-3 未完成**：10 个 recipes（三站同源）、quickstart 双路线、组合示例去 mock/单源、页面壳/路由、`check:recipe-catalog` /
-`check:example-self-contained` / `check:example-mirror-rate`、组合 e2e ≥10。
-**P2-1 全部完成**：`patch@1` / `artifact@3` / `fields[].$id` / `check:artifact-ref` / CLI `es-plus patch` / MCP `patch_config` ✅（见下节）。**P2-2** ✅ 已完成（见下节）。
+**P2-1 / P2-2 / P2-3b 全部完成**（当前状态与证据见 [ES-PLUS-P2-CLOSURE-SUMMARY.md](./ES-PLUS-P2-CLOSURE-SUMMARY.md)）：
+`patch@1` / `artifact@3` / `fields[].$id` / CLI `es-plus patch` / MCP `patch_config`、`host-protocol@1` + `verify_artifact`、
+recipes / quickstart 双路线 / 示例共享单源 / 组合 e2e 11 条。**剩余**仅外部项（publish / CI / ai-relay / 三站发布 / vue2 host locale）
+与可选残留（4 条新路由截图、P2-2 成本预算观测、a19 测试 cwd 收集、`check:prerender` 不在一致链）。
 
 ---
 
