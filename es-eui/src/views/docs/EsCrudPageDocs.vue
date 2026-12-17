@@ -8,8 +8,11 @@
       </div>
       <h1 class="hero-title">EsCrudPage 配置化 CRUD 页</h1>
       <p class="hero-desc">
-        一份 schema 生成「查询表单 + 表格 + 分页 + 新增/编辑弹窗」的完整列表页，
-        三个渲染端（Vue 2 / Element Plus / Ant Design Vue）共用同一份配置
+        一份 schema 生成「查询表单 + 表格 + 分页 + 新增/编辑弹窗」的完整列表页；
+        同一份 schema 可在三个渲染端（Vue 2 / Element Plus / Ant Design Vue）运行（wrapper/能力按端适配，视觉随组件库）
+      </p>
+      <p class="hero-desc">
+        本站保留代表性示例；完整 11 个示例见 es-pc 的 EsCrudPage 文档，完整旗舰页见主站 /flagship-approval 与 /guide/crud-page。
       </p>
     </section>
 

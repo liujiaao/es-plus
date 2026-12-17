@@ -236,7 +236,10 @@ export default {
       return this.$route.path.startsWith('/guide')
     },
     isQuickStart() {
-      return this.$route.path.startsWith('/quickstart')
+      return (
+        this.$route.path.startsWith('/quickstart') ||
+        ['/guide/quickstart', '/guide/installation', '/guide/introduction'].includes(this.$route.path)
+      )
     },
     /** 「组件」一级入口：总览与任一组件文档页都算选中 */
     isComponents() {

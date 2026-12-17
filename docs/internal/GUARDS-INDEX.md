@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **177** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 98 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **179** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 99 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -170,6 +170,8 @@
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
 - `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
 - `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P0 守卫：quickstart 的「两条主路 × 四个案例」必须**真实可运行、代码对得上 API**。** — 背景（审查报告 §4.1.1）：旧版 hero 写「两条主路、四个案例」，实际四例是 form/table/dialog/composition（没有整页 CRUD）且组合/表格代码用错 API、组合链接落到
+- `check:release-state`（`scripts/check-release-state.mjs`）：**P0 守卫：发布态与文档态一致。** — 背景（审查报告 §4.3 / §0.2-10）：仓库有 112+ 未消费 changeset；npm latest 仍是 shared/mcp 2.0.0、vue3 1.9.0、core 1.5.1；published shared 2.0.0 仍是 composition@3/
+- `check:subsite-facts`（`scripts/check-subsite-facts.mjs`）：**P0 守卫：子站事实与选中态。**
 - `check:example-mirror-rate`（`scripts/check-example-mirror-rate.mjs`）：**P2-3b 守卫：组合示例**镜像率**（主站↔es-pc 组合画廊视图抽共享单源）。** — 背景：`AiComposition.vue` 原先是主站 / es-pc 两份逐行相同的 487 行手写副本。现在抽成
 - `check:example-self-contained`（`scripts/check-example-self-contained.mjs`）：**P2-3b 守卫：组合示例**自包含**（去 mock / 不依赖后端起页）。**
 - `check:playground-table`（`scripts/check-playground-table-validate.mjs`）：**(缺头部注释)**

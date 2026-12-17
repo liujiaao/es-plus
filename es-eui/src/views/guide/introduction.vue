@@ -11,13 +11,13 @@
         <span class="title-sub">ES-Plus</span>
       </h1>
       <p class="hero-desc">
-        一套基于 Vue 2.0 和 Element UI 的中后台 CRUD 配置层，帮助开发者快速构建中后台管理系统。
-        一份 JSON 配置，Vue 2 / Vue 3 / Ant Design Vue 三端通用，AI 生成即编译。
+        一套基于 Vue 2.6+ / 2.7 与 Element UI 的中后台 CRUD 配置层，帮助开发者快速构建中后台管理系统。
+        同一份 JSON 配置/同一 pageSchema 可在 Vue 2 / Vue 3 / Ant Design Vue 三端运行（wrapper 与可用能力按端适配，视觉随组件库）；AI 只写配置/意图，由确定性编译器产出可运行页面。
       </p>
       <div class="hero-stats">
         <div class="stat-item">
           <div class="stat-num">
-            5+
+            6
           </div>
           <div class="stat-label">
             核心组件
@@ -25,7 +25,7 @@
         </div>
         <div class="stat-item">
           <div class="stat-num">
-            14
+            16
           </div>
           <div class="stat-label">
             控件类型
@@ -36,7 +36,7 @@
             0
           </div>
           <div class="stat-label">
-            依赖负担
+            额外框架
           </div>
         </div>
       </div>
@@ -498,6 +498,18 @@ export default {
       ],
       // 版本记录与 packages/vue2/CHANGELOG.md 对齐（此前停在 v1.0.2）
       versions: [
+        {
+          version: 'v1.6.1',
+          content: '修复 Vue 2.6 下 import \'@es-plus/vue2\' 即抛错（1.6.0 回归）；Vue 2.7+ 不受影响，用户无需改代码。'
+        },
+        {
+          version: 'v1.6.0',
+          content: '三端渲染器新能力：抽屉弹窗、表单详情/分组/嵌套、列筛选、内置文案单源；新增 TreeSelect / Autocomplete 等 16 种 formtype；新增公开类型。'
+        },
+        {
+          version: 'v1.5.0',
+          content: '新增一批框架无关公开模块：内置文案、表单分组/嵌套、详情模式、列筛选、CSV 导出；三端按钮文案同源并支持运行期切换。'
+        },
         {
           version: 'v1.4.0',
           content: '移除从未生效的 DialogOptions.onSubmit —— 确认逻辑改挂到 configBtn[].click，运行时行为不变。'

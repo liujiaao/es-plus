@@ -1,8 +1,10 @@
 # ES-Plus
 
-让 AI 生成的 CRUD 页面**可以直接合进代码库**：LLM 只写一份 JSON 配置，ES-Plus 负责 Schema 校验 + 确定性编译，一次产出 **Vue 3 + Element Plus / Vue 2 + Element UI / Vue 3 + Ant Design Vue** 三套可运行代码 —— 同一份配置、三端一致、可复现。
+中后台 CRUD 的配置层：**整页 CRUD**（一份 JSON 配置生成查询/表格/弹窗/动作/权限/i18n）与**自由组合**（多区块 / 自定义布局：片段 + 组件 + stack/grid/tabs），同一份配置/同一 pageSchema 可在 **Vue 3 + Element Plus / Vue 2 + Element UI / Vue 3 + Ant Design Vue** 三端运行（wrapper 与可用能力按端适配，视觉随组件库）。目标之一是让 AI 生成的页面**可以直接合进代码库**：LLM 只写配置/意图，ES-Plus 负责 Schema 校验 + 确定性编译 + artifact/patch/verify/eval 可验证交付闭环。
 
 中文 | [English](./README.en.md)
+
+> **发布态（2026-12-17）**：本 README 对应 `main` 分支；npm latest 为 `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`。本文提到的自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 等能力尚未随 npm 发布；`npx @es-plus/mcp-server` 目前安装到的是已发布旧版工具面。发版/发布后再撤下本提示。
 
 [![@es-plus/vue3](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![@es-plus/vue2](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -32,7 +34,7 @@
 
 **[在线文档](https://main.esplus-ai.com/)** · **[Playground](https://main.esplus-ai.com/#/playground)** · **[AI CRUD 生成器](https://main.esplus-ai.com/#/ai-crud)** · **[更新日志](https://github.com/liujiaao/es-plus/releases)** · **[v1.4 迁移指南](./docs/migrate-v1.4.md)**
 
-**同一份配置的三个渲染端，各自一个线上站**：[Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) —— 三个站都跑在线上，示例由各自站点的构建与守卫覆盖。
+**同一份配置的三个渲染端，各自一个线上站**：[Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) —— 线上版本以部署记录为准（可能与 `main` 不同步）；示例由各自站点的构建与守卫覆盖。
 
 > **v1.4.0 起重命名**：`es-plus-ui` 已重命名为 [`@es-plus/vue3`](https://www.npmjs.com/package/@es-plus/vue3)，同时新增 Vue 2 渲染器 [`@es-plus/vue2`](https://www.npmjs.com/package/@es-plus/vue2) 与框架无关的 [`@es-plus/core`](https://www.npmjs.com/package/@es-plus/core)。原 `es-plus-ui` 包继续作为 stub 包工作，详见 [迁移指南](./docs/migrate-v1.4.md)。
 
@@ -55,8 +57,10 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 
 - **LLM 产出配置，不产出代码** —— 通过 MCP 把 Schema/约定交给宿主 LLM（Claude Code / Cursor），它只输出一份 JSON
 - **库做校验** —— zod + JSON Schema 在编译前拦下非法配置，坏配置到不了产物
-- **确定性编译** —— 同一份配置永远编译出字节级相同的三端代码，golden 用例语料 × 多类确定性不变量 + esbuild 真语法解析在 CI 守着
-- **三端一致** —— 一份配置通吃 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue
+- **确定性编译** —— 同一份配置永远编译出确定性产物；schema 模式 `pageSchema` 逐字节相同，wrapper/事件/组件按端适配（不是「三端字节级相同」）；golden 语料 × 确定性不变量 + esbuild 真语法解析在 CI 守着
+- **三端可运行** —— 同一份配置/同一 pageSchema 在 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue 运行；能力差异见三端矩阵，视觉随组件库，Vue2 存量示例仍在补齐
+- **自由组合** —— `useComposition` 运行时 + `composition@4`（`Page.vue`：layout stack/grid/tabs + component/slot + wires/guard）；整页 CRUD 装不下的非标页面不被 DSL 锁死
+- **可验证交付** —— `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、eval/claim 阶梯（多数能力尚未发布，见上方发布态）
 
 而且它首先是个**好用的 CRUD 库**：中后台系统 80% 的页面是 CRUD —— 表单查询 → 表格展示 → 弹窗编辑。同一个用户管理页面（查询 + 列表 + 分页 + 行内操作），原生 Element Plus 要写 **151 行**、模板与事件胶水 **115 行**；换成 ES-Plus 后整页 **90 行**、胶水只剩 **27 行**。
 
@@ -87,7 +91,9 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **权限控制** — `permissionValue` 声明式按钮权限，无需 v-if
 - **国际化** — `labelKey` + 自定义翻译函数，兼容任意 i18n 方案
 - **TypeScript** — 完整类型定义 + 44 个跨渲染器契约类型（CI 强制三端同构导出，数量由 `check:readme` 校验）
-- **AI 原生支持** — 配套 MCP Server 和 CLI：MCP 通过协议把 Schema/约定交给宿主 LLM（Claude Code/Cursor）做语义推理，es-plus 负责约束校验 + 确定性编译成可运行页面
+- **自由组合** — `useComposition` / `composition@4`：多区块/自定义布局（stack/grid/tabs + component/slot + wires/guard），可生成也可手写，可 handoff/eject 接管
+- **可验证交付** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval 与 claim 阶梯（发布态见上）
+- **AI 原生支持** — MCP Server（23 tools / 17 front-door）与 CLI：LLM 只写配置/意图，es-plus 负责约束校验 + 确定性编译 + 可验证交付；AI 案例画廊按 origin（AI 生成/冻结配置/手写）如实标注
 
 ---
 

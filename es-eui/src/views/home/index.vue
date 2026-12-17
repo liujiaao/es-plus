@@ -44,7 +44,7 @@
                 <i class="el-icon-right"></i>
               </router-link>
               <router-link
-                to="/component/installation"
+                to="/guide/installation"
                 class="btn btn-default"
               >
                 <span>查看组件</span>

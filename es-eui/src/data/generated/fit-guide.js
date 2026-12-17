@@ -20,6 +20,14 @@ export default {
     {
       "title": "想用 AI 生成页面但要求可控",
       "detail": "生成的是**结构化配置**而不是自由代码：能校验、能 diff、能修。校验失败会给出「改法」而不是一句 schema 报错。"
+    },
+    {
+      "title": "标准 CRUD + 少量非标多区块页",
+      "detail": "标准列表页走整页 CRUD；需要多区块/自定义布局（表单+表格+弹窗+图表/组件）时走自由组合（stack/grid/tabs + component/slot + useComposition），不必在低代码平台和手写之间二选一。"
+    },
+    {
+      "title": "想让 AI 生成后台页，但必须能审、能改、能回滚",
+      "detail": "LLM 只写配置/意图；artifact@3 指纹、patch@1/$id 可审 diff、host-protocol@1/verify_artifact 与 eval 阶梯让生成结果可审查、可增量修改、可验证。注意：单模型/固定语料的评测不是业务正确率保证。"
     }
   ],
   "notFit": [
@@ -38,6 +46,14 @@ export default {
     {
       "title": "只做一个 5 字段的小表单",
       "detail": "引入配置层的成本大于收益。手写几个 el-form-item 更快，也更好改。"
+    },
+    {
+      "title": "任意 BI 大屏 / 自由画布 / 拖拽搭建",
+      "detail": "组合只到 stack/grid/tabs + component/slot，不是任意画布；整页 CRUD schema 也不做任意布局。需要平台/拖拽/大屏时选低代码平台或自研。"
+    },
+    {
+      "title": "想用 AI 自由生成任意界面/营销页/React 应用",
+      "detail": "用 AI 页面生成器或通用 coding agent；es-plus 聚焦 Vue 中后台 CRUD + 受限组合，并把 AI 输出约束为配置/意图。"
     }
   ]
 }

@@ -38,6 +38,8 @@ export const SITE_CHECKS = Object.freeze([
   'check:llms',
   'check:recipe-catalog',
   'check:quickstart-routes',
+  'check:release-state',
+  'check:subsite-facts',
   'check:example-mirror-rate',
   'check:example-self-contained',
   'check:playground-table',

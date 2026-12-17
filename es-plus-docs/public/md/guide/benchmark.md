@@ -159,7 +159,7 @@ es-eui 的 273.8 KB 现在是 Vue 2 + Element UI 的按需部分（228.6 的 `ch
 
 因为它会过期，而且它是**语料决定的**，不是模型决定的：换一批语料、改一处判定口径，同一个模型能差出几十个百分点。把某一晚的数字刻在营销页上，读者第二天就会拿它当承诺。
 
-实时数字看 [片段拼装看板](/fragment-dashboard)：那里的每一行都由 nightly 产物生成，带语料口径与运行日期。复现需要 LLM key 与费用：
+当前读数看 [README 的 heldout 徽章](https://github.com/liujiaao/es-plus/blob/master/README.md) 与仓库内 `__tests__/golden/last-accuracy.json`（每行带模型、日期、语料口径；夜间评测生成）。片段拼装看板只展示「片段 = 工具(冻结入参)」的产物与三端，不含准确率数字。复现需要 LLM key 与费用：
 
 ```bash
 npm run eval:llm -- --limit 5     # 先跑 5 条探针，确认 key / 中继可用
@@ -171,6 +171,24 @@ npm run eval:llm                  # 全量
 - **只覆盖 heldout 语料**，不覆盖任意自然语言。语料外的描述能生成到什么程度，没有度量。
 - **只在一条模型 + 一套 prompt 上测**。换模型或换 steering，数字不迁移。
 - **准确率是「与 golden 一致」，不是「业务正确」**。golden 本身是人写的，它的偏差会原样进入成绩（这个仓库修过两次这类尺子缺陷）。
+
+### 当前实测（2026-12-16 · deepseek-flash · baseline v9）
+
+> 读数随模型/语料/日期变化，不写成长期承诺；口径与定义见 README 与 `docs/internal/wave-2-production-trust-design.md`。
+
+| 口径 | 当前值 | 说明 |
+| --- | --- | --- |
+| `definition95`（门禁） | **95.35%**（205/215）（corpusHash 98ead2e9d6c56485） | 零编辑 182 + 3 轮内脚本化收敛 23；目标 ≥95% |
+| `scoped zero-edit` | **84.65%**（corpusHash 98ead2e9d6c56485） | 只看首轮、只算锁定维度 |
+| `core`（zh / en） | **47.44%** / en 75.79%（corpusHash 98ead2e9d6c56485） | 整份配置四维全等（不做维度裁剪） |
+| `exactIntentFull` | **32.56%**（corpusHash 98ead2e9d6c56485） | 更严的整份配置全等 |
+| `compileRate` | **100%**（453/453）（corpusHash 98ead2e9d6c56485） | 产物经真编译通过（Tier A） |
+| `typecheck` | **99.58%**（238/239）（corpusHash 98ead2e9d6c56485） | 1 例 TS2304（未定义名称） |
+| 弱维（命中/可判） | permissions 40% · tableBtns 48% · operationColumn 60% · membership 64.65% · dataOptions 52.94%（corpusHash 98ead2e9d6c56485） | 这些维度仍需模型/提示词/语料继续补强 |
+
+- 语料：239 例（留出 215）；`vxeConfig` 3/3（100%）；评测命令 `npm run eval:llm`（需要 key/中继，约 1 小时）。
+- 失败样例/逐条明细：`__tests__/golden/last-accuracy-misses.json`（与主产物同一次测量）。
+- **不要把这些数字说成「AI 可用率/准确率保证」**：它们是「明确锁定维度上首轮命中或 ≤3 轮脚本化收敛」「与 golden 一致」的度量，不是业务正确率。
 
 ## 代码行数与事件绑定的缩减
 
@@ -193,5 +211,6 @@ npm run one-config:gen         # 模板 + 胶水 / 整页 两种口径
 
 - [与其它方案对比](/guide/comparison) —— 行数与事件绑定的完整口径
 - [路线图与版本策略](/guide/roadmap) —— 上面这些「还没做完」的项在队列里的位置
-- [片段拼装看板](/fragment-dashboard) —— 准确率的实时数字
+- [为什么是 ES-Plus](/guide/why-es-plus) —— 设计取舍与 AI 可验证交付
+- 当前准确率读数：[README 徽章](https://github.com/liujiaao/es-plus/blob/master/README.md) · `__tests__/golden/last-accuracy.json`
 - [贡献指南](/guide/contributing) —— 改这些守卫与尺子之前需要知道的事

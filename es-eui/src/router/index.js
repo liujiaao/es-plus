@@ -129,15 +129,15 @@ const routes = [
     component: () => import('../views/components-index.vue')
   },
   {
+    // 旧安装页入口：无 name、无 meta，仅保住外链，不计入导航/静态页
+    path: '/component/installation',
+    redirect: '/guide/installation'
+  },
+  {
     path: '/component',
+    redirect: '/components',
     component: () => import('../views/component/index.vue'),
     children: [
-      {
-        path: 'installation',
-        name: 'ComponentInstallation',
-        meta: { title: '组件安装' },
-        component: () => import('../views/component/installation.vue')
-      },
       {
         path: 'quickstart',
         name: 'ComponentQuickstart',

@@ -384,9 +384,7 @@ function main() {
      * 默认子路由的组合）。真正「做了没人找得到」的页面不许进这里 —— 那种要么补入口，要么下架。
      */
     const SUB_ALIASES = {
-      'es-eui': {
-        '/component': '/component/installation（父级 ComponentLayout + 默认子路由，同一页）',
-      },
+      'es-eui': {},
     }
     const aliases = SUB_ALIASES[sub.site] ?? {}
     for (const [aliasPath, reason] of Object.entries(aliases)) {

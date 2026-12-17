@@ -100,6 +100,7 @@ import 'element-ui/lib/theme-chalk/index.css'
 
 // 引入 ES-Plus
 import EsPlus from '@es-plus/vue2'
+import '@es-plus/vue2/dist/style.css'
 import http from '@/utils/request'
 
 Vue.use(ElementUI)
@@ -229,7 +230,7 @@ new Vue({
       </div>
     </section>
 
-    <!-- Step 3: On-demand Import -->
+    <!-- Step 3: Style import + on-demand boundary -->
     <section class="section">
       <div class="step-header">
         <div class="step-number">
@@ -237,58 +238,42 @@ new Vue({
         </div>
         <div class="step-info">
           <h2 class="section-title">
-            按需引入（推荐）
+            样式引入与「按需引入」边界
           </h2>
           <p class="section-desc">
-            借助 babel-plugin-component，我们可以只引入需要的组件，以达到减小项目体积的目的
+            本包当前发布的是整包 dist（`dist/es-plus-vue2.js` 与 `dist/style.css`），没有 `lib/` 分组件产物。
+            因此不要用 `babel-plugin-component` 去配 `@es-plus/vue2`（会解析不到 `lib/` 或 `theme-chalk`）；
+            按下面的方式引入整包与样式即可。
           </p>
         </div>
       </div>
 
       <div class="step-subtitle">
         <i class="el-icon-s-promotion" />
-        <span>首先，安装 babel-plugin-component</span>
+        <span>在入口文件（main.js）里引入 ES-Plus 样式</span>
       </div>
       <div class="code-block">
         <div class="code-header">
-          <span class="code-lang">bash</span>
+          <span class="code-lang">javascript</span>
           <button
             class="copy-btn"
-            @click="copyCode('babelPlugin')"
+            @click="copyCode('styleImport')"
           >
             <i class="el-icon-document-copy" />
             复制
           </button>
         </div>
-        <pre v-pre><code>npm install babel-plugin-component -D</code></pre>
+        <pre v-pre><code>import '@es-plus/vue2/dist/style.css'</code></pre>
       </div>
 
-      <div class="step-subtitle">
-        <i class="el-icon-edit-outline" />
-        <span>然后，将 .babelrc 修改为</span>
-      </div>
-      <div class="code-block">
-        <div class="code-header">
-          <span class="code-lang">json</span>
-          <button
-            class="copy-btn"
-            @click="copyCode('babelrc')"
-          >
-            <i class="el-icon-document-copy" />
-            复制
-          </button>
+      <div class="tip-card">
+        <div class="tip-icon">
+          <i class="el-icon-warning-outline" />
         </div>
-        <pre v-pre><code>{
-  "plugins": [
-    [
-      "component",
-      {
-        "libraryName": "@es-plus/vue2",
-        "styleLibraryName": "theme-chalk"
-      }
-    ]
-  ]
-}</code></pre>
+        <div class="tip-content">
+          <strong>说明</strong>
+          <span>Element UI 的 CSS 与 ES-Plus 的 `dist/style.css` 一起引入；当前版本不做 babel-plugin-component 按需加载（发布产物里没有分组件 lib/ 与独立 theme-chalk）。若后续版本提供分组件产物，请以包内实际 dist/lib 结构与 CHANGELOG 为准。</span>
+        </div>
       </div>
     </section>
 
@@ -303,7 +288,7 @@ new Vue({
             完整引入示例
           </h2>
           <p class="section-desc">
-            以下是在页面中按需引入组件的示例代码
+            以下是在入口文件中完整注册的示例（与上方 main.js 等价；当前版本不支持 babel-plugin-component 按需引入，见 Step 3）
           </p>
         </div>
       </div>
@@ -333,7 +318,7 @@ Vue.prototype.$useDialog = useDialog</code></pre>
         </div>
         <div class="tip-content">
           <strong>提示</strong>
-          <span>完整引入和按需引入两种方式可任选其一，但建议在生产环境使用按需引入以减小打包体积。</span>
+          <span>当前版本只发布整包 dist，不支持 babel-plugin-component 按需引入；完整引入即可（样式见 Step 3）。后续若发布分组件产物，再按 CHANGELOG 切换。</span>
         </div>
       </div>
     </section>
@@ -411,6 +396,7 @@ export default {
 import ElementUI from 'element-ui'
 import 'element-ui/lib/theme-chalk/index.css'
 import EsPlus from '@es-plus/vue2'
+import '@es-plus/vue2/dist/style.css'
 import http from '@/utils/request'
 
 Vue.use(ElementUI)
@@ -469,18 +455,7 @@ Vue.use(EsPlus, {
     defaults: { formLayProps: { labelWidth: '96px' } }
   }
 })`,
-        babelPlugin: 'npm install babel-plugin-component -D',
-        babelrc: `{
-  "plugins": [
-    [
-      "component",
-      {
-        "libraryName": "@es-plus/vue2",
-        "styleLibraryName": "theme-chalk"
-      }
-    ]
-  ]
-}`,
+        styleImport: "import '@es-plus/vue2/dist/style.css'",
         importExample: `import Vue from 'vue'
 import { EsTable, EsForm, useDialog } from '@es-plus/vue2'
 

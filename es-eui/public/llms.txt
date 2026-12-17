@@ -40,8 +40,8 @@ npm i @es-plus/vue2 element-ui
 ## 组件文档
 
 - [组件总览](https://esui.esplus-ai.com/components/)
-- [组件安装](https://esui.esplus-ai.com/component/)
-- [组件安装](https://esui.esplus-ai.com/component/installation/)
+- [组件快速开始](https://esui.esplus-ai.com/component/installation/)
+- [组件快速开始](https://esui.esplus-ai.com/component/)
 - [组件快速开始](https://esui.esplus-ai.com/component/quickstart/)
 - [EsTable 表格](https://esui.esplus-ai.com/component/estable/)
 - [EsTable 列配置](https://esui.esplus-ai.com/component/estable-columns/)

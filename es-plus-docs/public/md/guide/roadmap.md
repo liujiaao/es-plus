@@ -30,14 +30,17 @@ type: 'guide'
 | 全站搜索覆盖 | `npm run check:search-index` | 路由 ↔ 索引**双向**闭包：每个内容页都要可搜，每条搜索结果都要是真页面；组件/高级/案例/AI 案例逐条可搜，标题锚点算法与正文渲染器逐字一致 |
 | 可访问性基线 | `npm run check:a11y` | skip link、焦点环、减少动效、25 组配色的 WCAG 对比度、`<html lang>` 跟随语言（英文站不再声明 zh-CN） |
 | 生态内容（本页所在的一组） | `npm run check:nav-coverage`、`npm run check:sitemap` | FAQ、对比、基准、路线图、Vue 2 周期、贡献指南 |
+| 自由组合（多区块/自定义布局） | `check:composition-contract`、`check:composition-gallery`、`check:composition-eval` | `composition@4`：layout stack/grid/tabs + component/slot + wires/guard + `Page.vue`；`useComposition` 运行时 + debug 三视图；运行中的组合工作台演示列入下一步 |
+| AI 可验证交付契约 | `check:artifact-envelope`、`check:patch-roundtrip`、`check:host-protocol`、`check:debug-catalog` | `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、错误码目录；站点集中展示页列入下一步 |
+| 两条主线的可运行示例 | `check:quickstart-routes`、`check:ai-cases`、`check:ai-evidence`、e2e | 整页 CRUD（旗舰/AI 生成/AI 画廊/AI 工坊/12 个 EsCrudPage 示例）与自由组合（useComposition/片段拼装）；完整故事页与运行中的组合工作台列入下一步 |
 
-完整的守卫清单在仓库 `package.json` 的 `check:*` 脚本里 —— 九十余条，每一条的文件头都写了它守的是哪个已发生的缺陷。
+完整的守卫清单在仓库 `package.json` 的 `check:*` 脚本与 [GUARDS-INDEX](https://github.com/liujiaao/es-plus/blob/master/docs/internal/GUARDS-INDEX.md) 里 —— 180 余条，每一条的文件头都写了它守的是哪个已发生的缺陷。
 
 ## 正在做的事
 
 ### 1. 首屏按需引入（vxe 三站、Element Plus、指南正文都已落地）
 
-现状：主站约 449 KB gz（目标 300）、es-pc 604.9（目标 400）、es-eui 273.8（**已达标**）。已经拿走的几笔：
+现状：以 [性能与准确率基准](/guide/benchmark) 的带日期实测为准（2026-12-17 复测：主站 475.2 KB、es-pc 627.8 KB、es-eui 286.1 KB；目标 300 / 400 / 400，均未破回归线；es-eui 已达标）。已经拿走的几笔：
 
 - **vxe-table 344.2 KB（主站）**：只有在 `/advanced/vxe-table` 与 `/ai-gallery/<id>` 才会注册，改的是「路由门前动态 import + 一份要和数据对得上的路由清单」。
 - **vxe（两个子站）**：同一笔，es-pc 1027.9 → 683.9、es-eui 667.6 → 325.4。Vue 2 那边是 `Vue.use` 而不是 `app.use`，注册顺序（先 `vxe-pc-ui` 再 `vxe-table`）写进了 `vxe-install.js`。
@@ -54,14 +57,18 @@ type: 'guide'
 
 ### 3. 生成准确率的语料与尺子
 
-准确率不是模型单方面的成绩，语料与判定口径决定一半。正在做的是让每条判据都能被复读：golden 的每个「没写」与「写了 false」都要有依据，尺子本身的缺陷要有回归测试。实时数字见 [片段拼装看板](/fragment-dashboard)。
+准确率不是模型单方面的成绩，语料与判定口径决定一半。正在做的是让每条判据都能被复读：golden 的每个「没写」与「写了 false」都要有依据，尺子本身的缺陷要有回归测试。当前读数与口径见 [性能与准确率基准](/guide/benchmark)、README 徽章与 `__tests__/golden/last-accuracy.json`；片段拼装看板不含准确率数字。
+
+### 4. 两条主线与 AI 可验证交付的站点展示
+
+正在做：新增「两条主线」总览、整页 CRUD 完整故事页、运行中的自由组合工作台（composition@4 + useComposition + debug + handoff/verify）、AI 可验证交付页与能力地图；并把首页/导航重排为两条主线优先。已先完成 quickstart 语义修正、AI 案例 origin/per-site claim/replay 纠错与 `check:ai-evidence`；其余随站点下一批变更落地。
 
 ## 明确不做的事
 
 - **不做低代码平台**。没有可视化搭建器，没有服务端渲染引擎。JSON 描述 CRUD 页面，渲染在你自己的 Vue 工程里。与 amis 这类「整页 DSL + 平台」的边界见 [与其它方案对比](/guide/comparison)。
 - **不引入第二套组件体系**。渲染端就是 Element Plus / Element UI / Ant Design Vue —— 这是「同一份配置三端可用」成立的前提，换掉它等于换掉产品。
 - **不承诺未实测的性能数字**。文档里的每个性能说法都要能指向一条命令。
-- **不接任意布局编排**。仪表盘、大屏不在 schema 的表达范围里，也不打算扩进去。
+- **整页 CRUD schema 不做任意布局编排**。多区块/自定义布局走组合（`composition@4` 的 stack/grid/tabs + component/slot + `useComposition`）；仪表盘、大屏、自由画布仍不在表达范围里，也不打算扩进去。
 
 ## 版本策略
 

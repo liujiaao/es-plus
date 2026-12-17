@@ -75,7 +75,7 @@ main.staticPages = 14
 main.navTargets = 43
 main.i18nKeys = 57
 es-pc.staticPages = 29
-es-eui.staticPages = 40
+es-eui.staticPages = 39
 <!-- structure-facts:end -->
 ```
 

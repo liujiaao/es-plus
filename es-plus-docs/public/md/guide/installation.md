@@ -7,6 +7,10 @@ type: 'guide'
 ---
 # 安装
 
+:::warning 发布态（2026-12-17）
+本文档对应 `main` 分支；npm latest 为 `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`。文中自由组合（composition@4 / useComposition）、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 等能力尚未随 npm 发布；直接 `npm install` 得到的是已发布版本。发版/部署后撤下本提示并同步 README / 版本文档。
+:::
+
 ES-Plus 在 npm 上以多包形式发布。根据使用的 Vue 版本选择对应渲染层：
 
 | 包 | 适用 | 安装命令 |

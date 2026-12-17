@@ -1,8 +1,10 @@
 # ES-Plus
 
-Make AI-generated CRUD pages **safe to merge**: the LLM writes a single JSON config, ES-Plus handles schema validation + deterministic compilation, emitting runnable code for **Vue 3 + Element Plus / Vue 2 + Element UI / Vue 3 + Ant Design Vue** in one shot — one config, three renderers, byte-reproducible.
+The configuration layer for admin CRUD: **full-page CRUD** (one JSON config → query/table/dialog/actions/permissions/i18n) and **free composition** (multi-block / custom layouts: fragments + components + stack/grid/tabs), runnable on **Vue 3 + Element Plus / Vue 2 + Element UI / Vue 3 + Ant Design Vue** from the same config / same `pageSchema` (wrappers and available capabilities adapt per renderer; visuals follow the UI library). One goal is to make AI-generated pages **safe to merge**: the LLM only writes config/intent; ES-Plus handles validation, deterministic compilation, and a verifiable delivery loop (artifact/patch/verify/eval).
 
 [中文](./README.md) | English
+
+> **Release state (2026-12-17)**: this README tracks `main`. npm latest is `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact` and related capabilities are not yet published to npm; `npx @es-plus/mcp-server` currently installs the older published tool surface. This notice will be removed after release.
 
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -31,8 +33,10 @@ ES-Plus flips this around: **let the LLM do what it's good at (turn requirements
 
 - **The LLM emits config, not code** — via MCP, the host LLM (Claude Code / Cursor) receives the schema & conventions and outputs a single JSON
 - **The library validates** — zod + JSON Schema reject invalid config before compilation; bad config never reaches the output
-- **Deterministic compilation** — the same config always compiles to byte-identical code across all three renderers, guarded in CI by a golden corpus × determinism invariants + real esbuild parsing
-- **Three renderers, one config** — Vue 3 + Element Plus, Vue 2 + Element UI, Vue 3 + Ant Design Vue
+- **Deterministic compilation** — the same config always compiles to deterministic output; in schema mode `pageSchema` is byte-identical, while wrappers/events/components adapt per renderer (not "byte-identical wrappers"); guarded in CI by a golden corpus × determinism invariants + real esbuild parsing
+- **Three renderers, one config** — the same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 2 + Element UI, and Vue 3 + Ant Design Vue; capability differences are listed in the matrix, visuals follow the UI library (Vue2 examples are still being aligned)
+- **Free composition** — `useComposition` runtime + `composition@4` (`Page.vue`: stack/grid/tabs + component/slot + wires/guard); non-standard multi-block pages are not locked into a rigid CRUD schema
+- **Verifiable delivery** — `artifact@3`, `patch@1` (`$id`/diff/nextHash), `host-protocol@1`, `verify_artifact`, handoff/eject, eval + claim ladder (most capabilities are not yet published; see the release notice above)
 
 And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD — form query → table → dialog edit. For one user-management page (query + list + pagination + row actions), raw Element Plus takes **151 lines** — **115** of them markup and event glue; with ES-Plus the same page is **90 lines** with just **27** lines of glue.
 
@@ -56,14 +60,16 @@ And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD �
 - **Config-driven** — JSON config generates forms, tables, and dialogs
 - **Auto linkage** — EsForm inside EsTable: query, reset, pagination work automatically
 - **Programmatic dialogs** — `useDialog()` with JSX render, form validation, nested dialogs
-- **14 input types** — Input, InputNumber, Select, DatePicker, TimePicker, Cascader, Radio, Checkbox, Switch, Slider, Rate, ColorPicker, Transfer, Upload
+- **16 input types** — Input, InputNumber, Select, DatePicker, TimePicker, Cascader, TreeSelect, Autocomplete, Radio, Checkbox, Switch, Slider, Rate, ColorPicker, Transfer, Upload
 - **Adaptive height** — ResizeObserver auto-recalculates table height
 - **Cross-page selection** — `cachePageSelection` preserves checkbox state across pages
 - **Backend-agnostic** — `configTableOut` maps any API response structure
 - **Permission control** — `permissionValue` on buttons, no `v-if` needed
 - **i18n** — `labelKey` + custom translate function, works with any i18n library
 - **TypeScript** — Full type definitions + 44 cross-renderer contract types (CI-enforced parity across all three renderers, count verified by `check:readme`)
-- **AI-native** — Official MCP Server and CLI for natural-language page generation
+- **Free composition** — `useComposition` / `composition@4`: multi-block/custom-layout pages (stack/grid/tabs + component/slot + wires/guard); generated or hand-written, with handoff/eject
+- **Verifiable delivery** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval & claim ladder (see the release notice above)
+- **AI-native** — MCP Server (23 tools / 17 front-door) and CLI: the LLM writes config/intent; ES-Plus validates, compiles deterministically and supports a verifiable delivery loop; the AI gallery labels origin (AI-generated / frozen config / hand-written)
 
 ---
 
