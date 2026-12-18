@@ -139,7 +139,8 @@ function toolSourceHash() {
         // 必须用**仓库相对路径**：绝对路径在 Windows（E:/…）与 CI Linux（/home/runner/…）不同，
         // 会让快照 sourceHash 跨平台失配（2026-12-18 发版 CI 实测：本地通过、CI 红）。
         h.update(relative(ROOT, q).replace(/\\/g, '/'))
-        h.update(readFileSync(q))
+        // 行尾归一：Windows 工作区可能是 CRLF、CI Linux 是 LF；不归一会让 sourceHash 跨平台失配
+        h.update(readFileSync(q, 'utf8').replace(/\r\n/g, '\n'))
       }
     }
   }
