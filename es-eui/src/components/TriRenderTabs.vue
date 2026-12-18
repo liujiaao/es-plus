@@ -222,7 +222,7 @@ export default {
 
 .tri-stat-num {
   font-weight: 700;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-stat-pkg {
@@ -253,20 +253,28 @@ export default {
 
 .tri-proof-header code {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-proof-header strong {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-proof {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
+@media (max-width: 767px) {
+  .tri-proof {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .tri-proof-pane {
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   overflow: hidden;
@@ -355,7 +363,7 @@ export default {
 .tri-pkg {
   padding: 4px 10px;
   background: #f7fafc;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   border-radius: 4px;
   font-family: 'Fira Code', Consolas, monospace;
   font-size: 13px;

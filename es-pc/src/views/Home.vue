@@ -350,7 +350,7 @@ const techs = [
 }
 
 .hero-shot figcaption a {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   text-decoration: none;
 }
 
@@ -406,7 +406,7 @@ const techs = [
   padding: 4px 14px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   background: var(--es-brand-primary-light);
   border: 1px solid var(--es-border-light);
   border-radius: 20px;
@@ -483,7 +483,7 @@ const techs = [
 }
 
 .ai-entry-card:hover {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   transform: translateY(-2px);
 }
 
@@ -521,7 +521,7 @@ const techs = [
 
 .section-desc code {
   background: var(--es-brand-tint);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 13px;
@@ -541,7 +541,7 @@ const techs = [
 
 .l2-note code {
   background: var(--es-brand-tint);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 12px;
@@ -565,7 +565,7 @@ const techs = [
 
 .feature-icon {
   font-size: 36px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .es-plus-intro {
@@ -581,7 +581,7 @@ const techs = [
 }
 
 .esplus-comp-card:hover {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   transform: translateY(-2px);
   box-shadow: var(--es-shadow-md);
 }
@@ -589,7 +589,7 @@ const techs = [
 .esplus-comp-name {
   font-size: 18px;
   font-weight: 600;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   margin-bottom: 6px;
 }
 

@@ -217,7 +217,7 @@ export default {
     }
 
     &.active {
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       color: var(--es-brand-strong);
       background: #faf7ff;
     }

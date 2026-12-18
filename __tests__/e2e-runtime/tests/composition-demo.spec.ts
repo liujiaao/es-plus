@@ -342,3 +342,29 @@ test('⑤ 意图 / 生成物 / 手写代码 tabs：真实内容、复制、下�
   // 生成页仍然真实可用（标签页操作不破坏运行区）
   await expect(gen.locator('.el-table__row')).toHaveCount(6)
 })
+
+// audit-main M-01 回归：/demos/composition（生成页 + 手写页都装了 mock httpRequest）→ 手写组合页 →
+// 片段拼装看板。此前卸载顺序把全局 httpRequest 恢复成已卸载的 OrderOps mock，导致看板 0 行 + pageerror。
+// 修法：mock-ops 的请求栈（installMockRequest）按栈顶恢复；这里用真实三步导航锁住。
+test('离开组合页后 mock httpRequest 不泄漏：手写页 → 片段拼装看板仍是 37 条/8 行且无 pageerror', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+
+  await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator(LAB)).toBeVisible({ timeout: 90_000 })
+
+  // 经侧栏进入手写组合页，再经侧栏进入片段拼装看板（复现审查路径）
+  await page.locator('aside a, .app-sidebar a, .sidebar a').filter({ hasText: 'useComposition 手写组合页' }).first().click()
+  await expect(page).toHaveURL(/#\/advanced\/use-composition/)
+  await expect(page.locator('h1')).toContainText('不用生成器')
+
+  // 回到组合页再进片段看板：覆盖「生成页与手写页同时挂载后卸载」的泄漏路径
+  await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator(LAB)).toBeVisible({ timeout: 90_000 })
+  await page.locator('aside a, .app-sidebar a, .sidebar a').filter({ hasText: '片段拼装看板' }).first().click()
+  await expect(page).toHaveURL(/#\/fragment-dashboard/)
+  await expect(page.locator('[data-testid="fd-count"]')).toContainText('37 条命中', { timeout: 30_000 })
+  await expect(page.locator('.el-table__row').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator('.el-table__row')).toHaveCount(8)
+  expect(errors, '不应再有 OrderOps mock 泄漏导致的 pageerror').toEqual([])
+})

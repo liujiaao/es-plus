@@ -403,7 +403,7 @@ export default {
 }
 
 .nva-tabs button.active {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   color: var(--es-brand-strong);
   background: var(--es-brand-tint);
 }

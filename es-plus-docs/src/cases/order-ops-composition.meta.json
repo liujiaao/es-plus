@@ -1,0 +1,130 @@
+{
+  "id": "order-ops-composition",
+  "title": "订单运营工作台（OrderOps）· 组合 composition@4",
+  "mode": "sfc",
+  "target": "vue3",
+  "generatedAt": "2026-12-18",
+  "origin": "config",
+  "originNote": "冻结配置（非模型）：intent 由仓库手写（docs/demos/composition/intent.json），生成过程未调用任何 LLM；它经真实 generate_composition（composition@4 真 handler）确定性生成，产物与 /demos/composition 正在运行的生成页逐字节相同。AI 组合（模型写 intent）的真实冻结记录仍缺 —— 本案例不冒充 origin=ai。",
+  "provenance": {
+    "origin": "config",
+    "model": null,
+    "llmCalls": 0,
+    "handwrittenIntent": true,
+    "intent": "docs/demos/composition/intent.json",
+    "generator": "generate_composition（mcp-server 真 handler；contract es-plus.composition@4）",
+    "generatedBy": "scripts/gen-ai-composition-case.mjs",
+    "generatedAt": "2026-12-18",
+    "command": "node scripts/gen-ai-composition-case.mjs",
+    "note": "模型写 intent 的 AI 组合案例尚未取得真实取证；本案例是「手写 intent → 确定性生成」的 config 出处。"
+  },
+  "contract": "es-plus.composition@4",
+  "fingerprint": "e64b821cbf52c9c0",
+  "nodes": [
+    "filters.vue",
+    "orders.vue",
+    "edit.vue"
+  ],
+  "layout": "tabs",
+  "behavior": "data-wiring",
+  "verify": {
+    "passed": true,
+    "checks": 7,
+    "contract": "esplus.verify@1"
+  },
+  "readPageReplay": {
+    "kind": "composition",
+    "contract": "es-plus.composition-source@1",
+    "pageIdentical": true,
+    "fingerprintEqual": true,
+    "note": "工作台 read_page 记录的回读 plan（含归一化 intent 默认值）再喂回真 handler，产物与原产物逐字节相同；check:ai-cases 会重跑这条回读重放。"
+  },
+  "handoff": {
+    "supported": false,
+    "claimOk": false,
+    "ejectOk": false,
+    "note": "组合页没有 handoff@1 元数据，esplus_claim / esplus_eject 真实返回 no-handoff-meta；未伪造成功。"
+  },
+  "compat": {
+    "targets": [
+      {
+        "target": "vue3",
+        "compiled": true,
+        "pageLines": 134
+      },
+      {
+        "target": "antdv",
+        "compiled": true,
+        "pageLines": 134
+      },
+      {
+        "target": "vue2",
+        "compiled": true,
+        "pageLines": 187
+      }
+    ],
+    "esEui": {
+      "vue": "2.6.14",
+      "compositionApi": "1.7.2",
+      "verdict": "not-runnable-as-is",
+      "note": "Vue 2.6.14 + @vue/composition-api：es-eui 上 not-runnable-as-is（生成片段按 Vue 2.7 形状从 vue 导入 defineComponent/ref）；vue2 形状产物过 vue@2.7 compiler-sfc。"
+    },
+    "esPc": {
+      "status": "running",
+      "note": "es-pc /demos/composition 真实运行同 plan 的 antdv 生成页（宿主注入 mock、slot header、页面事件）；主站运行 vue3。"
+    }
+  },
+  "workbench": {
+    "route": "/demos/composition",
+    "generatedDir": "docs/demos/composition/generated",
+    "sourceIntent": "docs/demos/composition/intent.json",
+    "e2e": "composition-demo.spec.ts",
+    "claim": "主站真实运行 + e2e；es-pc 同 plan 的 antdv 生成页真实运行（子站 claim 按守则封顶 compile）；es-eui 实测 not-runnable-as-is。"
+  },
+  "evidence": {
+    "verify": "docs/demos/composition/verify.json",
+    "readPage": "docs/demos/composition/read-page.json",
+    "compat": "docs/demos/composition/compat.json",
+    "handoff": "docs/demos/composition/handoff.json",
+    "mcpCalls": "docs/demos/composition/mcp-calls.json"
+  },
+  "files": [
+    {
+      "path": "filters.vue",
+      "language": "vue",
+      "lines": 64,
+      "bytes": 1558,
+      "sha256": "855d9a17d3c8c9a788f03c896f660b1521d22ce26016f8a7ecd11a33a6e0b255"
+    },
+    {
+      "path": "orders.vue",
+      "language": "vue",
+      "lines": 50,
+      "bytes": 1576,
+      "sha256": "3ead9ced461d813e94710ef9d4fecffd288e8a2337ee6b386f596daefa62295d"
+    },
+    {
+      "path": "edit.vue",
+      "language": "vue",
+      "lines": 139,
+      "bytes": 3307,
+      "sha256": "b745af6bca08ba827b8d61565d500d2dc7d4efcb6696bd304dbfc6d590bdbbeb"
+    },
+    {
+      "path": "Page.vue",
+      "language": "vue",
+      "lines": 134,
+      "bytes": 6549,
+      "sha256": "edd0c7a160fb3144bc873f862338423d80fbbf5038238587174dddcfeeb35aaa"
+    }
+  ],
+  "e2e": [
+    "ai-gallery.spec.ts",
+    "composition-demo.spec.ts"
+  ],
+  "gallery": {
+    "route": "/ai-gallery/order-ops-composition",
+    "note": "画廊详情只展示来源/取证/产物并指向运行页；运行页本身是 /demos/composition（主站）/ es-pc 同名路由。"
+  },
+  "nonAiBoundary": "AI 组合（模型写 composition intent）尚无真实冻结记录：本仓库没有可回放的 origin=ai 组合产物，因此本案例登记为 origin=config（手写 intent → 确定性生成），不冒充 AI 生成。补齐方式：在具备模型凭据的环境真实调用模型写 intent → 人工/脚本冻结 → 按同一重放判据登记 origin=ai（见 docs/ai/ai-showcase.md 与 P2 报告）。"
+}

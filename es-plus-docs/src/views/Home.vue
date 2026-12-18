@@ -741,7 +741,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
 .hero-shot-tab.is-active {
   color: var(--es-accent-text);
-  border-bottom-color: var(--es-brand-primary);
+  border-bottom-color: var(--es-brand-strong);
 }
 
 .hero-shot {
@@ -1193,7 +1193,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
 
   &:hover {
     transform: translateY(-3px);
-    border-color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
     box-shadow: var(--es-shadow-md);
   }
 }
@@ -1301,7 +1301,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
     box-shadow var(--es-duration-base) var(--es-ease);
 
   &:hover {
-    border-color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
     box-shadow: var(--es-shadow-md);
   }
 
@@ -1341,7 +1341,7 @@ $font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', '
   margin-bottom: var(--es-space-1);
   background: var(--es-brand-tint);
   border-radius: var(--es-radius-sm);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .component-tag {

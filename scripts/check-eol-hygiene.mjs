@@ -61,6 +61,11 @@ function main() {
       continue // 已删除但还在索引里：不归本守卫管
     }
     if (buf.includes(0)) continue // 二进制
+    // UTF-8 BOM 会吃掉 markdown 首行 `# 标题`（audit-main M-02：migration.md 曾整页无 h1）
+    if (rel.endsWith('.md') && buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+      problems.push(`${rel}: 含 UTF-8 BOM（U+FEFF）—— 去掉 BOM；否则 markdown 首行标题不会被识别`)
+      continue
+    }
     const text = buf.toString('utf8')
     scanned++
 

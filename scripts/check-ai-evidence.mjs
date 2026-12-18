@@ -57,6 +57,34 @@ check(flagship?.claim === 'compile' && flagship?.sites?.['es-plus-docs'] === 'co
 check(purchase?.claim === 'compile' && purchase?.sites?.['es-plus-docs'] === 'compile', 'purchase-approval 无浏览器 e2e/不可重放，应降为 compile')
 check(cases.filter((c) => c.claim === 'execute').every((c) => (c.e2e ?? []).length > 0), '存在无 e2e 却标 execute 的案例')
 
+// ── 1b) composition@4 案例的出处边界 ───────────────────────────────────
+// 画廊里有了 composition 案例，但**不能**把它说成「AI 生成的组合」：当前仓库没有真实
+// 模型写 composition intent 的冻结记录。本案例是 origin=config（手写 intent → 真
+// generate_composition → 可重放）。以下断言钉住这条边界与它的运行取证，防止以后
+// 把「有组合案例」误读成「AI 组合已取证」。
+const comp = cases.find((c) => c.id === 'order-ops-composition')
+check(!!comp, 'manifest 缺少 composition@4 案例 order-ops-composition')
+if (comp) {
+  check(comp.origin === 'config', `order-ops-composition 的 origin 应为 config（手写 intent + 确定性生成），实际 ${comp.origin}`)
+  check(comp.replay?.kind === 'composition-plan', `order-ops-composition 的 replay.kind 应为 composition-plan，实际 ${comp.replay?.kind}`)
+  check((comp.provenance ?? {}).model == null, 'order-ops-composition 的 provenance.model 必须为空（它不是模型产物）')
+  check((comp.e2e ?? []).includes('composition-demo.spec.ts'), 'order-ops-composition 必须登记运行页 e2e（composition-demo.spec.ts）')
+  check((comp.e2e ?? []).includes('ai-gallery.spec.ts'), 'order-ops-composition 必须登记画廊 e2e（ai-gallery.spec.ts）')
+  check(comp.host?.kind === 'custom' && comp.host?.route === '/ai-gallery', 'order-ops-composition 应由画廊详情页承载（custom → /ai-gallery）')
+  check((comp.guards ?? []).includes('check:composition-demo'), 'order-ops-composition 的承诺应交给 check:composition-demo 承担（工作台产物新鲜度）')
+  const meta = existsSync(join(ROOT, comp.artifacts.meta)) ? JSON.parse(read(comp.artifacts.meta)) : null
+  check(!!meta, 'order-ops-composition 缺少 meta.json')
+  if (meta) {
+    check(meta.origin === 'config' && meta.provenance?.model == null, 'composition 案例 meta 必须如实写 origin=config / model=null')
+    check(/LLM|非模型|手写/.test(meta.originNote ?? ''), 'composition 案例 meta.originNote 未说明「手写 intent、非模型」')
+    check(/不冒充|尚无|待/.test(meta.nonAiBoundary ?? ''), 'composition 案例 meta.nonAiBoundary 未写清「AI 组合尚无真实取证、不冒充」')
+    check(meta.verify?.passed === true, 'composition 案例 meta.verify 未记录 verify_artifact 通过')
+    check(meta.compat?.esEui?.verdict === 'not-runnable-as-is', 'composition 案例 meta.compat.esEui 未如实记录 Vue 2.6 not-runnable-as-is')
+    check(meta.readPageReplay?.pageIdentical === true, 'composition 案例 meta.readPageReplay 未记录回读重放逐字节一致')
+    check(meta.workbench?.generatedDir === 'docs/demos/composition/generated', 'composition 案例 meta.workbench.generatedDir 应指向正在运行的工作台生成目录')
+  }
+}
+
 // ── 2) registry / case-plan 带出处与可下载 schema ───────────────────────
 const planSrc = read('scripts/lib/case-plan.mjs')
 check(planSrc.includes('origin:') && planSrc.includes('sites:') && planSrc.includes('e2e:'), 'case-plan 未把 origin/sites/e2e 写进 registry')
@@ -90,6 +118,35 @@ for (const [file, site] of [
   check(s.includes('v-if="item.schema"'), `${file} 下载 schema 未按 schema 有无显隐`)
   check(s.includes(site), `${file} 缺少本端 SITE key ${site}`)
   check(s.includes('可交互（有 e2e）') && s.includes('冻结配置 · 非模型') && s.includes('手写页'), `${file} claim/origin 标签未更新`)
+}
+
+// ── 3b) 三站画廊的 composition 入口与诚实叙事 ───────────────────────────
+for (const [file, site] of [
+  ['es-plus-docs/src/views/AiGallery.vue', 'es-plus-docs'],
+  ['es-pc/src/views/AiGallery.vue', 'es-pc'],
+  ['es-eui/src/views/ai-gallery.vue', 'es-eui'],
+]) {
+  if (!existsSync(join(ROOT, file))) continue
+  const s = read(file)
+  check(s.includes('order-ops-composition.plan.json'), `${file} 未 import composition 案例 plan（宿主未接线）`)
+  check(s.includes('composition-plan'), `${file} 未识别 composition-plan 回放类型`)
+  check(s.includes('gallery-composition-note'), `${file} 缺 composition 案例的诚实说明块`)
+  check(/origin=config（非模型）|origin=config/.test(s), `${file} 的 composition 说明未写明 origin=config（非模型）`)
+  check(/不把非 AI 来路标成 origin=ai|不冒充/.test(s), `${file} 未声明「不把非 AI 来路标成 origin=ai」`)
+  check(/AI 组合（模型写 intent）尚无真实冻结记录|AI 组合.*真实冻结记录/.test(s), `${file} 未说明 AI 组合 origin 仍缺真实取证`)
+  check(/AiCompositionCase|ai-composition-case/.test(s), `${file} 未渲染 composition 案例详情组件`)
+  check(
+    s.includes('gallery-search') && s.includes('gallery-origin-filter') && s.includes('gallery-cluster-filter'),
+    `${file} 未提供搜索 / 出处 / 能力簇筛选（新增案例需可被筛到）`
+  )
+  if (site === 'es-eui') {
+    check(/not-runnable-as-is|Vue 2\.6/.test(s), `${file} 未说明 es-eui（Vue 2.6）上组合生成物不可直接运行`)
+  } else {
+    check(
+      s.includes('run-route="/demos/composition"') && s.includes('to="/demos/composition"'),
+      `${file} 未指向运行中的组合工作台 /demos/composition`
+    )
+  }
 }
 
 // ── 4) AI 工坊：回放只筛 AI origin；文案/引擎标签/元数据 ─────────────────
@@ -136,6 +193,24 @@ const crudSpec = read('__tests__/e2e-runtime/tests/ai-crud.spec.ts')
 check(crudSpec.includes("c.origin === 'ai'"), 'ai-crud e2e 回放集合未改为 origin=ai')
 check(crudSpec.includes('生成于') && crudSpec.includes('回放（AI 冻结配置）'), 'ai-crud e2e 未同步新回放文案')
 
+// ── 7) composition@4 案例：文档 / e2e 与 manifest 同步 ───────────────────
+check(showcase.includes('order-ops-composition'), 'ai-showcase 未登记 composition@4 案例 order-ops-composition')
+check(showcase.includes('composition-plan'), 'ai-showcase 未说明 composition 冻结 intent 的重放判据（composition-plan）')
+check(/AI 组合[^\n]*(尚无|待补|缺)/.test(showcase), 'ai-showcase 未说明「AI 组合 origin 仍缺真实取证」')
+check(/不把非 AI 来路标成 origin=ai|不冒充/.test(showcase), 'ai-showcase 未说明不把非 AI 来路标成 origin=ai')
+check(
+  gallerySpec.includes('ai-composition-case') && gallerySpec.includes('order-ops-composition'),
+  'ai-gallery e2e 缺 composition 案例卡片/详情断言'
+)
+check(
+  gallerySpec.includes('gallery-search') && gallerySpec.includes('gallery-origin-filter') && gallerySpec.includes('gallery-cluster-filter'),
+  'ai-gallery e2e 缺 搜索/出处/能力簇筛选 断言'
+)
+check(
+  gallerySpec.includes('acc-run-link') && gallerySpec.includes('comp-generated-page'),
+  'ai-gallery e2e 未验证「从 composition 详情打开 /demos/composition 并真实运行」'
+)
+
 report.finish(
-  `✅ check:ai-evidence：${passed} 项通过（origin/per-site claim/replay · 三站画廊/宿主 · AI 工坊回放 · 全簇/下载 · showcase/e2e 同步）`,
+  `✅ check:ai-evidence：${passed} 项通过（origin/per-site claim/replay · 三站画廊/宿主 · AI 工坊回放 · 全簇/下载 · composition@4 出处边界 · showcase/e2e 同步）`,
 )

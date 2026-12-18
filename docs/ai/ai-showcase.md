@@ -9,20 +9,34 @@
 ## 一分钟版
 
 ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份配置/意图（仅 origin=ai 的案例），确定性生成器把配置变成可运行页面；三端（Vue 3 + Element Plus / Vue 3 + Ant Design Vue / Vue 2 + Element UI）共用同一份配置与产物。**
-案例页同时收录 AI 生成、冻结配置（手写配置，0 次模型调用）与手写页三类对照，并在每张卡片上标明 origin、三站各自 claim 与 replay —— 不会把「手写冻结配置」说成「模型写的」。
+案例页同时收录 AI 生成、冻结配置（手写配置/手写 intent，0 次模型调用）与手写页三类对照，并在每张卡片上标明 origin、三站各自 claim 与 replay —— 不会把「手写冻结配置」说成「模型写的」。
+当前 11 条里 **2 条 origin=ai**（`purchase-approval`、`employee-roster`，均为 CRUD）、**7 条 origin=config**（6 条 CRUD 冻结配置 + 1 条 composition@4 冻结 intent）、**2 条 origin=handcrafted**；**AI 组合（模型写 composition intent）尚无真实冻结记录**（见下「composition@4 案例」）。
 
 ## 页面地图
 
 | 页面 | 它证明什么 | 证据（可机械复查） |
 | --- | --- | --- |
-| `/#/ai-gallery`（AI 与配置案例画廊） | 全部案例（AI 生成 / 冻结配置 / 手写）按能力簇列出；显示 origin、本端 claim、replay 与产物，可下载 | 清单来自 `docs/cases/ai-cases.json`；新增案例不必改页面；origin/sites/e2e 进 registry |
-| `/#/ai-gallery/:id` | 通用宿主案例的产物**真的能跑**（查询、分页、弹窗、批量、树表、行内编辑；按案例） | Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`）；只有挂了 e2e 的端才标 execute |
+| `/#/ai-gallery`（AI 与配置案例画廊） | 全部案例（AI 生成 / 冻结配置 / 手写）按能力簇列出；显示 origin、本端 claim、replay 与产物，可下载；支持搜索 / 出处 / 能力簇筛选 | 清单来自 `docs/cases/ai-cases.json`；新增案例不必改页面；origin/sites/e2e 进 registry；`check:ai-cases` 守接线与可重放 |
+| `/#/ai-gallery/:id` | 通用宿主案例的产物**真的能跑**（查询、分页、弹窗、批量、树表、行内编辑；按案例）；composition 案例展示来源/取证/产物并指向运行页 | Playwright e2e（`__tests__/e2e-runtime/tests/ai-gallery.spec.ts`）；只有挂了 e2e 的端才标 execute |
+| `/#/ai-gallery/order-ops-composition` | composition@4 案例（**origin=config，非模型**）：手写 intent → 真 `generate_composition` → 与 `/demos/composition` 正在运行的生成页逐字节相同；展示取证、组成、产物与下载 | `check:ai-cases`（composition-plan 重放：产物包 == 真 handler(冻结 intent) == 工作台运行文件 + `read_page` 回读重放）；e2e `ai-gallery.spec.ts` + `composition-demo.spec.ts` |
 | `/#/ai-generated` | 一句话 → 采购申请审批页，产物未手改 | `check:generated-case` 逐条断言（reactions / permissionValue / 操作列 / dataOptions） |
 | `/#/ai-gallery/workflows` | 工作流覆盖的 15 个工具各被**真调用**一次（含 `generate_scene(handoff:true)` / `esplus_claim` / `esplus_eject` 的 handoff 链），出参即页面证据 | `check:ai-workflows`（调用记录与页面逐项对账） |
 | `/#/ai-gallery/composition` | 18 例 CRUD 多面归并的**组合事实与三端产物检视**（数据页，不运行生成页；不是 composition@4 布局组合） | `check:composition` + `check:composition-gallery`；运行中的自由组合见 `/demos/composition` 与 `/advanced/use-composition` |
 | `/#/fragment-dashboard` | 片段工具（表单 / 表格 / 弹窗）拼进**非 CRUD** 页面，宿主自己搭布局 | `check:fragment-dashboard`（9 份产物重算逐字节 + 语法解析） |
 | `/#/native-vs-ai` | 同一场景三种写法的**实测**成本：原生 / 手写 es-plus / AI 产物 | `cases:metrics:check`（数字与源码同源，改示例即改数字） |
 | `/#/flagship-approval` | 手写 JSON 也能三端跑（对照组：证明能力不依赖模型）；当前 claim=compile（无浏览器 e2e；专属静态守卫不计 execute） | `check:flagship-case` 的 13 条断言 |
+
+## composition@4 案例：origin=config，不是 AI 生成
+
+`/#/ai-gallery/order-ops-composition` 是画廊里第一个 composition@4 案例，但**它不是 origin=ai**：
+
+- **来路**：intent 是仓库手写的 `docs/demos/composition/intent.json`（与 `/demos/composition` 工作台同一份），生成过程 **0 次 LLM 调用**；
+- **生成**：冻结 intent 经真 `generate_composition` handler（`es-plus.composition@4`，指纹 `e64b821cbf52c9c0`）确定性产出 `Page.vue` + 3 个片段；产物与工作台正在运行的文件**逐字节相同**；
+- **重放**：`replay.kind = composition-plan` —— 守卫用同一真 handler 重放冻结 intent，逐文件比对产物包（`order-ops-composition.generated.json`）；同时重放 `read_page` 回读的 plan，断言逐字节相同；
+- **claim**：主站 `execute`（工作台真实运行 + `composition-demo.spec.ts`，画廊卡片/详情 + `ai-gallery.spec.ts`）；es-pc `compile`（子站封顶，antdv 生成页实际在 es-pc `/demos/composition` 运行）；es-eui `compile`（vue2 形状产物过 Vue 2.7 编译；es-eui 是 Vue 2.6.14，实测 `not-runnable-as-is`）；
+- **与另外两页的区别**：`/#/ai-gallery/composition` 是 18 例 CRUD 多面归并的组合事实检视（`composeCrudConfig`，不是 composition@4）；`/#/demos/composition` 是运行中的工作台（生成页 + 手写 `useComposition` + debug + 改一次/回放/verify）；画廊详情只展示来源/取证/产物并指向运行页，不另跑一份宿主。
+
+**AI 组合 origin 仍缺真实取证**：仓库里没有可回放的 origin=ai 组合产物（组合 eval 的 24 条计划是手写冻结语料，明确不调 LLM）。因此本画廊**不把非 AI 来路标成 origin=ai**；要补「AI 组合」真实案例，需在具备模型凭据的环境真实调用模型写 composition intent → 冻结 → 按同一重放判据登记 `origin:"ai"` 并保留模型名/日期/调用记录。在此之前，能力地图的 `composition-ai` 行保持 `partial`。
 
 ## 三个 claim 词，别混用
 
@@ -74,7 +88,7 @@ npm run drift:ai-cases
 ## 新增一个 AI 案例
 
 1. 用工具或模型产出配置，落进 `docs/cases/generated/<id>.json`（纯 JSON，无函数值）；
-2. 在 `docs/cases/ai-cases.json` 里登记：`id` / `origin`（ai/config/handcrafted）/ `shape` / `mode` / `targets` / `claim` / `sites`（逐站）/ `e2e[]` / `artifacts` / `replay`（能机械重放的写 `frozen-config`，不能的写清原因）；
+2. 在 `docs/cases/ai-cases.json` 里登记：`id` / `origin`（ai/config/handcrafted）/ `shape` / `mode` / `targets` / `claim` / `sites`（逐站）/ `e2e[]` / `artifacts` / `replay`（能机械重放的写 `frozen-config`；composition@4 冻结 intent 写 `composition-plan` + `artifacts.files`；不能的写清原因）；
 3. `npm run ai:check` 与 `npm run check:ai-cases -- --strict-coverage` 必须绿 —— 画廊与详情页都是
    manifest 驱动的，登记完不用改页面；
 4. 想让 claim 抬到 `execute`：给该案例补一条 e2e，并在 manifest 的 `e2e[]` 里登记。
@@ -88,3 +102,5 @@ npm run drift:ai-cases
 - **`/#/native-vs-ai` 的第三栏不是严格同场景产物**：它是同能力的**超集**（多查询项 / 多列 / 多弹窗），
   偏差方向对 AI 不利，所以保留；
 - **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南 `/guide/composition`、`/demos/composition` 与 `/advanced/use-composition`）——「没有编排契约」不再是事实。
+- **AI 组合（模型写 composition intent）仍无真实取证**：画廊现有 composition@4 案例是 `origin=config`（手写 intent）；组合 eval 24 条计划是手写冻结语料。不要把它当「模型能写组合 intent」的证据；该结论需要真实模型会话 + 冻结记录。
+- **es-eui 的 composition 案例只展示不运行**：Vue 2.6.14 + `@vue/composition-api` 对 Vue 2.7 形状生成物 `not-runnable-as-is`，故 es-eui 画廊只给来源/产物与「到主站或 es-pc 看运行页」的说明，不提供运行入口。

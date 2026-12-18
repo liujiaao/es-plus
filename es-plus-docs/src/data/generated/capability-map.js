@@ -4,7 +4,7 @@ export default {
   "meta": {
     "title": "能力地图",
     "lead": "es-plus 能做什么、做到什么程度、哪里明确不做：37 项能力按域分组，每项带状态、演示 / 文档入口、可复跑证据与边界。",
-    "updatedAt": "2026-12-17",
+    "updatedAt": "2026-12-18",
     "source": "docs/product/capability-map.json",
     "statusNote": "状态口径：verified = 源码实现 + 至少一条可复跑证据（e2e / 守卫 / 单测 / 评测）且有入口；partial = 已实现但存在明确边界，或演示 / 跨端验证覆盖不完整；roadmap = 尚未建立可复跑测量或尚未实现；not-supported = 明确不做，给出替代方案。",
     "releaseNote": "能力状态以 main 分支源码与仓库证据为准。当前 main 未发布：npm latest 的 @es-plus/mcp-server 2.0.0 仅含 19 个工具，组合 / patch@1 / artifact@3 / host-protocol@1 等能力尚未随 npm 发布；详见 AI 可验证交付页。",
@@ -306,16 +306,19 @@ export default {
       "domain": "composition",
       "capability": "AI / MCP 生成组合页（generate_composition）",
       "status": "partial",
-      "summary": "generate_composition 已注册为 MCP 工具，host 块给出 verify_artifact 与重新组合的 next；组合工作台由真实 composition intent 生成；AI 画廊暂无 origin=ai 的冻结组合案例。",
+      "summary": "generate_composition 已注册为 MCP 工具，host 块给出 verify_artifact 与重新组合的 next；组合工作台由真实 composition intent 生成；AI 画廊已登记 composition@4 案例 order-ops-composition（origin=config：手写 intent → 确定性生成，可机械重放，已运行 + e2e），但尚无 origin=ai 的冻结组合案例。",
       "demo": "/demos/composition",
       "docs": "/guide/composition",
       "evidence": [
         "guard: npm run check:tool-surface",
+        "guard: npm run check:ai-cases（composition-plan 重放：产物包 == 真 handler(冻结 intent) == 工作台运行文件）",
         "test: packages/mcp-server/__tests__/generate-composition.spec.ts",
         "e2e: __tests__/e2e-runtime/tests/composition-demo.spec.ts",
-        "e2e: __tests__/e2e-runtime/tests/pc-composition.spec.ts（AntDV 端真实运行）"
+        "e2e: __tests__/e2e-runtime/tests/pc-composition.spec.ts（AntDV 端真实运行）",
+        "e2e: __tests__/e2e-runtime/tests/ai-gallery.spec.ts（画廊卡片/详情/打开运行工作台）",
+        "data: docs/cases/ai-cases.json#order-ops-composition（origin=config，手写 intent，非模型）"
       ],
-      "boundary": "状态为部分：没有 AI 生成的组合案例 claim；组合页不走 patch_config / $id，也不投影单页 CRUD IR；修改靠改 intent 重生成或直接改源码。"
+      "boundary": "状态为部分：AI 组合（模型写 composition intent）仍缺真实冻结记录 —— 现有 composition@4 案例是手写 intent 的 origin=config，不冒充 origin=ai；组合页不走 patch_config / $id，也不投影单页 CRUD IR；修改靠改 intent 重生成或直接改源码；Vue2 生成物在 es-eui（Vue 2.6）实测 not-runnable-as-is。"
     },
     {
       "id": "ai-mcp-tools",

@@ -41,7 +41,7 @@
         <div ref="tabList" class="code-tabs" role="tablist" aria-label="代码视图" @keydown="onTabKeydown">
           <button
             v-for="tab in codeTabs"
-            :id="`code-tab-${tab.name}`"
+            :id="`code-tab-${pgUid}-${tab.name}`"
             :key="tab.name"
             type="button"
             role="tab"
@@ -58,7 +58,7 @@
           ref="codeHost"
           class="code-content"
           role="tabpanel"
-          :aria-labelledby="`code-tab-${activeTab}`"
+          :aria-labelledby="`code-tab-${pgUid}-${activeTab}`"
           v-html="activeCodeHtml"
         ></div>
       </div>
@@ -72,8 +72,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, nextTick, getCurrentInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
+// 页面上每个示例卡是一个 CodePlayground 实例；tab id 必须带实例 uid，否则多卡同页出现重复 id（audit-main DUP_ID）
+const pgUid = getCurrentInstance()?.uid ?? Math.random().toString(36).slice(2, 8)
 import { ElMessage } from 'element-plus'
 import { ArrowUp, ArrowDown, CopyDocument, Refresh, Promotion } from '@element-plus/icons-vue'
 import { openInCodeSandbox, prefetchSandboxVendor } from '@/utils/sandbox'

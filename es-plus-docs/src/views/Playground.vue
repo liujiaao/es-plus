@@ -29,7 +29,7 @@
         <!-- EsForm Playground -->
         <div v-if="activeComponent === 'es-form'" class="playground-panel">
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.configPanel') }}</h2>
             <div class="config-area">
               <el-form label-position="top">
                 <el-form-item :label="t('playground.formItems')">
@@ -54,7 +54,7 @@
             </div>
           </div>
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.previewPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.previewPanel') }}</h2>
             <div class="preview-area">
               <es-form
                 :model="formModel"
@@ -63,7 +63,7 @@
                 :config-btn="formBtns"
               />
               <div v-if="formResult" class="result-box">
-                <h4>{{ t('playground.submitResult') }}</h4>
+                <h3>{{ t('playground.submitResult') }}</h3>
                 <pre>{{ JSON.stringify(formResult, null, 2) }}</pre>
               </div>
             </div>
@@ -73,7 +73,7 @@
         <!-- EsTable Playground -->
         <div v-if="activeComponent === 'es-table'" class="playground-panel">
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.configPanel') }}</h2>
             <div class="config-area">
               <el-form label-position="top">
                 <el-form-item :label="t('playground.tableColumns')">
@@ -109,7 +109,7 @@
             </div>
           </div>
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.previewPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.previewPanel') }}</h2>
             <div class="preview-area">
               <es-table
                 :data-source="tableData"
@@ -128,7 +128,7 @@
         -->
         <div v-if="activeComponent === 'es-crud-page'" class="playground-panel">
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.configPanel') }}</h2>
             <div class="config-area">
               <el-form label-position="top">
                 <el-form-item :label="t('playground.crudConfig')">
@@ -152,7 +152,7 @@
             </div>
           </div>
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.previewPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.previewPanel') }}</h2>
             <div class="preview-area">
               <es-crud-page
                 :schema="crudSchema"
@@ -165,7 +165,7 @@
 
         <div v-if="activeComponent === 'use-dialog'" class="playground-panel">
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.configPanel') }}</h3>
+            <h2 class="panel-title">{{ t('playground.configPanel') }}</h2>
             <div class="config-area">
               <el-form label-position="top">
                 <el-form-item :label="t('playground.dialogConfig')">
@@ -192,7 +192,7 @@
             </div>
           </div>
           <div class="panel-section">
-            <h3 class="panel-title">{{ t('playground.codePreview') }}</h3>
+            <h2 class="panel-title">{{ t('playground.codePreview') }}</h2>
             <div class="preview-area code-preview">
               <div v-if="!dialogConfigValid" class="invalid-hint">{{ t('playground.syntaxError') }}：{{ dialogParseError }}</div>
               <pre class="hljs"><code class="language-javascript">{{ dialogPreviewCode }}</code></pre>

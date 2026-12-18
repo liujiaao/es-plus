@@ -29,6 +29,7 @@
           <textarea
             v-model="prompt"
             class="prompt-input"
+            :aria-label="t('aiLive.promptPlaceholder')"
             :placeholder="t('aiLive.promptPlaceholder')"
             rows="3"
           />
@@ -89,6 +90,7 @@
                     />
                     <el-input
                       v-else
+                      :aria-label="item.label"
                       :placeholder="item.formtype"
                       disabled
                       size="small"

@@ -60,7 +60,7 @@ import Orders from './generated/orders.vue'
 import Edit from './generated/edit.vue'
 import HostChart from './HostChart.vue'
 import OrderOpsHeader from './OrderOpsHeader.vue'
-import { createOpsBackend, formatRequest } from './mock-ops'
+import { createOpsBackend, formatRequest, installMockRequest } from './mock-ops'
 
 type DebugSnapshot = {
   resolution: unknown
@@ -86,9 +86,13 @@ const backend = createOpsBackend({
     setTimeout(syncDebug, 0)
   },
 })
-const prevRequest = getGlobalConfig().httpRequest
 const myRequest = (params: Record<string, any>) => backend.httpRequest(params)
-configureEsPlus({ httpRequest: myRequest })
+// 请求栈：与生成页同时/先后挂载时按任意顺序卸载都不会泄漏 mock（audit-main M-01）
+const restoreRequest = installMockRequest(
+  myRequest,
+  () => getGlobalConfig().httpRequest,
+  (fn) => configureEsPlus({ httpRequest: fn }),
+)
 
 const page = useComposition({
   behavior: 'data-wiring',
@@ -158,8 +162,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   if (timer) clearInterval(timer)
-  // 与生成页宿主同一纪律：只有「当前全局配置仍是自己」才恢复，避免覆盖刚挂载的新宿主。
-  if (getGlobalConfig().httpRequest === myRequest) configureEsPlus({ httpRequest: prevRequest })
+  restoreRequest()
 })
 
 // 让宿主（以及 e2e 调试）能拿到运行时对象；不参与模板渲染。
@@ -187,8 +190,8 @@ defineExpose({ page, backend })
   cursor: pointer;
 }
 .ops-hand__tab.is-active {
-  color: var(--es-brand-primary);
-  border-bottom-color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
+  border-bottom-color: var(--es-brand-strong);
   font-weight: 600;
 }
 .ops-hand__region {

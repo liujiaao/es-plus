@@ -329,8 +329,8 @@ const targets = computed(() => {
   transition: border-color var(--es-duration-base) var(--es-ease), color var(--es-duration-base) var(--es-ease);
 
   &:hover:not(:disabled) {
-    border-color: var(--es-brand-primary);
-    color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
+    color: var(--es-brand-strong);
   }
 
   &:disabled {
@@ -369,7 +369,7 @@ const targets = computed(() => {
   line-height: 1.4;
 
   &:focus {
-    border-color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
   }
 }
 

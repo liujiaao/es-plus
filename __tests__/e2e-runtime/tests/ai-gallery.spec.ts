@@ -38,7 +38,8 @@ const manifest = JSON.parse(readFileSync(join(ROOT, 'docs/cases/ai-cases.json'),
     clusters: string[]
     // manifest 里 replay 是对象（{kind} 等元数据），registry 把它压成字符串 —— 两种都认
     replay: string | { kind: string }
-    host: { kind: string }
+    host: { kind: string; route?: string }
+    e2e?: string[]
     artifacts?: { schema?: string }
   }>
 }
@@ -79,8 +80,10 @@ test('画廊列出 manifest 里的全部案例，并按能力簇分组', async (
     await expect(page.locator('.ai-gallery-group > h2').filter({ hasText: manifest.clusters[key] })).toHaveCount(1)
   }
 
-  // 「可机械重放」徽章只出现在冻结配置的案例上，条数与 manifest 一致
-  const replayable = manifest.cases.filter((c) => replayKind(c) === 'frozen-config').length
+  // 「可机械重放」徽章只出现在可重放案例上（CRUD 冻结配置 + composition 冻结 intent），
+  // 条数与 manifest 一致
+  const REPLAYABLE = ['frozen-config', 'composition-plan']
+  const replayable = manifest.cases.filter((c) => REPLAYABLE.includes(replayKind(c))).length
   await expect(page.locator(CARD).filter({ hasText: '可机械重放' })).toHaveCount(replayable)
 })
 
@@ -102,8 +105,8 @@ test('画廊如实标注 origin、本端 claim 与可下载产物', async ({ pag
   // 下载 schema：有 schema 产物的案例（含 3 个 custom）都能下载，不能再是空操作
   const withSchema = manifest.cases.filter((c) => c.artifacts?.schema).length
   await expect(page.locator(CARD).filter({ has: page.getByRole('button', { name: '下载 schema' }) })).toHaveCount(withSchema)
-  // 手写/不可重放不能被说成「可机械重放」；冻结配置的条数保持与 manifest 一致
-  const replayable = manifest.cases.filter((c) => replayKind(c) === 'frozen-config').length
+  // 手写/不可重放不能被说成「可机械重放」；可重放的条数（CRUD 冻结配置 + composition 冻结 intent）与 manifest 一致
+  const replayable = manifest.cases.filter((c) => ['frozen-config', 'composition-plan'].includes(replayKind(c))).length
   await expect(page.locator(CARD).filter({ hasText: '可机械重放' })).toHaveCount(replayable)
   await expect(page.locator(CARD).filter({ hasText: '不可重放' })).toHaveCount(
     manifest.cases.filter((c) => replayKind(c) === 'unavailable').length,
@@ -762,23 +765,174 @@ test('A9 三栏对照：12 个数字与三份源码全部来自度量单源，�
  *   · generic 宿主案例 → 正常渲染 ai-case-host；
  *   · 全程无 pageerror。
  */
-test('画廊详情页按宿主分流：custom 案例给出专属页入口，generic 案例正常渲染', async ({ page }) => {
+test('画廊详情页按宿主分流：custom 案例给出出处/证据/专属页 CTA，generic 案例正常渲染', async ({ page }) => {
   test.setTimeout(120_000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
 
   const custom = manifest.cases.find((c) => c.id === 'purchase-approval')!
   const generic = manifest.cases.find((c) => c.id === 'employee-roster')!
+  const customCases = manifest.cases.filter(
+    (c) => c.host.kind !== 'generic' && replayKind(c) !== 'composition-plan'
+  )
 
+  // custom 宿主：不是白屏也不是「只有空态」—— h1 = 案例名，出处/claim/replay/e2e + 专属页 CTA + 返回画廊。
+  for (const c of customCases) {
+    await gotoApp(page, `/#/ai-gallery/${c.id}`)
+    const detail = page.locator('[data-testid="gallery-custom-detail"]')
+    await expect(detail).toBeVisible()
+    await expect(detail.locator('h1')).toHaveText(c.title)
+    await expect(detail).toContainText('独立专属页')
+    await expect(detail.locator('.ai-card-origin')).toHaveText(
+      { ai: 'AI 生成', config: '冻结配置 · 非模型', handcrafted: '手写页' }[c.origin] ?? c.origin
+    )
+    await expect(detail.locator('.ai-card-claim')).toBeVisible()
+    await expect(detail).toContainText('三站主张')
+    await expect(detail).toContainText(c.e2e && c.e2e.length ? c.e2e[0] : '无浏览器 e2e')
+    await expect(page.locator('.ai-case-host')).toHaveCount(0)
+    const openLink = detail.locator('a').filter({ hasText: '打开专属页面' })
+    await expect(openLink).toHaveCount(1)
+    expect((await openLink.getAttribute('href')) ?? '').toContain(c.host.route ?? '')
+    const backLink = detail.locator('a').filter({ hasText: '返回画廊' })
+    await expect(backLink).toHaveCount(1)
+    expect((await backLink.getAttribute('href')) ?? '').toContain('/ai-gallery')
+  }
+  // 采购审批：origin=ai、无浏览器 e2e → 文案如实写「无浏览器 e2e」
   await gotoApp(page, `/#/ai-gallery/${custom.id}`)
-  await expect(page.locator('.el-empty')).toContainText('有独立专属页面')
-  await expect(page.locator('.ai-case-host')).toHaveCount(0)
-  const href = await page.locator('.el-empty a').first().getAttribute('href')
-  expect(href ?? '').toContain('/ai-generated')
+  await expect(page.locator('[data-testid="gallery-custom-detail"]')).toContainText('无浏览器 e2e')
+  await expect(page.locator('[data-testid="gallery-custom-detail"] a').filter({ hasText: '打开专属页面' })).toHaveAttribute(
+    'href',
+    /\/ai-generated/
+  )
+
+  // 未知 id：同样有 h1，不出现裸 404/白屏
+  await gotoApp(page, '/#/ai-gallery/does-not-exist')
+  await expect(page.locator('h1.ai-gallery-detail-title')).toHaveText('未找到案例')
+  await expect(page.locator('.el-empty')).toContainText('没有 id 为「does-not-exist」的案例')
 
   await gotoApp(page, `/#/ai-gallery/${generic.id}`)
   await expect(page.locator('.ai-case-host')).toHaveCount(1)
   await expect(page.locator('.ai-case-hero h1')).toContainText(generic.title)
+
+  expect(errors).toEqual([])
+})
+
+/**
+ * 画廊筛选 / 搜索 —— 只筛清单，不改卡片内容。
+ *
+ * 关键断言是「第二个能力簇也能筛到」：order-ops-composition 的 clusters 是 [C12, C10]，
+ * 分组按首簇 C12，但筛选必须按**全部**簇匹配（否则它会被 C10 漏掉）；同时搜索必须
+ * 能命中标题里的 OrderOps —— 新案例不是只在分组里多一张卡，而是真的可被找到。
+ */
+test('画廊筛选与搜索：搜索 OrderOps 命中组合案例，出处/能力簇筛选正确，清空恢复全部', async ({ page }) => {
+  await gotoApp(page, '/#/ai-gallery')
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+  await expect(page.locator('[data-testid="gallery-count"]')).toContainText(
+    `${manifest.cases.length} / ${manifest.cases.length}`
+  )
+
+  // 搜索：标题里的 OrderOps / id 都能命中；只有组合案例一张卡
+  await page.locator('[data-testid="gallery-search"]').fill('OrderOps')
+  await expect(page.locator(CARD)).toHaveCount(1)
+  await expect(page.locator(CARD).first()).toContainText('order-ops-composition')
+  await page.locator('[data-testid="gallery-search"]').fill('order-ops')
+  await expect(page.locator(CARD)).toHaveCount(1)
+  await expect(page.locator('[data-testid="gallery-reset"]')).toBeVisible()
+  await page.locator('[data-testid="gallery-reset"]').click()
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+
+  // 出处筛选：origin=config 的条数与 manifest 一致，且包含 composition 案例
+  const configCount = manifest.cases.filter((c) => c.origin === 'config').length
+  await page.locator('[data-testid="gallery-origin-filter"]').selectOption('config')
+  await expect(page.locator(CARD)).toHaveCount(configCount)
+  await expect(page.locator(CARD).filter({ hasText: 'order-ops-composition' })).toHaveCount(1)
+  // 筛选 origin=ai 时，composition 案例（config）不得混入
+  await page.locator('[data-testid="gallery-origin-filter"]').selectOption('ai')
+  await expect(page.locator(CARD).filter({ hasText: 'order-ops-composition' })).toHaveCount(0)
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.filter((c) => c.origin === 'ai').length)
+
+  // 能力簇筛选：C10 是 order-ops-composition 的**第二个**簇 —— 必须能筛到（不是只看首簇）
+  await page.locator('[data-testid="gallery-origin-filter"]').selectOption('all')
+  await page.locator('[data-testid="gallery-cluster-filter"]').selectOption('C10')
+  await expect(page.locator(CARD).filter({ hasText: 'order-ops-composition' })).toHaveCount(1)
+  await expect(page.locator(CARD).filter({ hasText: 'fragment-dashboard' })).toHaveCount(0)
+
+  // 无结果：空态 + 清空恢复
+  await page.locator('[data-testid="gallery-reset"]').click()
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+  await page.locator('[data-testid="gallery-search"]').fill('不存在的案例xyz')
+  await expect(page.locator(CARD)).toHaveCount(0)
+  await expect(page.locator('[data-testid="gallery-empty"]')).toBeVisible()
+  await page.locator('[data-testid="gallery-reset"]').click()
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+})
+
+/**
+ * composition@4 案例（`/ai-gallery/order-ops-composition`）—— 画廊里的**非 AI 来路**诚实样本。
+ *
+ * 它证明的不是「模型会写组合 intent」，而是：
+ *   1. 画面/卡片/详情把出处说清楚：origin=config（冻结配置 · 非模型）、claim 三站分级、
+ *      「AI 组合尚无真实冻结记录、不冒充 origin=ai」写在自己脸上；
+ *   2. 冻结 intent 的取证能落到页面：contract / fingerprint / verify / read_page 回放 / compat；
+ *   3. 产物可下载（plan / Page.vue），且 Page.vue 与 /demos/composition 正在运行的生成页
+ *      同源 —— 从详情点「打开运行中的组合工作台」，生成页真的挂载并拿到 6 条 mock 订单；
+ *   4. 全程无 pageerror。
+ *
+ * 运行页的交互（查询 / 编辑 / guard / 图表 / slot / debug）由 composition-demo.spec.ts 承担；
+ * 本用例只钉「画廊 ↔ 运行页」这条链不断，以及出处没有被洗成 AI。
+ */
+test('composition@4 案例：详情标清 origin=config 并可下载产物，能打开真实运行的组合工作台', async ({ page }) => {
+  test.setTimeout(120_000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+
+  await gotoApp(page, '/#/ai-gallery')
+  const card = page.locator(CARD).filter({ hasText: 'order-ops-composition' })
+  await expect(card).toHaveCount(1)
+  await expect(card.locator('.ai-card-origin')).toHaveText('冻结配置 · 非模型')
+  await expect(card.locator('.ai-card-claim')).toHaveText('可交互（有 e2e）')
+  await expect(card.locator('.ai-card-replay')).toHaveText('可机械重放')
+
+  // 画廊列表 → 下载 schema（= 冻结 intent plan；不是模型输出）
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    card.getByRole('button', { name: '下载 schema' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('order-ops-composition.json')
+
+  // 打开详情：来源 / 取证 / 非 AI 边界全部可见
+  await card.getByRole('button', { name: '查看案例' }).click()
+  await expect(page).toHaveURL(/\/ai-gallery\/order-ops-composition$/)
+  await expect(page.locator('[data-testid="ai-composition-case"]')).toBeVisible()
+  await expect(page.locator('[data-testid="acc-origin"]')).toHaveText('冻结配置 · 非模型')
+  await expect(page.locator('[data-testid="acc-claim"]')).toContainText('主站 可交互（有 e2e）')
+  await expect(page.locator('[data-testid="acc-non-ai"]')).toContainText('不冒充 AI 生成')
+  await expect(page.locator('[data-testid="acc-fingerprint"]')).toHaveText('e64b821cbf52c9c0')
+  await expect(page.locator('[data-testid="acc-verify"]')).toContainText('通过（7 项')
+  await expect(page.locator('[data-testid="acc-read-page"]')).toContainText('页面逐字节相同=true')
+  await expect(page.locator('[data-testid="acc-compat"]')).toContainText('not-runnable-as-is')
+  await expect(page.locator('[data-testid="acc-handoff"]')).toContainText('no-handoff-meta')
+  await expect(page.locator('[data-testid="acc-plan"] pre')).toContainText('"name": "OrderOps"')
+  await expect(page.locator('[data-testid="acc-page"] pre')).toContainText('useComposition')
+  await expect(page.locator('[data-testid="acc-file-filters.vue"]')).toHaveCount(1)
+  await expect(page.locator('[data-testid="acc-file-orders.vue"]')).toHaveCount(1)
+  await expect(page.locator('[data-testid="acc-file-edit.vue"]')).toHaveCount(1)
+
+  // 详情内下载 Page.vue（与工作台正在运行的生成页同源，内容来自产物包）
+  const [pageDl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('[data-testid="acc-download-page"]').click(),
+  ])
+  expect(pageDl.suggestedFilename()).toBe('Page.vue')
+
+  // 打开运行中的组合工作台：生成页真的挂载并取到 mock 订单（6 条种子）
+  await page.locator('[data-testid="acc-run-link"]').click()
+  await expect(page).toHaveURL(/\/demos\/composition/)
+  await expect(page.locator('[data-testid="comp-generated-page"]')).toBeVisible()
+  await expect(page.locator('[data-testid="comp-run-steps"]')).toContainText('查询「云启」')
+  await expect(
+    page.locator('[data-testid="comp-generated-page"] .el-table__body-wrapper tbody tr.el-table__row')
+  ).toHaveCount(6)
 
   expect(errors).toEqual([])
 })

@@ -296,7 +296,7 @@ export default {
           margin-left: auto;
           padding: 2px 8px;
           font-size: 12px;
-          color: var(--es-brand-primary);
+          color: var(--es-brand-strong);
           cursor: pointer;
           border: 1px solid var(--es-brand-primary);
           border-radius: 3px;

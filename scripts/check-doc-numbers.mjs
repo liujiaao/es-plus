@@ -23,7 +23,10 @@
  *   1. 工具总数（full profile）与 front-door profile 的工具数；
  *   2. `tools/list` 的有效载荷体积（KB，按 UTF-8 字节算）；
  *   3. 契约类型数（PUBLIC_CONTRACT_TYPES）与 formtype 数（VALID_FORM_TYPES）；
- *   4. AI 语料规模（crud / heldout）。
+ *   4. AI 语料规模（crud / heldout）；
+ *   5. 迁移指南：当前工具面（full / front-door）与真实迁移案例的证据文件；
+ *   6. benchmark 的「当前实测」快照 ↔ `last-accuracy.json` / `accuracy-baseline.json`
+ *      （含 en 腿与 core 的口径拆分、弱维分母与 corpusHash / measuredAt）。
  *
  * 每个断言都写清「哪个文件、哪一句、期望多少、实际多少」，并附上该数字的**唯一来源**
  * —— 下一个维护者不需要猜：数字变了要么改文案，要么说明产物为什么变了。
@@ -261,6 +264,136 @@ expectNumber({
   }
   if (all === 0) {
     fail('__tests__/golden 下一个用例文件都没扫到 —— 语料路径变了，本守卫正在空转')
+  }
+}
+
+// ── 断言 5：迁移指南（当前工具面 + 真实案例证据）──────────────────────────
+// `migration.md` 曾把 v2.0.0 发布时的 19 / 13 写成「当前」工具总数（实际已 23 / 17），
+// 而「真实迁移案例」如果只写故事、证据文件被改名/删除，读者按路径找不到任何东西。
+// 这里钉住两件事：数字与快照同源；案例引用的真实资产确实存在且正文真的引用了它们。
+{
+  const src = read('es-plus-docs/src/docs/migration.md')
+  const m = /当前 main 已增至 full \*\*(\d+)\*\* \/ front-door \*\*(\d+)\*\*/.exec(src)
+  if (!m) {
+    fail('migration.md：找不到「当前 main 已增至 full N / front-door M」锚点 —— 文案被改写，请同步本守卫')
+  } else {
+    if (Number(m[1]) !== fullTools.length) {
+      fail(`migration.md：当前工具面写 full ${m[1]}，工具快照是 ${fullTools.length}`)
+    }
+    if (Number(m[2]) !== frontDoorTools.length) {
+      fail(`migration.md：当前工具面写 front-door ${m[2]}，工具快照是 ${frontDoorTools.length}`)
+    }
+  }
+  const MIGRATION_EVIDENCE = [
+    'docs/cases/generated/legacy-erp-api.config.json',
+    'docs/cases/generated/legacy-erp-api.json',
+    'docs/cases/generated/legacy-erp-api.mock.js',
+    'docs/cases/generated/legacy-erp-api.meta.json',
+    'docs/cases/ai-cases.json',
+    'docs/examples/native/filter-table.vue',
+    'docs/cases/cases-metrics.json',
+    'es-eui/src/examples/dialog/Drawer.vue',
+    'es-eui/src/cases/generated/legacy-erp-api.json',
+    'es-eui/src/components/ai-case-host.vue',
+    'docs/demos/composition/compat.json',
+    'docs/product/capability-map.json',
+    '__tests__/e2e-runtime/tests/ai-gallery.spec.ts',
+  ]
+  for (const rel of MIGRATION_EVIDENCE) {
+    if (!existsSync(join(ROOT, rel))) fail(`migration.md 的迁移案例证据文件缺失：${rel}`)
+    else if (!src.includes(rel)) {
+      fail(`migration.md 未引用迁移案例证据文件 ${rel} —— 案例必须可复核（正文要给出真实文件路径）`)
+    }
+  }
+}
+
+// ── 断言 6：benchmark 的当前实测快照 ↔ 评测产物 ───────────────────────────
+// benchmark 曾把 en 腿 definition95（75.79%，144/190）写进 `core` 的 en 列，
+// 而 `core` 的 en 值是 byLanguage.en = 52.11%（99/190）—— 两个口径不同定义、不同分母，
+// 且页面读数与 artifact 各自漂移时没有任何守卫。这里逐项对账（快照必须与产物一致；
+// 夜间 eval 换了读数就该同步更新本页）：
+//   · definition95 / scoped / core / en 腿 / exactIntentFull / compileRate / typecheck；
+//   · 弱维（completeness，分母 = 全部 heldout）的率与分子/分母；
+//   · 快照的 measuredAt / corpusHash / baseline version。
+{
+  const bench = read('es-plus-docs/src/docs/benchmark.md')
+  let art = null
+  let base = null
+  try { art = JSON.parse(read('__tests__/golden/last-accuracy.json')) } catch { fail('benchmark 守卫：last-accuracy.json 无法解析') }
+  try { base = JSON.parse(read('__tests__/golden/accuracy-baseline.json')) } catch { fail('benchmark 守卫：accuracy-baseline.json 无法解析') }
+  if (art && base) {
+    const num = (v) => Number(v)
+    const rate2 = (v) => Number((v * 100).toFixed(2))
+    const enHeldout = art.observedRows.rows - art.fewshotDerivedCases
+    const find = (re, label) => {
+      const m = re.exec(bench)
+      if (!m) fail(`benchmark.md：找不到「${label}」行 / 锚点（格式变了？请同步本守卫）`)
+      return m
+    }
+    const expectRate = (label, got, expected) => {
+      if (Math.abs(num(got) - expected) > 0.005) fail(`benchmark.md：${label} 写 ${got}%，产物是 ${expected}%`)
+    }
+    const expectInt = (label, got, expected) => {
+      if (num(got) !== expected) fail(`benchmark.md：${label} 写 ${got}，产物是 ${expected}`)
+    }
+
+    let m = find(/\| `definition95`（门禁） \| \*\*([\d.]+)%\*\*（(\d+)\/(\d+)）/, 'definition95')
+    if (m) {
+      expectRate('definition95.rate', m[1], rate2(art.definition95.rate))
+      expectInt('definition95.pass', m[2], art.definition95.pass)
+      expectInt('definition95.total', m[3], art.definition95.total)
+    }
+    m = find(/\| `scoped zero-edit` \| \*\*([\d.]+)%\*\*（(\d+)\/(\d+)）/, 'scoped zero-edit')
+    if (m) {
+      expectRate('scoped zero-edit', m[1], rate2(art.inSchemaIntentScoped))
+      expectInt('scoped zero-edit.pass', m[2], art.definition95.zeroEdit.pass)
+      expectInt('scoped zero-edit.total', m[3], art.definition95.zeroEdit.total)
+    }
+    m = find(/\| `core`（zh \/ en，`byLanguage`） \| \*\*([\d.]+)%\*\*（zh，(\d+) 留出）\/ \*\*([\d.]+)%\*\*（en，(\d+) 留出）/, 'core')
+    if (m) {
+      expectRate('core.zh', m[1], rate2(art.coreRate))
+      expectInt('core.zh 分母（留出）', m[2], art.heldoutCases)
+      expectRate('core.en', m[3], rate2(art.byLanguage.en))
+      expectInt('core.en 分母（留出）', m[4], enHeldout)
+    }
+    m = find(/\| `en` 腿 `definition95`（观测） \| \*\*([\d.]+)%\*\*（(\d+)\/(\d+)）/, 'en 腿 definition95')
+    if (m) {
+      expectRate('en 腿 definition95', m[1], rate2(base.en.definition95))
+      expectInt('en 腿 definition95.pass', m[2], Math.round(base.en.definition95 * enHeldout))
+      expectInt('en 腿 definition95.total', m[3], enHeldout)
+    }
+    m = find(/\| `exactIntentFull` \| \*\*([\d.]+)%\*\*/, 'exactIntentFull')
+    if (m) expectRate('exactIntentFull', m[1], rate2(art.exactIntentFull))
+    m = find(/\| `compileRate` \| \*\*([\d.]+)%\*\*（(\d+)\/(\d+)）/, 'compileRate')
+    if (m) {
+      expectRate('compileRate', m[1], rate2(art.compileRate))
+      expectInt('compileRate.compiled', m[2], art.compileCompiled)
+      expectInt('compileRate.measured', m[3], art.compileMeasured)
+    }
+    m = find(/\| `typecheck` \| \*\*([\d.]+)%\*\*（(\d+)\/(\d+)）/, 'typecheck')
+    if (m) {
+      expectRate('typecheck', m[1], rate2(art.typecheck.rate))
+      expectInt('typecheck.ok', m[2], art.typecheck.ok)
+      expectInt('typecheck.measured', m[3], art.typecheck.measured)
+    }
+    // 弱维：completeness（分母 = 全部 heldout 行），与 gated（NL-stated）不可相减。
+    if (!/弱维（`completeness`，分母 = 全部 \d+ 条留出/.test(bench)) {
+      fail('benchmark.md：弱维行必须写明 completeness 与分母口径（分母 = 全部 heldout 条）—— 否则读者会把两个分母混用')
+    }
+    for (const dim of ['permissions', 'tableBtns', 'operationColumn', 'membership', 'dataOptions']) {
+      const c = art.completeness?.[dim]
+      if (!c) { fail(`benchmark 守卫：last-accuracy.json 缺 completeness.${dim}`); continue }
+      const dimRe = new RegExp('`' + dim + '` ([\\d.]+)%（(\\d+)\\/(\\d+)）')
+      const dm = dimRe.exec(bench)
+      if (!dm) { fail(`benchmark.md：找不到弱维 ${dim} 的「rate%（pass/applicable）」写法`); continue }
+      expectRate(`弱维 ${dim}`, dm[1], rate2(c.rate))
+      expectInt(`弱维 ${dim}.pass`, dm[2], c.pass)
+      expectInt(`弱维 ${dim}.applicable`, dm[3], c.applicable)
+    }
+    // 快照身份：日期 / 语料哈希 / 基线版本 必须与产物一致。
+    if (!bench.includes(`measuredAt ${art.measuredAt}`)) fail(`benchmark.md：快照日期未写 measuredAt ${art.measuredAt}（或与产物不一致）`)
+    if (!bench.includes(`corpusHash ${art.corpusHash}`)) fail(`benchmark.md：快照未写 corpusHash ${art.corpusHash}（或与产物不一致）`)
+    if (!bench.includes(`baseline v${base.version}`)) fail(`benchmark.md：快照未写 baseline v${base.version}（或与 accuracy-baseline.json 不一致）`)
   }
 }
 

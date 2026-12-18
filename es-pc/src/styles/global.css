@@ -46,7 +46,7 @@ code {
 
 /* 链接样式 */
 a {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   text-decoration: none;
 }
 
@@ -105,4 +105,15 @@ a:hover {
   .es-doc-content .ant-table-content > table {
     min-width: 620px;
   }
+}
+
+/* 弹层层级（audit-sub P1-2）：es-plus 用 Z_INDEX_BASE=2000 起（modal 2001），AntDV 弹层默认 1050，
+   弹窗内 Select/Dropdown 会被 modal 盖住（鼠标选不中，键盘可选）。把 ADV 弹层抬到 2100。 */
+.ant-select-dropdown,
+.ant-dropdown,
+.ant-picker-dropdown,
+.ant-cascader-dropdown,
+.ant-tooltip,
+.ant-popover {
+  z-index: 2100 !important;
 }

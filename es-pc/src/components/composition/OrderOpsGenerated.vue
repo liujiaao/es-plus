@@ -22,7 +22,7 @@ import { configureEsPlus } from '@es-plus/adapter-antdv'
 import { getGlobalConfig } from '@es-plus/core'
 import Page from './generated/Page.vue'
 import OrderOpsHeader from './OrderOpsHeader.vue'
-import { createOpsBackend, formatRequest } from './mock-ops'
+import { createOpsBackend, formatRequest, installMockRequest } from './mock-ops'
 
 const emit = defineEmits<{
   (e: 'observe', entry: { kind: 'http' | 'event'; from: string; to: string }): void
@@ -40,12 +40,14 @@ const backend = createOpsBackend({
 // 离开时恢复站点原来的 httpRequest（与 AiCaseHost 同一套纪律，避免泄漏到别的页）。
 // 切换「生成页 ↔ 手写页」时新旧宿主交替挂载：只有「当前全局配置仍是自己」才恢复，
 // 否则会把刚挂上的新宿主配置覆盖回站点 demo 请求。
-const prevRequest = getGlobalConfig().httpRequest
 const myRequest = (params: Record<string, any>) => backend.httpRequest(params)
-configureEsPlus({ httpRequest: myRequest })
-onUnmounted(() => {
-  if (getGlobalConfig().httpRequest === myRequest) configureEsPlus({ httpRequest: prevRequest })
-})
+// 请求栈：与手写页/其它演示组件嵌套挂载时按任意顺序卸载都不会把已卸载的 mock 泄漏给别的页面
+const restoreRequest = installMockRequest(
+  myRequest,
+  () => getGlobalConfig().httpRequest,
+  (fn) => configureEsPlus({ httpRequest: fn }),
+)
+onUnmounted(restoreRequest)
 
 function onChartPointClick(payload: unknown) {
   emit('observe', { kind: 'event', from: 'page', to: `chart-point-click ${JSON.stringify(payload)}` })
@@ -82,8 +84,8 @@ function onSave(payload: unknown) {
   cursor: pointer;
 }
 .ops-generated :deep(.es-tabs-nav button.is-active) {
-  color: var(--es-brand-primary);
-  border-bottom-color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
+  border-bottom-color: var(--es-brand-strong);
   font-weight: 600;
 }
 .ops-generated :deep(.es-region) {

@@ -213,7 +213,7 @@ const schemaCode = computed(() => JSON.stringify(schema, null, 2))
 
 .tri-stat-num {
   font-weight: 700;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-stat-pkg {
@@ -244,11 +244,11 @@ const schemaCode = computed(() => JSON.stringify(schema, null, 2))
 
 .tri-proof-header code {
   font-family: 'SFMono-Regular', Consolas, monospace;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-proof-header strong {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .tri-proof {
@@ -346,7 +346,7 @@ const schemaCode = computed(() => JSON.stringify(schema, null, 2))
 .tri-pkg {
   padding: 4px 10px;
   background: var(--es-fill);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   border-radius: 4px;
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 13px;

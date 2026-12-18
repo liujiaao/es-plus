@@ -1518,13 +1518,13 @@ $bg-light: #f7fafc;
 
     &:hover {
       color: var(--es-brand-strong);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
     }
 
     &.is-active {
       color: var(--es-brand-strong);
       background: var(--es-brand-tint);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
     }
 
     &:focus-visible {

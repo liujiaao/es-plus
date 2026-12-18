@@ -64,6 +64,11 @@ export default {
   text-decoration: underline;
 }
 .release-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--es-space-4);
+  min-height: var(--es-space-4);
   border: 0;
   background: transparent;
   color: var(--es-text-secondary);

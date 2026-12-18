@@ -589,6 +589,59 @@
       "guards": [
         "check:fragment-dashboard"
       ]
+    },
+    {
+      "id": "order-ops-composition",
+      "title": "订单运营工作台（OrderOps）· 组合 composition@4",
+      "origin": "config",
+      "tier": "S1",
+      "clusters": [
+        "C12",
+        "C10"
+      ],
+      "tokens": [],
+      "alwaysOn": [],
+      "escapeHatch": [],
+      "shape": "composition",
+      "scene": "composition",
+      "targets": [
+        "vue3",
+        "vue2",
+        "antdv"
+      ],
+      "mode": "sfc",
+      "claim": "execute",
+      "sites": {
+        "es-plus-docs": "execute",
+        "es-pc": "compile",
+        "es-eui": "compile"
+      },
+      "host": {
+        "kind": "custom",
+        "route": "/ai-gallery"
+      },
+      "artifacts": {
+        "schema": "docs/cases/ai-generated/order-ops-composition/order-ops-composition.plan.json",
+        "meta": "docs/cases/ai-generated/order-ops-composition/order-ops-composition.meta.json",
+        "files": "docs/cases/ai-generated/order-ops-composition/order-ops-composition.generated.json"
+      },
+      "replay": {
+        "kind": "composition-plan"
+      },
+      "provenance": {
+        "nl": null,
+        "model": null,
+        "generatedAt": "2026-12-18",
+        "command": "node scripts/gen-ai-composition-case.mjs"
+      },
+      "e2e": [
+        "ai-gallery.spec.ts",
+        "composition-demo.spec.ts"
+      ],
+      "guards": [
+        "check:ai-cases",
+        "check:composition-demo"
+      ]
     }
   ]
 }

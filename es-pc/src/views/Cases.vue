@@ -280,7 +280,7 @@ const delta = (v) => (v === 0 ? '—' : v > 0 ? `−${v}%` : `+${Math.abs(v)}%`)
   margin-left: 8px;
   font-style: normal;
   font-size: 12px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 
   &.compare-plus {
     color: #fa8c16;
@@ -375,7 +375,7 @@ const delta = (v) => (v === 0 ? '—' : v > 0 ? `−${v}%` : `+${Math.abs(v)}%`)
 .flagship-cta-arrow {
   margin-left: auto;
   font-size: 20px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .level-header {
@@ -420,7 +420,7 @@ const delta = (v) => (v === 0 ? '—' : v > 0 ? `−${v}%` : `+${Math.abs(v)}%`)
 }
 
 .case-no {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   font-weight: 700;
 }
 

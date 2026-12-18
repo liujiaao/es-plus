@@ -31,6 +31,7 @@ import orderBatch from './order-batch.json'
 import orderBatchMeta from './order-batch.meta.json'
 import * as orderBatchMock from './order-batch.mock.js'
 import orderBatchConfig from './order-batch.config.json'
+import orderOpsComposition from '../order-ops-composition.plan.json'
 import orgTreeTable from './org-tree-table.json'
 import orgTreeTableMeta from './org-tree-table.meta.json'
 import * as orgTreeTableMock from './org-tree-table.mock.js'
@@ -159,6 +160,19 @@ export const AI_CASES = {
     meta: orderBatchMeta,
     mock: orderBatchMock,
     config: orderBatchConfig,
+  },
+  "order-ops-composition": {
+    id: "order-ops-composition",
+    title: "订单运营工作台（OrderOps）· 组合 composition@4",
+    origin: "config",
+    claim: "execute",
+    sites: {"es-plus-docs":"execute","es-pc":"compile","es-eui":"compile"},
+    e2e: ["ai-gallery.spec.ts","composition-demo.spec.ts"],
+    replay: "composition-plan",
+    clusters: ["C12","C10"],
+    tokens: [],
+    host: {"kind":"custom","route":"/ai-gallery"},
+    schema: orderOpsComposition,
   },
   "org-tree-table": {
     id: "org-tree-table",

@@ -133,8 +133,8 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .code-panel__btn:hover {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
 }
 .code-panel__pre {
   margin: 0;

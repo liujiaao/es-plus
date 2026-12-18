@@ -58,7 +58,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
         "title": { "type": "string", "minLength": 2 },
         "origin": {
-          "description": "ai = 模型产出的配置（provenance.model 必填）；config = 手写的冻结配置经确定性生成器产出（与 AI 路径同一个生成器，故必须可重放）；handcrafted = 手工页面（无生成输入）。",
+          "description": "ai = 模型产出的配置/意图（provenance.model 必填）；config = 手写的冻结输入（CRUD 配置或 composition intent）经确定性生成器产出（与 AI 路径同一个生成器，故必须可重放）；handcrafted = 手工页面（无生成输入）。",
           "enum": ["ai", "config", "handcrafted"]
         },
         "tier": { "enum": ["flagship", "S1", "S2", "S3"] },
@@ -86,7 +86,7 @@
           "items": { "type": "string" },
           "uniqueItems": true
         },
-        "shape": { "enum": ["full", "table+form", "form+dialog", "fragment"] },
+        "shape": { "enum": ["full", "table+form", "form+dialog", "fragment", "composition"] },
         "scene": { "type": "string", "minLength": 1 },
         "targets": {
           "type": "array",
@@ -129,7 +129,11 @@
             "meta": { "$ref": "#/definitions/path" },
             "mock": { "$ref": "#/definitions/path" },
             "config": { "$ref": "#/definitions/path" },
-            "story": { "$ref": "#/definitions/path" }
+            "story": { "$ref": "#/definitions/path" },
+            "files": {
+              "description": "composition@4 的产物包（逐文件 code + sha256 的纯 JSON）：与冻结 intent 经真 handler 重放的结果逐文件比对；不是源码目录。",
+              "$ref": "#/definitions/path"
+            }
           }
         },
         "replay": {
@@ -137,7 +141,7 @@
           "required": ["kind"],
           "additionalProperties": false,
           "properties": {
-            "kind": { "enum": ["frozen-config", "surfaces", "unavailable", "handcrafted"] },
+            "kind": { "enum": ["frozen-config", "surfaces", "composition-plan", "unavailable", "handcrafted"] },
             "reason": { "type": "string", "minLength": 10 },
             "args": {
               "description": "kind=surfaces 时的冻结前门入参（generate_crud 的完整调用输入，其 surfaces 即意图表）。重放断言结构事实（membership / actions / dialogKeys），不做逐字节比较 —— 前门不表达 columns 等 B 级细节。",

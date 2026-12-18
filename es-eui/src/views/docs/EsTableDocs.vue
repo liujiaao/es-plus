@@ -838,13 +838,13 @@ export default {
 
       &:hover {
         color: var(--es-brand-strong);
-        border-color: var(--es-brand-primary);
+        border-color: var(--es-brand-strong);
       }
 
       &.router-link-exact-active {
         color: var(--es-brand-strong);
         background: var(--es-brand-tint);
-        border-color: var(--es-brand-primary);
+        border-color: var(--es-brand-strong);
       }
     }
   }
@@ -946,7 +946,7 @@ export default {
           margin-left: auto;
           padding: 4px 12px;
           font-size: 12px;
-          color: var(--es-brand-primary);
+          color: var(--es-brand-strong);
           background: #fff;
           border: 1px solid var(--es-brand-primary);
           border-radius: 4px;

@@ -106,11 +106,14 @@
     <div class="v2-note">
       <div class="container">
         <p>
-          <strong>Vue 2.6 与自由组合：</strong>整页 CRUD 与片段拼装可用；组合工作台（composition@4 / useComposition）在
-          Vue 2.6.14 + @vue/composition-api 1.7.2 下实测<strong>不可直接运行</strong>（生成的片段为 Vue 2.7 形状，ref 也不解包）。
-          请到 <a href="https://main.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">主站运行实例</a> 查看；
-          升级 Vue 2.7 或由构建期映射后可支持。两条主线总览见
-          <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。
+          <strong>Vue 2.6 与生成产物：</strong>本站在 2.6 上运行的是 <code>@es-plus/vue2</code> 运行时与手写 Options API 页；
+          生成器产物（整页 CRUD / 片段 / 组合页）为 Vue 2.7 形状（片段默认 <code>&lt;script lang="ts"&gt;</code>），
+          在 Vue 2.6.14 + @vue/composition-api 1.7.2 下实测<strong>不可原样运行</strong>（先缺 TS loader，其次 <code>vue</code> 不导出
+          <code>defineComponent</code>/<code>ref</code>；@4 Page 还缺 <code>components</code> 注册，2.7 也需先修）。
+          组合工作台请到 <a href="https://main.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">主站运行实例</a> 查看；
+          2.6 需构建期映射 + <code>typescript:false</code>，或升级 Vue 2.7。评审见
+          <a href="https://github.com/liujiaao/es-plus/blob/main/ES-PLUS-VUE2-COMPOSITION-REVIEW.md" target="_blank" rel="noopener">Vue2 组合评审</a>；
+          两条主线总览见 <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。
         </p>
       </div>
     </div>
@@ -609,7 +612,7 @@ export default {
 
     /* 窄屏：一列，文案居中，图仍然紧跟在首屏（路线图 2.1 要求 1 屏内出现证据） */
     @media (max-width: 1023px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--es-space-6);
       text-align: center;
       padding: var(--es-space-6) 0;
@@ -753,6 +756,7 @@ export default {
   .hero-shot {
     margin: 0;
     min-width: 0;
+    max-width: 100%;
     border-radius: var(--es-radius-md);
     overflow: hidden;
     background: var(--es-bg);
@@ -762,6 +766,7 @@ export default {
     img {
       display: block;
       width: 100%;
+      max-width: 100%;
       height: auto;
     }
 
@@ -789,15 +794,15 @@ export default {
 
   .promises-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--es-space-5);
 
     @media (max-width: 1023px) {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @media (max-width: 767px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -814,7 +819,7 @@ export default {
 
     &:hover {
       transform: translateY(-2px);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       box-shadow: var(--es-shadow-md);
     }
   }
@@ -938,7 +943,7 @@ export default {
 
   &:hover {
     transform: translateY(-2px);
-    border-color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
     box-shadow: var(--es-shadow-md);
   }
 
@@ -964,15 +969,15 @@ export default {
 
   .feature-list {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--es-space-5);
 
     @media (max-width: 992px) {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @media (max-width: 767px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -994,7 +999,7 @@ export default {
     &:hover {
       transform: translateY(-3px);
       box-shadow: var(--es-shadow-md);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
 
       .feature-icon {
         transform: scale(1.06);
@@ -1058,7 +1063,7 @@ export default {
   // 痛点与解决方案对比网格
   .pain-solution-grid {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: var(--es-space-6);
     margin-bottom: var(--es-space-7);
     align-items: center;
@@ -1107,7 +1112,7 @@ export default {
     }
 
     .solution-card:hover {
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       box-shadow: var(--es-shadow-sm);
     }
 
@@ -1190,7 +1195,7 @@ export default {
   // 优势总结：此前是整块蓝青渐变 + 渐变裁切数字，现在是页面上的一个统计条
   .advantage-summary {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--es-space-6);
     padding: var(--es-space-6);
     background: var(--es-bg);
@@ -1198,11 +1203,11 @@ export default {
     border-radius: var(--es-radius-md);
 
     @media (max-width: 992px) {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @media (max-width: 767px) {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--es-space-5);
     }
 
@@ -1380,7 +1385,7 @@ export default {
     color: var(--es-text-regular);
 
     &:hover {
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       color: var(--es-brand-strong);
     }
   }
@@ -1391,7 +1396,7 @@ export default {
     color: var(--es-text-regular);
 
     &:hover {
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       color: var(--es-brand-strong);
     }
   }
@@ -1423,7 +1428,7 @@ export default {
 @media (max-width: 992px) {
   .pain-points-section {
     .pain-solution-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--es-space-4);
     }
 

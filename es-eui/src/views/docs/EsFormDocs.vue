@@ -671,7 +671,7 @@ export default {
           margin-left: auto;
           padding: 4px 12px;
           font-size: 12px;
-          color: var(--es-brand-primary);
+          color: var(--es-brand-strong);
           background: #fff;
           border: 1px solid var(--es-brand-primary);
           border-radius: 4px;

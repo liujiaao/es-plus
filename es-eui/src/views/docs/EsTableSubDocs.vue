@@ -147,13 +147,13 @@ export default {
 
     &:hover {
       color: var(--es-brand-strong);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
     }
 
     &.router-link-exact-active {
       color: var(--es-brand-strong);
       background: var(--es-brand-tint);
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
     }
   }
 }

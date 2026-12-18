@@ -126,8 +126,8 @@
 }
 
 .es-nf .es-nf-btn--ghost:hover {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
 }
 
 .es-nf .es-nf-kbd {
@@ -191,8 +191,8 @@
 }
 
 .es-nf .es-nf-link:hover {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
   text-decoration: none;
   transform: translateX(2px);
 }
@@ -203,7 +203,7 @@
 }
 
 .es-nf .es-nf-link:hover .es-nf-link-arrow {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {

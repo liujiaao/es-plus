@@ -179,7 +179,7 @@
 
 .es-doc-content ol:not([class]) { list-style: decimal; }
 .es-doc-content ol:not([class]) > li::marker {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   font-weight: 600;
 }
 
@@ -353,7 +353,7 @@
 .code-collapse-btn:hover {
   border-color: var(--es-doc-border);
   background: var(--es-bg);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .code-copy-btn.copied {
@@ -571,7 +571,7 @@
 }
 
 .es-doc-content .info {
-  border-left-color: var(--es-brand-primary);
+  border-left-color: var(--es-brand-strong);
   background: #ecf5ff;
 }
 
@@ -631,7 +631,7 @@
 .es-doc-content .custom-block.tip .custom-block-title { color: var(--es-doc-tip-text); }
 .es-doc-content .custom-block.warning { border-left-color: var(--es-warning); background: #fdf6ec; }
 .es-doc-content .custom-block.warning .custom-block-title { color: var(--es-doc-warning-text); }
-.es-doc-content .custom-block.info { border-left-color: var(--es-brand-primary); background: #ecf5ff; }
+.es-doc-content .custom-block.info { border-left-color: var(--es-brand-strong); background: #ecf5ff; }
 .es-doc-content .custom-block.info .custom-block-title { color: var(--es-doc-info-text); }
 .es-doc-content .custom-block.danger { border-left-color: var(--es-danger); background: #fef0f0; }
 .es-doc-content .custom-block.danger .custom-block-title { color: var(--es-doc-danger-text); }

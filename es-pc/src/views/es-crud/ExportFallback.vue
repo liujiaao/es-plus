@@ -118,6 +118,6 @@ const schema = {
 
 .host-toggle.is-on {
   background: var(--es-brand-primary-light);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
 }
 </style>

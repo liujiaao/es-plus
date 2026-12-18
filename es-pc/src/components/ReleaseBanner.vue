@@ -5,7 +5,7 @@
       <span class="release-banner-text">
         发布态：main 未发布 · npm latest：{{ versionLine }} · 自由组合 / patch@1 / artifact@3 / verify_artifact 等尚未随 npm 发布
       </span>
-      <router-link class="release-banner-link" to="/guide/installation">安装说明 →</router-link>
+      <router-link class="release-banner-link" to="/guide">安装说明 →</router-link>
       <button class="release-banner-close" type="button" aria-label="关闭发布态提示" @click="open = false">×</button>
     </div>
   </div>
@@ -57,6 +57,11 @@ const versionLine = Object.entries(published)
   text-decoration: underline;
 }
 .release-banner-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--es-space-4);
+  min-height: var(--es-space-4);
   border: 0;
   background: transparent;
   color: var(--es-text-secondary);

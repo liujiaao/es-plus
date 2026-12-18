@@ -39,6 +39,7 @@
           :data-source="pageRows"
           :pagination="pager"
           @row-click="openRow"
+          @row-action="onRowAction"
           @update:pagination="onPager"
         />
         <p class="fd-note">
@@ -249,6 +250,11 @@ async function load() {
 }
 
 /** 弹窗片段用 title 区分只读/编辑：'查看' 时按钮只剩「关闭」。 */
+/** 片段行内「查看」按钮发 row-action({ key, row })；与整行点击同一弹窗（audit-sub P1-3） */
+function onRowAction(payload: { key?: string; row?: OrderRow }) {
+  if (payload?.row) openRow(payload.row)
+}
+
 function openRow(row: OrderRow) {
   dialogRef.value?.open('查看', row)
 }
@@ -464,7 +470,7 @@ usePageMeta('fragment-dashboard')
     }
 
     &.active {
-      border-color: var(--es-brand-primary);
+      border-color: var(--es-brand-strong);
       color: var(--es-brand-strong);
       background: var(--es-brand-tint);
     }

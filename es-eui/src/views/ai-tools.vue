@@ -131,6 +131,6 @@ export default {
 }
 
 .ai-section a {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 </style>

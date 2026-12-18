@@ -379,6 +379,7 @@ const routeNameToMenuKey = (name) => {
     'AiGalleryComposition': 'ai-gallery-composition',
     'AiGalleryWorkflows': 'ai-gallery-workflows',
     'AiGalleryCase': 'ai-gallery',
+    'DemosComposition': 'composition-lab',
     'Guide': 'guide',
     'GuideRecipes': 'recipes',
     'GuideChecklist': 'go-live-checklist',
@@ -403,6 +404,11 @@ const routeNameToMenuKey = (name) => {
 }
 
 const selectedKeys = ref([routeNameToMenuKey(route.name)])
+  // 客户端导航不重新挂载布局：此前只在 setup 取一次 route.name，导致从 /es-form 点下一页到
+  // /es-table 后侧栏仍高亮上一项（audit-sub 发现）。跟随 route.name 更新即可。
+  watch(() => route.name, (name) => {
+    selectedKeys.value = [routeNameToMenuKey(name)]
+  })
 // 默认展开全部分组（7 组与主站同名同序；本端共 29 个静态页均有入口）
 const openKeys = ref(['start-group', 'crud-group', 'composition-group', 'ai-group', 'components-group', 'migration-group', 'about-group'])
 
@@ -550,7 +556,7 @@ const onTocClick = (id) => {
   color: var(--es-text-secondary);
 
   &:hover {
-    color: var(--es-brand-primary);
+    color: var(--es-brand-strong);
   }
 
   svg {
@@ -565,7 +571,7 @@ const onTocClick = (id) => {
 
 .site-current {
   font-weight: 600;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 /* 版本胶囊：中性灰底、等宽数字，和 header 里的图标同一条水平线 */

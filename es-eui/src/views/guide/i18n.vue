@@ -936,7 +936,7 @@ export default {
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Consolas', monospace;
-    color: var(--es-brand-primary);
+    color: var(--es-brand-strong);
   }
 }
 
@@ -973,8 +973,8 @@ export default {
       transition: color var(--es-duration-slow) var(--es-ease), background-color var(--es-duration-slow) var(--es-ease), border-color var(--es-duration-slow) var(--es-ease), box-shadow var(--es-duration-slow) var(--es-ease), transform var(--es-duration-slow) var(--es-ease), opacity var(--es-duration-slow) var(--es-ease);
 
       &:hover {
-        border-color: var(--es-brand-primary);
-        color: var(--es-brand-primary);
+        border-color: var(--es-brand-strong);
+        color: var(--es-brand-strong);
       }
     }
   }
@@ -1040,14 +1040,14 @@ export default {
   }
 
   &:hover {
-    border-color: var(--es-brand-primary);
-    color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
+    color: var(--es-brand-strong);
   }
 
   &.active {
-    border-color: var(--es-brand-primary);
+    border-color: var(--es-brand-strong);
     background: #ecf5ff;
-    color: var(--es-brand-primary);
+    color: var(--es-brand-strong);
   }
 }
 
@@ -1126,11 +1126,11 @@ export default {
   transition: color var(--es-duration-slow) var(--es-ease), background-color var(--es-duration-slow) var(--es-ease), border-color var(--es-duration-slow) var(--es-ease), box-shadow var(--es-duration-slow) var(--es-ease), transform var(--es-duration-slow) var(--es-ease), opacity var(--es-duration-slow) var(--es-ease);
 
   &:hover {
-    color: var(--es-brand-primary);
+    color: var(--es-brand-strong);
   }
 
   &.active {
-    color: var(--es-brand-primary);
+    color: var(--es-brand-strong);
     background: #fff;
     font-weight: 500;
   }
@@ -1190,7 +1190,7 @@ export default {
       padding: 2px 6px;
       border-radius: 4px;
       font-family: 'Consolas', monospace;
-      color: var(--es-brand-primary);
+      color: var(--es-brand-strong);
     }
   }
 

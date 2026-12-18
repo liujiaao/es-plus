@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **184** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 105 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **185** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 106 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -293,6 +293,7 @@
 - `scripts/check-site-shells.mjs`：**守卫：三站静态外壳页齐全 + llms 链接指向真实路径（WP-S2 · S18）。**
 - `scripts/check-site.mjs`：**(缺头部注释)**
 - `scripts/gen-ai-case-artifact.mjs`：**由**冻结配置**确定性产出案例的 pageSchema JSON（零模型）。**
+- `scripts/gen-ai-composition-case.mjs`：**AI 画廊的 **composition@4 案例**产物生成器 + 新鲜度守卫。**
 - `scripts/gen-component-boundaries.mjs`：**生成三站的「组件能力边界」数据（阶段 4 / WP-S5 · S27）。**
 - `scripts/gen-component-catalog.mjs`：**生成三站「组件总览」目录数据（阶段 4 / WP-S1 · S9）。**
 - `scripts/gen-composition-view.mjs`：**P2-3b：把组合画廊视图（`AiComposition.vue`）从共享单源生成到主站与 es-pc。**

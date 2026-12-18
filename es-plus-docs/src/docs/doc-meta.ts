@@ -38,9 +38,9 @@ export const DOC_META: Record<string, DocMeta> = {
   'changelog': { title: '更新日志' },
   // 生态与关于（路线图 3.7）：顺序与侧栏一致 —— 先决策材料，再路线图，最后参与方式
   'faq': { title: '常见问题' },
-  'comparison': { title: '与其它方案对比' },
+  'comparison': { title: '与其它方案对比', titleEn: 'Compare & Moat', enFile: 'comparison.en' },
   'benchmark': { title: '性能与准确率基准' },
-  'roadmap': { title: '路线图与版本策略' },
+  'roadmap': { title: '路线图与版本策略', titleEn: 'Roadmap & Versioning', enFile: 'roadmap.en' },
   'vue2-eol': { title: 'Vue 2 支持周期' },
   'contributing': { title: '贡献指南' },
   // 实战配方（P2-3b）：10 个可抄配方，三站同源（正文由主站 markdown 单源生成）

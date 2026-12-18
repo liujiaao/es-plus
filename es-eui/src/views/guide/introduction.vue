@@ -537,7 +537,7 @@ export default {
 // 品牌色一律取自设计 token 单一真源（src/assets/design-tokens.css，由 sync-tokens 分发），
 // 不在这里另立一份字面量 —— 此前本页自带 $primary-color: #409eff 与一整套通用紫/青渐变
 // （#667eea / #764ba2 / #f093fb / #4facfe …），是并入前旧产品的身份色，与主站品牌蓝不是一套。
-$primary-color: var(--es-brand-primary);
+$primary-color: var(--es-brand-strong);
 $text-primary: #1a1a1a;
 $text-secondary: #4a5568;
 $text-tertiary: #718096;
@@ -580,7 +580,7 @@ $gradient-brand: linear-gradient(135deg, var(--es-brand-primary) 0%, var(--es-br
     margin-bottom: var(--es-space-4);
 
     i {
-      color: var(--es-brand-primary);
+      color: var(--es-brand-strong);
     }
   }
 
@@ -1278,7 +1278,7 @@ $gradient-brand: linear-gradient(135deg, var(--es-brand-primary) 0%, var(--es-br
       gap: 8px;
       padding: 14px 32px;
       background: white;
-      color: var(--es-brand-primary);
+      color: var(--es-brand-strong);
       font-size: 16px;
       font-weight: 600;
       border-radius: 50px;

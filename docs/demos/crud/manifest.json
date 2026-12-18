@@ -136,7 +136,7 @@
     {
       "path": "provenance.json",
       "bytes": 9446,
-      "sha256": "435141b76d8c404705a18cac11d62ebb9815990650dbb78b878bcb833a7df3c5"
+      "sha256": "a3bafe9b468f39fbadc3f9a41eec18a12362735074643cbe4fbce408d7696d5b"
     },
     {
       "path": "verify/after-patch.json",

@@ -408,7 +408,7 @@ export default {
 .flagship-cta-arrow {
   margin-left: auto;
   font-size: 20px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 .level-header {
@@ -455,7 +455,7 @@ export default {
 .case-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.08);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
 }
 
 .case-title {
@@ -469,7 +469,7 @@ export default {
 }
 
 .case-no {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   font-weight: 700;
 }
 
@@ -496,7 +496,7 @@ export default {
 
 .case-link {
   font-size: 13px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   font-weight: 500;
   text-decoration: none;
 }

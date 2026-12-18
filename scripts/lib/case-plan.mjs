@@ -113,7 +113,9 @@ export function buildPlan(manifest) {
   for (const c of manifest.cases) {
     // story：案例叙事页（背景 / 问题 / 结果 / 成本 / 边界）的单源数据。
     // 定制宿主也不会把它写进模板里 —— 三站渲染的是同一个文件，文案只改一处。
-    for (const key of ['schema', 'meta', 'mock', 'config', 'story']) {
+    // files：composition@4 的产物包（逐文件 code + sha256 的纯 JSON）—— 画廊详情直接
+    // import 它展示/下载生成源码；与 schema/meta 一样走同一份分发计划。
+    for (const key of ['schema', 'meta', 'mock', 'config', 'story', 'files']) {
       const rel = c.artifacts?.[key]
       if (!rel) continue
       const sub = rel.startsWith('docs/cases/generated/') ? 'generated' : ''

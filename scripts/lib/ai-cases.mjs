@@ -23,6 +23,7 @@
  * 断言的就是上面这条等式；模型那一步不承诺逐字节可重现（中继/温度/版本都不受控）。
  */
 import { readFileSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { ROOT } from './front-door.mjs'
 
@@ -196,6 +197,95 @@ export const SITE_DIRS = {
   'es-plus-docs': join(ROOT, 'es-plus-docs'),
   'es-pc': join(ROOT, 'es-pc'),
   'es-eui': join(ROOT, 'es-eui'),
+}
+
+// ── 组合页（composition@4）产物抽取与重放判据 ────────────────────────────────
+
+/**
+ * 从 `generate_composition` 的文本出参里取出 `## <file>` + 围栏代码。
+ *
+ * 与 `scripts/gen-composition-demo.mjs` 的 `filesFromText` 同一套抽取规则：文本与信封
+ * 都是同一个 handler 的输出，生成器按文本落盘（工作台 import 的就是这些文件），
+ * 守卫重放也必须按同一份文本抽，不能从信封另推一套路径。
+ */
+export function compositionFilesFromText(text) {
+  const lines = String(text ?? '').split('\n')
+  const files = []
+  let i = 0
+  while (i < lines.length) {
+    const m = /^## (.+?)\s*$/.exec(lines[i])
+    if (!m) {
+      i++
+      continue
+    }
+    let j = i + 1
+    while (j < lines.length && !lines[j].startsWith('```')) j++
+    if (j >= lines.length) break
+    const lang = lines[j].slice(3).trim()
+    let k = j + 1
+    while (k < lines.length && !lines[k].startsWith('```')) k++
+    if (k >= lines.length) break
+    files.push({ path: m[1], language: lang || 'vue', code: lines.slice(j + 1, k).join('\n') })
+    i = k + 1
+  }
+  return files
+}
+
+/** 单文件的内容身份：行数 / 字节 / sha256。指纹与哈希都从实际字节算出。 */
+export function fileIdentity(file) {
+  return {
+    path: file.path,
+    language: file.language ?? 'vue',
+    lines: file.code.split('\n').length,
+    bytes: Buffer.byteLength(file.code, 'utf8'),
+    sha256: createHash('sha256').update(file.code, 'utf8').digest('hex'),
+  }
+}
+
+/**
+ * 把一次 `generate_composition` 的输出整理成**逐字节可重放**的产物包。
+ *
+ * `files[].code` 是原文（不是摘要）；守卫重放后逐文件与它比对。meta 里只放身份信息，
+ * 源码全文只出现在这里，避免同一份字节在仓库里出现第三份手抄副本。
+ */
+export function compositionBundleOf(envelope, files) {
+  return {
+    contract: envelope.contract,
+    fingerprint: envelope.fingerprint,
+    page: envelope.page?.path ?? 'Page.vue',
+    note: '自动生成：由冻结 composition intent 经真实 generate_composition handler 得到；文件按文本出参顺序排列。守卫重放后逐文件比对 code。',
+    files: files.map((f) => ({ ...fileIdentity(f), code: f.code })),
+  }
+}
+
+/**
+ * 断言「文本产物 = 信封产物」：Page.vue 与每个节点产物逐字节一致。
+ * 两道输出（text / structuredContent）对不上时，站点展示的与运行的不是同一份东西。
+ */
+export function assertCompositionEnvelope(files, envelope, label = 'composition') {
+  const byPath = new Map(files.map((f) => [f.path, f.code]))
+  const page = byPath.get('Page.vue')
+  if (!page) throw new Error(`${label}：文本产物缺少 Page.vue`)
+  if (envelope.page?.code !== page) {
+    throw new Error(`${label}：文本里的 Page.vue 与信封 page.code 不一致（抽取逻辑或生成器输出变了）`)
+  }
+  const nodeCodes = (envelope.nodes ?? []).map((n) => n.files?.[0]?.code).filter((c) => typeof c === 'string')
+  const fragmentCodes = files.filter((f) => f.path !== 'Page.vue').map((f) => f.code)
+  if (nodeCodes.length !== fragmentCodes.length) {
+    throw new Error(`${label}：信封节点产物 ${nodeCodes.length} 份 ≠ 文本片段 ${fragmentCodes.length} 份`)
+  }
+  const pool = [...fragmentCodes]
+  for (const code of nodeCodes) {
+    const idx = pool.indexOf(code)
+    if (idx < 0) throw new Error(`${label}：某个节点信封代码在文本片段里找不到逐字节相同的文件`)
+    pool.splice(idx, 1)
+  }
+  return byPath
+}
+
+/** 深度相等（JSON 值；用于「冻结 intent == 工作台 intent」这类同源断言）。 */
+export function sameJson(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 export { ROOT, dirname }

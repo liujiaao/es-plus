@@ -42,6 +42,8 @@ import gettingStartedEnMd from '@/docs/getting-started.en.md?raw'
 import mcpServerEnMd from '@/docs/mcp-server.en.md?raw'
 import vue2EnMd from '@/docs/vue2.en.md?raw'
 import whyEsPlusEnMd from '@/docs/why-es-plus.en.md?raw'
+import comparisonEnMd from '@/docs/comparison.en.md?raw'
+import roadmapEnMd from '@/docs/roadmap.en.md?raw'
 // 英文迁移指南：单源是根 docs/migrate-v1.4.md（由 sync-docs.mjs 镜像）。
 // 文件名保持历史命名，但它是 migration 的英文正文，不是独立页面。
 import migrationEnMd from '@/docs/migrate-v1.4.md?raw'
@@ -78,6 +80,8 @@ const CONTENT_EN: Record<string, string> = {
   'vue2': vue2EnMd,
   'mcp-server': mcpServerEnMd,
   'migration': migrationEnMd,
+  'comparison': comparisonEnMd,
+  'roadmap': roadmapEnMd,
 }
 
 export type DocEntry = { title: string; content: string; titleEn?: string; contentEn?: string }

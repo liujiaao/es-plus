@@ -59,7 +59,7 @@
                 <component :is="feature.icon" />
               </el-icon>
               <div class="feature-info">
-                <h4>{{ feature.name }}</h4>
+                <h3>{{ feature.name }}</h3>
                 <p>{{ feature.desc }}</p>
               </div>
             </div>

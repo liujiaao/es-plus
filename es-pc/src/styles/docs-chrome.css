@@ -30,7 +30,7 @@
   transition: color var(--es-duration-fast) var(--es-ease);
 }
 
-.es-doc-crumbs a:hover { color: var(--es-brand-primary); }
+.es-doc-crumbs a:hover { color: var(--es-brand-strong); }
 
 .es-doc-crumbs .es-doc-crumbs-sep {
   color: var(--es-text-disabled);
@@ -93,11 +93,11 @@
   font-size: 12.5px;
 }
 
-.es-doc-toc-link:hover { color: var(--es-brand-primary); }
+.es-doc-toc-link:hover { color: var(--es-brand-strong); }
 
 .es-doc-toc-link.is-active {
-  color: var(--es-brand-primary);
-  border-left-color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
+  border-left-color: var(--es-brand-strong);
   font-weight: 600;
 }
 
@@ -124,7 +124,7 @@
 }
 
 .es-doc-pager-link:hover {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   background: var(--es-brand-tint);
 }
 
@@ -142,7 +142,7 @@
 .es-doc-pager-title {
   font-size: 14px;
   font-weight: 500;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 
 /* ── 编辑此页 / 最后更新 / 反馈 ──
@@ -171,7 +171,7 @@
 }
 
 .es-doc-meta a:hover {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   text-decoration: underline;
 }
 
@@ -231,7 +231,7 @@
 }
 
 .es-search-trigger:hover {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   color: var(--es-brand-strong);
   background: var(--es-brand-tint);
 }

@@ -70,7 +70,7 @@ export const NAV_GROUPS = [
       ...DOC_NAV.filter(
         (item) =>
           item.group === '组件' &&
-          !['/component/escrudpage', '/component/combination', '/component/quickstart'].includes(item.key),
+          !['/components', '/component/escrudpage', '/component/combination', '/component/quickstart'].includes(item.key),
       ).map(({ key, title }) => ({ key, title })),
     ],
   },

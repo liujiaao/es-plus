@@ -235,7 +235,7 @@ const scrollToTop = () => {
 const NAV_ORDER = [
   'getting-started', 'installation', 'usage', 'crud-page', 'recipes', 'why-es-plus',
   'mcp-server', 'cli',
-  'vue2', 'adapter-antdv', 'migration', 'permission-i18n', 'schema-setup', 'changelog',
+  'vue2', 'adapter-antdv', 'migration', 'permission-i18n', 'schema-setup', 'go-live-checklist', 'changelog',
   'faq', 'comparison', 'benchmark', 'roadmap', 'vue2-eol', 'contributing',
 ]
 

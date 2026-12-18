@@ -215,7 +215,7 @@ const groupedRoutes = computed(() => {
 }
 .cmp-debug__tab.is-active {
   color: var(--es-info-text);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   background: var(--es-info-tint);
   font-weight: 600;
 }

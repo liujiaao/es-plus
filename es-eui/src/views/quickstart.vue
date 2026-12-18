@@ -22,6 +22,12 @@
         <p class="qs-subtitle qs-sub">
           {{ pickZhEn(hero.sub, hero.subEn) }}
         </p>
+        <p class="qs-vue2-note">
+          {{ pickZhEn(
+            'Vue 2.6 说明：本站在 2.6 上运行的是 @es-plus/vue2 运行时与手写页；生成器产物（整页 CRUD / 片段 / 组合）为 Vue 2.7 形状 + 片段默认 TS，2.6 需构建期映射 + typescript:false。案例 ③④ 的 target 为 vue3，运行页在主站（Vue 3）；本页只作代码与边界展示。',
+            'Vue 2.6 note: this site runs the @es-plus/vue2 runtime and hand-written pages on 2.6; generator output (CRUD / fragments / composition) is Vue 2.7-shaped with TS by default and needs build-time mapping + typescript:false on 2.6. Cases ③④ target vue3; their runnable page is on main (Vue 3).'
+          ) }}
+        </p>
       </div>
 
       <div
@@ -47,7 +53,17 @@
             <pre><code>{{ c.code }}</code></pre>
           </div>
         </details>
+        <a
+          v-if="c.external"
+          :href="c.route"
+          target="_blank"
+          rel="noopener"
+          class="case-link"
+        >
+          {{ pickZhEn(c.linkText, c.linkTextEn) }} →
+        </a>
         <router-link
+          v-else
           :to="c.route"
           class="case-link"
         >
@@ -67,7 +83,18 @@ export default {
   name: 'QuickStart',
   data() {
     return {
-      cases: QUICKSTART.cases,
+      // 组合两例在 Vue 2.6 不可运行：CTA 指向主站运行页，不落到 /component/combination（audit-sub P1-5）
+      cases: QUICKSTART.cases.map((c) =>
+        String(c.id).startsWith('composition')
+          ? {
+              ...c,
+              external: true,
+              route: 'https://main.esplus-ai.com/#/demos/composition',
+              linkText: '查看主站组合工作台（Vue 3 运行）',
+              linkTextEn: 'Open the composition lab on main (Vue 3)'
+            }
+          : c
+      ),
       hero: QUICKSTART.hero,
       LANGS: [
         { value: 'zh', label: '中文' },
@@ -116,12 +143,24 @@ export default {
   font-size: var(--es-text-xs);
 }
 .qs-lang-btn.is-active {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
   font-weight: 600;
 }
 .qs-sub {
   font-size: var(--es-text-sm);
+}
+.qs-vue2-note {
+  margin: var(--es-space-4) auto 0;
+  max-width: 720px;
+  padding: var(--es-space-3) var(--es-space-4);
+  border: 1px solid var(--es-border-light);
+  border-left: 3px solid var(--es-brand-accent);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-bg);
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-relaxed);
 }
 .quickstart-page {
   padding: 40px 20px;
@@ -205,7 +244,7 @@ export default {
 
 .case-link {
   font-size: 14px;
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   font-weight: 500;
   text-decoration: none;
 }

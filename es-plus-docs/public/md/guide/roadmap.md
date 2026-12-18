@@ -7,72 +7,102 @@ type: 'guide'
 ---
 # 路线图与版本策略
 
-这一页回答两个问题：「接下来做什么」和「版本号怎么走」。原则只有一条 —— **写在这里的事要么有守卫脚本，要么有明确的验收口径**；没有验收口径的想法不进路线图，因为它无法被完成，只能被遗忘。
+这一页回答三个问题：「已经落地了什么」「接下来做什么」「版本号怎么走」。原则只有一条 —— **写在这里的事要么有守卫脚本，要么有明确的验收口径**；没有验收口径的想法不进路线图，因为它无法被完成，只能被遗忘。
 
 ## 三条工作原则
 
 1. **可验证优先。** 一个功能合入时如果没有任何脚本能判它「坏了」，那它下一次坏掉时也没人知道。仓库现在的守卫清单比功能清单长，这是刻意的。
-2. **数字必须带口径。** 对外说的每个数字都要有来源文件、测量方法与日期。站点的数字由 `npm run check:site-claims` 与源码对账，不一致就红。
-3. **没做完的部分要写出来。** 「主站首屏 449 KB，目标 300 KB，最大的一块是渲染端组件本身；es-pc 604.9 的底在库侧的图标与 antd」比「性能优异」有用。
+2. **数字必须带口径。** 对外说的每个数字都要有来源文件、测量方法与日期。站点数字由 `npm run check:site-claims` 与源码对账，不一致就红。当前首屏实测以 [性能基准页](/guide/benchmark) 的带日期复测为准（2026-12-18 对 fresh HEAD `8446b745` 重建；三站读数、目标线与回归线以该页为准）。
+3. **没做完的部分要写出来。** 「主站首屏高于 300 KB 目标线，最大的一块是渲染端组件本身；es-pc 的底在库侧的图标与 antd；es-eui 已进目标线」比「性能优异」有用。
 
 ## 已经落地的事（可逐项验证）
 
+### 本轮 P0 / P1（2026-12-17）
+
+| 批次 | 结果 | 证据 |
+|---|---|---|
+| P0 口径与证据真实化 | quickstart「两条主路 × 4 案例」；AI 画廊显示 `origin` / 本端 `claim` / `replay`，回放不再把冻结配置说成模型生成；`check:ai-evidence` 对账 | `d7588022`；`quickstart-cases.json`、`docs/cases/ai-cases.json`、`check:quickstart-routes`、`check:ai-evidence` |
+| P0 口径 / 发布态 / 子站事实 | 对比页按当前能力与边界重写；三站加「main 未发布」横幅与 `release-state.json` 单源；es-eui 安装页去掉不存在的 `lib` / `theme-chalk` 按需方案，介绍页数字与版本改正；README 与站点声明带发布态 | `3e32f2a8`；`check:release-state`、`check:subsite-facts`、`check:site-claims` |
+| P1 两条主线预览 | 7 组导航；首页双主线实拍；新增 `/two-routes`、`/capabilities`（37 项能力地图）、`/demos/crud`、`/demos/composition`、`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition`；整页 CRUD 与组合工作台 e2e；es-pc 组合页真实运行 | `4ae9f6f7`；`check-guide-pages`、`check:composition-*`、`crud-demo.spec.ts`、`composition-demo.spec.ts`、`pc-composition.spec.ts` |
+| P1 复审批次 | 首屏双主线实拍；导航组改名；能力地图按域分页；代码折叠；子站两主线与发布态横幅位置修正 | `8446b745`；`docs/product/navigation.json`、`docs/product/shots.json` |
+
+### 更早落地、仍由守卫/评测守着的底座
+
 | 能力 | 验收它的是 | 说明 |
 |---|---|---|
-| 每个内容页一份静态 HTML | `npm run check:prerender` | 构建期生成 `/guide/x/`、`/components/x/`、`/advanced/x/`，深链 200，正文来自站点同一渲染器 |
-| 每页 canonical + 结构化数据 | `npm run check:site-seo`、`npm run check:page-meta` | 文章类路径式地址与 sitemap / llms / JSON-LD 四处同口径 |
-| AI 可读的文档 | `npm run check:llms` | 根目录 `llms.txt` 索引 + 每页 markdown 镜像，取自同一份源 |
-| 首屏预算 | `npm run check:bundle-budget`、`npm run check:bundle-sources` | 前者对三站构建产物称重（含「首屏闭包里不许出现 vxe 的块」），后者在源码层挡「换一行 import 就多 300 KB」、vxe 被引回入口、「模板用了某个 Element Plus / Element UI / Ant Design Vue 标签却没在清单里注册」、以及「指南正文/搜索索引被静态 import 回入口」 |
-| 指南正文与搜索索引按需 | `npm run check:bundle-sources` | 正文按 slug 惰性取（`docs/doc-content.ts`），搜索索引（fuse + 全部正文）第一次打开搜索才下载；三处 slug 清单必须一致 |
-| vxe 三站按需 | `npm run check:bundle-sources`、`npm run check:bundle-budget` | 主站与两个子站各有 `utils/vxe-loader`；清单从「哪些示例/案例写了 `engine: 'vxe'`」反查，少一条就红；产物层再挡住「样式表把它拽回首屏」 |
-| 三站一致的动效语言 | `npm run check:motion` | 120 / 180 / 240ms 三个 token，禁 `transition: all`、禁对布局属性做过渡 |
-| 三站一致的页脚与导航 | `npm run check:site-nav`、`npm run check:nav-coverage` | 导航里的每一条都得落到真实路由，每个路由都得有入口 |
-| 全站搜索覆盖 | `npm run check:search-index` | 路由 ↔ 索引**双向**闭包：每个内容页都要可搜，每条搜索结果都要是真页面；组件/高级/案例/AI 案例逐条可搜，标题锚点算法与正文渲染器逐字一致 |
-| 可访问性基线 | `npm run check:a11y` | skip link、焦点环、减少动效、25 组配色的 WCAG 对比度、`<html lang>` 跟随语言（英文站不再声明 zh-CN） |
-| 生态内容（本页所在的一组） | `npm run check:nav-coverage`、`npm run check:sitemap` | FAQ、对比、基准、路线图、Vue 2 周期、贡献指南 |
-| 自由组合（多区块/自定义布局） | `check:composition-contract`、`check:composition-gallery`、`check:composition-eval` | `composition@4`：layout stack/grid/tabs + component/slot + wires/guard + `Page.vue`；`useComposition` 运行时 + debug 三视图；运行中的组合工作台演示列入下一步 |
-| AI 可验证交付契约 | `check:artifact-envelope`、`check:patch-roundtrip`、`check:host-protocol`、`check:debug-catalog` | `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、错误码目录；站点集中展示页列入下一步 |
-| 两条主线的可运行示例 | `check:quickstart-routes`、`check:ai-cases`、`check:ai-evidence`、e2e | 整页 CRUD（旗舰/AI 生成/AI 画廊/AI 工坊/12 个 EsCrudPage 示例）与自由组合（useComposition/片段拼装）；完整故事页与运行中的组合工作台列入下一步 |
+| 两条主线完整示例 | `check:guide-pages`、`check:site-data`、e2e | `/two-routes`（决策表/最小代码/完整示例对照/边界）、`/demos/crud`（配置 → Page.vue → IR → artifact → patch → verify）、`/demos/composition`（生成式 composition@4 + 手写 `useComposition` + debug + verify）、`/advanced/use-composition` |
+| 自由组合（生成式 + 运行时） | `check:composition-contract`、`check:composition-gallery`、`check:composition-eval`、`check:debug-catalog` | `composition@4`：layout stack/grid/tabs + component/slot + wires/guard + `Page.vue`；`useComposition` 运行时 + debug 三视图；**es-eui Vue 2.6 组合 `not-runnable-as-is`**（能力地图 `composition-three-end` = partial） |
+| AI 可验证交付契约 | `check:artifact-envelope`、`check:patch-roundtrip`、`check:host-protocol`、`check:artifact-ref` | `artifact@3`（SHA-256 / regionHashes / generator 契约）、`patch@1`（`$id` / diff / nextHash / stale-base）、`host-protocol@1`、`verify_artifact`、`handoff@1`、`esplus_claim` / `esplus_eject`；**handoff 仅整页 CRUD** |
+| 能力地图与状态口径 | `check:guide-pages`、`check:site-data` | 37 项能力 = verified 25 / partial 4 / roadmap 1 / not-supported 7；单源 `docs/product/capability-map.json` |
+| AI 案例与证据 | `check:ai-cases`、`check:ai-evidence`、`check:ai-workflows`、`check:composition` | AI 画廊 11 例（origin=ai 2 / config 7 / handcrafted 2；含 `order-ops-composition` 这条 `origin=config` 的 composition@4 冻结案例）；per-site claim 与 replay；工作流覆盖 15 个工具的真实调用记录；`ai-gallery.spec.ts` 按 claim 执行 |
+| 评测四口径与基线 | `check:ratchet`、`check:eval-freshness`、`check:rescore-parity`、`check:eval-freshness-leg` | 2026-12-16 全量（deepseek-flash，baseline v9，corpusHash `98ead2e9d6c56485`，artifact commit `6bf0912a`）：语料 239 / 留出 215；四口径与当前读数见 [benchmark](/guide/benchmark) 与 `__tests__/golden/last-accuracy.json`；**不是业务可用率** |
+| 首屏预算与按需加载 | `check:bundle-budget`、`check:bundle-sources` | 2026-12-18 对 fresh HEAD `8446b745` 复测（读数、目标与回归线见 [基准页](/guide/benchmark)）：es-eui 已进目标线，主站与 es-pc 未进；vxe / Element Plus / AntDV / Element UI 按需、指南正文与搜索按需；剩余主要是库侧底 |
+| 指南与搜索按需 | `check:bundle-sources`、`check:search-index` | 正文按 slug 惰性取（`docs/doc-content.ts`）；搜索索引首次打开搜索才下载；doc-meta / doc-registry / 磁盘三处 slug 一致；组件/高级/案例/AI 案例逐条可搜 |
+| 三站同源与 SEO/AI 可读 | `check:site-seo`、`check:page-meta`、`check:llms`、`check:subsite-docs`、`check:subsite-facts` | 每页静态 HTML 外壳与 canonical、sitemap、JSON-LD、`llms.txt` + `.md` 镜像；对比/基准/路线图/Vue2 周期/FAQ/配方/上线清单由主站 markdown 生成到两个子站 |
+| 三站一致的基础体验 | `check:site-nav`、`check:nav-coverage`、`check:a11y`、`check:motion`、`check:dark-mode` | 导航每项落到真实路由、每个路由有入口；skip link / 焦点环 / 对比度 / 减少动效；120 / 180 / 240ms 动效 token；搜索覆盖双向闭包 |
+| AI 工具面与场景 | `check:tool-surface`、`check:host-protocol`、`check:scene-parity`、`check:artifact-runtime` | `main`：23 工具 / 17 前门 / 10 类 resources / 3 prompts；`front-door` 档 `tools/list` 从 ~354.7 KB 降到 ~29.3 KB；唯一 FRONT DOOR 为 `generate_scene` |
 
-完整的守卫清单在仓库 `package.json` 的 `check:*` 脚本与 [GUARDS-INDEX](https://github.com/liujiaao/es-plus/blob/master/docs/internal/GUARDS-INDEX.md) 里 —— 180 余条，每一条的文件头都写了它守的是哪个已发生的缺陷。
+> **P2 之前已收尾的项**（2026-12-17 汇总）：`patch@1` + `artifact@3` + `fields[].$id` + CLI `es-plus patch`、`host-protocol@1` + `verify_artifact`、debug 三视图 + 错误码目录、10 个实战配方（三站同源）、quickstart 双路线、组合示例单源与镜像率归零、组合画廊 e2e 11 条 / 48 断言。更早的交付记录见 `ES-PLUS-P2-CLOSURE-SUMMARY.md`。
+>
+> 当前守卫面：**187 个 `check:*`**（`check:guard-wiring` 实查：一致性链 179 / workflow 5 / 登记例外 3）；`docs/internal/GUARDS-INDEX.md` 收录全部守卫脚本（`npm run check:guards-index` 守）。完整清单见 `package.json` 与 [GUARDS-INDEX](https://github.com/liujiaao/es-plus/blob/master/docs/internal/GUARDS-INDEX.md)。
 
-## 正在做的事
+## 正在做：P2 收尾（2026-12-17 起）
 
-### 1. 首屏按需引入（vxe 三站、Element Plus、指南正文都已落地）
+1. **文档线（why / comparison / roadmap + 英文核心页）**：中文 `why-es-plus` 按当前事实重写（两条主线、composition@4 / useComposition、artifact@3 / patch@1 / host-protocol@1 / verify、handoff 仅整页 CRUD、eval 四口径、发布态、工具面 23/17 vs published 19/15、Vue2 组合边界、迁移边界）；`comparison`、`roadmap` 精修；英文侧新增 `comparison.en.md`、`roadmap.en.md` 并同步 `why-es-plus.en.md`（语言切换、搜索、llms 镜像）。**本批已完成（2026-12-18）**；外部竞品定位的核对日期仍为 2026-12-17，发布前按官方文档复核。
+2. **迁移案例 + benchmark 刷新**：已补可复核的真实迁移案例 —— 「Vue 2 + Element UI 老 ERP 商品页 → es-plus 配置」（[迁移指南](/guide/migration)），基于真实资产 `legacy-erp-api`（`origin=config`，非 AI），含旧契约 / 旧写法、Before/After、证据边界（旧页原始源码不在仓库）、可运行 e2e 与回退步骤；benchmark 已按 2026-12-18 fresh HEAD `8446b745` 复测刷新首屏口径（eval 仍沿用 2026-12-16 产物、未复跑，已如实标注），并修掉「实时准确率看片段看板」类错指。
+3. **AI 组合案例**：已补 `order-ops-composition`（composition@4，`origin=config`：手写 intent → 真实 `generate_composition` → 与工作台运行页逐字节一致的产物，可机械重放），AI 画廊现有 11 例（ai 2 / config 7 / handcrafted 2）；没有取得真实模型意图，故**不冒充 `origin=ai`**，`composition-ai` 保持 partial。
+4. **Vue2 组合兼容评审与改造**：es-eui（Vue 2.6.14 + `@vue/composition-api` 1.7.2）实测组合页 `not-runnable-as-is`；Vue 2 生成页是 Vue 2.7 形状的 Options API 页。正在评审「升级 Vue 2.7 / 构建期导入映射 / 保持如实不支持」的选项、成本与风险；**在决定落地前，能力地图、对比页与指南都按 `partial` / 「Vue2 组合待改造」如实标注**，不把主站 / es-pc 的运行结果说成三端都跑过。
+5. **首屏预算（剩余部分在库侧）**：站点侧已把 vxe、全量 Element Plus / AntDV / Element UI、指南正文与搜索索引移出首屏；2026-12-18 对 fresh HEAD `8446b745` 复测（读数、目标与回归线见 [基准页](/guide/benchmark)）。剩余大头是库侧底（主站 element-plus、es-pc 的 antd 与 icons、es-eui 的 Element UI 按需部分与库本体），站点侧再挤空间有限；es-eui 已进目标线，主站与 es-pc 未进线。
+6. **渲染性能测量装置**：目前没有。要落到「基准」两个字上，先要有固定设备、固定浏览器、固定数据规模的装置（首帧耗时、千行表格滚动帧率）。在装置存在之前，这一项不会有数字；能力地图 `perf-benchmark` 标为 roadmap。
 
-现状：以 [性能与准确率基准](/guide/benchmark) 的带日期实测为准（2026-12-17 复测：主站 475.2 KB、es-pc 627.8 KB、es-eui 286.1 KB；目标 300 / 400 / 400，均未破回归线；es-eui 已达标）。已经拿走的几笔：
+## 未完成项与外部项
 
-- **vxe-table 344.2 KB（主站）**：只有在 `/advanced/vxe-table` 与 `/ai-gallery/<id>` 才会注册，改的是「路由门前动态 import + 一份要和数据对得上的路由清单」。
-- **vxe（两个子站）**：同一笔，es-pc 1027.9 → 683.9、es-eui 667.6 → 325.4。Vue 2 那边是 `Vue.use` 而不是 `app.use`，注册顺序（先 `vxe-pc-ui` 再 `vxe-table`）写进了 `vxe-install.js`。
-- **Element Plus 80.8 KB**：`app.use(ElementPlus)` 换成显式的三十来个标签清单（`utils/install-app-plugins.ts`），它的失败模式是**页面看起来正常、某个组件突然不渲染**，所以落地时逐页在浏览器里核对过，并且由守卫扫模板标签对账。
-- **Ant Design Vue 71 KB（es-pc）**：`app.use(Antd)` 换成 26 组显式清单（`utils/install-antd.js`）。ADV 的组件带 `install()`，会连子组件一起注册，所以清单与守卫都按**组名**对账。
-- **Element UI 51.6 KB（es-eui）**：`Vue.use(ElementUI)` 换成 44 个组件 + 四个服务的显式清单（`utils/install-element.js`），325.4 → 273.8。这一笔与 ADV 那笔**不同构**：Element UI 的主入口是 CommonJS 全量包（216 KB gz，tree-shake 不掉），站点 24 个文件与 `@es-plus/vue2` 自己的 `import { Message } from 'element-ui'` 就算不注册也会被整个装进包 —— 两半（注册方式与 import 方式）一起改走 `element-ui/lib/*` 子路径才生效。
-- **指南正文与搜索索引 125.9 KB（主站）**：正文按 slug 惰性取（一次一篇），fuse + 全部正文收进「第一次打开搜索才下载」的 chunk。副作用是本页写多长都不再影响首屏 —— 数字从「约」变回一个数。
+### 需要人工 / 账号 / 环境（不在本仓库当前环境执行）
 
-全部由 `npm run check:bundle-sources`（源码层）与 `npm run check:bundle-budget`（产物层）守着。口径见 [性能与准确率基准](/guide/benchmark)。剩下的都是**库侧**的底：主站的 element-plus 275.4（`@es-plus/*` 内部直接 import）、es-pc 的 antd 310（adapter-antdv 直接 import）与图标 181.4（`import * as Icons`）—— 站点侧已经改不动，只能靠库改。es-eui 剩下的 273.8 是 Vue 2 + Element UI 的按需部分 + `@es-plus/vue2` 本体（vxe 跟着路由懒加载，不在首屏）。
+1. **消费 changesets 并发版**：当前 **main 未发布**（单源 `docs/product/release-state.json`，`checkedAt: 2026-12-17`）。npm latest：`@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1；**116 份未消费 changeset**；published mcp 只有 **19 工具 / 15 前门**，published shared 2.0.0 仍是 composition@3 / artifact@2。发版后须同步 `GENERATOR_VERSION`、README、安装页、`server.json`、版本脚注与本页，再撤下「main 未发布」提示；并在 npm / unpkg 核对 `useComposition`、`patch@1`、`artifact@3`、`composition@4` 与 23 工具是否随包发布。
+2. **CI 远端**：workflow 文件已就绪（`e2e.yml`、`eval-llm.yml`、`deploy-docs.yml` 等），但本环境未触发或核对远端流水线运行；本批校验均为本地守卫 / 构建 / e2e，未验证 GitHub Actions 上的实际执行。
+3. **ai-relay 部署**：`infra/ai-relay` 尚未部署（需要目标环境与密钥）。
+4. **三站发布（线上仍是旧构建）**：三站已托管在 `main` / `antdv` / `esui.esplus-ai.com`（GitHub Pages，`deploy-docs.yml`），但 **2026-12-18 核对**线上仍是 P1 之前的旧构建：sitemap 无 `/two-routes`、`/demos/crud`、`/demos/composition`、`/capabilities`、`/guide/ai-delivery`，AI 画廊为 10 例、无 `order-ops-composition`。本批 P0/P1/P2 的站点内容与 dist 尚未发布上线；发布前需按顺序构建、跑 prerender / site shells / sitemap / llms，并核对线上版本与 sitemap。
+5. **vue2 host locale**：属外部宿主 / 下游事项，本仓未改。
 
-### 2. 渲染性能的测量装置
+### 尚未完成的产品 / 工程项
 
-现在没有。要落到「基准」两个字上，先要有固定设备、固定浏览器、固定数据规模的装置（首帧耗时、千行表格滚动帧率）。在装置存在之前，这一项不会有数字。
-
-### 3. 生成准确率的语料与尺子
-
-准确率不是模型单方面的成绩，语料与判定口径决定一半。正在做的是让每条判据都能被复读：golden 的每个「没写」与「写了 false」都要有依据，尺子本身的缺陷要有回归测试。当前读数与口径见 [性能与准确率基准](/guide/benchmark)、README 徽章与 `__tests__/golden/last-accuracy.json`；片段拼装看板不含准确率数字。
-
-### 4. 两条主线与 AI 可验证交付的站点展示
-
-正在做：新增「两条主线」总览、整页 CRUD 完整故事页、运行中的自由组合工作台（composition@4 + useComposition + debug + verify；handoff 仅整页 CRUD）、AI 可验证交付页与能力地图；并把首页/导航重排为两条主线优先。已先完成 quickstart 语义修正、AI 案例 origin/per-site claim/replay 纠错与 `check:ai-evidence`；其余随站点下一批变更落地。
+- **AI 组合 origin 案例**：已有 `origin=config` 的 `order-ops-composition`；仍缺 `origin=ai` 的冻结组合案例，`composition-ai` = partial。
+- **Vue2 组合改造**：`composition-three-end` = partial；es-eui 2.6 `not-runnable-as-is`；Vue 2 生成页无 `useComposition` / debug。
+- **真实后端联调 demo**：`crud-backend` = partial；站点示例全部使用本地 mock；`defineCrudService` + 配方 10 给了接法，但没有可运行的真实后端演示。
+- **迁移案例与更广的迁移**：P2 已补一个可复核案例（`legacy-erp-api`，见 [迁移指南](/guide/migration)）；`migration-vue2` 仍为 partial —— 只覆盖包重命名、原生 Element → es-plus、Vue2 EOL；无其它 CRUD 框架 / 存量 SFC 自动迁移。
+- **渲染性能基准**：`perf-benchmark` = roadmap，没有装置与数字。
+- **评测的边界**：单模型（deepseek-flash）、固定 golden 语料（239 / 留出 215）、gold 由人撰写；弱维（permissions 40%、tableBtns 48%、operationColumn 60%、membership 64.65%、dataOptions 52.94%，分母为全部 heldout 行；corpusHash `98ead2e9d6c56485`）与 en 腿仍需补强；`host.budget` 的实测成本尚未记录进 eval 产物。
+- **英文覆盖**：核心决策页（why / getting-started / mcp-server / vue2 / migration + 本批 comparison / roadmap）有英文正文；其余指南在英文站显示「本文暂无译文」并回退中文——不是全量翻译。
+- **页面壳 / 多页路由生成**：明确不做；`create-es-plus` 是示例脚手架。
+- **工程尾巴**：`a19-a20-capability-ledger.spec.ts` cwd 敏感（单测口径排除该文件）；`check:prerender` 不在一致性链（发布前先构建再跑）；`docs/ai/feature-coverage.json` 随新视图维护；`check:eval-freshness` 提示 artifact commit 落后 HEAD（预期，属快照口径）。
 
 ## 明确不做的事
 
-- **不做低代码平台**。没有可视化搭建器，没有服务端渲染引擎。JSON 描述 CRUD 页面，渲染在你自己的 Vue 工程里。与 amis 这类「整页 DSL + 平台」的边界见 [与其它方案对比](/guide/comparison)。
-- **不引入第二套组件体系**。渲染端就是 Element Plus / Element UI / Ant Design Vue —— 这是「同一份配置三端可用」成立的前提，换掉它等于换掉产品。
-- **不承诺未实测的性能数字**。文档里的每个性能说法都要能指向一条命令。
-- **整页 CRUD schema 不做任意布局编排**。多区块/自定义布局走组合（`composition@4` 的 stack/grid/tabs + component/slot + `useComposition`）；仪表盘、大屏、自由画布仍不在表达范围里，也不打算扩进去。
+- **不做低代码平台**：没有可视化搭建器，没有服务端渲染引擎。JSON 描述 CRUD / 组合页面，渲染在你自己的 Vue 工程里。
+- **不引入第二套组件体系**：渲染端就是 Element Plus / Element UI / Ant Design Vue —— 这是「同一份配置三端可用」成立的前提，换掉它等于换掉产品；vxe-table 是可选表格引擎，不是第四套渲染端。
+- **不承诺未实测的性能数字**：文档里的每个性能说法都要能指向一条命令；渲染性能在没有装置前保持「没测」。
+- **整页 CRUD schema 不做任意布局编排**：多区块 / 受限自定义布局走组合（`composition@4` 的 stack/grid/tabs + component/slot + `useComposition`）；仪表盘、大屏、自由画布、拖拽编排仍不在表达范围里，也不打算扩进去。
+- **不做后台外壳 / 多页路由 / 登录 / 菜单 / 路由守卫**：需要完整骨架时用 Admin 模板；ES-Plus 只生成可挂载的 `Page.vue`、片段与组件。
+- **不做表单数组 / 子表单**（嵌套仅一层 `children`）、移动端卡片模式、严格键盘网格、像素级三端一致、三套 UI 之外的渲染端、跨请求事务 / 后端鉴权。
+- **不做任意自然语言 → 任意 UI / 自由代码 / 业务正确率保证**：AI 只写受约束的配置 / 意图；输出须经 `validate` / `read_page` / `patch` / `verify` 与人工审查。
+- **不自动迁移其它 CRUD 框架或存量 SFC 的壳 / 路由 / 组件库**：`ingest_schema` 只吃 OpenAPI JSON、JSON Schema、TypeScript interface、SQL DDL、样例 JSON；迁移范围以 [迁移指南](/guide/migration) 为准。
 
 ## 版本策略
 
 版本与发布由 [changesets](https://github.com/changesets/changesets) 管理，规则写在 `RELEASE.md`。
+
+### 当前发布态（单源：`docs/product/release-state.json`，2026-12-17 核对）
+
+| 项 | 事实 |
+|---|---|
+| 通道 | `main`；npm latest 落后于 main |
+| published 版本 | `@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1 |
+| main / published 工具面 | **23 / 17**（main）· **19 / 15**（published） |
+| 未消费 changesets | **116** |
+| 未发布能力 | 两条主线演示、`useComposition` / `composition@4`、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1`、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅等 |
+
+**发布前顺序**：消费 changesets 并升版 → 同步 `GENERATOR_VERSION`、版本脚注、`server.json`、README / 安装页 / 本页 → 在 npm / unpkg 核对新能力与 23 工具 → 撤下「main 未发布」提示并更新线上站点版本。任一环节未做都不得把 main 能力说成「已发布」。
 
 ### 谁和谁一起走
 

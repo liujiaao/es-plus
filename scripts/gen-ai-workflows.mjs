@@ -51,6 +51,10 @@ import { createToolCaller, WORKFLOW_TOOLS, ROOT } from './lib/mcp-tools.mjs'
 import { normalizeEol, stripDocsOnlyMeta } from './lib/text-sync.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+// mcp-tools 把 shared/src 打进 node_modules 临时目录；schema-validator 的默认候选在那里
+// 找不到 schemas/（会退化成「Available: 」空列表）。与 gen-crud-demo 同一逃生舱：
+// 显式钉住真实目录，否则 check:ai-workflows 在本机红、CI 的 cwd 不同也会红。
+process.env.ESPLUS_SCHEMAS_DIR = process.env.ESPLUS_SCHEMAS_DIR || join(ROOT, 'packages', 'shared', 'schemas')
 const CANONICAL = join(ROOT, 'docs', 'cases', 'generated', 'ai-workflows.js')
 const SITES = ['es-plus-docs', 'es-pc', 'es-eui']
 const SITE_COPIES = SITES.map((s) => join(ROOT, s, 'src', 'cases', 'generated', 'ai-workflows.js'))

@@ -48,6 +48,9 @@ const ARTICLE_PREFIXES = ['/guide/', '/components/', '/advanced/']
 /** 本站基准地址（含结尾斜杠）；站点未登记时退回三站清单第一项，避免读 undefined */
 const SELF = siteOf(SITE_KEY) || SITES[0]
 
+/** 只有主站对文章页做静态预渲染（gen-prerender）；子站的文章页只能是 hash 地址。 */
+const HAS_PRERENDER = SELF.key === 'vue3'
+
 /**
  * 站内路径 → 本站的绝对地址。
  *
@@ -58,7 +61,7 @@ const SELF = siteOf(SITE_KEY) || SITES[0]
 function selfUrl(path) {
   if (!path || path === '/') return SELF.url
   const normalized = path.charAt(0) === '/' ? path : '/' + path
-  if (ARTICLE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return `${SELF.url}${normalized.slice(1)}/`
+  if (HAS_PRERENDER && ARTICLE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return `${SELF.url}${normalized.slice(1)}/`
   return `${SELF.url}#${normalized}`
 }
 

@@ -29,7 +29,7 @@
               <el-icon :size="32" class="feature-icon">
                 <component :is="feature.icon" />
               </el-icon>
-              <h4>{{ feature.name }}</h4>
+              <h3>{{ feature.name }}</h3>
               <p>{{ feature.desc }}</p>
             </div>
           </div>
@@ -311,7 +311,7 @@ usePageMeta(() => ({
   background: var(--primary-color-light, rgba(59, 130, 246, 0.1));
   margin-bottom: 16px;
 }
-.feature-card h4 {
+.feature-card h3 {
   font-size: 16px;
   font-weight: 600;
   margin-bottom: 8px;

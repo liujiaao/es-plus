@@ -15,18 +15,56 @@
            purchase-approval → /ai-generated）。此前未区分，直接访问
            /ai-gallery/purchase-approval 会拿 undefined schema 渲染 EsCrudPage，
            整页白屏 + es-crud-page.vue 抛 formItems 错误（2026-12-10 审计）。 -->
-      <ai-case-host v-if="entry && entry.host?.kind === 'generic'" :key="caseId" :case-id="caseId" />
+      <!-- composition@4 案例：画廊只展示来源/取证/产物并指向运行页（/demos/composition）；
+           不在这里另跑一份宿主，避免「画廊说的」与「工作台跑的」变成两份产物。 -->
+      <ai-composition-case
+        v-if="entry && entry.replay === 'composition-plan' && compositionArtifacts"
+        :key="caseId"
+        :case-id="caseId"
+        :entry="entry"
+        :plan="compositionArtifacts.plan"
+        :meta="compositionArtifacts.meta"
+        :generated="compositionArtifacts.generated"
+        run-route="/demos/composition"
+        guide-route="/guide/composition"
+      />
       <el-empty
-        v-else-if="entry"
-        :description="`案例「${entry.title || caseId}」有独立专属页面，不在通用画廊详情内`"
-      >
-        <router-link :to="entry.host?.route || '/ai-gallery'">
-          <el-button type="primary">打开专属页面</el-button>
-        </router-link>
-      </el-empty>
-      <el-empty v-else :description="`没有 id 为「${caseId}」的案例`">
-        <router-link to="/ai-gallery"><el-button type="primary">返回画廊</el-button></router-link>
-      </el-empty>
+        v-else-if="entry && entry.replay === 'composition-plan'"
+        :description="`composition 案例「${entry.title || caseId}」的产物未登记（登记表里没有 ${caseId}）`"
+      />
+      <ai-case-host v-else-if="entry && entry.host?.kind === 'generic'" :key="caseId" :case-id="caseId" />
+      <template v-else-if="entry">
+        <div class="ai-gallery-custom" data-testid="gallery-custom-detail">
+          <h1 class="ai-gallery-detail-title">{{ entry.title || caseId }}</h1>
+          <div class="ai-gallery-custom-tags">
+            <span class="ai-card-origin" :class="'origin-' + entry.origin">{{ originLabel(entry) }}</span>
+            <span class="ai-card-claim" :class="'claim-' + siteClaim(entry)">{{ CLAIM_LABEL[siteClaim(entry)] }}</span>
+            <span class="ai-card-replay" :class="{ ok: isReplayable(entry.replay) }">{{ replayLabel(entry.replay) }}</span>
+          </div>
+          <p class="ai-gallery-custom-note">
+            该案例由独立专属页 <code>{{entry.host.route}}</code> 承载：画廊这里只列出出处、本端 claim 与可下载产物；
+            运行与完整取证请看专属页（画廊不复制一份宿主，也不把它说成通用案例）。
+          </p>
+          <dl class="ai-gallery-custom-facts">
+            <div><dt>三站主张</dt><dd>{{siteClaimText(entry)}}</dd></div>
+            <div><dt>能力簇</dt><dd>{{clusterText(entry)}}</dd></div>
+            <div><dt>e2e</dt><dd>{{entry.e2e && entry.e2e.length ? entry.e2e.join('、') : '（无浏览器 e2e；claim 封顶 compile，由静态守卫承担）'}}</dd></div>
+          </dl>
+          <p class="ai-gallery-custom-actions">
+            <router-link :to="entry.host.route || '/ai-gallery'">
+              <el-button type="primary">打开专属页面</el-button>
+            </router-link>
+            <router-link to="/ai-gallery"><el-button>返回画廊</el-button></router-link>
+            <el-button v-if="entry.schema" @click="download(`${entry.id}.json`, entry.schema)">下载 schema</el-button>
+          </p>
+        </div>
+      </template>
+      <template v-else>
+        <h1 class="ai-gallery-detail-title">未找到案例</h1>
+        <el-empty :description="`没有 id 为「${caseId}」的案例`">
+          <router-link to="/ai-gallery"><el-button type="primary">返回画廊</el-button></router-link>
+        </el-empty>
+      </template>
     </template>
 
     <!-- 列表：按能力簇分组（分组标题来自 manifest.clusters，单一真源）。 -->
@@ -40,9 +78,51 @@
         </p>
         <p class="ai-gallery-legend">
           claim 分级：可交互（有 e2e） &gt; 产物可编译 &gt; 仅被度量；三站各自显示，不用三站最大值代表本端。
-          replay：可机械重放 = 产物 = 编译(冻结配置)；手写页/不可重放的原因见条目。
+          replay：可机械重放 = 产物 = 编译(冻结配置) 或 真 <code>generate_composition</code>(冻结 intent)；手写页/不可重放的原因见条目。
+        </p>
+        <p class="ai-gallery-composition-note" data-testid="gallery-composition-note">
+          其中 <router-link to="/ai-gallery/order-ops-composition"><code>order-ops-composition</code></router-link>
+          是 composition@4 案例：手写 intent → 真 <code>generate_composition</code> → 与
+          <router-link to="/demos/composition">/demos/composition</router-link> 正在运行的生成页逐字节相同，
+          <strong>origin=config（非模型）</strong>。AI 组合（模型写 intent）尚无真实冻结记录：本画廊不把非 AI 来路标成 origin=ai，待真实模型会话补证。
         </p>
       </header>
+
+      <!-- 筛选 / 搜索：只筛清单，不改变卡片内容；默认无筛选 = 全部 manifest 条目。 -->
+      <div class="ai-gallery-filter" role="search" data-testid="gallery-filter">
+        <label class="ai-gallery-filter-field">
+          <span>搜索</span>
+          <input
+            v-model="query"
+            type="search"
+            placeholder="标题 / id / 能力簇 / 令牌"
+            aria-label="搜索案例"
+            data-testid="gallery-search"
+          />
+        </label>
+        <label class="ai-gallery-filter-field">
+          <span>出处</span>
+          <select v-model="originFilter" data-testid="gallery-origin-filter" aria-label="按出处筛选">
+            <option value="all">全部</option>
+            <option value="ai">AI 生成</option>
+            <option value="config">冻结配置 · 非模型</option>
+            <option value="handcrafted">手写页</option>
+          </select>
+        </label>
+        <label class="ai-gallery-filter-field">
+          <span>能力簇</span>
+          <select v-model="clusterFilter" data-testid="gallery-cluster-filter" aria-label="按能力簇筛选">
+            <option value="all">全部</option>
+            <option v-for="(label, key) in AI_CLUSTERS" :key="key" :value="key">{{ key }} {{ label }}</option>
+          </select>
+        </label>
+        <span class="ai-gallery-filter-count" data-testid="gallery-count">
+          {{ shownCount }} / {{ totalCount }} 例
+        </span>
+        <button v-if="hasFilter" type="button" class="ai-gallery-filter-reset" data-testid="gallery-reset" @click="resetFilters">
+          清空筛选
+        </button>
+      </div>
 
       <!-- S2 组合画廊：组合（多面归并）不是一个案例页能表达的 —— 一页 18 例
            （6 个逻辑案例 × 3 端），组合事实与产物由评测同一个函数算好。 -->
@@ -75,7 +155,7 @@
                         <div class="ai-card-head">
               <span class="ai-card-origin" :class="'origin-' + item.origin">{{ originLabel(item) }}</span>
               <span class="ai-card-claim" :class="'claim-' + siteClaim(item)" :title="siteClaimText(item)">{{ CLAIM_LABEL[siteClaim(item)] }}</span>
-              <span class="ai-card-replay" :class="{ ok: item.replay === 'frozen-config' }">{{ replayLabel(item.replay) }}</span>
+              <span class="ai-card-replay" :class="{ ok: isReplayable(item.replay) }">{{ replayLabel(item.replay) }}</span>
             </div>
             <h3>{{ item.title }}</h3>
             <p class="ai-card-id"><code>{{ item.id }}</code></p>
@@ -86,7 +166,10 @@
             <p class="ai-card-clusters">{{ clusterText(item) }}</p>
             <p class="ai-card-actions">
               <router-link :to="item.route">
-                <el-button size="small" type="primary">{{ item.host.kind === 'generic' ? '打开案例' : '打开专属页' }}</el-button>
+                <el-button size="small" type="primary">{{ cardActionLabel(item) }}</el-button>
+              </router-link>
+              <router-link v-if="item.replay === 'composition-plan'" :to="item.runRoute">
+                <el-button size="small" data-testid="card-run-link">打开运行页</el-button>
               </router-link>
               <el-button v-if="item.schema" size="small" @click="download(`${item.id}.json`, item.schema)">
                 下载 schema
@@ -98,6 +181,11 @@
           </article>
         </div>
       </section>
+
+      <p v-if="shownCount === 0" class="ai-gallery-empty" data-testid="gallery-empty">
+        没有匹配的案例：
+        <button type="button" class="ai-gallery-filter-reset" @click="resetFilters">清空筛选</button>
+      </p>
     </template>
   </div>
 </template>
@@ -110,14 +198,30 @@
  * 它不判断任何主张 —— claim 徽章是 manifest 里写死的值，由 `check:ai-cases` 守住边界
  * （不超过 AN-09 的能力格子、execute 必须有 e2e 或专属守卫）。这里只负责如实显示。
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AiCaseHost from '@/components/AiCaseHost.vue'
+import AiCompositionCase from '@/components/ai-gallery/AiCompositionCase.vue'
 import { AI_CASE_LIST, AI_CASES, AI_CLUSTERS } from '@/cases/generated/registry.js'
+// composition@4 案例的产物由宿主画廊直接 import（check:ai-cases 断言 8 要求宿主引用本案例产物）：
+// plan = 冻结 intent（下载/查看）、meta = 来源与取证、generated = 逐文件产物包。
+import orderOpsCompositionPlan from '@/cases/order-ops-composition.plan.json'
+import orderOpsCompositionMeta from '@/cases/order-ops-composition.meta.json'
+import orderOpsCompositionGenerated from '@/cases/order-ops-composition.generated.json'
+
+/** 已登记的 composition 案例产物表：新增案例时在这里补一条，未登记会落到提示而不是白屏。 */
+const COMPOSITION_ARTIFACTS = {
+  'order-ops-composition': {
+    plan: orderOpsCompositionPlan,
+    meta: orderOpsCompositionMeta,
+    generated: orderOpsCompositionGenerated,
+  },
+}
 
 const route = useRoute()
 const caseId = computed(() => (route.params.id ? String(route.params.id) : ''))
 const entry = computed(() => (caseId.value ? AI_CASES[caseId.value] ?? null : null))
+const compositionArtifacts = computed(() => (caseId.value ? COMPOSITION_ARTIFACTS[caseId.value] ?? null : null))
 
 const SITE_CLAIM = 'es-plus-docs'
 const CLAIM_LABEL = { execute: '可交互（有 e2e）', compile: '产物可编译', measure: '仅被度量' }
@@ -130,18 +234,67 @@ const siteClaimText = (item) =>
   ['es-plus-docs', 'es-pc', 'es-eui']
     .map((k) => `${SITE_LABEL[k]} ${CLAIM_LABEL[(item.sites && item.sites[k]) || item.claim] || item.claim}`)
     .join(' · ')
-const replayLabel = (kind) => ({ 'frozen-config': '可机械重放', handcrafted: '手写页', unavailable: '不可重放' }[kind] || kind)
+const REPLAY_LABEL = {
+  'frozen-config': '可机械重放',
+  'composition-plan': '可机械重放',
+  handcrafted: '手写页',
+  unavailable: '不可重放',
+}
+const replayLabel = (kind) => REPLAY_LABEL[kind] || kind
+const isReplayable = (kind) => kind === 'frozen-config' || kind === 'composition-plan'
 const clusterText = (item) => (item.clusters || []).map((k) => `${k} ${AI_CLUSTERS[k] || ''}`.trim()).join(' · ')
+const cardActionLabel = (item) =>
+  item.replay === 'composition-plan' ? '查看案例' : item.host.kind === 'generic' ? '打开案例' : '打开专属页'
+
+// ── 筛选 / 搜索（只作用于列表渲染；默认不筛选 = 全部 manifest 条目）──────────────
+const query = ref('')
+const originFilter = ref('all')
+const clusterFilter = ref('all')
+const hasFilter = computed(
+  () => query.value.trim() !== '' || originFilter.value !== 'all' || clusterFilter.value !== 'all'
+)
+const totalCount = computed(() => AI_CASE_LIST.length)
+const filteredCases = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  return AI_CASE_LIST.filter((c) => {
+    if (originFilter.value !== 'all' && c.origin !== originFilter.value) return false
+    if (clusterFilter.value !== 'all' && !(c.clusters || []).includes(clusterFilter.value)) return false
+    if (!q) return true
+    const hay = [
+      c.id,
+      c.title,
+      c.origin,
+      ORIGIN_LABEL[c.origin] || '',
+      ...(c.tokens || []),
+      ...(c.clusters || []).map((k) => `${k} ${AI_CLUSTERS[k] || ''}`),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return hay.includes(q)
+  })
+})
+const shownCount = computed(() => filteredCases.value.length)
+function resetFilters() {
+  query.value = ''
+  originFilter.value = 'all'
+  clusterFilter.value = 'all'
+}
 
 const groups = computed(() =>
   Object.entries(AI_CLUSTERS)
     .map(([key, label]) => ({
       key,
       label,
-      items: AI_CASE_LIST.filter((c) => c.clusters[0] === key).map((c) => ({
-        ...c,
-        route: c.host.kind === 'generic' ? `/ai-gallery/${c.id}` : c.host.route,
-      })),
+      items: filteredCases.value
+        .filter((c) => c.clusters[0] === key)
+        .map((c) => ({
+          ...c,
+          route:
+            c.host.kind === 'generic' || c.replay === 'composition-plan'
+              ? `/ai-gallery/${c.id}`
+              : c.host.route,
+          runRoute: c.replay === 'composition-plan' ? '/demos/composition' : null,
+        })),
     }))
     .filter((g) => g.items.length > 0)
 )
@@ -205,6 +358,84 @@ usePageMeta(() => {
 
 .ai-gallery-legend {
   font-size: 13px;
+  color: var(--text-color-secondary);
+}
+
+.ai-gallery-composition-note {
+  margin: var(--es-space-3) 0 var(--es-space-1);
+  padding: var(--es-space-2) var(--es-space-3);
+  border-left: 3px solid var(--es-brand-primary);
+  border-radius: var(--es-radius-xs);
+  background: var(--bg-color-page, var(--es-bg-subtle));
+  font-size: var(--es-text-sm);
+  line-height: 1.85;
+}
+
+.ai-gallery-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-2) var(--es-space-4);
+  margin: var(--es-space-3) 0 var(--es-space-1);
+  padding: var(--es-space-2) var(--es-space-3);
+  border: 1px solid var(--border-color-lighter);
+  border-radius: var(--es-radius-sm);
+  background: var(--bg-color-page, var(--es-bg-subtle));
+}
+
+.ai-gallery-filter-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--es-space-1);
+  font-size: var(--es-text-xs);
+  color: var(--text-color-secondary);
+
+  input,
+  select {
+    height: 28px;
+    min-width: 0;
+    padding: 0 var(--es-space-2);
+    border: 1px solid var(--border-color-lighter);
+    border-radius: var(--es-radius-xs);
+    background: var(--bg-color);
+    color: var(--text-color-primary);
+    font-size: var(--es-text-xs);
+  }
+
+  input {
+    width: 190px;
+    max-width: 100%;
+  }
+}
+
+.ai-gallery-filter-count {
+  margin-left: auto;
+  font-size: var(--es-text-xs);
+  color: var(--text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-gallery-filter-reset {
+  padding: var(--es-space-1) var(--es-space-3);
+  border: 1px solid var(--border-color-lighter);
+  border-radius: var(--es-radius-xs);
+  background: var(--bg-color);
+  color: var(--es-brand-strong, var(--primary-color));
+  font-size: var(--es-text-xs);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--es-brand-primary, var(--primary-color));
+  }
+}
+
+.ai-gallery-empty {
+  margin: var(--es-space-5) 0;
+  padding: var(--es-space-4);
+  border: 1px dashed var(--border-color-lighter);
+  border-radius: var(--es-radius-sm);
+  text-align: center;
+  font-size: var(--es-text-sm);
   color: var(--text-color-secondary);
 }
 
@@ -370,6 +601,55 @@ usePageMeta(() => {
   padding: 10px 0;
   border-bottom: 1px solid var(--border-color-lighter);
   margin-bottom: 8px;
+}
+
+/* 专属页信息态（custom 宿主）与 composition 详情共用：详情页必须有一个 h1 作为页面主标题。 */
+.ai-gallery-detail-title {
+  margin: var(--es-space-3) 0 var(--es-space-2);
+  font-size: var(--es-text-2xl);
+  line-height: 1.35;
+  color: var(--text-color-primary);
+}
+
+/* custom 宿主（flagship / purchase / fragment）：不是空态，而是「出处 + claim + e2e + 专属页 CTA」。 */
+.ai-gallery-custom {
+  padding: var(--es-space-3) 0 var(--es-space-4);
+}
+.ai-gallery-custom-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  margin-bottom: var(--es-space-2);
+}
+.ai-gallery-custom-note {
+  margin: var(--es-space-1) 0 var(--es-space-3);
+  font-size: var(--es-text-sm);
+  line-height: 1.85;
+  color: var(--text-color-secondary);
+}
+.ai-gallery-custom-facts {
+  display: grid;
+  gap: var(--es-space-1);
+  margin: 0 0 var(--es-space-3);
+  font-size: var(--es-text-sm);
+}
+.ai-gallery-custom-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+}
+.ai-gallery-custom-facts dt {
+  min-width: 84px;
+  color: var(--text-color-secondary);
+}
+.ai-gallery-custom-facts dd {
+  margin: 0;
+}
+.ai-gallery-custom-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  margin: 0;
 }
 
 .ai-gallery-back {

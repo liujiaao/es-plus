@@ -92,6 +92,6 @@ section p {
 }
 
 section a {
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
 }
 </style>

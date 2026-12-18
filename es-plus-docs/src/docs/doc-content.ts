@@ -24,7 +24,8 @@ const cache = new Map<string, Promise<string>>()
 function read(key: string): Promise<string> {
   let pending = cache.get(key)
   if (!pending) {
-    pending = mdFiles[key]()
+    // 防 BOM（U+FEFF）导致 # 标题 不被识别为 h1 / 首段多一个不可见字符（audit-main M-02）
+    pending = mdFiles[key]().then((text) => text.replace(/^\uFEFF/, ''))
     cache.set(key, pending)
   }
   return pending

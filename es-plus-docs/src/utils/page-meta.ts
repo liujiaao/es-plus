@@ -63,9 +63,12 @@ export const PAGE_META: Record<string, PageMeta> = {
     title: 'AI 生成 · 一句话成页',
     description: '一句话描述需求，AI 产出一份可编译的 CRUD 配置，再用同一份配置渲染出三个渲染端的页面。本页案例是采购申请审批页。',
   },
+  // 定制宿主的案例名只在这页的描述里（它是搜索摘要）：composition 案例
+  // 「订单运营工作台（OrderOps）· 组合 composition@4」由本页承载（host.route=/ai-gallery），
+  // 名字不在描述里 ⟹ 搜案例名是零结果（check:search-index）。它 origin=config（非模型）。
   'ai-gallery': {
     title: 'AI 与配置案例画廊',
-    description: 'AI 生成、冻结配置与手写案例合集：每个案例标注 origin、三站 claim、replay 与产物，附可下载配置与复现步骤；只有 origin=ai 的条目由模型生成。',
+    description: 'AI 生成、冻结配置与手写案例合集：标注 origin、三站 claim、replay 与可下载产物。含 composition@4 案例「订单运营工作台（OrderOps）· 组合 composition@4」（非模型）。',
   },
   'ai-gallery-composition': {
     title: '组合画廊 · 18 例事实与三端产物',

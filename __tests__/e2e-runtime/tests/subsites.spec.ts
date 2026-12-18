@@ -96,4 +96,59 @@ test.describe('子站可达性（构建产物）', () => {
     expect(has('/#/components') || has('/components'), '导航缺组件总览入口').toBe(true)
     expect(has('/#/playground') || has('/playground'), '导航缺 Playground 入口').toBe(true)
   })
+
+  // audit-sub P0-1 回归：es-eui 390 移动端此前被布局视口撑到 1120px（首页/28 路由溢出、菜单点不到）。
+  test('移动端 390：es-eui 首页与文档页不横向溢出、可打开菜单、quickstart 如实标注', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 移动端回归')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/#/', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.nav-toggle')).toBeVisible({ timeout: 20_000 })
+    const home = await page.evaluate(() => ({ inner: innerWidth, doc: document.documentElement.scrollWidth }))
+    expect(home.inner, 'es-eui 首页布局视口应保持 390').toBeLessThanOrEqual(395)
+    expect(home.doc, 'es-eui 首页不得横向溢出').toBeLessThanOrEqual(395)
+    await page.locator('.nav-toggle').click()
+    await expect(page.locator('.nav.mobile-open')).toBeVisible()
+    await page.locator('.nav-toggle').click()
+
+    for (const route of ['/#/guide/i18n', '/#/guide/recipes', '/#/component/estable-columns']) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' })
+      await page.waitForTimeout(400)
+      const w = await page.evaluate(() => ({ inner: innerWidth, doc: document.documentElement.scrollWidth }))
+      expect(w.inner, route + ' 布局视口').toBeLessThanOrEqual(395)
+      expect(w.doc, route + ' 不得横向溢出').toBeLessThanOrEqual(395)
+    }
+
+    await page.goto('/#/guide/installation', { waitUntil: 'domcontentloaded' })
+    await page.waitForTimeout(500)
+    const activeGuide = await page.evaluate(() => [...document.querySelectorAll('.side-nav .nav-item.router-link-active, .side-nav .nav-item.active')].map((e) => (e as HTMLElement).innerText.trim()))
+    expect(activeGuide, '左栏只应有当前项（介绍不再跟着 /guide/* 高亮）').not.toContain('介绍')
+    const canonical = await page.evaluate(() => document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '')
+    expect(canonical, 'es-eui 无预渲染，文章页 canonical 应是 hash 地址').toContain('#/guide/installation')
+
+    await page.goto('/#/quickstart', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.qs-vue2-note')).toBeVisible({ timeout: 20_000 })
+    const compLink = page.locator('.case-link[href*="main.esplus-ai.com"]').first()
+    await expect(compLink).toHaveAttribute('href', /main\.esplus-ai\.com\/#\/demos\/composition/)
+  })
+
+  // audit-sub P1 回归：es-pc 横幅安装链 404、片段「查看」无反应、/demos/composition 菜单高亮。
+  test('es-pc：横幅安装链接、片段看板「查看」弹窗、组合工作台菜单高亮', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-pc', '仅 es-pc 回归')
+
+    await page.goto('/#/ai-generated', { waitUntil: 'domcontentloaded' })
+    const banner = page.locator('a.release-banner-link').first()
+    await expect(banner).toBeVisible({ timeout: 20_000 })
+    expect(await banner.getAttribute('href'), '横幅安装说明应指本站 /guide，不是 404 的 /guide/installation').not.toContain('/guide/installation')
+    await banner.click()
+    await expect(page).toHaveURL(/#\/guide$/)
+
+    await page.goto('/#/fragment-dashboard', { waitUntil: 'domcontentloaded' })
+    await page.locator('button:has-text("查看"), .ant-btn:has-text("查看")').first().click()
+    await expect(page.locator('.ant-modal-wrap, .ant-modal').first()).toBeVisible({ timeout: 10_000 })
+
+    await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.ant-menu-item-selected').first()).toContainText('组合工作台', { timeout: 20_000 })
+  })
 })

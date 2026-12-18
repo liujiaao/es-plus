@@ -7,7 +7,7 @@
     >
       <template #avatar="{ row }">
         <div class="user-avatar">
-          <el-avatar :size="32" :src="row.avatar" />
+          <el-avatar :size="32" :src="row.avatar" :alt="row.manager + ' 头像'" />
           <span class="user-name">{{ row.manager }}</span>
         </div>
       </template>

@@ -100,8 +100,8 @@ const pick = (zh, en) => (lang.value === 'en' ? (en ?? zh) : zh)
   font-size: var(--es-text-xs);
 }
 .qs-lang-btn.is-active {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
   font-weight: 600;
 }
 .qs-sub {
@@ -144,7 +144,7 @@ const pick = (zh, en) => (lang.value === 'en' ? (en ?? zh) : zh)
   display: inline-block;
   padding: 2px 10px;
   background: var(--es-brand-primary-light);
-  color: var(--es-brand-primary);
+  color: var(--es-brand-strong);
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;

@@ -9,7 +9,7 @@ type: 'guide'
 
 这一页只放**能被复现的数字**：每个数字后面都写口径、写命令、写日期。没有测过的项目单独列出来说「没测」——把「没测」写成「很快」是这个行业最常见的假话。
 
-> 全部数字的实测日期：2026-10-28，实测环境为本仓库工作区与本机 Node。换一台机器，绝对数字会变，**口径与相对关系不会变**。
+> 本页数字都带日期、口径与复现命令。**首屏体积**是 **2026-12-18** 对 fresh HEAD（`8446b745`）重新构建后的实测（三站都重新构建；2026-10-28 的首次测量与降重过程保留在「这些数字是怎么降下来的」）；**生成准确率**沿用 **2026-12-16** 的全量跑批产物（本次**未复跑**，复跑需 LLM key / 中继，见「生成准确率」）；**行数对比**来自 `docs/cases/cases-metrics.json`（`npm run cases:metrics:check` 可复核）。实测环境为本仓库工作区与本机 Node；换一台机器，绝对数字会变，**口径与相对关系不会变**。
 
 ## 包体积（首屏 JS）
 
@@ -25,13 +25,17 @@ type: 'guide'
 
 | 站点 | 首屏 JS（gzip） | 目标 | 回归线 |
 |---|---|---|---|
-| es-plus-docs（路由 `/guide/getting-started`） | **474.9 KB** | ≤ 300 KB | 470 KB |
-| es-pc（入口） | **627.7 KB** | ≤ 400 KB | 630 KB |
-| es-eui（入口） | **285.2 KB** | ≤ 400 KB | 288 KB |
+| es-plus-docs（路由 `/guide/getting-started`） | **493.2 KB** | ≤ 300 KB | 500 KB |
+| es-pc（入口） | **638.2 KB** | ≤ 400 KB | 650 KB |
+| es-eui（入口） | **297.2 KB** | ≤ 400 KB | 305 KB |
+
+> 口径：`check-bundle-budget.mjs` 称的是**首屏 / 入口 JS 的 gzip（level 9）**，不是全量 JS —— 动态 `import()` 的块不计、CSS 不计；es-pc / es-eui 没有路由拆包，数字是入口闭包。作为量级参照，`dist` 内**全部 JS** 的 gzip（level 9）约 **5.2 MB / 1.4 MB / 1.1 MB**（主站的大头是 monaco 与四个 worker，懒加载、不进首屏；全量数字随内容增长，不作预算口径）。回归线于 2026-12-18 经评审上调（480 → 500 / 630 → 650 / 288 → 305），依据与下一步优化写在 `scripts/check-bundle-budget.mjs` 的 `BUDGETS` 注释里；**目标线不变**。
+>
+> 口径里的「fresh build」很关键：改文档/新增页面后 `dist` 不会自己更新。`es-plus-docs/dist` 曾停留在 12-14 的旧构建（首屏 475.2 KB，缺 P0/P1 新路由/导航），以它称重会得到一个**偏低**的数字；本表是重新构建后的值。复现时先构建，或用 `BUDGET_DIST=<outDir>` 指向独立构建产物。
 
 主站这一格以前写「约」，因为**这一页的正文自己就在首屏里**：每改一次文档它就动零点几 KB。指南正文改成按 slug 惰性加载之后，这个依赖消失了 —— 基准页写多长都不再影响首屏，所以这里是一个数。
 
-es-eui 是三站里**第一个进线**的（285.2 ≤ 400）。它原本是 667.6 —— 差的那一半几乎全是 vxe：`Vue.use` 写在入口顶层，webpack 的 splitChunks 顺手把它们收进了 `chunk-vendors`，于是每一页都下载。挪成路由门之后（见「子站」一节）就掉到 325.4；再把 Element UI 从全量注册改成按需，落到 273.8（2026-12 复核：285.2）。主站与 AntDV 站还没进线，两者的底都在库侧。
+es-eui 是三站里**唯一进目标线**的（297.2 ≤ 400，2026-12-18 复核）。它原本是 667.6 —— 差的那一半几乎全是 vxe：`Vue.use` 写在入口顶层，webpack 的 splitChunks 顺手把它们收进了 `chunk-vendors`，于是每一页都下载。挪成路由门之后（见「子站」一节）就掉到 325.4；再把 Element UI 从全量注册改成按需，落到 273.8；随后首页/导航等内容增长，2026-12-18 复核为 **297.2**。主站与 AntDV 站还没进目标线，两者的底都在库侧。
 
 三站的构成（同一份产物里的几块大头）：
 
@@ -39,19 +43,19 @@ es-eui 是三站里**第一个进线**的（285.2 ≤ 400）。它原本是 667.
 
 | 块 | gzip | 是什么 |
 |---|---|---|
-| `element-plus-*.js` | 275.4 KB | Element Plus 按需注册的 30 个组件 + `@es-plus/*` 内部直接 import 的那些 |
-| `index-*.js` | 93.9 KB | `@es-plus/*` 库本体、vue-i18n / router |
-| `Doc-*.js` | 52.9 KB | 指南路由 chunk（含 markdown 渲染器与代码块行为） |
+| `element-plus-*.js` | 288.8 KB | Element Plus 按需注册的 30 个组件 + `@es-plus/*` 内部直接 import 的那些 |
+| `index-*.js` | 124.3 KB | `@es-plus/*` 库本体、vue-i18n / router，以及入口里的路由元数据 / 导航 / i18n 文案 |
+| `Doc-*.js` | 53.6 KB | 指南路由 chunk（含 markdown 渲染器与代码块行为） |
 | `DocMeta-*.js` | 24.2 KB | 右栏目录 / 上下篇 / 「最后更新」 |
-| 其余（json-ld、doc-meta、preload helper） | 2.2 KB | 已按语言裁剪 |
+| 其余（json-ld、doc-meta、preload helper） | 2.3 KB | 已按语言裁剪 |
 
-vxe-table（344.2 KB）、Element Plus 的全量注册（80.8 KB）、指南正文与搜索索引（125.9 KB）都已经从首屏里拿掉了 —— 各自的加载时机见下面几节。
+vxe-table（344.2 KB）、Element Plus 的全量注册（80.8 KB）、指南正文与搜索索引（125.9 KB）都已经从首屏里拿掉了 —— 各自的加载时机见下面几节（括号内是 2026-10-28 首次测量时的重量）。
 
-es-pc：antd 318 + antd-icons 181.4 + index 64.9 + vue 40.6 = 604.9（vxe 344.2 已按需，antd 已改成 26 组显式清单）。es-eui 是 webpack 单 vendor：`chunk-vendors` 228.6 + `app` 45.2 = 273.8（vxe 已按需，Element UI 已改成 44 个组件的显式清单）。剩下的大头 —— es-pc 的 icons 与 antd、es-eui 的 Element UI 按需部分与库本体 —— 都不是站点侧一行 import 能改的事，见「还没做完的部分」。
+es-pc：antd 331.5 + antd-icons 181.4 + index 84.1 + vue 41.1 = 638.2（vxe 已按需，antd 已改成 26 组显式清单）。es-eui 是 webpack 单 vendor + app：`chunk-vendors` 230.5（Element UI 按需部分 + `@es-plus/vue2` 本体）+ `app` 66.7（站点壳与页面）= 297.2（vxe 已按需，Element UI 已改成 44 个组件的显式清单）。剩下的大头 —— es-pc 的 icons 与 antd、es-eui 的 Element UI 按需部分与库本体 —— 都不是站点侧一行 import 能改的事，见「还没做完的部分」。
 
 ### 指南正文为什么曾经在首屏里
 
-链路是：`AppHeader`（入口）→ `DocSearch.vue` → `utils/search-index.ts` → `docs/doc-registry.ts` → 18 篇中文 + 5 篇英文 markdown。**没有任何一行写着「导入指南正文」**，但顶栏的搜索框永远在，所以每一页都先读完整站正文。新增六篇生态内容时，这一块从 198.2 KB 涨到 216.0 KB（+17.8）—— 当时就发现：多写一篇文档，所有 `/guide/*` 的首屏都长一截。
+链路是：`AppHeader`（入口）→ `DocSearch.vue` → `utils/search-index.ts` → `docs/doc-registry.ts` → 全部指南正文（当时是 18 篇中文 + 5 篇英文；当前篇目以 `doc-meta.ts` 为准）。**没有任何一行写着「导入指南正文」**，但顶栏的搜索框永远在，所以每一页都先读完整站正文。新增六篇生态内容时，这一块从 198.2 KB 涨到 216.0 KB（+17.8）—— 当时就发现：多写一篇文档，所有 `/guide/*` 的首屏都长一截。
 
 现在分成两条按需路径：
 
@@ -127,17 +131,19 @@ cd es-plus-docs && npm run build && cd ..
 cd es-pc && npm run build && cd ..
 cd es-eui && npm run build && cd ..   # dist 被开发服务器占用时：npx vue-cli-service build --dest dist-verify，再以 BUDGET_DIST=dist-verify 称重
 node scripts/check-bundle-budget.mjs --verbose
+# 独立 outDir 称重（不覆盖 dist）：BUDGET_DIST=../.tmp-eval/p2/dist-main node scripts/check-bundle-budget.mjs --site=es-plus-docs --verbose
+# 校验导出的产物：npm run cases:metrics:check / npm run check:eval-freshness
 ```
 
-`--verbose` 会打印首屏里最大的几块。不带它时只打总数 —— 而「一共多少」几乎从不是你想知道的那件事。
+`--verbose` 会打印首屏里最大的几块。不带它时只打总数 —— 而「一共多少」几乎从不是你想知道的那件事。**先构建再称重**：`dist` 是构建产物，改文档或新增路由不会让它自动更新；用旧 `dist` 称重会得到偏低的首屏（见开头口径说明）。
 
 ### 还没做完的部分
 
-主站现在最大的一块是 `element-plus` 275.4 KB，而且**站点侧已经改不动它**：`@es-plus/*` 的组件自己 `import { ElTable } from 'element-plus'`，那部分体量由库的用法决定，不取决于站点怎么注册。要再往下走，只有两条路 —— 换渲染端（不现实），或者让库对组件内部依赖也做成可选（那是库的架构改动，不是站点的性能批次）。
+主站现在最大的一块是 `element-plus` 288.8 KB，而且**站点侧已经改不动它**：`@es-plus/*` 的组件自己 `import { ElTable } from 'element-plus'`，那部分体量由库的用法决定，不取决于站点怎么注册。要再往下走，只有两条路 —— 换渲染端（不现实），或者让库对组件内部依赖也做成可选（那是库的架构改动，不是站点的性能批次）。其次是入口 `index` 124.3 KB（2026-10-28 为 93.9）—— 其中包含随新增路由元数据、导航与 i18n 文案增长的部分，属于**站点侧**还能继续按需化的空间（下一步：把路由元数据 / 语言文案从入口拆成按需 chunk）。
 
-es-pc 的 604.9 KB 里有两块**量出来的**库侧底：`adapter-antdv` 直接 import 的 antd 组件（删掉全量插件后 `vendor-antd` 仍有 310.1）与 `import * as Icons` 的图标包（181.4）。它离 400 差的 205 KB 几乎全在这两块里，所以「站点侧再挤一挤」这条路到头了 —— 要么 adapter 的图标解析改成异步按名加载（会改变「任意图标名」的契约），要么接受这个数。
+es-pc 的 638.2 KB 里有两块**量出来的**库侧底：`adapter-antdv` 直接 import 的 antd 组件（删掉全量插件后 `vendor-antd` 仍有 310.1）与 `import * as Icons` 的图标包（181.4）。它离 400 差的 238.2 KB 几乎全在这两块里，所以「站点侧再挤一挤」这条路到头了 —— 要么 adapter 的图标解析改成异步按名加载（会改变「任意图标名」的契约），要么接受这个数。**下一步**：`adapter-antdv/src/utils/icon.ts` 的 `import * as Icons` 改成按需 / 按名异步加载，预计回收 **100 KB+**；代价是「任意图标名」不再即时解析，需要单独评估契约与回归。
 
-es-eui 的 273.8 KB 现在是 Vue 2 + Element UI 的按需部分（228.6 的 `chunk-vendors` 里，vxe 跟路由懒加载、不在首屏）+ `app` 45.2，三块都是库本体，站点侧没有下一个可拿的整块了。
+es-eui 的 297.2 KB = `chunk-vendors` 230.5（Vue 2 + Element UI 的按需部分 + `@es-plus/vue2` 本体；vxe 跟路由懒加载、不在首屏）+ `app` 66.7（站点壳与页面，P1 后随首页/导航内容增长）。库侧没有下一个可拿的整块；`app` 侧还有空间（下一步：首页 / 导航拆块）。
 
 按需加载的代价是「哪些路由/哪一步需要什么」变成要维护的清单。现在有七份：主站 `vxe-loader.ts` 的路由清单、`ELEMENT_PLUS_COMPONENTS` 的组件清单、示例 glob 的 eager 策略、`doc-meta.ts` 的 slug 清单，以及两个子站各自的 `vxe-loader.js` 路由清单、es-pc 的 `ANT_DESIGN_VUE_COMPONENTS` 与 es-eui 的 `ELEMENT_UI_COMPONENTS`。全部由前门守卫钉住，加一个示例却忘了改清单会直接红 —— 这是让「按需」不退化回「全量」的唯一办法。
 
@@ -155,15 +161,15 @@ es-eui 的 273.8 KB 现在是 Vue 2 + Element UI 的按需部分（228.6 的 `ch
 
 **测量完整性**：未测到的行（连接失败、被截断）不是「答错」，但也不算成绩 —— 评分器把它们按 0 计入分母，并且用 `MAX_ERRORED_ROWS = 0` 把「有未测行」直接判为**这次不构成测量**。部分失败比全灭更隐蔽：曾经一次运行算术上是 47.0%，露馅的地方是 `compileRate` 只有 71.5% —— 分母里有一堆根本没跑到。
 
-### 为什么这一页不写一个百分比
+### 为什么这一页不把读数当长期承诺
 
-因为它会过期，而且它是**语料决定的**，不是模型决定的：换一批语料、改一处判定口径，同一个模型能差出几十个百分点。把某一晚的数字刻在营销页上，读者第二天就会拿它当承诺。
+因为读数会过期，而且它是**语料决定的**，不是模型决定的：换一批语料、改一处判定口径，同一个模型能差出几十个百分点。把某一晚的数字刻在营销页上，读者第二天就会拿它当承诺 —— 所以这里的「当前实测」是一份**带日期、语料哈希、模型与口径的快照**，不是可引用的长期指标；长期承诺只有门禁目标 ≥95%。
 
-当前读数看 [README 的 heldout 徽章](https://github.com/liujiaao/es-plus/blob/master/README.md) 与仓库内 `__tests__/golden/last-accuracy.json`（每行带模型、日期、语料口径；夜间评测生成）。片段拼装看板只展示「片段 = 工具(冻结入参)」的产物与三端，不含准确率数字。复现需要 LLM key 与费用：
+当前读数以 [README 的 heldout 徽章](https://github.com/liujiaao/es-plus/blob/master/README.md) 与仓库内 `__tests__/golden/last-accuracy.json` 为准（每行带模型、日期、语料口径；夜间评测生成），本站 [AI 可验证交付 · 评测](/guide/ai-delivery#ad-eval) 展示同一组读数与弱维。片段拼装看板只展示「片段 = 工具(冻结入参)」的产物与三端，**不含准确率数字**。复现需要 LLM key 与费用：
 
 ```bash
 npm run eval:llm -- --limit 5     # 先跑 5 条探针，确认 key / 中继可用
-npm run eval:llm                  # 全量
+npm run eval:llm                  # 全量（本次 P2 文档刷新未复跑，沿用 2026-12-16 产物）
 ```
 
 ### 没证明什么
@@ -172,32 +178,37 @@ npm run eval:llm                  # 全量
 - **只在一条模型 + 一套 prompt 上测**。换模型或换 steering，数字不迁移。
 - **准确率是「与 golden 一致」，不是「业务正确」**。golden 本身是人写的，它的偏差会原样进入成绩（这个仓库修过两次这类尺子缺陷）。
 
-### 当前实测（2026-12-16 · deepseek-flash · baseline v9）
+### 当前实测（2026-12-16 · deepseek-flash · baseline v9 · 本次未复跑）
 
 > 读数随模型/语料/日期变化，不写成长期承诺；口径与定义见 README 与 `docs/internal/wave-2-production-trust-design.md`。
+>
+> 数据来源：`__tests__/golden/last-accuracy.json` 的 `measuredAt 2026-12-16T14:46:37.615Z`、`corpusHash 98ead2e9d6c56485`、`measurement: complete`、`cases 239`（留出 215）、`scoredRows 453`、`erroredRows 0`、`notMeasuredRows 0`；基线 `accuracy-baseline.json` 的 `version: 9`。**本次 P2 文档刷新没有重跑 `eval:llm`**（需要 LLM key / 中继与费用）—— 下表是该产物的快照，重跑后请连同本表、`check:site-claims` 与 `/guide/ai-delivery` 一起更新。
 
 | 口径 | 当前值 | 说明 |
 | --- | --- | --- |
 | `definition95`（门禁） | **95.35%**（205/215）（corpusHash 98ead2e9d6c56485） | 零编辑 182 + 3 轮内脚本化收敛 23；目标 ≥95% |
-| `scoped zero-edit` | **84.65%**（corpusHash 98ead2e9d6c56485） | 只看首轮、只算锁定维度 |
-| `core`（zh / en） | **47.44%** / en 75.79%（corpusHash 98ead2e9d6c56485） | 整份配置四维全等（不做维度裁剪） |
-| `exactIntentFull` | **32.56%**（corpusHash 98ead2e9d6c56485） | 更严的整份配置全等 |
-| `compileRate` | **100%**（453/453）（corpusHash 98ead2e9d6c56485） | 产物经真编译通过（Tier A） |
-| `typecheck` | **99.58%**（238/239）（corpusHash 98ead2e9d6c56485） | 1 例 TS2304（未定义名称） |
-| 弱维（命中/可判） | permissions 40% · tableBtns 48% · operationColumn 60% · membership 64.65% · dataOptions 52.94%（corpusHash 98ead2e9d6c56485） | 这些维度仍需模型/提示词/语料继续补强 |
+| `scoped zero-edit` | **84.65%**（182/215）（corpusHash 98ead2e9d6c56485） | 只看首轮、只算需求明确锁定的维度（不给收敛机会） |
+| `core`（zh / en，`byLanguage`） | **47.44%**（zh，215 留出）/ **52.11%**（en，190 留出）（corpusHash 98ead2e9d6c56485） | 整份配置四维全等（不做维度裁剪）；en 的 core 与下一行的 en `definition95` 不是同一个数 |
+| `en` 腿 `definition95`（观测） | **75.79%**（144/190）（corpusHash 98ead2e9d6c56485） | 只做「不下降」棘轮、无绝对值线；`en propSet` 91.1%（173/190） |
+| `exactIntentFull` | **32.56%**（corpusHash 98ead2e9d6c56485） | 更严的整份配置全等（字段 + 属性 + 操作 + 按钮 code 全对） |
+| `compileRate` | **100%**（453/453）（corpusHash 98ead2e9d6c56485） | 产物经真编译通过（Tier A）；zh 239 + en 214 |
+| `typecheck` | **99.58%**（238/239）（corpusHash 98ead2e9d6c56485） | 1 例 TS2304（`ACTION_REQUESTS` 未定义名称） |
 
-- 语料：239 例（留出 215）；`vxeConfig` 3/3（100%）；评测命令 `npm run eval:llm`（需要 key/中继，约 1 小时）。
-- 失败样例/逐条明细：`__tests__/golden/last-accuracy-misses.json`（与主产物同一次测量）。
+弱维（`completeness`，分母 = 全部 215 条留出；另有 `gated` 分母 = NL 明确锁定的行，两者不可相减；corpusHash 98ead2e9d6c56485）：`permissions` 40%（8/20）· `tableBtns` 48%（12/25）· `operationColumn` 60%（9/15）（corpusHash 98ead2e9d6c56485）· `membership` 64.65%（139/215）· `dataOptions` 52.94%（63/119）（corpusHash 98ead2e9d6c56485）；`formtype` 86.98%（187/215）、`columns` 82.35%（28/34）、`isHidden` 85.19%（23/27）也偏低；`defaultSort` 0/1（n=1，仅提示，不作结论）。这些维度仍需模型 / 提示词 / 语料继续补强。
+
+- 语料：239 例（留出 215；另有 24 条 few-shot 派生）；`vxeConfig` 3/3（100%；corpusHash 98ead2e9d6c56485）；评测命令 `npm run eval:llm`（需要 key / 中继；本次未复跑）。逐项完整性：`scoredRows 453`、`erroredRows 0`、`notMeasuredRows 0`、`measurement: complete`。
+- 失败样例 / 逐条明细：`__tests__/golden/last-accuracy-misses.json`（与主产物同一次测量）。
 - **不要把这些数字说成「AI 可用率/准确率保证」**：它们是「明确锁定维度上首轮命中或 ≤3 轮脚本化收敛」「与 golden 一致」的度量，不是业务正确率。
 
 ## 代码行数与事件绑定的缩减
 
-这是审计里唯一**双向可信**的口径：同一功能范围写两遍，逐行数。实测见 [与其它方案对比](/guide/comparison)：查询 + 表格 + 分页场景 123 → 77 行、事件绑定 7 → 1、`v-if` 2 → 0；但码值列小场景 36 → 43 行（配置比手写长）。
+这是审计里唯一**双向可信**的口径：同一功能范围写两遍，逐行数。实测见 [与其它方案对比](/guide/comparison)：查询 + 表格 + 分页场景 123 → 77 行、事件绑定 7 → 1、`v-if` 2 → 0；但码值列小场景 36 → 43 行（配置比手写长）。数字来自 `docs/cases/cases-metrics.json`（由示例源码实测生成）。
 
 复现：
 
 ```bash
-npm run cases:metrics          # 从 docs/examples/{native,es}/*.vue 实测
+npm run cases:metrics:check    # 核对 cases-metrics.json 与示例源一致
+npm run cases:metrics          # 从 docs/examples/{native,es}/*.vue 重算
 npm run one-config:gen         # 模板 + 胶水 / 整页 两种口径
 ```
 
@@ -209,6 +220,7 @@ npm run one-config:gen         # 模板 + 胶水 / 整页 两种口径
 
 ## 继续读
 
+- [AI 可验证交付](/guide/ai-delivery) —— 评测口径、当前读数、弱维与「能 / 不能」的页面版
 - [与其它方案对比](/guide/comparison) —— 行数与事件绑定的完整口径
 - [路线图与版本策略](/guide/roadmap) —— 上面这些「还没做完」的项在队列里的位置
 - [为什么是 ES-Plus](/guide/why-es-plus) —— 设计取舍与 AI 可验证交付

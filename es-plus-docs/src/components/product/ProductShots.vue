@@ -164,13 +164,13 @@ const currentViewport = computed(() => currentShot.value.viewport || shotsViewpo
 
 .shots-tab:hover,
 .shots-theme:hover {
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   color: var(--es-brand-strong);
 }
 
 .shots-tab.active {
   background: var(--es-brand-primary);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   color: #fff;
 }
 

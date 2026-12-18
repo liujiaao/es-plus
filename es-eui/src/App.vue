@@ -35,6 +35,7 @@
         >
           <router-link
             to="/"
+            exact
             :class="{ 'active': isHome }"
           >
             首页
@@ -175,6 +176,7 @@
             v-for="item in section.items"
             :key="item.key"
             :to="item.key"
+            :exact="item.key === '/guide' || item.key === '/ai-gallery'"
             class="nav-item"
           >
             {{ item.title }}
@@ -340,6 +342,8 @@ body {
     display: flex;
     align-items: center;
     padding: 0 20px;
+    /* 移动端布局视口不被顶栏 min-content 撑开（否则 @media max-width:1024 永远不命中） */
+    min-width: 0;
   }
 
   .logo {
@@ -400,7 +404,10 @@ body {
     margin-left: auto;
     display: flex;
     align-items: center;
-    flex-wrap: nowrap;
+    /* 允许换行：宽屏仍一行；窄屏（含移动端布局视口自动测量）不会把整页 min-content 撑到 1120px */
+    flex-wrap: wrap;
+    min-width: 0;
+    justify-content: flex-end;
     gap: 2px;
 
     a {
@@ -456,7 +463,7 @@ body {
       }
 
       .el-dropdown-menu__item.is-active {
-        color: var(--es-brand-primary);
+        color: var(--es-brand-strong);
         font-weight: 600;
       }
     }
@@ -573,6 +580,70 @@ body {
   max-width: var(--es-layout-max);
   margin: 0 auto;
   padding: 0 20px;
+}
+
+/* 移动端：正文不参与父级 min-content 计算（否则宽代码/表格会把布局视口撑到 1120/2044px，
+   @media 基于设备宽仍生效但 innerWidth 被撑开；内容自身用 pre/table 的 overflow 横向滚动）。 */
+@media (max-width: 767px) {
+  .main {
+    contain: inline-size;
+  }
+
+  .tri-render-tabs {
+    contain: inline-size;
+  }
+
+  .demo-preview,
+  .code-block,
+  .preview-content,
+  .lang-buttons {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .demo-preview pre,
+  .demo-preview code,
+  .code-block pre,
+  .code-block code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .tri-schema-code,
+  .tri-schema-code code,
+  .tri-proof-code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
+
+/* 移动端文档正文：代码块 / 表格 / 图片不得把整页撑出视口（audit-sub P0-1） */
+.es-doc-body,
+.markdown-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.es-doc-body pre,
+.markdown-content pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.es-doc-body table,
+.markdown-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.es-doc-body img,
+.markdown-content img {
+  max-width: 100%;
+  height: auto;
 }
 
 /* 通用文档样式 */

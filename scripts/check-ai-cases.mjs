@@ -13,7 +13,7 @@
  * | 1 | manifest 过 schema、id 唯一 | 手滑 / 半成品条目 |
  * | 2 | 产物存在；meta 与 manifest 的 id/title/model/date/attempts/mode/target 一致；origin 与证据形态自洽（ai→有模型名、config→可重放、handcrafted→写清为何不可重放） | 页面说的和产物不符 / 出处互相冒充 |
  * | 3 | schema / config 是纯 JSON（无函数式键、无函数体字样） | 把宿主代码藏进配置 |
- * | 4 | **可重放**：`frozen-config` → 产物 == JSON(generateFromConfig(冻结配置))；`surfaces` → 产物结构事实 == 前门(冻结入参)；`unavailable`/`handcrafted` → 必带原因且必带承担它的守卫 | 「AI 生成」无法追溯 |
+ * | 4 | **可重放**：`frozen-config` → 产物 == JSON(generateFromConfig(冻结配置))；`composition-plan` → 产物包 == 真 `generate_composition` handler(冻结 intent)，且逐字节等于工作台正在运行的生成文件、`read_page` 回读 plan 重放一致；`surfaces` → 产物结构事实 == 前门(冻结入参)；`unavailable`/`handcrafted` → 必带原因且必带承担它的守卫 | 「AI 生成」「冻结意图」无法追溯 |
  * | 5 | **能力证据**：`tokens[]` 在能力矩阵里是 declarative，且产物里该路径非空；`alwaysOn[]` 必须是 auto 令牌；`escapeHatch[]` 必须是逃生舱令牌 | 只写卖点、没真用 |
  * | 6 | 覆盖门（默认只报告，`--strict-coverage` 才红）：每个前门可达令牌至少被一例引用 | 令牌永远没人演示 |
  * | 7 | claim 不越界：`sites[site]` 不得超过 AN-09 `CAPABILITIES` 格子；顶层 claim == 各站最大值 | 跨端过度承诺 |
@@ -53,6 +53,10 @@ import {
   hasEvidence,
   evidenceHint,
   relFromRoot,
+  compositionFilesFromText,
+  assertCompositionEnvelope,
+  fileIdentity,
+  sameJson,
 } from './lib/ai-cases.mjs'
 import { buildPlan } from './lib/case-plan.mjs'
 import { captureFrontDoor } from './lib/front-door.mjs'
@@ -267,12 +271,16 @@ await check('2. 产物存在，meta 与 manifest 出处一致', () => {
         `${c.id} 声明 origin=ai，但 provenance.model 为空 —— 「模型生成」必须留下模型名`
       )
     } else if (c.origin === 'config') {
-      assert.equal(
-        c.replay.kind,
-        'frozen-config',
-        `${c.id} 声明 origin=config（手写配置 + 确定性生成），replay 必须是 frozen-config —— 手写配置没有理由不可重放`
+      // 手写冻结输入有两类：CRUD 配置（frozen-config）与 composition intent（composition-plan）。
+      // 两类都必须是「冻结输入 → 确定性生成器可逐字节重放」；手写配置没有理由不可重放。
+      assert.ok(
+        ['frozen-config', 'composition-plan'].includes(c.replay.kind),
+        `${c.id} 声明 origin=config（手写冻结输入 + 确定性生成），replay 必须是 frozen-config 或 composition-plan —— 手写配置没有理由不可重放`
       )
-      assert.ok(c.artifacts.config, `${c.id} 声明 origin=config，必须登记 artifacts.config（否则无从重放）`)
+      assert.ok(
+        c.artifacts.config || (c.replay.kind === 'composition-plan' && c.artifacts.schema),
+        `${c.id} 声明 origin=config，必须登记 frozen 输入（frozen-config 用 artifacts.config；composition-plan 用 artifacts.schema）`
+      )
     } else {
       assert.ok(
         ['handcrafted', 'unavailable'].includes(c.replay.kind),
@@ -318,6 +326,110 @@ try {
           `${c.id}：产物 ≠ 由 ${c.artifacts.config} 确定性重放的结果 —— ` +
             '说明产物被手改过，或生成器与提交的产物不同步（改动请走重放，不要手改 JSON）'
         )
+        continue
+      }
+
+      if (kind === 'composition-plan') {
+        // 组合页的「冻结输入」是 composition intent（artifacts.schema），产物包是
+        // artifacts.files（逐文件 code + sha256）。重放走真 generate_composition handler：
+        //   产物包 == handler(冻结 intent) 且 == 正在运行的工作台生成文件。
+        // 与 CRUD 的 frozen-config 是同一强度的等式；区别只是生成器与产物形态。
+        assert.ok(c.artifacts.files, `${c.id} 声明 replay.kind=composition-plan 但没有产物包（artifacts.files）`)
+        const plan = readJson(c.artifacts.schema)
+        const res = await mod.callComposition(plan)
+        const text = res.content?.[0]?.text ?? ''
+        assert.ok(!res.isError, `${c.id}：generate_composition 重放返回 isError：${text.split('\n')[0]}`)
+        const envelope = res.structuredContent ?? {}
+        assert.equal(
+          envelope.contract,
+          'es-plus.composition@4',
+          `${c.id}：重放信封不是 composition@4（${envelope.contract}）`
+        )
+        const files = compositionFilesFromText(text)
+        assertCompositionEnvelope(files, envelope, c.id)
+        const bundle = readJson(c.artifacts.files)
+        assert.equal(bundle.contract, envelope.contract, `${c.id}：产物包 contract 与重放不符`)
+        assert.equal(
+          bundle.fingerprint,
+          envelope.fingerprint,
+          `${c.id}：产物包 fingerprint（${bundle.fingerprint}）与冻结 intent 重放（${envelope.fingerprint}）不符`
+        )
+        const replay = new Map(files.map((f) => [f.path, f.code]))
+        assert.equal(
+          bundle.files?.length,
+          replay.size,
+          `${c.id}：产物包文件数（${bundle.files?.length}）≠ 重放产物数（${replay.size}）`
+        )
+        for (const f of bundle.files ?? []) {
+          assert.ok(replay.has(f.path), `${c.id}：产物包里的 ${f.path} 不在重放结果里`)
+          assert.equal(
+            replay.get(f.path),
+            f.code,
+            `${c.id}：${f.path} 与冻结 intent 重放结果不一致 —— 产物包被手改，或生成器与冻结输入不同步`
+          )
+          const identity = fileIdentity(f)
+          assert.equal(f.sha256, identity.sha256, `${c.id}：${f.path} 的 sha256 与 code 不符（产物包自描述失真）`)
+          assert.equal(f.bytes, identity.bytes, `${c.id}：${f.path} 的 bytes 与 code 不符`)
+          assert.equal(f.lines, identity.lines, `${c.id}：${f.path} 的 lines 与 code 不符`)
+        }
+
+        // meta 里声明的同源/运行证据：冻结 intent、正在运行的工作台文件、read_page 回读重放。
+        // 案例不是孤立的 JSON —— 它必须就是工作台正在跑的那份产物；否则画廊展示的是另一张页。
+        const meta = c.artifacts.meta ? readJson(c.artifacts.meta) : null
+        if (meta) {
+          if (meta.fingerprint) {
+            assert.equal(meta.fingerprint, envelope.fingerprint, `${c.id}：meta.fingerprint 与重放不符`)
+          }
+          const intentRel = meta.provenance?.intent
+          if (intentRel) {
+            assert.ok(
+              sameJson(readJson(intentRel), plan),
+              `${c.id}：冻结 intent ≠ ${intentRel} —— 案例与工作台不是同一份输入`
+            )
+          }
+          const genDir = meta.workbench?.generatedDir
+          if (genDir) {
+            for (const [path, code] of replay) {
+              const rel = `${String(genDir).replace(/\/$/, '')}/${path}`
+              assert.ok(existsSync(join(ROOT, rel)), `${c.id}：工作台运行文件缺失：${rel}`)
+              assert.ok(
+                sameText(read(rel), code),
+                `${c.id}：${rel} 与冻结 intent 重放不一致 —— 正在运行的生成页不是本案例的产物`
+              )
+            }
+          }
+          const rpRel = meta.evidence?.readPage
+          if (rpRel) {
+            const rp = readJson(rpRel)
+            assert.equal(rp.kind, 'composition', `${c.id}：${rpRel} 不是 composition 回读`)
+            const res2 = await mod.callComposition(rp.compositionPlan)
+            const text2 = res2.content?.[0]?.text ?? ''
+            assert.ok(!res2.isError, `${c.id}：read_page plan 重放失败：${text2.split('\n')[0]}`)
+            const files2 = compositionFilesFromText(text2)
+            assertCompositionEnvelope(files2, res2.structuredContent ?? {}, `${c.id}（read_page 回读）`)
+            assert.equal(
+              res2.structuredContent?.fingerprint,
+              envelope.fingerprint,
+              `${c.id}：read_page 回读 plan 重放指纹漂移`
+            )
+            const replay2 = new Map(files2.map((f) => [f.path, f.code]))
+            for (const [path, code] of replay) {
+              assert.equal(replay2.get(path), code, `${c.id}：read_page 回读 plan 重放后的 ${path} 与原产物不一致`)
+            }
+          }
+          const verifyRel = meta.evidence?.verify
+          if (verifyRel) {
+            const v = readJson(verifyRel)
+            assert.equal(v.passed, true, `${c.id}：${verifyRel} 的 passed 不是 true`)
+            if (meta.verify?.checks !== undefined) {
+              assert.equal(
+                meta.verify.checks,
+                (v.checks ?? []).length,
+                `${c.id}：meta.verify.checks 与 ${verifyRel} 不符`
+              )
+            }
+          }
+        }
         continue
       }
 
@@ -558,6 +670,8 @@ if (failed > 0) {
   process.exit(1)
 }
 console.log(
-  `\n[check:ai-cases] 通过：${manifest.cases.length} 个案例（${manifest.cases.filter((c) => c.replay.kind === 'frozen-config').length} 个可机械重放）、` +
+  `\n[check:ai-cases] 通过：${manifest.cases.length} 个案例（` +
+    `${manifest.cases.filter((c) => c.replay.kind === 'frozen-config').length} 个 CRUD 冻结配置可机械重放、` +
+    `${manifest.cases.filter((c) => c.replay.kind === 'composition-plan').length} 个 composition 冻结 intent 可机械重放）、` +
     `三站副本一致、claim 未越 AN-09 边界`
 )

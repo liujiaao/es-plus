@@ -48,8 +48,8 @@
     },
     {
       "path": "docs/cases/ai-cases.json",
-      "bytes": 16659,
-      "sha256": "6f9cd97017f6c427bc14d0553e8abc55e7506adee552737e3c01dc703ebd5c0f"
+      "bytes": 18076,
+      "sha256": "289dc0fb03a66f4e73e2ba80f59e55bd4f7b5fc078cd507f4637a03e6b8b42c0"
     },
     {
       "path": "docs/cases/generated/employee-roster.config.json",

@@ -208,12 +208,12 @@ usePageMeta('advanced-use-composition')
   text-decoration: none;
 }
 .uc-btn:hover {
-  border-color: var(--es-brand-primary);
-  color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
+  color: var(--es-brand-strong);
 }
 .uc-btn--primary {
   background: var(--es-info-tint);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   color: var(--es-info-text);
   font-weight: 600;
 }
@@ -329,7 +329,7 @@ usePageMeta('advanced-use-composition')
 }
 .uc-subtab.is-active {
   color: var(--es-info-text);
-  border-color: var(--es-brand-primary);
+  border-color: var(--es-brand-strong);
   background: var(--es-info-tint);
   font-weight: 600;
 }
