@@ -6,6 +6,7 @@
 ## 发布状态（先读这一段）
 
 - **npm 已发布**：8 个包于 2026-12-18 发布，已用 `npm view … --registry=https://registry.npmjs.org` 核对；8 个 per-package tag 已推送。
+- **MCP 官方 Registry 已发布**：`io.github.liujiaao/es-plus@2.1.0`（`mcp-publisher publish` 成功；2026-12-18 核对 Registry 为 1.5.0 / 2.0.0 / 2.1.0；npm 包 `@es-plus/mcp-server@2.1.0`、website、schema 一致）。
 - **三站已部署并完成实网核对（2026-12-18）**：自定义域（EdgeOne Pages）随 master 推送自动重建并切到 2.1.0；GitHub Pages 由手动 Deploy Docs（run `50254848117`，success，4m6s）更新；`node scripts/release-live-gate.mjs --retries=3 --wait=20000` → **61/61 通过**（4–7 条非硬警告，最终复跑 7 条：Pages 子路径根绝对资源 404/preload、Pages/自定义域因 base 不同的资源指纹差异、GitHub 直连回退）。证据：`.tmp-eval/release/live-gate.json`、`report-live-gate.md`、[RELEASE.md §10 发布记录](./RELEASE.md#10-发布记录2026-12-18)。
 - **CI 状态（维护者）**：远端 workflow 仍是旧版（4 个 workflow 改进因本机 OAuth token 缺 `workflow` scope **暂未推送**），因此 `Typecheck` 仍因 `check:guard-wiring`（`check:site-shells` 未接线）失败、`E2E` 仍因旧 workflow 未构建子站 dist 失败；已通过 API 推送的 C1（`0022e4cf`）修复了 `tools/list` 跨平台哈希、shared→core 构建顺序、core/shared 单测。**自动 Deploy 被跳过，本次用 `workflow_dispatch` 手动部署成功**；补推 workflow 后 CI 应转绿（见 RELEASE.md §9.9/§10）。
 
@@ -117,7 +118,7 @@ npm install @es-plus/core@1.6.0 @es-plus/shared@2.1.0
 - **主站与 AntDV 站首屏未达目标线**：2026-12-18 发布构建 **493.3 / 638.4 / 298.1 KB gz**（回归线 500/650/305 已过；目标线 300/400/400，es-eui 已达标）。底在库侧：Element Plus 288.8、AntDV 331.5 + icons 181.4、Element UI 按需 + `@es-plus/vue2` 本体。后续：`adapter-antdv` 图标按需化（预计回收 100 KB+，会改变「任意图标名」契约，需单独评估）、docs 路由元数据/入口拆块、es-eui 首页/导航拆块。
 - **性能基准**：渲染性能（首屏耗时 / 滚动帧率 / 大数据量）**未建立测量装置**，`perf-benchmark` 仍为 roadmap；benchmark 页只报可复现的构建体积/准确率/行数，不承诺渲染性能。
 - **发布后部署 / 实网 gate**：✅ 已完成（2026-12-18）：自定义域（EdgeOne Pages）随推送重建到 2.1.0；GitHub Pages 由 Deploy Docs run `50254848117` 成功部署；live gate **61/61 通过**（4–7 警告：Pages 子路径根绝对资源/preload、Pages/自定义域 base 导致指纹差异、GitHub 直连回退；最终复跑 7 条）。证据 `.tmp-eval/release/live-gate.json`、`report-live-gate.md`、[RELEASE.md §10](./RELEASE.md#10-发布记录2026-12-18)。
-- **MCP 官方 Registry / 外部登记**：`packages/mcp-server/server.json` 已同步 2.1.0；官方 MCP Registry 的条目更新是独立人工步骤（`mcp-publisher`，需 GitHub 登录），本次未执行；GitHub Release 未建（本次用 8 个 per-package tag）；Social preview / Discussions / GoatCounter 属一次性人工配置。以上不影响 npm 与站点。
+- **MCP 官方 Registry**：**已发布 `io.github.liujiaao/es-plus@2.1.0`**（2026-12-18，`mcp-publisher publish`；Registry 现存 1.5.0 / 2.0.0 / 2.1.0；npm 包 `@es-plus/mcp-server@2.1.0`、website、schema 已核对）。GitHub Release 未建（本次用 8 个 per-package tag）；Social preview / Discussions / GoatCounter 属一次性人工配置。以上不影响 npm 与站点。
 - **CI 已知项（维护者）**：远端 4 个 workflow 改进因 `workflow` scope 暂未推送；`Typecheck` 仍因 `check:guard-wiring` / `E2E` 仍因旧 workflow 未构建子站 dist 失败；其余失败（tools/list 跨平台哈希、shared→core 构建顺序、core coverage/shared cwd 单测）已在 C1 `0022e4cf` 修复。自动 Deploy 被跳过，已手动部署；补推 workflow 后 CI 应转绿。详见 [RELEASE.md §9.9 / §10](./RELEASE.md#10-发布记录2026-12-18)。
 
 ---
