@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mapConfigTableOut } from '@es-plus/core'
+import { mapConfigTableOut } from '../src/request'
 
 /**
  * D8 第二批 —— core 纯映射的**契约**。

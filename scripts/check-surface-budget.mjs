@@ -184,9 +184,9 @@ const snap = JSON.parse(readFileSync(SNAPSHOT, 'utf8'))
         const q = join(dir, e.name)
         if (e.isDirectory()) walk(q)
         else if (e.name.endsWith('.ts')) {
-          // 与 tools-list-snapshot 一致：用**仓库相对路径**，保证 Windows 与 CI Linux 哈希一致
+          // 与 tools-list-snapshot 一致：仓库相对路径 + CRLF→LF 归一，Windows 与 CI Linux 哈希一致
           h.update(relative(ROOT, q).replace(/\\/g, '/'))
-          h.update(readFileSync(q))
+          h.update(readFileSync(q, 'utf8').replace(/\r\n/g, '\n'))
         }
       }
     }

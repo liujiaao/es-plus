@@ -47,7 +47,13 @@ jobs:
         # 带 --coverage 跑：各包 vitest.config.ts 里的 coverage.thresholds 据此生效。
         # 阈值是各包实测基线（见配置内的注释），所以这里只是「不许静默下滑」的锁，
         # 不是让 PR 去补历史欠账 —— 新增未覆盖代码才会把这一格打红。
-        run: npm test --workspace @es-plus/${{ matrix.pkg }} -- --coverage
+        # 注意：create-es-plus 的 workspace 名没有 @es-plus/ 前缀（目录 packages/create-es-plus）。
+        run: |
+          if [ "${{ matrix.pkg }}" = "create-es-plus" ]; then
+            npm test --workspace create-es-plus -- --coverage
+          else
+            npm test --workspace @es-plus/${{ matrix.pkg }} -- --coverage
+          fi
 
   e2e:
     name: e2e (${{ matrix.target }} / ${{ matrix.mode }})

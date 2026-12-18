@@ -94,15 +94,8 @@ jobs:
       - name: Build site (${{ matrix.site }})
         run: cd ${{ matrix.site }} && npm run build
 
-      # 首屏 JS 预算与 prerender 一致性（WP-G11）：这两条此前**只在 deploy-docs
-      # （合并到 master 之后）跑**，于是 PR 阶段永远看不到「首屏变大」「prerender 产物
-      # 与数据源不一致」——绿着合入、部署时才红，而 deploy-docs 的失败是「线上停在旧包」，
-      # 不是回滚。它们需要真产物，而 docs-build 正好刚构建完，所以放在这里几乎零成本。
-      # 只在主站跑（另外两站的 dist 结构与预算表不覆盖）。
-      - name: Check bundle budget (es-plus-docs)
-        if: matrix.site == 'es-plus-docs'
-        run: node scripts/check-bundle-budget.mjs
-
+      # 首屏预算与 prerender 一致性在 site-artifacts job（需要三站 dist 同时存在）里跑；
+      # docs-build 的 matrix leg 只有一站 dist，不能在这里跑全站检查。
       - name: Check prerendered content pages (es-plus-docs)
         if: matrix.site == 'es-plus-docs'
         run: node scripts/gen-prerender.mjs --check
@@ -132,14 +125,16 @@ jobs:
           cd es-plus-docs && npm ci --legacy-peer-deps && npm run build && cd ..
           cd es-pc && npm ci --legacy-peer-deps && npm run build && cd ..
           cd es-eui && npm ci --legacy-peer-deps && npm run build && cd ..
+      - name: Assert bundle budget (all three sites)
+        run: npm run check:bundle-budget
+      # prerender 校验必须**先于** shells 生成：gen-site-shells 会给非文档路由（AI 交付/组件等）
+      # 写静态壳，check:prerender 会把它们当成「没有对应文档」而报红（2026-12-18 实测）。
+      - name: Assert prerendered content pages (main site)
+        run: npm run check:prerender
       - name: Generate post-build static artifacts (shells)
         run: npm run shells:gen
       - name: Assert static shells + llms links (needs 3 sites' dist)
         run: npm run check:site-shells
-      - name: Assert bundle budget (all three sites)
-        run: npm run check:bundle-budget
-      - name: Assert prerendered content pages (main site)
-        run: npm run check:prerender
 
   consistency:
     name: Consistency (type exports + schema single-source)
