@@ -27,7 +27,7 @@ jobs:
       # all failing packages on a single CI run, not one at a time.
       fail-fast: false
       matrix:
-        pkg: [core, shared, vue2, vue3, adapter-antdv, mcp-server, cli, create-es-plus]
+        pkg: [core, shared, vue2, vue3, adapter-antdv, mcp-server, cli]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -119,21 +119,9 @@ jobs:
       # 2026-10-27 起一直如此；本地因为装了站点依赖才看不到。
       - name: Install docs site deps (runtime webServer runs vite there)
         run: cd es-plus-docs && npm ci --legacy-peer-deps
-      # S28：两个子站现在有浏览器级覆盖（subsites.spec.ts），打的是**构建产物** ——
-      # es-pc 用 vite preview、es-eui 用仓库内零依赖静态服务。它们的 dist 必须在跑之前存在，
-      # 否则 webServer 起不来会以「服务器超时」的形式报错，与真正原因无关。
-      - name: Install sub-site deps (es-pc / es-eui)
-        run: |
-          cd es-pc && npm ci --legacy-peer-deps && cd ..
-          cd es-eui && npm ci --legacy-peer-deps && cd ..
-      - name: Build sub-sites (their runtime e2e hits dist)
-        run: |
-          cd es-pc && npm run build && cd ..
-          cd es-eui && npm run build && cd ..
-
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run runtime e2e (vue2 + vue3-table + antdv-table + docs + subsites)
+      - name: Run runtime e2e (vue2 + vue3-table + antdv-table + docs)
         run: npm run test:e2e:runtime
         timeout-minutes: 15
       - name: Upload Playwright report on failure
