@@ -51,6 +51,7 @@
 | 守卫 | `check:composition-contract` 48 组；`check:composition-demo` 31 份；`check:ai-cases` 11 例；`check:ai-evidence` 190；`check:delivery` 117 changesets/213 bumps；`guards:index` 186；`check:guide-pages` 470；`check:navigation` 188；`check:nav-coverage`（es-eui 39）；`check:site-seo`/`check:sitemap`/`check:subsite-facts`/`check:site-claims`/`check:design-tokens`/`check:raw-sources`/`check:vue2-template`/`check:eui-column-prop`/`check:eol-hygiene` 绿 |
 | 构建/预算 | docs 493.4 / es-pc 638.2 / es-eui 298.5 KB gz；回归线 500/650/305；`check:bundle-budget` 绿（C shim 约 +1.3 KB，仍 ≤400 目标）；eslint 0 error |
 | 2.6 真实运行证据 | `docs/demos/composition/es-eui-with-mapping.json`（verified，e2e passed 5，Vue 2.6.14 / comp-api 1.7.2 / Element UI 2.15.14 / shim `@es-plus/vue2/vue26` / `typescript:false` / fingerprint `13497b511fa8439d`）；`.tmp-eval/vue2-p0/{report-emit,report-shim,report-eui,report-vue27-e2e}.md` |
+| 新页 a11y 定向 | es-eui `/demos/composition`（dist）：`h1=1`、heading 无跳级、重复 id 0、`main` landmark、0 pageerror / 0 console.error；Element UI 内部小按钮/输入无 accessible name 为既有库内残余（与全量 a11y 报告同类）；**未跑 axe/键盘链/全量 a11y** |
 
 ## 5. 文档 / 发布
 
@@ -67,7 +68,7 @@
 4. **手写 `useComposition` 2.6**：需 `isRef`/plain handle，未做自动探测（避免结构猜测）。
 5. **能力行 `composition-three-end` 保持 partial**；es-eui AI 画廊 claim 仍按子站守则 `compile`（详情指向映射页/主站；不改 claim 边界）；`order-ops-composition` 仍 `origin=config`（真实 `origin=ai` 仍缺凭据/中继 403 `origin_not_allowed`）。
 6. **发布/部署**：主站 v2 未上线（子站 8 个外链实网 404）；三站线上仍旧构建；GitHub blob 404 待 push；未发布/未 push/未部署。
-7. **未跑**：axe/键盘专项/全量 a11y；Firefox/Safari；CLS；英文 54 页；es-eui `/components` chrome；es-pc markdown 复制等 P2 余项（见 `ES-PLUS-BROWSER-AUDIT-REPORT.md` §6）。
+7. **未跑**：axe/键盘专项/全量 a11y（新页定向检查通过）；Firefox/Safari；CLS；英文 54 页；es-eui `/components` chrome；es-pc markdown 复制等 P2 余项（见 `ES-PLUS-BROWSER-AUDIT-REPORT.md` §6）。
 8. 性能后续：`adapter-antdv` `icon.ts` 按需化、docs 路由元数据/入口拆块、es-eui 首页/导航拆块；完成后可收紧首屏线。
 
 ## 7. 复跑
