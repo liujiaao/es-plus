@@ -61,7 +61,9 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.cjs.json && node ./scripts/finalize-cjs.mjs",
+    "predev": "npm run build",
     "dev": "tsc -p tsconfig.build.json --watch",
+    "pretest": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
