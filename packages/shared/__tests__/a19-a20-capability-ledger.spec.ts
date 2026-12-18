@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { CAPABILITY_TOKENS } from '../../scripts/feature-coverage.data.mjs'
+
+// 仓库根：测试在 packages/shared/__tests__ 下；用文件位置解析，避免依赖 cwd（CI 从 packages/shared 跑 npm test）
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 /**
  * A19 / A20 —— 能力台账的分类口径。
@@ -56,7 +61,7 @@ describe('A20 — 档位轴（CRUD 页）与场景片段轴分开表达', () => 
   }
 
   it('矩阵的 reach 对 columns 类令牌保持 config-only（CRUD 轴）', () => {
-    const matrix = JSON.parse(readFileSync('docs/ai/ai-capability-matrix.json', 'utf8'))
+    const matrix = JSON.parse(readFileSync(join(ROOT, 'docs', 'ai', 'ai-capability-matrix.json'), 'utf8'))
     expect(matrix.tokens.columnGroups.reach).toBe('config-only')
     expect(matrix.tokens.useDialogApi.reach).toBe('front-door:scene(dialog)')
   })

@@ -1,10 +1,15 @@
 import { describe, it, expect } from 'vitest'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   listAvailableSchemas,
   getSchemasLoadFailure,
   createSchemaValidator,
   validateConfig,
 } from '../src/schema-validator'
+
+// 仓库根：测试在 packages/shared/__tests__ 下；用文件位置解析，避免依赖 cwd（CI 从 packages/shared 跑 npm test）
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 /**
  * A7：`schemas/` 目录定位与**静默失败**。
@@ -45,7 +50,7 @@ describe('A7 — schemas 目录定位', () => {
 
   it('目录存在但为空时也不静默（同样的失败形态）', () => {
     // 用仓库里一个确实存在、但没有 *.schema.json 的目录
-    const v = createSchemaValidator('packages/shared/src')
+    const v = createSchemaValidator(join(ROOT, 'packages', 'shared', 'src'))
     expect(v.listAvailableSchemas()).toEqual([])
     expect(v.getSchemasLoadFailure()).toBeNull() // 目录存在 ⇒ 不是路径漂移，只是没有 schema
   })
