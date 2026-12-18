@@ -901,7 +901,7 @@ git push origin '@es-plus/vue3@1.10.0'
 | 自动 Deploy | **skipped**（run `50249554958`）：Typecheck `50249049398` 失败（旧 workflow + 已修复的 source 问题）；B 推送后自动 Deploy 仍被旧 workflow 的 `guard-wiring`/E2E 阻断 | `gh run view`、`ci-typecheck-failed.log` |
 | 手动 Deploy Docs | run **`50254848117` success**（4m6s，2026-12-18 16:13–16:17 CST）：三站构建 + budget + prerender + 合并 + 部署 GitHub Pages 成功 | `gh run view 50254848117`、`deploy-run.json` |
 | 自定义域（EdgeOne Pages） | 随 master 推送自动重建：B 推送后 `main.esplus-ai.com` / `antdv.esplus-ai.com` / `esui.esplus-ai.com` 切到 2.1.0（16:23 复核）；旧 `main 未发布` 横幅与 `blob/main` 链接已消失 | live gate 61/61、`report-live-gate.md` |
-| 实网 gate | `node scripts/release-live-gate.mjs --retries=3 --wait=20000` → **61/61 通过**，**4 警告**（Pages 子路径根绝对资源 404、Pages vs 自定义域 base 指纹差异、GitHub 直连回退），生成于 2026-12-18T08:23:32Z；基线 54/7/5（部署前） | `.tmp-eval/release/live-gate.json`、`report-live-gate.md`、`live-gate-baseline.json` |
+| 实网 gate | `node scripts/release-live-gate.mjs --retries=3 --wait=20000` → **61/61 通过**；首次 16:23 为 4 警告，最终 16:41 复跑为 7 警告（Pages 子路径根绝对资源 404/preload、Pages vs 自定义域 base 指纹差异、GitHub 直连回退；均非硬）；基线 54/7/5（部署前） | `.tmp-eval/release/live-gate.json`、`report-live-gate.md`、`live-gate-baseline.json` |
 | 收尾 commit | `3ce8999a`（release-state released / 文档 / 横幅 / 生成物 / 守卫 / RELEASE / 发布说明 / live gate 脚本）；`0022e4cf`（core coverage/shared cwd 测试/C1 修复）；本文件所在 C2 提交（发布记录与收尾） | `git log` / GitHub API |
 | 发布说明 | `RELEASE-NOTES-2.1.0.md`（根目录，已记录发布/部署/live gate 状态） | — |
 | 外部登记 | MCP 官方 Registry：**未执行** `mcp-publisher publish 2.1.0`（需独立 GitHub 登录）；GitHub Release：**未建**（本次以 8 个 per-package tag 为准）；均不影响 npm 与站点 | `server.json`、Registry / Releases 页面 |
