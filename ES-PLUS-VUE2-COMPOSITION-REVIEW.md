@@ -505,3 +505,38 @@ node .tmp-eval/vue2-review/spike/probe-page.mjs http://127.0.0.1:51852/ 26-js-sh
 ## 10. 结论一句话
 
 **compat.json 的 `not-runnable-as-is` 是对的，但真正的阻塞是「TS + 2.7 形状导入 + 缺 components 注册」三件套；只升级 2.7 或只做导入映射都跑不起来。** 在完成 P0（修 `components`、定 TS 契约、把「2.6 = 运行时/手写；生成产物 = 2.7 形状」写进文档/守卫）之后，Vue 2.6 的组合支持有两条清晰路线：**推荐 C（保留 2.6 + host shim + JS + 真实 2.6 回归，3–5 人日）**；若决定告别 2.6 则选 **A（es-eui 升 2.7，4.5–9 人日，仍需 P0 修复）**；**不建议 B（生成器双形状）**；发布仍保持 main 未发布、不发布。
+
+---
+
+## 11. 落地记录（2026-12-18 · P0+C，commit `e98cafaf`）
+
+> 用户在评审后确认「走 P0+C（都支持）」。以下为实际落地与验证；评审正文保留为决策前基线（当时 116 changesets、@4 Page 缺 `components` 未修），本节的数字/口径为最终状态。
+
+### 11.1 P0（源码 + 守卫）
+
+| 项 | 落地 |
+| --- | --- |
+| @4 Vue2 Page `components` | `v4Vue2PageCode` 输出 `components: { Filters, Orders, Edit, HostChart }`；片段 vs component / 片段 vs 片段重名在 `planV4` 结构化拒绝（`组合注册名冲突`）；无组件时省略空 block |
+| target 继承 | `generate_composition` 在 parse **前**把页面 `target` 注入未显式声明的 fragment intent；显式不同仍报原混装错误；@4 与 @3 均生效；standalone 默认不变 |
+| TS 契约 | 不改变默认 `typescript: true`；`VUE2_TARGET_WARNING` 仅挂 Vue2 target 的 @4 `warnings`（文本 + 信封 + 指纹）；明确「2.7 不需 `vue$` 映射但仍需 TS 设置；2.6 需映射 + TS」；@3 legacy 暂未加 warning（已记录边界） |
+| `useComposition.isRef` | 新增可选 `isRef?: (v) => boolean`；`__v_isRef` 始终识别；自定义 isRef 抛错退回 plain handle；`openDialog`/`handleOf` 全覆盖 |
+| 测试 | shared 6/6（components/JS/冲突/warning）、core 21/21（sealed RefImpl/isRef/plain/混用/抛错）、mcp 20 条 generate-composition（target 继承 5 条）、全量 core 45 文件 784、mcp 31 文件 468、vue2 29 文件 480 |
+| 守卫 | `check:composition-contract` ⑧ vue2 Page 必须注册全部默认 import 组件（负向自证缺 components 即红）；`check:ai-evidence` 190 项（含 components/withMapping）；`tools/list` 快照更新，surface budget 29.5/354.9 KB 绿 |
+
+### 11.2 C（Vue 2.6 映射 + 2.7 原生）
+
+| 项 | 落地 |
+| --- | --- |
+| `@es-plus/vue2/vue26` | 新子路径（ESM/CJS/d.ts）：default 真实 Vue runtime；43 个命名导出取自 `@vue/composition-api`（2.6）或 Vue 原生（2.7）；2.6 模块求值期幂等安装 polyfill；主入口字节不变；真实 2.6.14 + webpack 5 + Element UI 验证（pinned/file PASS；naive 会误解析到 2.7 → README 要求 pin `vue/dist/vue.runtime.esm.js$`） |
+| es-eui `/demos/composition` | 保持 Vue 2.6.14 + Element UI 2.15.14 + composition-api 1.7.2；`vue$`→`dist/vue26.js` + runtime pin + 生成时 `typescript:false`；生成器 `scripts/gen-eui-composition-demo.mjs`（真实 handler；`--check`；Page `components` 断言）；6 行/查询/编辑 guard/PUT+refresh/图表 refresh/emit/代码 tabs/离开恢复 httpRequest；`/demos/composition` 路由 `duplicate:true`、左栏本地入口、页脚本地入口、site-structure 39 |
+| compat | `probeEsEui` 改真实 comp-api ref：`compApiRef=0`、`+isRef=1`、`plainHandle=1`、`v27LikeRef=1`；`pageBlockers=[typescript-default, vue-imports]`、`handwrittenBlockers=[ref-unwrap]`；`withMapping` 读 `docs/demos/composition/es-eui-with-mapping.json`（verified，e2e 5 passed） |
+| e2e | Vue 2.7：`vue2-order-ops.spec.ts` 6 passed（真挂载 + 6 行 + 查询/重置 + guard + 编辑 PUT + refresh + emit + 组件注册/无未知标签 + 无 pageerror）；vue2 project 全量 46 passed；Vue 2.6：`subsites.spec.ts` es-eui 10 passed/1 skipped（含 5 个映射工作台用例）；es-pc 6 passed/6 skipped；main 68 passed |
+| 2.6 真实浏览器 | es-eui 全站构建通过（166 `.vue`）；42 个静态路由 smoke 0 pageerror / 0 非外部 console error；全站 `vue$` 映射无回归 |
+
+### 11.3 口径 / 发布 / 验证
+
+- **能力地图**：`composition-three-end` 保持 **partial**（2.6 需映射、2.7 原生也需 TS 设置；不是 as-is 开箱即用）；`why`/`comparison`/`roadmap`/`migration`/`vue2`/`vue2-eol`/`installation`/`README`/AI showcase 均已改为「as-is 2.6 不可运行；C 映射实测；2.7 原生」；页面/指南保留 `not-runnable-as-is` 与 `Vue 2.6.14` 事实。
+- **发布**：新增 1 份 changeset（shared/core/mcp-server/vue2 各 minor）→ **117**；release-state 更新（pending 117、checkedAt 2026-12-18、unreleased 记 Vue2 组合）；仍未发布/未部署。
+- **benchmark**：493.4 / 638.2 / 298.5 KB gz（C shim 约 +1.3 KB；回归线 500/650/305 不变）；预算绿。
+- **全量验证**：`check:consistency` **201/201**（164.4s）；三站 build 绿；eslint 0 error；EOL 干净；`check:delivery` 117/213 bumps；`guards:index` 186 个脚本；`check:ai-cases` 11 例；`check:composition-demo` 31 份；`check:bundle-budget` 绿。
+- **未做/边界**：A（es-eui 升 2.7）未做；B（生成器双形状）不做；TS 默认仍 `true`（2.7/2.6 都要显式设 `typescript:false` 或配 TS loader）；@3 legacy 无 Vue2 warning；2.6 + TS loader 未实测；Vite + 2.6 未实测；手写 `useComposition` 2.6 需 `isRef`/plain handle（未做自动检测）；生成页无 `useComposition`/debug；能力行 partial 不升级；es-eui AI 画廊 claim 仍按子站守则 `compile`（详情指向映射页/主站）；未跑 axe/键盘专项/全量 a11y；未发布、未部署。
