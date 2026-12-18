@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceHash": "a4b96da68fb597ac",
+  "sourceHash": "f02d78ffdcbcbcfa",
   "profiles": {
     "front-door": ["coverage_report","detect_project_target","doctor_page","esplus_claim","esplus_eject","generate_composition","generate_scene","get_component_api","ingest_schema","list_form_types","patch_config","read_page","refine_config","scaffold_page","validate_config","validate_intent","verify_artifact"],
     "full": ["coverage_report","detect_project_target","doctor_page","esplus_claim","esplus_eject","generate_composition","generate_crud","generate_crud_from_config","generate_crud_schema","generate_dialog","generate_form","generate_scene","generate_table","get_component_api","ingest_schema","list_form_types","patch_config","read_page","refine_config","scaffold_page","validate_config","validate_intent","verify_artifact"]

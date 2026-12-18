@@ -9,7 +9,7 @@ type: 'guide'
 
 > The short version: **ES-Plus turns the most repetitive admin-panel chain — query, table, dialog, actions — into one JSON Schema. 115 lines of markup and event glue collapse to 27 lines of config (−76.5%). Free composition (`composition@4` + `useComposition`) covers multi-block pages that a fixed CRUD schema cannot express. AI writes config/intent only; a deterministic generator produces pages that can be reviewed, patched, and verified. The same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 3 + Ant Design Vue, and Vue 2 + Element UI — wrappers, events, and capabilities adapt per renderer, while visuals stay with the UI library.**
 >
-> **Release state (checked 2026-12-18):** this document describes the `main` branch. `main` is not released yet: npm latest `@es-plus/mcp-server` 2.0.0 still ships 19 tools (15 front-door). Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool surface are not on npm yet. Read [§7.7 Release State](#7-7-release-state-main-not-released) and the [installation guide](/guide/installation) before installing.
+> **Release state (2026-12-18)**: **released**. This document tracks `main`; npm latest on 2026-12-18 is `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0, and `create-es-plus` 0.2.0. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface shipped in 2.1.0. See [§7.7 Release State](#7-7-release-state-released-on-2026-12-18) and the [installation guide](/guide/installation).
 
 ---
 
@@ -336,7 +336,7 @@ Vue 2 has a specific boundary (see [§5.5](#5-5-free-composition-composition-4-u
 
 Four layers are in place:
 
-1. **MCP surface**: on `main`, 23 tools, 10 resource families, 3 prompts; with `ESPLUS_MCP_PROFILE=front-door`, 17 tools (6 compat/fragment/legacy entries hidden). The published `@es-plus/mcp-server` 2.0.0 has only 19 tools / 15 front-door — see [§7.7](#7-7-release-state-main-not-released).
+1. **MCP surface**: 23 tools, 10 resource families, 3 prompts; with `ESPLUS_MCP_PROFILE=front-door`, 17 tools (6 compat/fragment/legacy entries hidden). The published `@es-plus/mcp-server` 2.1.0 also has 23 tools / 17 front-door — see [§7.7](#7-7-release-state-released-on-2026-12-18).
 2. **Deterministic compilation**: configs are constrained by zod and generators; AI output is validated before codegen; artifacts carry `artifact@3` fingerprints (SHA-256, `regionHashes`, generator contracts).
 3. **Review, patch, verify**: `read_page` recovers provenance; `patch@1` (`$id`, `stale-base`, `fieldDiff`) returns reviewable diffs; `host-protocol@1` and judge-only `verify_artifact`; full-page CRUD supports handoff@1 / claim / eject (**composition pages have no handoff base** — see [§5.6](#5-6-contracts-artifact-3-patch-1-host-protocol-1-verify-and-handoff-1)).
 4. **Reproducible eval and CI**: four eval metrics on a fixed corpus with a baseline; a 6-combination e2e matrix proves generated code compiles; browser e2e exercises both tracks. **These prove coverage-bound compile/behavior, not "any natural language works" or "business correctness."**
@@ -609,13 +609,13 @@ See [packages/mcp-server/src/tools/index.ts](https://github.com/liujiaao/es-plus
 claude mcp add es-plus -- npx -y @es-plus/mcp-server
 ```
 
-> Note: `npx @es-plus/mcp-server` currently installs the published 2.0.0 (**19 tools / 15 front-door**), which does not include `generate_composition`, `patch_config`, or `verify_artifact`. To try the `main` surface, build from the repo or wait for a release; see [§7.7](#7-7-release-state-main-not-released).
+> Note: `npx @es-plus/mcp-server` now installs 2.1.0 (**23 tools / 17 front-door**), including `generate_composition`, `patch_config`, and `verify_artifact`; see [§7.7](#7-7-release-state-released-on-2026-12-18).
 
 Then, in any project, ask Claude:
 
 > "Add a user management page. Query by name, phone, and status. Columns: name, phone, email, status, created-at. Support create, edit, and delete."
 
-Claude's workflow (with the `main` tool surface):
+Claude's workflow (with the `2.1.0` tool surface):
 
 1. Call `detect_project_target` → read package.json → discovers Vue 3 + Element Plus (or Vue 2 / AntDV).
 2. Read `esplus://conventions` / `esplus://types` → authoritative conventions and component types for that target.
@@ -699,25 +699,25 @@ Using the live artifacts on `/demos/crud`:
 
 The guarantees / non-guarantees / re-run commands for each step are listed in the contract table on [AI Delivery](/guide/ai-delivery). Bottom line: **the deterministic layer guarantees structure, fingerprints, patches, and reproducible metrics; it does not replace business acceptance.**
 
-### 7.7 Release State: `main` Not Released
+### 7.7 Release State: Released on 2026-12-18
 
-**`main` is not released**, and everything above depends on that context (single source: `docs/product/release-state.json`, `checkedAt: 2026-12-18`):
+**Released on 2026-12-18**: everything described above shipped in 2.1.0 (single source: `docs/product/release-state.json`, `checkedAt: 2026-12-18`, `status: released`):
 
 | Item | Current fact |
 |---|---|
-| Channel | `main`; npm latest lags behind `main` |
-| Published versions | `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1 |
-| Published tool surface | **19 tools / 15 front-door** (`npx @es-plus/mcp-server` installs this) |
-| `main` tool surface | **23 tools / 17 front-door** |
-| Pending changesets | **117** (checked 2026-12-18) |
-| Not on npm yet | Two-track demos (`/two-routes`, `/demos/crud`, `/demos/composition`), `useComposition` / `composition@4`, `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1`, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner |
+| Channel | `main`; npm latest is aligned with this release |
+| Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.0, `@es-plus/vue2` 1.7.0, `@es-plus/adapter-antdv` 1.6.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
+| Published tool surface | **23 tools / 17 front-door** (`npx @es-plus/mcp-server` installs this) |
+| Pending changesets | **0** (after the 2026-12-18 release) |
+| Shipped in this release (2.1.0 / same build across three sites) | Free composition (`useComposition` / `composition@4`), `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1`, etc. shipped on npm; two-track demos, AI case origin / per-site claim / replay fixes, 7-group navigation and the release banner ship with the three-site deployment; Vue2 composition P0+C landed (`@es-plus/vue2/vue26` mapping, es-eui `/demos/composition`) |
 
 **What this means**:
 
-- Code written against §5.5–§7.6 **cannot assume `npm install` brings these features**; use the published versions, build from the repo, or wait for a release.
-- `npx @es-plus/mcp-server` does not currently provide `generate_composition`, `patch_config`, or `verify_artifact`.
-- Until release, the site and READMEs carry the "main not released" notice; after release, sync `GENERATOR_VERSION`, READMEs, install pages, `server.json`, version footnotes, and this page, then remove the notice (steps in [Roadmap & Versioning](/guide/roadmap)).
-- The footer versions correspond to repository `packages/*/package.json` (checked 2026-12); they do not mean every `main` capability is published.
+- Code written against §5.5–§7.6 works with `npm install` at 2.1.0; if a cache or mirror lags, check `npm view @es-plus/mcp-server version` (expected 2.1.0).
+- `npx @es-plus/mcp-server` now provides `generate_composition`, `patch_config`, `verify_artifact`, etc.; the tool surface is 23 / 17.
+- Release state is still driven by the single source `docs/product/release-state.json`; all three sites' banners switch to "released" with the three-site deployment; post-release checks and follow-ups are in [Roadmap & Versioning](/guide/roadmap).
+- Release does not change what is unfinished: the capability map keeps `composition-three-end` = `partial` (Vue 2.6 needs mapping) and `composition-ai` = `partial` (no `origin=ai` frozen case); Vue2 composition option A (upgrade to 2.7) was not done; render performance still has no harness.
+- The footer versions correspond to repository `packages/*/package.json` (checked 2026-12) and match the published versions.
 
 ---
 
@@ -781,7 +781,7 @@ Post-launch is the real cost center. For an admin app with a **5-year lifespan**
 - ✅ **Standard CRUD pages + a few non-standard multi-block pages** — CRUD for standard pages, free composition (stack/grid/tabs + component/slot + useComposition) for the rest; no need to choose between low-code and hand-writing.
 - ✅ **Maintaining Vue 2 / Vue 3 or multiple UI stacks** — reuse the same config / pageSchema with per-end adapters; mind **`@es-plus/vue2` runtime and hand-written Options API work on Vue 2.6/2.7**; **generator output (full-page CRUD / fragments / composition) is Vue 2.7-shaped** (`defineComponent`/`ref` from `'vue'`; fragments default to `<script lang="ts">`): native on Vue 2.7 (set `typescript:false` or a TS loader); on Vue 2.6 map `vue$` → `@es-plus/vue2/vue26` plus `typescript:false` (option C, verified at es-eui `/demos/composition`); as-is it does not run without the mapping. The @4 `Page.vue` missing `components` is fixed (P0); hand-written `useComposition` on 2.6 needs `isRef` or a plain handle. See `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`.
 - ✅ **Teams of 3+ that need one CRUD convention** — config naturally converges style.
-- ✅ **Using Claude Code / Cursor / Cline and needing reviewable output** — MCP + contracts + verify + eval; mind the `main` vs. published gap.
+- ✅ **Using Claude Code / Cursor / Cline and needing reviewable output** — MCP + contracts + verify + eval; the 23 / 17 tool surface shipped in 2.1.0.
 - ✅ **Diverse backend envelopes** — `configTableOut` + `defineCrudService`.
 - ✅ **Complex table interactions** (cross-page selection, vxe inline editing / tree / export, auto-height, fixed columns) — mind `virtual` and `editConfig` differences across ends.
 - ✅ **Intranet / offline / compliance** — local rules + local MCP / CLI (default schema mode) work offline; host LLM optional; `--mode sfc` is not offline (needs `--ai` or `--from-config`).
@@ -823,7 +823,7 @@ npm install @es-plus/vue3 element-plus @element-plus/icons-vue
 npm install @es-plus/vue2 element-ui
 ```
 
-> These install the published npm versions (`@es-plus/vue3` 1.9.0 / `@es-plus/core` 1.5.1 / `@es-plus/shared` 2.0.0, etc.); the `main` additions (composition, `patch@1`, `artifact@3`, …) are not published yet — see [§7.7](#7-7-release-state-main-not-released). Vue 2.6 + `@vue/composition-api` is outside the composition-page support scope.
+> These install the published npm versions (`@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/core` 1.6.0 / `@es-plus/shared` 2.1.0, etc.); composition, `patch@1`, `artifact@3`, … shipped in 2.1.0 — see [§7.7](#7-7-release-state-released-on-2026-12-18). Vue 2.6 + `@vue/composition-api` is outside the composition-page support scope.
 
 ### Step 2: Register the Plugin
 
@@ -905,7 +905,7 @@ claude mcp add es-plus -- npx -y @es-plus/mcp-server
 > Add a user management page. Query by name and status. Show name, email, status, and created-at in the table. Support create, edit, and delete.
 ```
 
-AI pulls the ES-Plus schema through MCP, generates config and code, writes files, and registers the route. **You still review, compile, and run tests**; for incremental edits use `read_page` → `patch_config` → `verify_artifact` (`main` tool surface; for published versions see [§7.7](#7-7-release-state-main-not-released)).
+AI pulls the ES-Plus schema through MCP, generates config and code, writes files, and registers the route. **You still review, compile, and run tests**; for incremental edits use `read_page` → `patch_config` → `verify_artifact` (`2.1.0` tool surface; release state in [§7.7](#7-7-release-state-released-on-2026-12-18)).
 
 ### Two Tracks and Live Examples (in-site)
 
@@ -948,10 +948,10 @@ The next round of competition **won't be about how many props you have or how pr
 - whether one config holds across **multiple Vue / UI stacks**, with the differences stated honestly;
 - whether a team's cross-cutting requirements can be funneled into a config layer, and whether **generate → modify → verify → regress** actually runs.
 
-ES-Plus makes these three things reproducible engineering constraints — and states its boundaries just as clearly: **no admin shell, no free canvas, no form arrays, no business-correctness guarantee, and `main` is not released yet.** Knowing what it does not do matters as much as knowing what it does.
+ES-Plus makes these three things reproducible engineering constraints — and states its boundaries just as clearly: **no admin shell, no free canvas, no form arrays, no business-correctness guarantee.** Knowing what it does not do matters as much as knowing what it does.
 
 **Star, Try, Feedback**: <https://github.com/liujiaao/es-plus>
 
 ---
 
-<small>This document corresponds to (2026-12): Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0. `main` is not released; npm latest versions and the published tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>
+<small>This document corresponds to (2026-12): Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0. Released on 2026-12-18; npm latest versions and the published tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>

@@ -15,7 +15,7 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 | Batch | Result | Evidence |
 |---|---|---|
 | P0 evidence truthfulness | quickstart "two tracks × four cases"; AI gallery shows `origin`, per-end `claim`, and `replay` — replays no longer present frozen config as model output; `check:ai-evidence` reconciles | `d7588022`; `quickstart-cases.json`, `docs/cases/ai-cases.json`, `check:quickstart-routes`, `check:ai-evidence` |
-| P0 claims / release state / subsite facts | comparison rewritten to current capabilities and boundaries; all three sites show a "main not released" banner backed by `release-state.json`; es-eui install no longer teaches non-existent `lib` / `theme-chalk` on-demand imports, intro figures/versions corrected; READMEs and site claims carry release state | `3e32f2a8`; `check:release-state`, `check:subsite-facts`, `check:site-claims` |
+| P0 claims / release state / subsite facts | comparison rewritten to current capabilities and boundaries; all three sites show a release-state banner backed by `release-state.json` (switched to "released" after 2.1.0 on 2026-12-18); es-eui install no longer teaches non-existent `lib` / `theme-chalk` on-demand imports, intro figures/versions corrected; READMEs and site claims carry release state | `3e32f2a8`; `check:release-state`, `check:subsite-facts`, `check:site-claims` |
 | P1 two-track preview | 7 navigation groups; dual-track home hero; new `/two-routes`, `/capabilities` (37-item capability map), `/demos/crud`, `/demos/composition`, `/guide/composition`, `/guide/ai-delivery`, `/advanced/use-composition`; e2e for CRUD story and composition workbench; es-pc composition page runs for real | `4ae9f6f7`; `check-guide-pages`, `check:composition-*`, `crud-demo.spec.ts`, `composition-demo.spec.ts`, `pc-composition.spec.ts` |
 | P1 review batch | dual-track first-screen photos; navigation group rename; capability-map domain pagination; code folding; subsite two-track and release-banner placement fixes | `8446b745`; `docs/product/navigation.json`, `docs/product/shots.json` |
 
@@ -39,9 +39,9 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 >
 > Current guard surface: **187 `check:*`** (`check:guard-wiring`: 179 in the consistency chain / 5 workflow / 3 registered exceptions); `docs/internal/GUARDS-INDEX.md` lists the guard scripts (`npm run check:guards-index` keeps it current). Full list: `package.json` and [GUARDS-INDEX](https://github.com/liujiaao/es-plus/blob/master/docs/internal/GUARDS-INDEX.md).
 
-## In Progress: P2 Wrap-up (since 2026-12-17)
+## P2 Wrap-up Progress (since 2026-12-17; post-release leftovers below)
 
-1. **Docs (why / comparison / roadmap + English core pages)**: rewrite `why-es-plus` against current facts (two tracks, composition@4 / useComposition, artifact@3 / patch@1 / host-protocol@1 / verify, handoff for full-page CRUD only, four eval metrics, release state, tool surface 23/17 vs published 19/15, Vue2 composition boundary, migration boundary); refine `comparison` and `roadmap`; add `comparison.en.md` and `roadmap.en.md` and sync `why-es-plus.en.md` (language switch, search, llms mirrors).
+1. **Docs (why / comparison / roadmap + English core pages)**: rewrite `why-es-plus` against current facts (two tracks, composition@4 / useComposition, artifact@3 / patch@1 / host-protocol@1 / verify, handoff for full-page CRUD only, four eval metrics, release state (2.1.0 released 2026-12-18), tool surface 23/17, Vue2 composition boundary, migration boundary); refine `comparison` and `roadmap`; add `comparison.en.md` and `roadmap.en.md` and sync `why-es-plus.en.md` (language switch, search, llms mirrors).
 2. **Migration case + benchmark refresh**: add a reproducible real migration case (Vue 2 / Element UI page → ES-Plus config / fragment or full-page CRUD, with before/after, evidence, steps, and rollback boundary); reconcile benchmark dates, metrics, figures, and links (eval baseline v9, 2026-12-16, corpusHash `98ead2e9d6c56485`); fix stale pointers such as "live accuracy on the fragment dashboard."
 3. **AI composition origin case**: `composition-ai` is currently partial — the AI gallery has no frozen `origin=ai` composition case. The goal is to generate one with the real toolchain and keep the intent / calls / artifacts / runtime evidence, registering it honestly on the origin/claim ladder; if no genuine AI intent can be obtained, mark it config / handcrafted rather than fake AI provenance.
 4. **Vue2 composition: P0+C implemented (2026-12-18)**: P0 fixed the missing @4 Vue2 Page `components`, `generate_composition` target inheritance, `useComposition.isRef`/plain handle, and the Vue2 warning; option C provides `@es-plus/vue2/vue26` (host mapping) and runs `/demos/composition` on es-eui with Vue 2.6 (`typescript:false` + `vue$`→shim, e2e `subsites.spec.ts`); Vue 2.7 generated-page mount e2e `vue2-order-ops.spec.ts` 6 passed. The capability map keeps `composition-three-end` as `partial` (both versions need TS handling; 2.6 also needs mapping; not out-of-the-box); the Vue 2.7 upgrade (A) was not done.
@@ -52,10 +52,10 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 ### Requires people / accounts / environments (not executed in this repo environment)
 
-1. **Consume changesets and publish**: **`main` is not released** (single source `docs/product/release-state.json`, `checkedAt: 2026-12-18`). npm latest: `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1; **116 pending changesets**; published mcp has only **19 tools / 15 front-door**, and published shared 2.0.0 is still composition@3 / artifact@2. After release, sync `GENERATOR_VERSION`, READMEs, install pages, `server.json`, version footnotes, and this page, then remove the "main not released" notice; verify on npm / unpkg that `useComposition`, `patch@1`, `artifact@3`, `composition@4`, and 23 tools shipped.
+1. **Consume changesets and publish (done 2026-12-18)**: `main` released 2.1.0 (single source `docs/product/release-state.json`, `checkedAt: 2026-12-18`, `status: released`): `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0 (linked), `@es-plus/core` 1.6.0, `@es-plus/vue3` 1.10.0, `@es-plus/vue2` 1.7.0, `@es-plus/adapter-antdv` 1.6.0, `create-es-plus` 0.2.0; 0 pending changesets; published mcp ships **23 tools / 17 front-door**, and `useComposition` / `patch@1` / `artifact@3` / `composition@4` shipped with the packages. After release, still verify versions and new capabilities on npm / unpkg, and reconcile the three-site deployment and live-site gate.
 2. **Remote CI**: workflows exist (`e2e.yml`, `eval-llm.yml`, etc.), but no remote pipeline was triggered or verified from this environment.
 3. **ai-relay deployment**: `infra/ai-relay` is not deployed (needs target environment and keys).
-4. **Site deployment**: only local `dist` builds exist; the three sites are not published to public domains yet. Before publishing: build, run prerender / site shells / sitemap / llms, and reconcile online versions.
+4. **Three-site deployment and live checks (post-release)**: all three sites will deploy the same build (main site v2 live; es-pc / es-eui updated; es-eui adds the Vue 2.6 mapped `/demos/composition`). As checked before the 2026-12-18 release, the live sites were still on the pre-P1 build: sitemap lacked `/two-routes`, `/demos/crud`, `/demos/composition`, `/capabilities`, `/guide/ai-delivery`; the AI gallery had 10 cases and no `order-ops-composition`. After deployment, run prerender / site shells / sitemap / llms and reconcile online versions, sitemap, and the live-site gate.
 5. **vue2 host locale**: an external host/downstream concern; untouched here.
 
 ### Product / engineering items not yet done
@@ -85,17 +85,18 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 Versions and releases are managed by [changesets](https://github.com/changesets/changesets); rules live in `RELEASE.md`.
 
-### Current release state (single source: `docs/product/release-state.json`, checked 2026-12-18)
+### Current release state (single source: `docs/product/release-state.json`, released 2026-12-18)
 
 | Item | Fact |
 |---|---|
-| Channel | `main`; npm latest lags behind main |
-| Published versions | `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1 |
-| main / published tool surface | **23 / 17** (main) · **19 / 15** (published) |
-| Pending changesets | **117** |
-| Not on npm yet | two-track demos, `useComposition` / `composition@4`, `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1`, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner |
+| Channel | `main`; released on 2026-12-18 (released) |
+| Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.0, `@es-plus/vue2` 1.7.0, `@es-plus/adapter-antdv` 1.6.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
+| Tool surface | **23 / 17** (full / front-door; `main` and published match) |
+| Pending changesets | **0** |
+| Shipped in this release (2.1.0 + same build across three sites) | free composition (`useComposition` / `composition@4`), `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1` shipped on npm; two-track demos, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner ship with the three-site deployment |
+| Post-release work | verify versions and 23 tools / 17 front-door on npm / unpkg; reconcile deployed-site versions / sitemap / live-site gate; Vue2 composition option A (upgrade to 2.7) not done, `origin=ai` composition case still missing, `composition-three-end` remains partial |
 
-**Pre-release order**: consume changesets and bump → sync `GENERATOR_VERSION`, version footnotes, `server.json`, READMEs / install pages / this page → verify new capabilities and 23 tools on npm / unpkg → remove the "main not released" notice and update the deployed sites. Until every step is done, do not describe `main` capabilities as "published."
+**Release wrap-up (done / follow-ups)**: consume changesets and bump (done 2026-12-18) → sync `GENERATOR_VERSION`, version footnotes, `server.json`, READMEs / install pages / this page (done) → verify new capabilities and 23 tools on npm / unpkg (post-release check) → remove the pre-release notice and update the deployed sites (check after three-site deployment). After release, do not describe an unverified live build as updated; unfinished items (A, `origin=ai`, render performance, etc.) still follow the capability map.
 
 ### What moves together
 

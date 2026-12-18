@@ -4,7 +4,7 @@ The configuration layer for admin CRUD: **full-page CRUD** (one JSON config → 
 
 [中文](./README.md) | English
 
-> **Release state (2026-12-17)**: this README tracks `main`. npm latest is `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact` and related capabilities are not yet published to npm; `npx @es-plus/mcp-server` currently installs the older published tool surface. This notice will be removed after release.
+> **Release state (2026-12-18)**: **published**. This README tracks `main`; npm latest is `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface shipped in 2.1.0; `npx @es-plus/mcp-server` installs this release. See [RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) and [RELEASE.md](./RELEASE.md) for release notes.
 
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -21,7 +21,7 @@ The corpus is 239 cases today (215 heldout): a regression sentinel, not a statis
 
 **[Documentation](https://main.esplus-ai.com/)** · **[Playground](https://main.esplus-ai.com/#/playground)** · **[AI CRUD Generator](https://main.esplus-ai.com/#/ai-crud)** · **[Changelog](https://github.com/liujiaao/es-plus/releases)**
 
-**One config, three renderers — each with its own live site**: [Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) — all three are deployed, and each site's examples are covered by its own build and guards.
+**One config, three renderers — each with its own live site**: [Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) — all three deploy the same build this round (main site v2 live; es-pc / es-eui updated; es-eui adds the Vue 2.6 mapped `/demos/composition`); online versions follow deployment records. Each site's examples are covered by its own build and guards.
 
 ---
 
@@ -36,7 +36,7 @@ ES-Plus flips this around: **let the LLM do what it's good at (turn requirements
 - **Deterministic compilation** — the same config always compiles to deterministic output; in schema mode `pageSchema` is byte-identical, while wrappers/events/components adapt per renderer (not "byte-identical wrappers"); guarded in CI by a golden corpus × determinism invariants + real esbuild parsing
 - **Three renderers, one config** — the same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 2 + Element UI, and Vue 3 + Ant Design Vue; capability differences are listed in the matrix, visuals follow the UI library (Vue2 examples are still being aligned). **Vue 2 generated-output contract**: runtime + hand-written Options API work on 2.6/2.7; generator output is Vue 2.7-shaped with TS fragments — native on 2.7 (set `typescript:false` or a TS loader), on 2.6 map `vue$` → `@es-plus/vue2/vue26` + `typescript:false` (option C; verified at es-eui `/demos/composition`; P0 fixed @4 Page `components`, target inheritance and `useComposition.isRef`)
 - **Free composition** — `useComposition` runtime + `composition@4` (`Page.vue`: stack/grid/tabs + component/slot + wires/guard); non-standard multi-block pages are not locked into a rigid CRUD schema
-- **Verifiable delivery** — `artifact@3`, `patch@1` (`$id`/diff/nextHash), `host-protocol@1`, `verify_artifact`, handoff/eject, eval + claim ladder (most capabilities are not yet published; see the release notice above)
+- **Verifiable delivery** — `artifact@3`, `patch@1` (`$id`/diff/nextHash), `host-protocol@1`, `verify_artifact`, handoff/eject, eval + claim ladder (shipped in the 2.1.0 release; see the release notice above)
 
 And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD — form query → table → dialog edit. For one user-management page (query + list + pagination + row actions), raw Element Plus takes **151 lines** — **115** of them markup and event glue; with ES-Plus the same page is **90 lines** with just **27** lines of glue.
 
@@ -68,7 +68,7 @@ And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD �
 - **i18n** — `labelKey` + custom translate function, works with any i18n library
 - **TypeScript** — Full type definitions + 44 cross-renderer contract types (CI-enforced parity across all three renderers, count verified by `check:readme`)
 - **Free composition** — `useComposition` / `composition@4`: multi-block/custom-layout pages (stack/grid/tabs + component/slot + wires/guard); generated or hand-written; full-page CRUD supports handoff/eject, composition pages use read_page(plan) + regeneration
-- **Verifiable delivery** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval & claim ladder (see the release notice above)
+- **Verifiable delivery** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval & claim ladder (shipped in 2.1.0; see the release notice above)
 - **AI-native** — MCP Server (23 tools / 17 front-door) and CLI: the LLM writes config/intent; ES-Plus validates, compiles deterministically and supports a verifiable delivery loop; the AI gallery labels origin (AI-generated / frozen config / hand-written)
 
 ---

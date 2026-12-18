@@ -72,7 +72,12 @@ check(has('es-plus-docs/src/views/Capabilities.vue', "from '@/data/generated/cap
 check(has('es-plus-docs/src/views/GuideComposition.vue', 'generate_composition') && has('es-plus-docs/src/views/GuideComposition.vue', 'useComposition'), 'GuideComposition.vue 未覆盖 generate_composition / useComposition')
 check(has('es-plus-docs/src/views/GuideAiDelivery.vue', 'artifact@3') && has('es-plus-docs/src/views/GuideAiDelivery.vue', 'patch@1') && has('es-plus-docs/src/views/GuideAiDelivery.vue', 'verify'), 'GuideAiDelivery.vue 未覆盖 artifact@3 / patch@1 / verify')
 check(has('es-plus-docs/src/views/GuideAiDelivery.vue', '95.35%') && has('es-plus-docs/src/views/GuideAiDelivery.vue', 'corpusHash'), 'GuideAiDelivery.vue 未带 eval 读数与 corpusHash')
-check(has('es-plus-docs/src/views/GuideAiDelivery.vue', 'main 未发布') || has('es-plus-docs/src/views/GuideAiDelivery.vue', '尚未随 npm 发布'), 'GuideAiDelivery.vue 缺发布态提示')
+const releaseStatus = JSON.parse(read('docs/product/release-state.json')).status
+if (releaseStatus === 'released') {
+  check(has('es-plus-docs/src/views/GuideAiDelivery.vue', '已发布') && !has('es-plus-docs/src/views/GuideAiDelivery.vue', '尚未随 npm 发布'), 'GuideAiDelivery.vue 已发布态应显示「已发布」且不再含「尚未随 npm 发布」')
+} else {
+  check(has('es-plus-docs/src/views/GuideAiDelivery.vue', 'main 未发布') || has('es-plus-docs/src/views/GuideAiDelivery.vue', '尚未随 npm 发布'), 'GuideAiDelivery.vue 缺发布态提示')
+}
 check(!/保证[^。；]{0,12}(可用率|业务正确)/.test(read('es-plus-docs/src/views/GuideAiDelivery.vue').replace(/不是[^。；]{0,20}(可用率|业务正确)[^。；]*/g, '')), 'GuideAiDelivery.vue 不应承诺「可用率/业务正确保证」')
 for (const file of ['TwoRoutes.vue', 'Capabilities.vue', 'GuideComposition.vue', 'GuideAiDelivery.vue']) {
   check(has(`es-plus-docs/src/views/${file}`, 'usePageMeta'), `${file} 未调用 usePageMeta`)

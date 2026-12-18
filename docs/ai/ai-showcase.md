@@ -5,6 +5,8 @@
 >
 > 维护者视角的落地记录在 [`docs/internal/ai-showcase-matrix-plan.md`](../internal/ai-showcase-matrix-plan.md)；
 > 清单单一真源是 [`docs/cases/ai-cases.json`](../cases/ai-cases.json)。
+>
+> **发布态（2026-12-18）**：本导览随 2.1.0 发布（`@es-plus/mcp-server` 2.1.0 / `@es-plus/shared` 2.1.0）；文中的 origin / per-site claim / replay 口径即已发布版本的现状。es-eui 的 `/demos/composition` 是 Vue 2.6 C 映射版，能力地图 `composition-three-end` 仍为 `partial`。
 
 ## 一分钟版
 

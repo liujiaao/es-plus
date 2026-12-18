@@ -7,7 +7,7 @@ export default {
     "updatedAt": "2026-12-18",
     "source": "docs/product/capability-map.json",
     "statusNote": "状态口径：verified = 源码实现 + 至少一条可复跑证据（e2e / 守卫 / 单测 / 评测）且有入口；partial = 已实现但存在明确边界，或演示 / 跨端验证覆盖不完整；roadmap = 尚未建立可复跑测量或尚未实现；not-supported = 明确不做，给出替代方案。",
-    "releaseNote": "能力状态以 main 分支源码与仓库证据为准。当前 main 未发布：npm latest 的 @es-plus/mcp-server 2.0.0 仅含 19 个工具，组合 / patch@1 / artifact@3 / host-protocol@1 等能力尚未随 npm 发布；详见 AI 可验证交付页。",
+    "releaseNote": "能力状态以 main 分支源码与仓库证据为准。2026-12-18 已发布 2.1.0：npm latest 的 @es-plus/mcp-server 2.1.0 含 23 个工具（17 个前门），组合 / patch@1 / artifact@3 / host-protocol@1 等能力已随 npm 发布；详见 AI 可验证交付页。",
     "evidenceLegend": "evidence 前缀：e2e = Playwright 用例；guard = npm run check:* 守卫；test = 单测；source = 源码路径；data = 单源数据；command = 复跑命令；docs = 文档源文件。"
   },
   "domains": [
@@ -338,7 +338,7 @@ export default {
         "e2e: __tests__/e2e-runtime/tests/ai-crud.spec.ts (离线兜底)",
         "data: packages/mcp-server/tools-list.snapshot.json"
       ],
-      "boundary": "npm latest 的 mcp-server 2.0.0 只含 19 个工具；main 未发布；本地规则覆盖有限，质量不代表 LLM 路径；工作流记录覆盖 15 个工具 / 15 次真实 handler 调用。"
+      "boundary": "已发布 2.1.0 的 mcp-server 含 23 个工具（17 前门）；本地规则覆盖有限，质量不代表 LLM 路径；工作流记录覆盖 15 个工具 / 15 次真实 handler 调用。"
     },
     {
       "id": "ai-crud",
@@ -354,7 +354,7 @@ export default {
         "guard: npm run check:generated-case",
         "guard: npm run check:ai-cases"
       ],
-      "boundary": "只覆盖受约束的后台 CRUD / 片段意图；AI 画廊 10 个案例中 origin=ai 仅 2 个，config 6 个、handcrafted 2 个；单模型 + 固定语料，不是任意自然语言，也不是业务正确率。"
+      "boundary": "只覆盖受约束的后台 CRUD / 片段意图；AI 画廊 11 个案例中 origin=ai 仅 2 个，config 7 个、handcrafted 2 个；单模型 + 固定语料，不是任意自然语言，也不是业务正确率。"
     },
     {
       "id": "ai-origin-claim",
@@ -370,14 +370,14 @@ export default {
         "guard: npm run check:ai-cases",
         "data: docs/cases/ai-cases.json"
       ],
-      "boundary": "只有 origin=ai 的条目由模型生成；purchase-approval 的历史冻结配置不可机械重放；flagship-approval / purchase-approval 当前 claim=compile；10 例为当前全部案例，不代表覆盖所有后台场景。"
+      "boundary": "只有 origin=ai 的条目由模型生成；purchase-approval 的历史冻结配置不可机械重放；flagship-approval / purchase-approval 当前 claim=compile；11 例为当前全部案例，不代表覆盖所有后台场景。"
     },
     {
       "id": "ai-artifact",
       "domain": "ai",
       "capability": "artifact@3：SHA-256 / regionHashes / generator / 7 contracts",
       "status": "verified",
-      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.0.0 与 7 个契约；host 块不参与指纹。",
+      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.1.0 与 7 个契约；host 块不参与指纹。",
       "demo": "/demos/crud",
       "docs": "/guide/ai-delivery",
       "evidence": [
@@ -534,9 +534,9 @@ export default {
     {
       "id": "release-state",
       "domain": "migration",
-      "capability": "发布态与版本提示（main 未发布）",
+      "capability": "发布态与版本提示（2026-12-18 已发布）",
       "status": "verified",
-      "summary": "站点与 README 统一提示：当前文档对应 main 分支；npm latest 为 @es-plus/shared 2.0.0、@es-plus/mcp-server 2.0.0、@es-plus/vue3 1.9.0、@es-plus/core 1.5.1；published mcp 仅 19 工具；组合 / patch@1 / artifact@3 / host-protocol@1 等尚未随 npm 发布。",
+      "summary": "站点与 README 统一提示：2026-12-18 已发布 2.1.0；npm latest 为 @es-plus/shared 2.1.0、@es-plus/mcp-server 2.1.0、@es-plus/cli 2.1.0、@es-plus/vue3 1.10.0、@es-plus/vue2 1.7.0、@es-plus/adapter-antdv 1.6.0、@es-plus/core 1.6.0、create-es-plus 0.2.0；published mcp 为 23 工具 / 17 前门；组合 / patch@1 / artifact@3 / host-protocol@1 等已随 npm 发布。",
       "demo": "/guide/ai-delivery",
       "docs": "/guide/installation",
       "evidence": [
@@ -544,7 +544,7 @@ export default {
         "data: docs/product/release-state.json",
         "source: es-plus-docs/src/components/layout/ReleaseBanner.vue"
       ],
-      "boundary": "发布态以 docs/product/release-state.json 为准（截至 2026-12-17）；发版后需同步本文件、README、安装页、GENERATOR_VERSION 与 server.json 并撤下提示；npm 安装到的是旧版，不要按 main 能力假设已发布。"
+      "boundary": "发布态以 docs/product/release-state.json 为准（截至 2026-12-18，status=released）；发布后仍需在 npm / unpkg 核对版本与工具面，并核对三站部署与实网 gate；Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺，composition-three-end 仍为 partial。"
     },
     {
       "id": "ns-shell",

@@ -535,7 +535,7 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
     await expect(evidence.locator(`a[href="#${to}"]`)).not.toHaveCount(0)
   }
   await expect(evidence).toContainText('"contract": "es-plus.artifact@3"')
-  await expect(evidence).toContainText('"version": "2.0.0"')
+  await expect(evidence).toContainText('"version": "2.1.0"')
   await expect(evidence).toContainText('"contract": "es-plus.patch@1"')
   await expect(evidence).toContainText('"contract": "esplus.host@1"')
   await expect(evidence).toContainText('"contract": "esplus.verify@1"')
@@ -608,14 +608,15 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
   await expect(moat).toContainText('「唯一」')
   await expect(moat).toContainText('替代后台模板')
 
-  // 发布态：真实版本、工具数、未发布项、提示
+  // 发布态：真实版本、工具数、已发布项、提示（2026-12-18 2.1.0 发布）
   const release = page.locator('[data-testid="ad-release"]')
   await expect(release).toContainText('@es-plus/mcp-server')
-  await expect(release).toContainText('2.0.0')
-  await expect(release).toContainText('1.9.0')
-  await expect(release).toContainText('1.5.1')
-  await expect(release).toContainText('full 19 个 / front-door 15 个')
-  await expect(release).toContainText('23 / 17')
+  await expect(release).toContainText('2.1.0')
+  await expect(release).toContainText('1.10.0')
+  await expect(release).toContainText('1.6.0')
+  await expect(release).toContainText('1.7.0')
+  await expect(release).toContainText('full 23 个 / front-door 17 个')
+  await expect(release).toContainText('已发布')
   await expect(release).toContainText('自由组合')
   await expect(release).toContainText('patch@1')
   await expect(page.locator('[data-testid="ad-release-notice"]')).toContainText('main')

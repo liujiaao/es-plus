@@ -43,6 +43,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "prebuild": "npm run build --workspace @es-plus/core",
     "build": "tsc",
     "dev": "tsc --watch",
     "typecheck": "tsc --noEmit",

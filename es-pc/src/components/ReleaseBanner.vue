@@ -3,7 +3,7 @@
     <div class="release-banner-inner">
       <strong class="release-banner-tag">发布态</strong>
       <span class="release-banner-text">
-        发布态：main 未发布 · npm latest：{{ versionLine }} · 自由组合 / patch@1 / artifact@3 / verify_artifact 等尚未随 npm 发布
+        发布态：main 已发布（{{ checkedAt }}） · npm latest：{{ versionLine }} · {{ toolsLine }} 已随 npm 发布
       </span>
       <router-link class="release-banner-link" to="/guide">安装说明 →</router-link>
       <button class="release-banner-close" type="button" aria-label="关闭发布态提示" @click="open = false">×</button>
@@ -18,9 +18,15 @@ import releaseState from '@/data/generated/release-state.js'
 const open = ref(true)
 const published = releaseState?.published || {}
 // 文本里的版本号由单源推导，避免与 release-state.json 漂移
-const versionLine = Object.entries(published)
-  .map(([pkg, ver]) => `${pkg.replace('@es-plus/', '')} ${ver}`)
-  .join(' · ')
+// 版本行只展示 5 个核心包，其余用「等 N 包」收尾（8 包全列会换行过长）；数字仍由 release-state 单源推导
+const KEY_PACKAGES = ['@es-plus/shared', '@es-plus/mcp-server', '@es-plus/vue3', '@es-plus/core', '@es-plus/vue2']
+const versionLine =
+  KEY_PACKAGES.filter((pkg) => published[pkg])
+    .map((pkg) => `${pkg.replace('@es-plus/', '')} ${published[pkg]}`)
+    .join(' · ')
+const checkedAt = releaseState?.checkedAt || ''
+const tools = releaseState?.publishedTools || {}
+const toolsLine = `${tools.full ?? '?'} tools / ${tools.frontDoor ?? '?'} front-door`
 </script>
 
 <style scoped>

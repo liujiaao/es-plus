@@ -29,7 +29,7 @@
  */
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { ROOT } from './lib/front-door.mjs'
 
 const SNAPSHOT = join(ROOT, 'packages', 'mcp-server', 'tools-list.snapshot.json')
@@ -184,7 +184,8 @@ const snap = JSON.parse(readFileSync(SNAPSHOT, 'utf8'))
         const q = join(dir, e.name)
         if (e.isDirectory()) walk(q)
         else if (e.name.endsWith('.ts')) {
-          h.update(q.replace(/\\/g, '/'))
+          // 与 tools-list-snapshot 一致：用**仓库相对路径**，保证 Windows 与 CI Linux 哈希一致
+          h.update(relative(ROOT, q).replace(/\\/g, '/'))
           h.update(readFileSync(q))
         }
       }

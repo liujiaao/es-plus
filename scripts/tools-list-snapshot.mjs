@@ -31,7 +31,7 @@
  */
 import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { ROOT } from './lib/front-door.mjs'
@@ -136,7 +136,9 @@ function toolSourceHash() {
       const q = join(dir, e.name)
       if (e.isDirectory()) walk(q)
       else if (e.name.endsWith('.ts')) {
-        h.update(q.replace(/\\/g, '/'))
+        // 必须用**仓库相对路径**：绝对路径在 Windows（E:/…）与 CI Linux（/home/runner/…）不同，
+        // 会让快照 sourceHash 跨平台失配（2026-12-18 发版 CI 实测：本地通过、CI 红）。
+        h.update(relative(ROOT, q).replace(/\\/g, '/'))
         h.update(readFileSync(q))
       }
     }

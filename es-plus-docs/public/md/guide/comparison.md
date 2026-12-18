@@ -31,7 +31,7 @@ type: 'guide'
 **已经成立的能力**：
 
 - **两条主线**：整页 CRUD（`StructuredCrudConfig` / `surfaces` 意图 → `generate_scene({ scene: 'crud' })` / `generate_crud_from_config` → `Page.vue` + `CrudPageSchema` + `CrudPageIR` + `artifact@3`）与自由组合（`composition@4` + `useComposition`，`layout` = stack/grid/tabs，支持 component/slot/wires/guard）。站内 `/two-routes`、`/demos/crud`、`/demos/composition` 有真实运行示例与 e2e。
-- **可验证交付契约**：`artifact@3`（SHA-256 / regionHashes / generator 契约）、`patch@1`（`$id` / `stale-base` / `fieldDiff`）、`host-protocol@1`、`verify_artifact`、`handoff@1`（**仅整页 CRUD**）、debug 三视图；`read_page` 回读出处；MCP main 工具面 23 / 17 前门。
+- **可验证交付契约**：`artifact@3`（SHA-256 / regionHashes / generator 契约）、`patch@1`（`$id` / `stale-base` / `fieldDiff`）、`host-protocol@1`、`verify_artifact`、`handoff@1`（**仅整页 CRUD**）、debug 三视图；`read_page` 回读出处；MCP 工具面 23 / 17 前门（已随 2.1.0 发布）。
 - **三端（整页 CRUD）**：同一份配置 / 同一 `pageSchema` 在 Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI 可运行；行为/结构契约一致，wrapper/事件/组件按端适配，**视觉随组件库**。**组合页的三端边界见下**（es-eui 2.6 不能直接运行）。
 - **工程证据**：187 个 `check:*`（`check:guard-wiring` 实查：一致性链 179 / workflow 5 / 登记例外 3；由 `check:guard-wiring` 与 `docs/internal/GUARDS-INDEX.md` 维护）、浏览器 e2e（两条主线、AI 画廊、子站）、eval 四口径与固定基线、三站同源文档。
 
@@ -44,7 +44,7 @@ type: 'guide'
 - **不做后台外壳**：没有登录、菜单、布局、路由守卫或多页路由生成；`create-es-plus` 是示例脚手架，不是后台壳生成器。需要完整骨架时用 Admin 模板做壳。
 - **不做表单数组 / 子表单**（嵌套仅一层 `children`）、移动端卡片模式、严格键盘网格、像素级三端一致、非三套 UI 栈、任意自然语言 → 任意 UI、业务正确率保证、跨请求事务 / 后端鉴权。
 - **迁移边界**：只覆盖包重命名、原生 Element → es-plus 配置化、Vue 2 EOL；`ingest_schema` 只吃 OpenAPI JSON / JSON Schema / TypeScript interface / SQL DDL / 样例 JSON；**不自动迁移其它 CRUD 框架、存量 SFC 的壳 / 路由 / 组件库**。「业务配置可复用」不等于「换一行 import 零成本」。
-- **发布态**：当前 **main 未发布**。npm latest 的 `@es-plus/mcp-server` 2.0.0 只有 19 工具 / 15 前门；published `@es-plus/shared` 2.0.0 仍是 composition@3 / artifact@2（无 `useComposition` / `patch@1`）；117 份 changesets 未消费。本文所述的新能力目前只在 main 成立；发版前请以 [安装页](/guide/installation) 与 [路线图](/guide/roadmap) 的发布态说明为准。
+- **发布态**：**2026-12-18 已发布**（2.1.0）。npm latest 的 `@es-plus/mcp-server` 2.1.0 为 **23 工具 / 17 前门**；`@es-plus/shared` 2.1.0 已含 `useComposition` / `composition@4` / `patch@1` / `artifact@3`（`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`@es-plus/core` 1.6.0、`@es-plus/cli` 2.1.0、`create-es-plus` 0.2.0）；pending changesets 0。本文所述工具面与契约已随 2.1.0 发布；Vue2 组合仍以能力地图 `composition-three-end` = partial 为准（2.6 需映射，不是 as-is 开箱即用）；两条主线演示与 AI 案例随三站同构建部署。见 [安装页](/guide/installation) 与 [路线图](/guide/roadmap)。
 
 ## vs 原生手写
 
@@ -86,7 +86,7 @@ ES-Plus 是一个库，不提供后台外壳。已有工程里局部换掉「表
 
 - ES-Plus 是「整页 CRUD 链 + 自由组合 + 三端同配置 + AI 可验证交付」的组合：字段配置同时决定查询/表格/弹窗三处呈现，权限/i18n/动作/请求沿同一条链；`reactions`/`wires` 用 JSON 表达而非回调。
 - 三端不是「多 UI 适配」一个词能概括：同一份配置/同一 `pageSchema` 在 Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI 上可运行；wrapper/事件/组件按端适配，能力差异见三端矩阵。**注意 es-eui 是 Vue 2.6 + composition-api**：运行时/手写 Options API 与 C 映射版生成组合页可运行；生成产物 as-is 不可运行（2.7 形状 + TS）；这不影响运行时/映射路径，但意味着生成器产物不是「复制即跑」。
-- AI 部分不止「让 AI 写配置」：main 上 23 个工具（17 前门）+ 确定性编译 + `artifact@3` 指纹 + `patch@1`/`$id` 可审 diff + `host-protocol@1`/`verify_artifact` + handoff/eject（仅整页 CRUD）+ eval/claim 阶梯，目标是「生成结果可审、可改、可验证」。已发布 mcp 2.0.0 只有 19 工具，且上述新契约尚未发布。
+- AI 部分不止「让 AI 写配置」：已发布的 23 个工具（17 前门）+ 确定性编译 + `artifact@3` 指纹 + `patch@1`/`$id` 可审 diff + `host-protocol@1`/`verify_artifact` + handoff/eject（仅整页 CRUD）+ eval/claim 阶梯，目标是「生成结果可审、可改、可验证」。上述工具面与契约已随 2.1.0 发布。
 
 **什么时候选它们**：页面表单占九成、表格只是附属 → Formily 类；只需要单 UI 栈的配置化 CRUD、且不关心跨 Vue2/Vue3/AntDV 与 AI 验证闭环 → fast-crud/Avue 更成熟；需要低代码平台/可视化搭建 → amis/平台类。
 
@@ -120,7 +120,7 @@ ES-Plus 不做平台，也不自带组件：它渲染在 Element Plus / Element 
 
 ## 我们的护城河（截至 2026-12-18；也是风险清单）
 
-1. **可验证的 AI 交付闭环**（最强）：受限配置/意图 → 确定性编译 → `artifact@3`（SHA-256/regionHashes/generator）→ `read_page` → `patch@1`（`$id`/diff/nextHash）→ `host-protocol@1`/`verify_artifact` → handoff/eject（**仅整页 CRUD**）→ eval/claim。**风险**：多数能力尚未发布（published mcp 2.0.0 只有 19 工具 / 15 前门；published shared 2.0.0 仍是 composition@3/artifact@2）；评测为单模型、固定语料、非业务正确率（`exactIntentFull 32.56%`、`en` 门禁口径 `75.79%`）；通用模型与竞品会追赶；AI 组合案例还缺 `origin=ai`。
+1. **可验证的 AI 交付闭环**（最强）：受限配置/意图 → 确定性编译 → `artifact@3`（SHA-256/regionHashes/generator）→ `read_page` → `patch@1`（`$id`/diff/nextHash）→ `host-protocol@1`/`verify_artifact` → handoff/eject（**仅整页 CRUD**）→ eval/claim。**风险**：评测为单模型、固定语料、非业务正确率（`exactIntentFull 32.56%`、`en` 门禁口径 `75.79%`）；通用模型与竞品会追赶；AI 组合案例还缺 `origin=ai`；Vue2 组合 2.6 仍需 C 映射（`composition-three-end` = partial）。
 2. **同一份配置跨 Vue2 / Vue3 / AntDV**：不是「只差一行 import/一致界面」——schema/行为契约一致，wrapper/组件/能力按端适配（tri-render 中位差 antdv 17 行、Vue2 78 行；能力矩阵有 virtual/editConfig 差异）；**风险**：fast-crud 等也支持多 UI；Vue2 EOL 窗口期变窄；**es-eui Vue 2.6 组合页 as-is `not-runnable-as-is`；C 映射（`@es-plus/vue2/vue26` + `typescript:false`）已实测运行**（生成产物均为 2.7 形状 + TS；2.7 原生也需处理 TS；见 Vue2 评审）。
 3. **两条主线 + 逃生舱**：整页 CRUD 不锁死；多区块/受限自定义布局走组合（stack/grid/tabs、component/slot、wires/guard）；整页 CRUD 支持 handoff/eject 接管，组合页以 `read_page(compositionPlan)` + 重生成/人工接管；render 逃生舱。**风险**：组合页在 es-eui 不可直接运行；页面壳/多页路由/登录明确不做；`crud` 节点不能参与组合、一页至多一个 form。
 4. **迁移与离线**：Vue2 EOL 路径、离线 CLI/本地 MCP、开源可自部署；**风险**：迁移只覆盖包重命名/原生 Element→es-plus/Vue2 EOL，无其它 CRUD 框架/存量 SFC 自动迁移；不能写「换一行 import 成本接近 0」；`ingest` 输入形态有限。

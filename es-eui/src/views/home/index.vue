@@ -111,7 +111,7 @@
           <strong>本站 <router-link to="/demos/composition">/demos/composition</router-link> 即 C 映射实例</strong>：构建期
           <code>vue$</code>→<code>@es-plus/vue2/vue26</code> + 生成时 <code>typescript:false</code>，已在 Vue 2.6.14 + @vue/composition-api 1.7.2 上真实运行；
           Vue 2.7 原生（同样需处理 TS）；手写 <code>useComposition</code> 在 2.6 需传 <code>isRef</code> 或 plain handle。
-          评审见 <a href="https://github.com/liujiaao/es-plus/blob/main/ES-PLUS-VUE2-COMPOSITION-REVIEW.md" target="_blank" rel="noopener">Vue2 组合评审</a>；
+          评审见 <a href="https://github.com/liujiaao/es-plus/blob/master/ES-PLUS-VUE2-COMPOSITION-REVIEW.md" target="_blank" rel="noopener">Vue2 组合评审</a>；
           两条主线总览见 <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。        </p>
       </div>
     </div>

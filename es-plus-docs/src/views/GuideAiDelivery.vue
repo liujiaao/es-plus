@@ -19,7 +19,7 @@
         <button type="button" class="ad-btn" @click="scrollTo('ad-release')">发布态与版本</button>
       </div>
       <p class="ad-hero-note">
-        当前文档对应 <strong>main</strong> 分支；npm latest 的版本不含本页所述的部分能力。
+        当前文档对应 <strong>main</strong> 分支；已发布（2026-12-18），npm latest 与本文所述能力对齐。
         <button type="button" class="ad-text-btn" @click="scrollTo('ad-release')">查看发布态说明</button>
       </p>
     </header>
@@ -318,7 +318,7 @@
       </div>
       <div class="ad-callout ad-callout--warn">
         <strong>什么会削弱护城河：</strong>
-        模型能力提升让「受约束配置」的相对收益下降；竞品补齐可验证闭环或多 UI；生态与模板优势；发布滞后让 main 能力无法被用户安装；
+        模型能力提升让「受约束配置」的相对收益下降；竞品补齐可验证闭环或多 UI；生态与模板优势；后续发布滞后让用户拿不到 main 上的新能力；
         单模型 / 固定语料 / 无第三方审计；以及把「多 UI 适配」「AI 生成」本身当护城河（它们不是）。
       </div>
       <p class="ad-note">
@@ -330,8 +330,8 @@
 
     <section id="ad-release" class="ad-section" aria-labelledby="ad-release-title" data-testid="ad-release">
       <div class="ad-section-head">
-        <h2 id="ad-release-title">发布态与版本（main 未发布）</h2>
-        <p>站点与 README 必须说清：文档对应 main，npm 安装到的是已发布版本。以下来自单源 <code>docs/product/release-state.json</code>。</p>
+        <h2 id="ad-release-title">发布态与版本（已发布）</h2>
+        <p>已发布（2026-12-18）：npm latest 与 main 工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
       </div>
       <div class="ad-release-grid">
         <div class="ad-release-panel">
@@ -342,19 +342,25 @@
             </li>
           </ul>
           <p class="ad-note">
-            已发布 <code>@es-plus/mcp-server</code> 的工具面：full {{ release.publishedTools.full }} 个 / front-door {{ release.publishedTools.frontDoor }} 个；
-            main 上是 23 / 17 个。
+            已发布 <code>@es-plus/mcp-server</code> 的工具面：full {{ release.publishedTools.full }} 个 / front-door {{ release.publishedTools.frontDoor }} 个；与 main 一致。
           </p>
         </div>
         <div class="ad-release-panel">
-          <h3 class="ad-h3">尚未随 npm 发布</h3>
+          <h3 class="ad-h3">本次发布（2.1.0 + 三站同构建）</h3>
           <ul class="ad-release-list ad-release-list--plain">
-            <li v-for="item in unreleased" :key="item">{{ item }}</li>
+            <li v-for="item in shipped" :key="item">{{ item }}</li>
           </ul>
           <p class="ad-note">
-            截至 {{ release.checkedAt }}；待消费 changeset {{ release.pendingChangesets }} 个。发版后需同步本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>，再撤下「main 未发布」提示。
+            截至 {{ release.checkedAt }}；pending changesets {{ release.pendingChangesets }} 个；发布态 <code>{{ release.status }}</code>。
+            发版后同步已完成（本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>）；后续核对见下。
           </p>
         </div>
+      </div>
+      <div v-if="nextSteps.length" class="ad-callout ad-callout--warn" data-testid="ad-release-next">
+        <strong>发布后收尾：</strong>
+        <ul class="ad-release-list ad-release-list--plain">
+          <li v-for="item in nextSteps" :key="item">{{ item }}</li>
+        </ul>
       </div>
       <div class="ad-callout ad-callout--warn" data-testid="ad-release-notice">
         <strong>发布态提示：</strong>
@@ -453,7 +459,7 @@ const contracts = [
     id: 'artifact@3',
     name: '产物信封',
     guarantee:
-      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.0.0 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
+      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.1.0 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
     not:
       '指纹是内容身份，不是防篡改签名；host、capability、generator 不参与指纹；信封不证明产物能编译、能运行或业务正确；不覆盖手工修改后的源码；组合信封与整页信封指纹算法不同。',
     rerun:
@@ -523,7 +529,7 @@ const snippets = {
     '  "fingerprint": "<SHA-256：64 位十六进制；纳入 files / config / warnings / regionHashes>",',
     '  "regionHashes": { "<region>": "<SHA-256>" },',
     '  "generator": {',
-    '    "version": "2.0.0",',
+    '    "version": "2.1.0",',
     '    "contracts": {',
     '      "artifact": "es-plus.artifact@3",',
     '      "composition": "es-plus.composition@4",',
@@ -661,7 +667,7 @@ const moats = [
   {
     title: 'AI 可验证交付闭环',
     evidence: 'LLM 只写配置 / 意图 → 确定性编译 → artifact@3 → patch@1 / $id → verify_artifact / host → handoff / eject → eval；有守卫、单测、e2e 与可复跑读数。',
-    risk: '单模型、固定语料、无第三方审计；exactIntentFull 32.56%、core 47.44%；多数能力尚未发布到 npm；不是业务正确率或可用率保证。',
+    risk: '单模型、固定语料、无第三方审计；exactIntentFull 32.56%、core 47.44%；不是业务正确率或可用率保证。',
   },
   {
     title: '两条主线 + 逃生舱',
@@ -676,21 +682,32 @@ const moats = [
   {
     title: '工程可信度',
     evidence: '单源文档 / 导航 / 能力地图 / 两条主线；多项 check:* 守卫、e2e、eval、claim 阶梯与发布日期 / 哈希；有问题公开写「没测 / 不保证」。',
-    risk: '守卫不保证叙事正确；守卫多也会拖慢迭代；发布滞后与 main 未发布状态会削弱信任；不能把「守卫数量」当用户价值。',
+    risk: '守卫不保证叙事正确；守卫多也会拖慢迭代；发布滞后与版本同步仍会削弱信任；不能把「守卫数量」当用户价值。',
   },
 ]
 
 const release = RELEASE as {
   channel: string
   checkedAt: string
+  status?: string
   published: Record<string, string>
   publishedTools: { full: number; frontDoor: number }
   pendingChangesets: number
-  unreleased: string[]
   notice: string
+  next?: string[]
 }
 
-const unreleased = computed(() => release.unreleased.filter((item) => !/^P0\b/i.test(item)))
+const shipped = [
+  '自由组合：useComposition + composition@4（含组合工作台与 Vue2 组合映射；es-eui 的 Vue2.6 映射版 /demos/composition）',
+  'patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
+  '两条主线演示、AI 案例 origin / per-site claim / 回放真实化',
+  '7 组导航与三站发布态横幅（随三站部署切到「已发布」）',
+  'MCP 工具面 23 / 17（main 与 published 一致）',
+]
+
+const nextSteps = computed(() =>
+  (release.next ?? []).filter((item) => typeof item === 'string' && item.trim().length > 0),
+)
 
 const pageMeta = PAGE_META['guide-ai-delivery']
 usePageMeta(

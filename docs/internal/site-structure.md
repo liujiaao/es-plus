@@ -30,7 +30,7 @@
 - **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 45 项**
 - **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件(8) / 迁移与上线(8) / 对比与关于(5)
 - **H1 口径**：能力句 —— 「一份配置，两条主路 / 整页 CRUD 与自由组合」（`home.heroTitleLine1/2`，i18n 单源）
-- **发布态**：顶部 `ReleaseBanner`（main 未发布；版本由 `docs/product/release-state.json` 生成）
+- **发布态**：顶部 `ReleaseBanner`（2026-12-18 已发布；版本/工具面由 `docs/product/release-state.json` 生成）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/vue3`
 
 ### `es-pc`（Vue 3 + Ant Design Vue）

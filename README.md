@@ -4,7 +4,7 @@
 
 中文 | [English](./README.en.md)
 
-> **发布态（2026-12-17）**：本 README 对应 `main` 分支；npm latest 为 `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`。本文提到的自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 等能力尚未随 npm 发布；`npx @es-plus/mcp-server` 目前安装到的是已发布旧版工具面。发版/发布后再撤下本提示。
+> **发布态（2026-12-18）**：**已发布**。本 README 对应 `main` 分支；npm latest 为 `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0。本文提到的自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 发布；`npx @es-plus/mcp-server` 安装到的即这一版。发布说明见 [RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) 与 [RELEASE.md](./RELEASE.md)。
 
 [![@es-plus/vue3](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![@es-plus/vue2](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -34,7 +34,7 @@
 
 **[在线文档](https://main.esplus-ai.com/)** · **[Playground](https://main.esplus-ai.com/#/playground)** · **[AI CRUD 生成器](https://main.esplus-ai.com/#/ai-crud)** · **[更新日志](https://github.com/liujiaao/es-plus/releases)** · **[v1.4 迁移指南](./docs/migrate-v1.4.md)**
 
-**同一份配置的三个渲染端，各自一个线上站**：[Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) —— 线上版本以部署记录为准（可能与 `main` 不同步）；示例由各自站点的构建与守卫覆盖。
+**同一份配置的三个渲染端，各自一个线上站**：[Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/) —— 三站本轮部署同一构建（主站 v2 上线；es-pc / es-eui 更新；es-eui 新增 Vue2.6 映射版 `/demos/composition`）；线上版本以部署记录为准；示例由各自站点的构建与守卫覆盖。
 
 > **v1.4.0 起重命名**：`es-plus-ui` 已重命名为 [`@es-plus/vue3`](https://www.npmjs.com/package/@es-plus/vue3)，同时新增 Vue 2 渲染器 [`@es-plus/vue2`](https://www.npmjs.com/package/@es-plus/vue2) 与框架无关的 [`@es-plus/core`](https://www.npmjs.com/package/@es-plus/core)。原 `es-plus-ui` 包继续作为 stub 包工作，详见 [迁移指南](./docs/migrate-v1.4.md)。
 
@@ -60,7 +60,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **确定性编译** —— 同一份配置永远编译出确定性产物；schema 模式 `pageSchema` 逐字节相同，wrapper/事件/组件按端适配（不是「三端字节级相同」）；golden 语料 × 确定性不变量 + esbuild 真语法解析在 CI 守着
 - **三端可运行** —— 同一份配置/同一 pageSchema 在 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue 运行；能力差异见三端矩阵，视觉随组件库，Vue2 存量示例仍在补齐。**Vue 2 生成产物口径**：运行时 + 手写 Options API 直接支持 2.6/2.7；生成器产物是 Vue 2.7 形状 + 片段默认 TS —— 2.7 原生（设 `typescript:false` 或 TS loader），2.6 需构建期 `vue$`→`@es-plus/vue2/vue26` 映射 + `typescript:false`（C，es-eui `/demos/composition` 已实测；P0 已修 @4 Page `components` / target 继承 / `useComposition.isRef`）
 - **自由组合** —— `useComposition` 运行时 + `composition@4`（`Page.vue`：layout stack/grid/tabs + component/slot + wires/guard）；整页 CRUD 装不下的非标页面不被 DSL 锁死
-- **可验证交付** —— `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、eval/claim 阶梯（多数能力尚未发布，见上方发布态）
+- **可验证交付** —— `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、eval/claim 阶梯（已随 2.1.0 发布，见上方发布态）
 
 而且它首先是个**好用的 CRUD 库**：中后台系统 80% 的页面是 CRUD —— 表单查询 → 表格展示 → 弹窗编辑。同一个用户管理页面（查询 + 列表 + 分页 + 行内操作），原生 Element Plus 要写 **151 行**、模板与事件胶水 **115 行**；换成 ES-Plus 后整页 **90 行**、胶水只剩 **27 行**。
 

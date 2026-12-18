@@ -101,5 +101,5 @@ verify 未通过、两次 generate 指纹不同、handler 与 shared 函数结�
 - `patch` 只返回新 config + diff，不写盘；`verify_artifact` 只判文件形状/路径/结构/compileLog，不运行编译器；
   `artifact@3` 的 fingerprint 是内容身份（SHA-256），不是安全签名；`host` 不参与指纹。
 - 三端：同一份配置/契约可运行；wrapper/组件/能力按端适配，视觉跟随各自 UI 库；本页用户管理只在主站运行，
-  三端证据是合同审批 / 员工花名册案例。发布状态：main 分支的新能力（artifact@3 / patch@1 / host@1 等）尚未随 npm 发布
+  三端证据是合同审批 / 员工花名册案例。发布状态：`main` 分支的新能力（artifact@3 / patch@1 / host@1 等）已随 2.1.0 发布（2026-12-18）
   （见 `docs/product/release-state.json`）。

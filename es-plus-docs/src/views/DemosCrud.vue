@@ -869,7 +869,7 @@
           <li><code>sfc</code> 模式保真度低于 <code>schema</code> 模式（<code>dialogs</code> / <code>toolbarBtns</code> / <code>operationColumn</code> 不会全量发射）；本页用 schema 模式。</li>
           <li><code>patch</code> 不写盘、<code>verify</code> 只判不改且不运行编译器、<code>host</code> 不参与指纹、<code>fingerprint</code> 不是安全签名 —— 四者都不要越界解读。</li>
           <li>schema 不表达任意 <code>render</code> / JSX 逃生舱；多区块与自定义布局走自由组合（<router-link to="/demos/composition">/demos/composition</router-link>、<router-link to="/guide/composition">组合指南</router-link>）。</li>
-          <li>发布状态：<strong>main 分支的新能力（artifact@3 / patch@1 / host@1 等）尚未随 npm 发布</strong>（见 <code>docs/product/release-state.json</code>）；本页展示的是仓库当前实现与构建期冻结产物，不引用已发布旧版的数字。</li>
+          <li>发布状态：<strong>已随 2.1.0 发布（2026-12-18）</strong>（artifact@3 / patch@1 / host@1 等；见 <code>docs/product/release-state.json</code>）；本页展示的是仓库当前实现与构建期冻结产物，与已发布 2.1.0 的工具面一致。</li>
         </ul>
       </div>
     </section>
@@ -946,7 +946,7 @@
         </div>
         <p class="muted">
           生成器：<code>{{ provenance.generator }}</code>；契约：{{ provenance.contracts.artifact }} · {{ provenance.contracts.patch }} · {{ provenance.contracts.verify }} · {{ provenance.contracts.host }} · {{ provenance.contracts.crudIr }}；
-          发布状态：main 分支的新能力尚未随 npm 发布（见 <code>docs/product/release-state.json</code>）。
+          发布状态：已随 2.1.0 发布（2026-12-18）（见 <code>docs/product/release-state.json</code>）。
         </p>
       </div>
     </section>

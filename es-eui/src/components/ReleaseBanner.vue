@@ -3,7 +3,7 @@
     <div class="release-banner-inner">
       <strong class="release-banner-tag">发布态</strong>
       <span class="release-banner-text">
-        发布态：main 未发布 · npm latest：{{ versionLine }} · 自由组合 / patch@1 / artifact@3 / verify_artifact 等尚未随 npm 发布
+        发布态：main 已发布（{{ checkedAt }}） · npm latest：{{ versionLine }} · {{ toolsLine }} 已随 npm 发布
       </span>
       <router-link class="release-banner-link" to="/guide/installation">安装说明 →</router-link>
       <button class="release-banner-close" type="button" aria-label="关闭发布态提示" @click="open = false">×</button>
@@ -22,9 +22,18 @@ export default {
   computed: {
     versionLine() {
       const published = releaseState?.published || {}
-      return Object.entries(published)
-        .map(([pkg, ver]) => pkg.replace('@es-plus/', '') + ' ' + ver)
+      const keyPackages = ['@es-plus/shared', '@es-plus/mcp-server', '@es-plus/vue3', '@es-plus/core', '@es-plus/vue2']
+      return keyPackages
+        .filter((pkg) => published[pkg])
+        .map((pkg) => pkg.replace('@es-plus/', '') + ' ' + published[pkg])
         .join(' · ')
+    },
+    checkedAt() {
+      return releaseState?.checkedAt || ''
+    },
+    toolsLine() {
+      const tools = releaseState?.publishedTools || {}
+      return (tools.full ?? '?') + ' tools / ' + (tools.frontDoor ?? '?') + ' front-door'
     },
   },
 }

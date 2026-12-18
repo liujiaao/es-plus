@@ -7,8 +7,8 @@ type: 'guide'
 ---
 # 快速开始
 
-:::warning 发布态（2026-12-17）
-本文档对应 `main` 分支；npm latest 为 `@es-plus/shared 2.0.0` / `@es-plus/mcp-server 2.0.0` / `@es-plus/vue3 1.9.0` / `@es-plus/core 1.5.1`。文中自由组合（composition@4 / useComposition）、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 等能力尚未随 npm 发布；直接 `npm install` 得到的是已发布版本。发版/部署后撤下本提示并同步 README / 版本文档。
+:::warning 发布态（2026-12-18）
+已发布。本文档对应 `main` 分支；2026-12-18 发布的 npm latest 为 `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0。文中自由组合（composition@4 / useComposition）、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具 / 17 前门已随 2.1.0 发布；直接 `npm install` 即得到该版本。发布说明见 `RELEASE-NOTES-2.1.0.md` 与 `RELEASE.md`。
 :::
 
 ES-Plus 是中后台 CRUD 的配置层：一份 JSON 配置描述查询、表格、表单与弹窗，由渲染器生成页面，常见 CRUD 页面的模板与事件胶水代码因此减少 76.5%。提供三个渲染端：

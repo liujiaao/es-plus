@@ -1,211 +1,958 @@
-# 发布指南
+# ES-Plus 发布与部署 Runbook（维护者）
 
-> 维护者文档以中文为工作语言；英文对外入口见 [README.en.md](./README.en.md)。
+> 面向维护者。中文为主，保留 npm / GitHub Actions / changesets 的英文术语。
+> 适用仓库：`liujiaao/es-plus`（Windows 工作区，分支 `release-live` → 远端 `master`）。
+> 本版按 **2.1.0（2026-12-18）** 发布实况重写；下一次发布沿用流程、替换版本与记录即可。
+> 相关文档：[RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
 
-本项目使用 [changesets](https://github.com/changesets/changesets) 管理版本和发布。
+**三条硬约束（先记住）**
 
-## 包结构
+1. **发布只走 GitHub Actions 的 OIDC Trusted Publishing**，不在本地 `npm publish` / `changeset publish` —— 本机 npm token 的写操作被 registry 限制，必然 403。
+2. **npm 已发布的版本号不能覆盖**。出问题只能 `npm deprecate` + 发 patch，或 72 小时内 `npm unpublish`（有依赖时不可用、能不用就不用）。回滚见 §8。
+3. **不得把临时代理、凭据、token、.npmrc 写入仓库**（含 `.tmp-eval/` 之外的任何跟踪文件）。本机代理脚本只允许放在被 gitignore 的 `.tmp-eval/` 下，用完即停；见 §9.1。
 
-| 包名 | 路径 | 说明 |
-|------|------|------|
-| `@es-plus/vue3` | `packages/vue3` | Vue 3 + Element Plus 渲染器 |
-| `@es-plus/vue2` | `packages/vue2` | Vue 2 + Element UI 渲染器 |
-| `@es-plus/core` | `packages/core` | 框架无关核心层（类型/工具/算法） |
-| `@es-plus/shared` | `packages/shared` | 共享核心逻辑（自动安装，用户无感） |
-| `@es-plus/mcp-server` | `packages/mcp-server` | MCP Server（AI 编码工具集成） |
-| `@es-plus/cli` | `packages/cli` | CLI 工具（命令行生成 CRUD 页面） |
-| `@es-plus/adapter-antdv` | `packages/adapter-antdv` | Ant Design Vue 4.x 适配器（**随 changesets 独立版本、不 linked**，见文末） |
-| `es-plus-ui` | `packages/es-plus-legacy` | 兼容 stub（re-export `@es-plus/vue3`，deprecated） |
+发布态的**唯一真源**是 `docs/product/release-state.json`；`check:release-state` 校验它与 README / 入门页 / 三站横幅 / `GENERATOR_VERSION` / `server.json` 是否一致。注意：**`status: released` 只表示 npm 已发布并核对**，不代表三站已部署或实网 gate 已通过 —— 后两者分别以 Deploy Docs run 与 `.tmp-eval/release/live-gate.json` 为证。
 
-`@es-plus/shared`、`@es-plus/mcp-server`、`@es-plus/cli` 三者通过 `linked` 配置联动 — 任一包发版时，其他两个自动同步到相同版本号。其余包（vue3 / vue2 / core / adapter-antdv / es-plus-legacy）随 changesets **独立版本**：版本号互不影响、各自演进（实测 vue3@1.5.0 / vue2@1.2.0 / core@1.1.0 / adapter-antdv@1.1.0 各不相同）。
+---
 
-> `es-plus-ui`（`packages/es-plus-legacy`）已被 `.changeset/config.json` 的 `ignore` 冻结 —— 不再 version、不再发布。
-> 其依赖范围 `@es-plus/vue3: ^1.5.0` 也随 changesets 一起冻结：若 vue3 升到 2.0，该 stub 的依赖将不可满足且无自动修复路径。
+## 0. 2.1.0 速查（2026-12-18）
 
-## 日常开发流程
+| 包 | 旧版本 | 新版本 | 联动 |
+|---|---|---|---|
+| `@es-plus/shared` | 2.0.0 | **2.1.0** | linked（shared / mcp-server / cli） |
+| `@es-plus/mcp-server` | 2.0.0 | **2.1.0** | linked |
+| `@es-plus/cli` | 2.0.0 | **2.1.0** | linked |
+| `@es-plus/core` | 1.5.1 | **1.6.0** | 独立 |
+| `@es-plus/vue3` | 1.9.0 | **1.10.0** | 独立 |
+| `@es-plus/vue2` | 1.6.1 | **1.7.0** | 独立 |
+| `@es-plus/adapter-antdv` | 1.5.0 | **1.6.0** | 独立、不在 linked |
+| `create-es-plus` | 0.1.2 | **0.2.0** | 独立 |
 
-### 1. 记录变更
+- 消费 changeset：**117 份**；无 major，全部 minor。
+- 工具面：**23 tools / 17 front-door**（旧发布 19 / 15）。
+- `GENERATOR_VERSION`：2.0.0 → **2.1.0**；`packages/mcp-server/server.json` 同步 2.1.0。
+- 发布日：**2026-12-18**；Publish run：**50249062022**（success）。
+- `es-plus-ui`（`packages/es-plus-legacy`）被 changesets `ignore` 冻结在 1.4.0，**不参与发布**，已 `npm deprecate`。
+- 本次实际执行与占位见 [§10 发布记录](#10-发布记录2026-12-18)。
 
-完成功能开发或 bug 修复后，运行：
+**标准顺序（一次发布的主线）**
+
+```
+preflight（§2）
+  → npx changeset version → 同步版本号 / 生成物 / release-state=publishing（§3）
+  → check:consistency + e2e + 三站 build/budget/prerender（§2）
+  → version commit → push 到 master
+  → Actions → Publish（workflow_dispatch，OIDC）→ 核对 npm 8 包 / tarball / 23·17 / tags（§4）
+  → release-state=released + 撤「main 未发布」+ 文档 / 横幅 / 生成物 / 守卫（§7）
+  → 收尾 commit → push 到 master
+  → Deploy Docs（Typecheck 绿后自动，或 workflow_dispatch）→ 三站上线（§5）
+  → npm run release:live-gate → 证据落盘（§6）
+  → 发布记录补全（§10）
+```
+
+---
+
+## 1. 发布机制总览
+
+### 1.1 包与版本联动
+
+- 版本与发布由 [changesets](https://github.com/changesets/changesets) 管理，配置在 `.changeset/config.json`：
+  - `linked`: `["@es-plus/shared", "@es-plus/mcp-server", "@es-plus/cli"]` —— 三者版本号保持相同，但只有实际变更的包会被发布。
+  - `ignore`: `["es-plus-ui"]` —— 旧包 `es-plus-ui` 冻结在 1.4.0，不再 version / publish。
+  - `baseBranch: "master"`、`access: "public"`、`commit: false`。
+- `@es-plus/core` / `@es-plus/vue3` / `@es-plus/vue2` / `@es-plus/adapter-antdv` / `create-es-plus` 独立演进。
+- 版本号规则：修复 / 文档 = patch；新功能、新工具 = minor；破坏性变更 = major。
+- `changesets` 生成的是 **per-package tag**（如 `@es-plus/shared@2.1.0`、`create-es-plus@0.2.0`），**不是 `v2.1.0`**。`changeset publish` 只在本地 `git tag`、**从不 push**，由 Publish workflow 的 `git push origin --tags` 补推。
+
+### 1.2 Publish workflow（`.github/workflows/publish.yml`）
+
+- 唯一触发器：`workflow_dispatch`（不监听 tag push，避免「推 tag → 再发布」回环；旧 `tags: ['v*']` 永远不命中）。
+- 权限：`contents: write`（推 tag）+ `id-token: write`（OIDC）。
+- 运行环境：`ubuntu-latest`、Node 20、Node 自带 npm 10.8 会被升级为 **`npm@^11.5.0`**（Trusted Publishing 需要 npm ≥ 11.5；**不要改成 `npm@latest`**：npm 12 的 engines 要求 Node ≥ 22，会 EBADENGINE）。
+- 步骤与守卫（按序）：
+  1. `Assert no npm auth token is configured (OIDC only)`：userconfig / globalconfig / 仓库 `.npmrc` 任一出现 `_authToken` / `_auth` 即失败（OIDC 模式下不得有 token；`setup-node` 也故意不设 `registry-url`）。
+  2. `Verify versioning has been done`：`.changeset/*.md`（排除常驻 `README.md`）必须为空，否则失败，避免「没 version 却绿灯没发布」。
+  3. `Install`：`npm ci --legacy-peer-deps`。
+  4. `Build packages`：`npm run build:packages`（schemas → core → shared → vue3 → vue2 → adapter-antdv → cli → mcp-server → create-es-plus）。
+  5. `Typecheck all workspaces`：`npm run typecheck --workspaces --if-present`（把类型错误挡在任何包发布之前）。
+  6. `Publish changed packages`：`npx changeset publish`，`NPM_CONFIG_PROVENANCE=true`。
+  7. `Push release tags`：`git push origin --tags`。
+- **不要**给 workflow 加回 `registry-url` 或任何 token；**不要**本地执行 `npx changeset publish` / `npm publish`。
+
+### 1.3 Deploy Docs workflow（GitHub Pages 镜像；规范域见 §1.4 / §5）
+
+> 先分清两条上线路径：**规范域（`main.esplus-ai.com` 等）由腾讯云 EdgeOne Makers 托管**，不在本 workflow 内；`deploy-docs.yml` 部署的是 **GitHub Pages 镜像**（`liujiaao.github.io/es-plus/`）。两者都要各自部署、各自核对；本次实网基线就出现过「自定义域已是新构建、GitHub Pages 仍是旧构建」的并存状态。
+
+- 触发：
+  - `workflow_run`：`Typecheck` 在 `master` 上 `completed` 且 **conclusion = success** 时自动部署；
+  - `workflow_dispatch`：手动部署（**不受 Typecheck 门控**，用于 Typecheck 红 / 需要立即部署时；但上线内容仍应是已验证的 commit）。
+- **E2E 不是部署前置**；部署只依赖 Typecheck。Typecheck 含 `consistency` / `golden` / `golden-compile` / `docs-build`（三站构建）等 job，任一失败都会让自动 Deploy 变 `skipped`（见 §9.9）。
+- 权限：`contents: read`、`pages: write`、`id-token: write`；`environment: github-pages`；`concurrency: group: pages, cancel-in-progress: true`（同一时间只保留一个 Pages 部署，新部署会取消进行中的旧部署）。
+- 构建步骤：安装根依赖 + 三站依赖 → 分别构建三站 → `check-bundle-budget` → `gen-prerender.mjs --check` → 合并到 `_site` → `configure-pages` / `upload-pages-artifact` / `deploy-pages`。
+- 站点 AI 中继：GitHub Pages 构建的 AI 配置来自仓库 Variables（`VITE_AI_BASE_URL` / `VITE_AI_RELAY` / `VITE_AI_MODEL`）；不配也能构建（页面回退到「访客自备网关 + key」）。**规范域（EdgeOne）** 的 AI 中继是 EdgeOne 项目环境变量 + `cloud-functions/`，改完必须重新部署（见 §5.3 / `infra/ai-relay/README.md`）。
+
+### 1.4 三站、两条上线路径与 base
+
+| 站点 | 目录 | 规范域（腾讯云 EdgeOne Makers） | EdgeOne 项目 | GitHub Pages 镜像（Deploy Docs） | Pages 构建 base |
+|---|---|---|---|---|---|
+| 主站（Vue 3 + Element Plus） | `es-plus-docs` | https://main.esplus-ai.com/ | `es-plus-vue3` | https://liujiaao.github.io/es-plus/ | `VITE_BASE_URL=/es-plus/` |
+| es-pc（Vue 3 + Ant Design Vue） | `es-pc` | https://antdv.esplus-ai.com/ | `es-plus-antdv` | https://liujiaao.github.io/es-plus/es-pc/ | `VITE_BASE_URL=/es-plus/es-pc/` |
+| es-eui（Vue 2 + Element UI） | `es-eui` | https://esui.esplus-ai.com/ | `es-plus-vue2` | https://liujiaao.github.io/es-plus/es-eui/ | `PUBLIC_PATH=/es-plus/es-eui/` |
+
+- **两条上线路径，互不替代**：
+  1. **规范域 = EdgeOne Makers**：项目根分别指向 `es-plus-docs` / `es-pc` / `es-eui`；站点在域名根（base `/`，不设 `VITE_BASE_URL` / `PUBLIC_PATH`），构建/输出 `dist`。项目名与中继同源信息见 `infra/ai-relay/README.md`；es-pc / es-eui 的安装/构建矩阵见各自 `DEPLOY.md`；主站含 `edgeone.json`（云函数 `maxDuration`）与 `cloud-functions/`（AI 中继）。
+  2. **GitHub Pages = 镜像**（旧链接仍可用，不再是 canonical 公布的地址）：由 `deploy-docs.yml` 构建/部署，base 带 `/es-plus/` 前缀；三站合并在同一个 Pages 站点（`_site/` 临时拼装、不入库）。
+- 两套构建的 **base 不同 → 资源指纹/hash 不同**；实网 gate 对「Pages 资源指纹与自定义域不一致」只记 warning（见 §6）。
+- 自定义域由 EdgeOne + DNS 管理；**仓库内没有 `CNAME` 文件**（2026-12-18 核对）；不要用提交 CNAME 的方式「修复」域名。改域名/入口时同步 `canonical` / `sitemap` / `og:url` 与 `docs/theme/site-footer.js`、`src/utils/sites.js`、`404.html` 等单源。
+- 三站对外入口（canonical）：`main.esplus-ai.com` / `antdv.esplus-ai.com` / `esui.esplus-ai.com`；Pages 直连仅作镜像/回退核对。**排查 404 / 资源 404 时先确认访问的是哪个入口**（规范域根 `/` vs Pages 下 `/es-plus/`）。
+
+### 1.5 发布态三态（`docs/product/release-state.json`）
+
+由 `scripts/check-release-state.mjs`（`npm run check:release-state`，也在 `check:consistency` 内）守护：
+
+| 状态 | 何时 | 关键约束（守卫会查） |
+|---|---|---|
+| `unreleased` | 还有未消费 changeset | `pendingChangesets` = 实际 changeset 数（> 0）；`published` 为旧读数；`publishedTools` 旧值（19/15）；README / 入门页 / 三站横幅写「main 未发布 / 尚未随 npm 发布」；`unreleased` 非空 |
+| `publishing` | `changeset version` 已消费、版本已 bump、尚未发到 npm | `.changeset/*.md` 为 0；`pendingChangesets: 0`；`published` 仍是旧读数 + 旧工具面；`releaseVersions` 必须与 8 个 `package.json` 一致；README / 横幅仍可写「未发布」 |
+| `released` | npm 已发布并核对 | `published` = 8 个 `package.json` 当前版本；`publishedTools` = 23/17；`notice` 含 `main`、`已发布`、新 mcp-server 版本，且不含「尚未随 npm 发布」；`unreleased: []`；`releaseVersions` 与包一致；README / 入门页 / 三站横幅切到已发布（横幅**保留**，不得删除） |
+
+- `GENERATOR_VERSION`（`packages/shared/src/scene/artifact.ts`）必须等于 `@es-plus/shared` 版本；`packages/mcp-server/server.json` 的 `version` 与 `packages[].version` 必须等于 `@es-plus/mcp-server` 版本。这两条在三态都校验。
+- `check:release-state` **不联网**；`published` 读数由发布后人工 `npm view` 核对。不要把「文件之间不打架」当成「npm 已发布」。
+
+---
+
+## 2. 发布前检查（Preflight）
+
+在 `release-live`（或 `master`）干净工作区执行；**先备份，再动版本**。
+
+### 2.1 工作区与备份
+
+```bash
+git status --porcelain                 # 必须为空（或只含你明确要提交的文件）
+git branch --show-current              # release-live / master
+git log --oneline -5
+git fetch origin master && git log --oneline -1 origin/master
+
+# 备份：发布前 commit + 一个只在本地的备份分支/tag（不污染发布 tag 命名空间）
+git branch backup/pre-release-$(date +%Y%m%d-%H%M) HEAD
+git tag pre-release-2.1.0-$(date +%Y%m%d) HEAD   # 或直接记录 SHA；不要推成正式发布 tag
+```
+
+- 本次已有 workflow 备份分支 **`backup/pre-release-workflows`**（保存 4 个 workflow 的改进版，见 §9.2）。发布前确认它在本地存在；**不要**把它推到远端当正式分支，除非你明确要补推 CI。
+- 记录旧发布读数（`npm view` 8 包）与旧 `release-state.json`，用于回滚。
+
+### 2.2 检查清单
+
+| # | 检查 | 命令 | 期望 / 说明 |
+|---|---|---|---|
+| 1 | 工作区干净 | `git status --porcelain` | 空（或仅本次发布相关文件） |
+| 2 | 分支 / 远端对齐 | `git log --oneline -1 origin/master` | 发布 commit 将落在 `master`；`Deploy Docs` 的 `workflow_run` 只监听 `master` |
+| 3 | changeset 计数 | `Get-ChildItem .changeset -Filter *.md`（排除 `README.md`） | 发布前 > 0；`npx changeset version` 后 = 0 |
+| 4 | 发布态 | `npm run check:release-state` | 发布前 `unreleased`（或 `publishing`）；发布后 `released` |
+| 5 | 一致性 | `npm run check:consistency` | **201/201**（约 2.5–3 分钟；发布前/收尾后各跑一次） |
+| 6 | 工具面快照 | `npm run tools:list:check` | 与源码一致；23 / 17；不一致先 `npm run tools:list:snapshot`（见 §9.9） |
+| 7 | 构建包 | `npm run build:packages` | 8 包全绿（含 `schemas:sync`） |
+| 8 | 类型检查 | `npm run typecheck` | 全 workspace 0 error |
+| 9 | 单元 / 生成器矩阵 | `npm test`；`npm run test:e2e` | 可选但推荐；`test:e2e` 是 6 组合（vue3/vue2/antdv × schema/sfc）真实 `vite build` |
+| 10 | 三站 build + budget + prerender | 见 §2.3 | 首屏预算回归线 **500 / 650 / 305 KB gz**；主站 prerender 一致 |
+| 11 | 浏览器 e2e | 见 §2.4 | 本次读数：main 68 / pc 6 / eui 10 / vue2 46（passed；skipped 以实跑为准） |
+| 12 | npm 权限 / Trusted Publisher | 见 §2.5 | 8 包均已配置；`npm whoami` 与 `npm owner ls` 仅作只读核对 |
+| 13 | workflow 触发权限 | 见 §2.6 | `gh workflow run` 或 GitHub UI 可触发；推 workflow 文件需 `workflow` scope |
+| 14 | 生成物新鲜度 | `npm run check:composition-demo`、`npm run check:crud-demo`、`node scripts/gen-eui-composition-demo.mjs --check`、`node scripts/gen-ai-composition-case.mjs --check` | 全绿；不绿先重生成（§3.4） |
+| 15 | 文档 / 站点声明 | `npm run check:site-claims`、`npm run check:doc-numbers`、`npm run check:guide-pages`、`npm run check:llms` | 发布前按「未发布」口径通过；收尾时改完再跑 |
+
+### 2.3 三站构建、预算、prerender
+
+```bash
+# 规范域（EdgeOne）构建：站点在域名根，base 用默认 `/`（不设 VITE_BASE_URL / PUBLIC_PATH）
+cd es-plus-docs && npm run build && cd ..
+cd es-pc && npm run build && cd ..
+cd es-eui && npm run build && cd ..
+
+# GitHub Pages 镜像构建（Deploy Docs 会自动按此构建；本地要模拟镜像时显式设 env）
+# bash: VITE_BASE_URL=/es-plus/ npm run build
+cd es-plus-docs && npm run build && cd ..
+# bash: VITE_BASE_URL=/es-plus/es-pc/ npm run build
+cd es-pc && npm run build && cd ..
+# es-eui 用 PUBLIC_PATH；bash: PUBLIC_PATH=/es-plus/es-eui/ npm run build
+cd es-eui && npm run build && cd ..
+
+node scripts/check-bundle-budget.mjs
+node scripts/gen-prerender.mjs --check
+```
+
+> Windows PowerShell 设环境变量：`$env:VITE_BASE_URL='/es-plus/es-pc/'; npm run build`；es-eui 用 `$env:PUBLIC_PATH='/es-plus/es-eui/'`。构建完可 `Remove-Item Env:VITE_BASE_URL`。
+> `es-eui` 的 `prebuild` 会重建本地 `@es-plus/core` / `@es-plus/vue2`，要求根依赖已装。
+> **两套构建独立**：规范域（EdgeOne）用默认 base；Pages 镜像用 `/es-plus/...` 前缀。发布前至少验证规范域构建；`budget` 在两种 base 下都应过回归线（本次读数取自发布构建）。
+> 2026-12-18 发布构建读数：**es-plus-docs 493.3 / es-pc 638.4 / es-eui 298.1 KB gz**（回归线 500/650/305；目标线 300/400/400 **未达成**，已知卡在库侧：Element Plus 288.8、AntDV 331.5 + icons 181.4、Element UI 按需 + `@es-plus/vue2` 本体）。`budget` 脚本对**回归**判红、目标线只打印。证据 `.tmp-eval/release/budget-final.log`（同日多次构建 493.3–493.5 / 638.2–638.4 / 298.1–298.4，±0.2 KB）；benchmark 页已同步为 493.3 / 638.4 / 298.1。
+> `prerender --check` 也在 Deploy Docs 里跑；本地发布前应跑一次并留日志。
+
+### 2.4 浏览器 e2e（本次发布范围）
+
+```bash
+# 主站（本次 68 passed）
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-gallery-docs
+# Vue2（本次 46 passed；含 vue2-order-ops.spec.ts 6 passed）
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=vue2
+# es-pc（本次 6 passed / 6 skipped）
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subsite-pc subsites.spec.ts pc-composition.spec.ts
+# es-eui（本次 10 passed / 1 skipped；含 5 个映射工作台用例）
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subsite-eui subsites.spec.ts
+# 全量（所有 project；子站 webServer 打 dist，需先构建 es-pc / es-eui，见 §9.6）
+npm run test:e2e:runtime
+```
+
+- 端口：vue2 `51730`、docs `51731`、table `51740`、es-pc `51750`、es-eui `51751`（`--strictPort`）。被占用会直接失败，见 §9.6。
+- 本次计数取自 `ES-PLUS-VUE2-P0C-CLOSURE-2026-12-18.md`；**以实跑日志为准**。CI 的 E2E run 与本地范围不同（含 unit tests、`golden:e2e`、子站 runtime e2e）。
+
+### 2.5 npm 权限与 Trusted Publisher（每个包都要配）
+
+```bash
+# 只读核对（不要用本机发布）
+npm whoami --registry=https://registry.npmjs.org
+npm owner ls @es-plus/mcp-server --registry=https://registry.npmjs.org
+```
+
+在 npmjs.com 为**每个要发布的包**配置一次：`包页 → Settings → Trusted Publisher → GitHub Actions`：
+
+- Organization or user：`liujiaao`
+- Repository：`es-plus`
+- Workflow filename：`publish.yml`
+- Environment：**留空**
+
+本次要覆盖的 8 个包：`@es-plus/shared`、`@es-plus/mcp-server`、`@es-plus/cli`、`@es-plus/core`、`@es-plus/vue3`、`@es-plus/vue2`、`@es-plus/adapter-antdv`、`create-es-plus`。
+新包首次发布前需先创建/用有权限的 token 首发（trusted publishing 的配置对象是已存在的包名）；本仓库 8 包均已存在。`es-plus-ui` 不发布、不需要配置。
+
+### 2.6 workflow 触发权限与凭据
+
+- 推荐在 GitHub UI 操作：`Actions → Publish → Run workflow`（分支选 `master`）；或：
+  ```bash
+  gh workflow run publish.yml --ref master
+  gh run list --workflow publish.yml --limit 3
+  gh run watch <run-id> --exit-status
+  ```
+- 推 **workflow 文件**（`.github/workflows/*.yml`）需要 OAuth token 带 `workflow` scope。当前 `gh` OAuth token 只有 `gist, read:org, repo`，**推 workflow 改动会被拒绝**（见 §9.2）。发布 commit 尽量不包含 workflow 改动；必须改时用带 `workflow` scope 的凭据（`gh auth refresh -s workflow` 或 GitHub 网页端 / PAT），不要在发布分支里临时降级 workflow。
+- 备份 commit / tag 与 `backup/pre-release-workflows` 应在动手前就位。
+
+---
+
+## 3. 版本与 changeset 流程
+
+### 3.1 记录变更（日常）
 
 ```bash
 npx changeset
+# 选择受影响包 + 级别（patch/minor/major）+ 一行描述 → 生成 .changeset/<name>.md
+git add .changeset && git commit -m "chore(changeset): ..."
 ```
 
-交互式选择：
-- **哪些包受影响**（可多选）
-- **变更级别**：`patch`（修复）/ `minor`（新功能）/ `major`（破坏性变更）
-- **变更描述**（一行即可，会写入 CHANGELOG）
+- 只选**实际改动**的包；`linked` 会自动处理 shared/mcp-server/cli 的版本对齐，但只有实际变更的包会发布。
+- 一次 PR 可有多个 changeset；本次发布共消费 **117 份**。
 
-执行后会在 `.changeset/` 目录生成一个 markdown 文件，**需要提交到 git**。
-
-> 一次 PR 可以包含多个 changeset 文件（对应多个独立变更）。
-
-### 2. 升版本号
-
-准备发版时运行：
+### 3.2 升版本（`npx changeset version`）
 
 ```bash
+git status --porcelain          # 先确保干净
 npx changeset version
 ```
 
-该命令会：
-- 消费 `.changeset/` 中的所有变更文件
-- 自动计算并更新各包的 `package.json` 版本号
-- 自动更新内部依赖（如 shared 升版，mcp-server/cli 的依赖声明同步更新）
-- 生成/追加各包的 `CHANGELOG.md`
+它会：消费 `.changeset/*.md`（`README.md` 保留）→ 改各包 `package.json` 版本 → 更新内部依赖范围（如 vue3/vue2/antdv 对 `@es-plus/core` 的 `^1.6.0`）→ 追加各包 `CHANGELOG.md`。
 
-检查生成的变更，确认无误后提交：
+**必须随后检查/同步**（漏一处守卫就红，或更糟——发布不一致）：
+
+| 项 | 位置 | 要求 / 守卫 |
+|---|---|---|
+| `GENERATOR_VERSION` | `packages/shared/src/scene/artifact.ts` | 等于 `@es-plus/shared` 版本（本次 2.1.0）；`check:release-state`、artifact 守卫 |
+| MCP registry 版本 | `packages/mcp-server/server.json` | `version` 与 `packages[].version` = `@es-plus/mcp-server` 版本；`check:release-state`、`check:distribution` |
+| lockfile | `package-lock.json`（+ 根/站点 lock 若受影响） | 与 package.json 一致；`npm install --package-lock-only --legacy-peer-deps` 后确认 diff 合理 |
+| 版本脚注 | `docs/why-es-plus(.en).md`、README、站点脚注等 | 与 8 包版本一致；`check:doc-numbers` / `check:site-claims` |
+| 生成物 | demo、order-ops、es-eui 映射、site data、llms 镜像、changelog | 见 §3.4；全部 `--check` 绿 |
+| 发布态 | `docs/product/release-state.json` | 切 `publishing`：`releaseVersions` = 8 包新版本、`pendingChangesets: 0`、`published` 仍为旧值、`checkedAt` 更新；`npm run check:release-state` 应通过 |
+| 发布说明 | `RELEASE-NOTES-<version>.md`（本次 2.1.0） | 版本表、亮点、破坏性/注意、已知限制、验证摘要；见 §3.5 |
+
+### 3.3 本次 2.1.0 的版本联动（实际执行）
+
+- `GENERATOR_VERSION` 2.0.0 → 2.1.0；`packages/mcp-server/server.json` 2.1.0；`package-lock.json` 同步（含 `@es-plus/*` 内部依赖更新）。
+- `docs/why-es-plus(.en).md` 脚注与 `es-eui` 版本时间线（v1.7.0）同步；changelog 由 `npm run changelog:gen` 从各包 `CHANGELOG.md` 生成（站点 changelog 单页 + `public/md` 镜像）。
+- `docs/product/release-state.json` 切 `publishing`（随后在 npm 核对后切 `released`，见 §7）。
+
+### 3.4 重生成产物
 
 ```bash
-git add .
-git commit -m "chore: version packages"
+# 演示与案例（生成物入库；--check 只校验）
+npm run composition:demo:gen          # scripts/gen-composition-demo.mjs
+npm run crud-demo:gen                 # scripts/gen-crud-demo.mjs
+node scripts/gen-eui-composition-demo.mjs       # es-eui Vue 2.6 映射工作台产物
+node scripts/gen-ai-composition-case.mjs        # order-ops-composition（AI 画廊第 11 例，origin=config）
+node scripts/gen-ai-composition-case.mjs --check
+# 对应校验
+npm run check:composition-demo && npm run check:crud-demo
+node scripts/gen-eui-composition-demo.mjs --check
+
+# 站点数据 / 文档镜像 / changelog / llms（单源 → 生成物）
+npm run docs:sync             # 根 docs/ → 站点镜像（why 等）
+npm run site-data:gen         # release-state / capability-map / quickstart 等 → 三站
+npm run llms:gen              # llms.txt + 每页 .md 镜像（含 public/md）
+npm run subsite-docs:gen      # 主站 md → 子站生成片段
+npm run changelog:gen         # 各包 CHANGELOG → 站点 changelog 页 + 镜像
 ```
 
-### 3. 发布到 npm
+- 发布前/发布后都只改**单源**（`docs/product/release-state.json`、`docs/product/capability-map.json`、根 `docs/`、各包 `CHANGELOG.md`），再跑生成器；不要手改 `generated/`、`public/md/` 里的镜像（`--check` 会逐字节比对）。
+- 本次发布提交中可见的生成物变化：`docs/demos/composition/envelope.json`、`docs/demos/crud/*`（版本/指纹随 `GENERATOR_VERSION` 更新）、`es-eui` 映射产物 `generated-vue2/*`（指纹 `13497b511fa8439d`，`--check` 重放）；order-ops 案例产物随 `gen-ai-composition-case.mjs --check` 校验。
+- 生成物/指纹变化会连带影响 e2e、budget、`check:site-claims`、`check:ai-evidence` 等；**重生成后必须重跑相关守卫与 e2e**，不要只跑生成器。
 
-发布由 GitHub Actions 工作流 [`.github/workflows/publish.yml`](./.github/workflows/publish.yml)
-通过 npm **Trusted Publishing (OIDC)** 完成 —— **不要在本地直接 `changeset publish`**：
+### 3.5 CHANGELOG 与发布说明
 
-本地 token 的写操作被 registry 限制（任何 PUT 返回 403），本地发布必然失败；CI 走 OIDC 交换身份，不需要 token。
+- 各包 `CHANGELOG.md` 由 `changeset version` 追加；**不要手改历史段**（历史上出现过包 README / CHANGELOG 因旧包名触发 `check:reader-api`，已在守卫里给 CHANGELOG 历史记录开白名单）。
+- 站点 changelog 是生成物：`npm run changelog:gen` → `es-plus-docs/src/docs/changelog.md` 与 `public/md/guide/changelog.md`；`check:changelog` 校验。
+- 面向用户的发布说明放根目录 **`RELEASE-NOTES-<version>.md`**（本次 [RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md)）：版本表（旧→新）、升级命令、亮点、破坏性/注意事项、已知限制、验证摘要、三站 URL。README / 安装页 / 站点发布态块应链接它。
+- `.github` 的 Publish workflow **不会自动创建 GitHub Release**；它只推 per-package tag。GitHub Releases 当前只有历史 `v1.0.1` / `v1.0.2`。如需发布页，用 `gh release create` 手工建（tag 只能用**已推的** per-package tag，或另建说明性 tag；不要为了 Release 重打/移动已发布的包 tag）。
+- 历史教训：`npm warn publish "repository.url" was normalized` 不是小警告 —— 缺 `repository` 会触发 provenance E422；provenance 相关警告必须当硬问题处理。
+
+### 3.6 release-state 三态切换（发布前）
+
+```jsonc
+// docs/product/release-state.json —— publishing（版本已 bump、尚未发 npm）
+{
+  "status": "publishing",
+  "checkedAt": "YYYY-MM-DD",
+  "published": { /* 旧版本 */ },
+  "publishedTools": { "full": 19, "frontDoor": 15 },
+  "pendingChangesets": 0,
+  "releaseVersions": { /* 8 包新版本；必须等于 package.json */ },
+  "unreleased": [ /* 本次尚未发布的能力，可保留 */ ],
+  "notice": "... main ... 尚未随 npm 发布 ..."
+}
+```
 
 ```bash
-# 1) 本地消费 changeset，生成版本号变更并提交
+npm run check:release-state   # publishing 态须通过
+```
+
+- 顺序：`unreleased`（有 changeset）→ `publishing`（`changeset version` 后、Publish 前）→ `released`（npm 核对后，见 §7）。
+- 发布前不要提前写 `released`：`check:release-state` 会要求 `published` = 新版本；在 npm 真正发布前这是假话。
+
+### 3.7 版本提交（version commit）
+
+- 提交内容：`package.json` × 8、`CHANGELOG.md` × 8、`package-lock.json`、`GENERATOR_VERSION`、`server.json`、生成物、`release-state.json`（publishing）、版本脚注、`RELEASE-NOTES-*.md`（如随发布一起）。
+- 建议 message：`chore(release): 消费 N changesets 并发版准备 — ...`（本次 `ebe5f4db`：`chore(release): 消费 117 changesets 并发版准备 — shared/mcp/cli 2.1.0 · core 1.6.0 · vue3 1.10.0 · vue2 1.7.0 · antdv 1.6.0 · create-es-plus 0.2.0`）。
+- 提交后跑一次 `npm run check:release-state` 与 `npm run check:consistency`；再 push 到 `master`。**push 前确认没有把 workflow 改动带进去**（否则会被远端拒绝，见 §9.2）。
+- `changesets` 的 tag 指向该 version commit；后续文档收尾 commit 不移动 tag（见 §7.6）。
+
+### 3.8 预发布（Prerelease，可选）
+
+```bash
+npx changeset pre enter beta     # 进入预发布模式（生成 2.2.0-beta.0 之类）
+npx changeset                     # 记录变更
+npx changeset version             # 生成 prerelease 版本号
+# commit → push → Publish（同上；npm 会带 prerelease dist-tag）
+npx changeset pre exit            # 退出预发布模式
+```
+
+- 预发布同样走 Publish workflow（OIDC），不要本地发；`release-state` 与文档按实际 npm dist-tag 写，不要提前宣称稳定版发布。
+- 本次 2.1.0 为稳定发布，未使用 prerelease。
+
+---
+
+## 4. 发布（Publish）
+
+### 4.1 前置与触发
+
+- 前置：`master` 上已有 version commit；`.changeset/` 无待消费 changeset；`npm run build:packages` / `typecheck` 可过（workflow 内也会跑）；8 包 Trusted Publisher 已配。
+- 触发方式（二选一）：
+  1. GitHub UI：`Actions → Publish → Run workflow → Branch: master`。
+  2. CLI：`gh workflow run publish.yml --ref master`。
+- 记录 run id：`gh run list --workflow publish.yml --limit 3`。
+- **不监听 tag push**；不要用「推 tag」来触发。不要本地 `changeset publish` / `npm publish`。
+
+### 4.2 等待与查看
+
+```bash
+gh run list --workflow publish.yml --limit 3
+gh run view <run-id>                  # 步骤级结果
+gh run watch <run-id> --exit-status   # 跟到结束；失败退出非 0
+gh run view <run-id> --log | Select-String 'Publishing|success|New tag|error'
+```
+
+- 正常耗时约 5–7 分钟（本次 5m47s）；顺序大致为 `shared` → 其余包；最后 `git push origin --tags`。
+- 通过标准：`Publish changed packages` 与 `Push release tags` 都 success；日志出现 8 个包的 `New tag` 与 `git push` 的 `* [new tag]`。
+- **失败时不要把 workflow 结论当成发布事实**：`changeset publish` 会先逐个尝试全部包、最后才抛错；「整包失败」可能是部分已发布。以 registry / `npm view` 为准（见 §4.4）。
+
+### 4.3 发布后核对（必须逐项做）
+
+```bash
+# 1) 8 包 latest（显式官方源；本机默认 registry 可能是 npmmirror）
+for p in @es-plus/shared @es-plus/mcp-server @es-plus/cli @es-plus/core @es-plus/vue3 @es-plus/vue2 @es-plus/adapter-antdv create-es-plus; do
+  printf '%-28s %s\n' "$p" "$(npm view "$p" version --registry=https://registry.npmjs.org)"
+done
+```
+
+预期（2026-12-18）：shared 2.1.0 / mcp-server 2.1.0 / cli 2.1.0 / core 1.6.0 / vue3 1.10.0 / vue2 1.7.0 / adapter-antdv 1.6.0 / create-es-plus 0.2.0。
+> 本次实测：`core` / `vue3` 的 `latest` dist-tag 比其它包晚约 5 分钟才更新（`versions` 与 unpkg 已先可用）；「`npm view core version` 仍是旧值」先等 1–5 分钟重查，不要立刻回滚。可用 `npm view <pkg> versions --json` / `dist-tags` 区分「没发布」与「dist-tag 未更新」。
+
+```bash
+# 2) 具体版本与 tarball 可访问
+npm view @es-plus/mcp-server@2.1.0 version --registry=https://registry.npmjs.org
+npm view @es-plus/mcp-server@2.1.0 dist.tarball --registry=https://registry.npmjs.org
+npm pack @es-plus/mcp-server@2.1.0 --registry=https://registry.npmjs.org
+tar -tf es-plus-mcp-server-2.1.0.tgz | Select-String 'build/tools|host-protocol|handoff'
+# 期望能看到（路径以实际 tarball 为准）：
+#   package/build/tools/generate-composition.js
+#   package/build/tools/patch-config.js
+#   package/build/tools/verify-artifact.js
+#   package/build/tools/esplus-handoff.js
+#   package/build/host-protocol.js
+npm pack @es-plus/shared@2.1.0 --registry=https://registry.npmjs.org
+tar -tf es-plus-shared-2.1.0.tgz | Select-String 'build/scene/composition-v4|build/scene/artifact|build/config-patch|build/handoff'
+npm pack @es-plus/vue2@1.7.0 --registry=https://registry.npmjs.org
+tar -tf es-plus-vue2-1.7.0.tgz | Select-String 'dist/vue26'
+# 清理本次 npm pack 生成的 tgz（勿提交）
+```
+
+```bash
+# 3) unpkg / registry 侧（绕过本地 npm 缓存/镜像）
+curl -sI https://unpkg.com/@es-plus/core@1.6.0/package.json
+curl -sI https://unpkg.com/@es-plus/vue3@1.10.0/package.json
+curl -sI https://unpkg.com/@es-plus/shared@2.1.0/build/scene/composition-v4.js
+curl -sI https://unpkg.com/@es-plus/mcp-server@2.1.0/build/tools/verify-artifact.js
+```
+
+- **23 tools / 17 front-door**：
+  - 数据源 `packages/mcp-server/tools-list.snapshot.json`：`profiles.front-door` 17 个、`profiles.full` 23 个；`tools:list:check` 与 `check:surface-budget` 核对。
+  - 已发布 tarball 的核对由实网 gate 尽量离线起 MCP 实测（`client.listTools()`）并在做不到时降级 warning；也可本地装 tarball 后调 `tools/list`。**不要仅凭源码 / 本地 build 声称已发布工具面**。
+- **provenance**（可选抽查）：`npm view @es-plus/mcp-server@2.1.0 dist.attestations --json --registry=https://registry.npmjs.org`，应存在 `provenance`（发布者 `npm-oidc-no-reply@github.com`）。
+- **tag**：
+  ```bash
+  git ls-remote --tags origin | Select-String '2.1.0|1.6.0|1.10.0|1.7.0|1.6.0|0.2.0'
+  # 或 GitHub API
+  gh api 'repos/liujiaao/es-plus/git/matching-refs/tags/@es-plus' --jq '.[].ref'
+  ```
+  期望 8 个 per-package tag 均存在，且指向 version commit（本次 `ebe5f4db`）：`@es-plus/shared@2.1.0`、`@es-plus/mcp-server@2.1.0`、`@es-plus/cli@2.1.0`、`@es-plus/core@1.6.0`、`@es-plus/vue3@1.10.0`、`@es-plus/vue2@1.7.0`、`@es-plus/adapter-antdv@1.6.0`、`create-es-plus@0.2.0`。
+  - 若包已发但 tag 缺失（`Push release tags` 失败/被跳过；历史上 2026-09 发生过 6 个 tag 丢失）：在 **version commit** 上补 annotated tag 再推。格式参考 changesets：annotated tag、message = tag 名、tagger `github-actions[bot] <github-actions[bot]@users.noreply.github.com>`；补建后 `git push origin <tag>`（只推需要的 tag，不要 `--tags` 误推本地备份 tag）。
+  - 若 tag 存在但指向错误 commit：**不要**在已发布后随意移动；先评估（npm 版本不可覆盖，tag 只是溯源）；确需修正用 `git tag -f` + `git push --force origin refs/tags/<tag>`，并在发布记录说明。
+- 核对完成后再切 `release-state` → `released`（§7）。
+
+### 4.4 部分发布、重跑与回滚入口
+
+- **重跑 Publish 是安全的**：`changeset publish` 只发布「版本号尚未在 registry 上」的包；已发布的会跳过。若 8 包都已发布，重跑会以「No unpublished projects to publish」**退出码 0** 结束 —— 绿灯但不代表刚发布，仍以 `npm view` 为准。
+- 部分发布时：先 `npm view` 逐包确认哪些已上；只对未上的包补跑（或修复后重跑 Publish）。**不要**为了让重跑生效而手动改版本号/删 tag。
+- 已发布版本有问题：走 §8（`npm deprecate` + patch；不覆盖）；不要本地 `npm publish`。
+- 历史教训：曾因 shared 缺 `repository` 触发 provenance E422，导致「1 包失败、6 包已发」；workflow 结论为 failure，但 registry 已有 6 包。**判断发布状态只信 registry。**
+
+### 4.5 外部登记（人工，非自动流程）
+
+以下不在 Publish / Deploy Docs 内，需要人做；本次是否完成以发布记录为准：
+
+- **MCP 官方 Registry**：`packages/mcp-server/server.json` 已随版本同步（`version` / `packages[].version` = 2.1.0；`server.json` 的 `name` 必须与 `package.json` 的 `mcpName` 逐字相同，`check:distribution` 会咬；registry 读已发布 tarball 做归属校验）。更新条目：
+  ```bash
+  mcp-publisher login github                 # 一次性 OAuth；namespace io.github.liujiaao 必须本人登录
+  mcp-publisher validate packages/mcp-server/server.json
+  mcp-publisher publish  packages/mcp-server/server.json
+  ```
+  两个坑：`login` 后立刻 `publish`（Registry JWT 很短，插几分钟就 `401 token is expired`）；`$schema` 用 registry 当前 schema 版本（旧版会 `Deprecated schema detected`）。`mcp-publisher` 不是 npm 包：装 GitHub releases 二进制或 `brew install mcp-publisher`。
+- **GitHub Social preview**：仓库 Settings → Social preview 上传 `docs/brand/social-preview.png`（`npm run og:gen` 生成，1280×640）。
+- **GitHub Discussions**：仓库设置里开启；页脚/README 入口已就位。
+- **分析统计（GoatCounter）**：端点在 `docs/analytics/analytics.json`（默认 `es-plus.goatcounter.com`）；到 goatcounter.com 注册 code 后数据才进后台；换 code 只改该 JSON 的 `endpoint`，`npm run check:analytics` 拉齐三站。未注册时站点照常运行（`count.js` 拉不到只是不计数）。
+- **GitHub Releases**：Publish 只推 per-package tag，不建 Release；需要发布页时用 `gh release create` 手工建（见 §3.5 / §9.8），不要与 per-package tag 冲突。
+
+---
+
+## 5. 部署（Deploy Docs）
+
+### 5.1 触发与前置
+
+- 自动：`Typecheck` 在 `master` 上成功 → `Deploy Docs` 自动运行（`workflow_run`）。E2E 失败**不会**阻止部署（只有 Typecheck）。
+- 手动（Typecheck 红 / 需要立即上线时）：
+  ```bash
+  gh workflow run deploy-docs.yml --ref master
+  gh run list --workflow deploy-docs.yml --limit 3
+  gh run watch <run-id> --exit-status
+  ```
+  手动触发绕过 `Typecheck` 门控，但上线的是 `master` 当前 commit；**先确认该 commit 的站点构建在本地/CI 已验证**。
+- 前置：`master` 上是「发布 + 文档收尾」后的 commit；`release-state` 与三站文案一致；本地三站 build 与 budget 通过（`Deploy Docs` 会重跑）。
+- 部署源：GitHub Pages 必须设为 **Source = GitHub Actions**（`actions/configure-pages` + `deploy-pages`）；`environment: github-pages` 的 URL 即 `steps.deployment.outputs.page_url`。
+
+### 5.2 部署内容
+
+- 构建三站（base 见 §1.4）→ `node scripts/check-bundle-budget.mjs`（回归线 500/650/305）→ `node scripts/gen-prerender.mjs --check`（主站内容页静态 HTML 与数据源一致）→ 合并 `_site/` → 上传 Pages artifact → `deploy-pages`。
+- `workflow_run` 自动部署的 checkout 是**默认分支当前 commit**；因此「回退部署」不能靠重跑旧 run，要靠 revert（§8.5）。
+- `concurrency: pages` 且 `cancel-in-progress: true`：连续 push 时旧部署可能被取消，最终以最后一次成功 deploy 为准；不要并发手动触发多次。
+- AI 中继 Variables 未配置时构建仍成功（页面回退到自带网关/key 形态）；不影响发布 gate。
+
+### 5.3 Pages、域名、缓存 / CDN
+
+- 访问入口：自定义域（`main.esplus-ai.com` / `antdv.esplus-ai.com` / `esui.esplus-ai.com`）与 Pages 直连（`https://liujiaao.github.io/es-plus/`、`/es-plus/es-pc/`、`/es-plus/es-eui/`）。**两个入口都要抽查**；主站在 Pages 下的路径是 `/es-plus/`。
+- GitHub Pages 走 CDN；`index.html` 可能短时缓存，带 hash 的 JS/CSS 会随构建换名。验证时用无痕窗口 / 强刷 / 加 `?v=<timestamp>`；`curl -sI` 看 `cache-control` / `age` / `etag`。
+- 自定义域 HTTPS 证书由 Pages 自动签发/续期；DNS 改动生效有延迟。若自定义域异常而 Pages 直连正常，先查 Pages 自定义域状态与 DNS，再考虑回退。
+- 部署完成时间：Actions deploy 步骤 success 后通常 1–3 分钟全球生效；`live gate` 默认 retries=0，**刚部署完先等 1–2 分钟或加 `--retries=3 --wait=20000`**。
+- 仓库内没有 `CNAME`；不要通过提交 `CNAME` 来「修复」域名（会与 Pages 设置冲突/被覆盖；改域名走 Pages 设置 + DNS + 文案单源）。
+
+### 5.4 部署后检查
+
+- 用实网 gate（§6）做主检查；人工再抽查：
+  - 三站首页 HTTP 200、标题正确、发布态横幅显示「已发布」+ 新版本、无「main 未发布 / 尚未随 npm 发布」；横幅可关闭；390 宽无横向溢出。
+  - 主站关键路由：`/#/two-routes`、`/#/demos/crud`、`/#/demos/composition`、`/#/guide/composition`、`/#/advanced/use-composition`、`/#/capabilities`、`/#/guide/ai-delivery`、`/#/ai-gallery`（含 `order-ops-composition`）；`/guide/why-es-plus/` 版本脚注。
+  - es-pc：首页、`/#/demos/composition`、`/#/fragment-dashboard`；es-eui：`/#/demos/composition`（Vue 2.6 映射工作台，6 行数据、verify/映射证据）、`/#/guide/vue2`、`/#/quickstart`。
+  - 外链：三站互链、GitHub blob/仓库链接、`/llms.txt`、sitemap、robots、RSS 无 404；旧 404 路由回归。
+  - 旧构建下 8 个 404 外链应恢复（发布前子站外链实网 404）。
+- SEO 不在实网 gate 内：由本地 `check:site-seo`、`check:sitemap`、`check:llms`、`check:site-claims` 等守卫覆盖；部署后抽查 `sitemap.xml` / `robots.txt` / `llms.txt` 的域名与 `<loc>` 是否为新构建。
+
+---
+
+## 6. 实网 gate（Release Live Gate）
+
+### 6.1 命令与参数
+
+```bash
+# 发布/部署后跑；需要能访问三站、registry.npmjs.org、github.com；默认无需代理
+npm run release:live-gate
+# 传播/缓存等待（部署刚完成时推荐）
+npm run release:live-gate -- --retries=3 --wait=20000
+# 只查站点（调试用；正式 gate 禁止跳过 npm）
+npm run release:live-gate -- --skip-npm
+# 只要 JSON（仍写结果文件）；或自定义输出
+npm run release:live-gate -- --json --out=.tmp-eval/release/live-gate-prod.json
+```
+
+- 脚本：`scripts/release-live-gate.mjs`；npm script：`release:live-gate`。
+- 参数：`--base-main=<url>`、`--base-pc=<url>`、`--base-eui=<url>`、`--pages=<url>`（默认三站自定义域 + `https://liujiaao.github.io/es-plus/`）、`--skip-npm`、`--json`、`--retries=<n>`、`--wait=<ms>`、`--out=<path>`。**无 `--strict`；默认即硬判据**。
+- 证据文件：`.tmp-eval/release/live-gate.json`（默认每次覆写）；发布前旧线上基线另存 `.tmp-eval/release/live-gate-baseline.json`；人类可读报告 `.tmp-eval/release/report-live-gate.md`。
+- 退出码：`0` = 全通过；`1` = 存在硬失败（`failures[]` 非空）。warning 不判红，但必须在报告里说明。
+- 依赖：Node 20 内置 fetch + 根 `node_modules/playwright`（Chromium）；npm 走公开 `https://registry.npmjs.org/`（不调用需认证接口、不改 `.npmrc`）；不依赖本地 `release-state.json`（期望版本为脚本内常量）；**不 build、不部署**，测的是已上线站点 + 公开 registry + 已发布 tarball。
+- 安全：`--skip-npm` / 局部 base 只用于诊断；**正式通过结论必须来自默认全量跑**，且保留 JSON 证据。
+
+### 6.2 检查项（按脚本实际实现）
+
+| 组 | 检查 |
+|---|---|
+| npm | 8 包 `latest` = 期望版本（显式 `registry.npmjs.org`）；`@es-plus/mcp-server@2.1.0` tarball 200 + 新能力文件（`generate-composition` / `generate-scene` / `verify-artifact` / `patch-config` / `host-protocol` 等）；`@es-plus/shared` tarball 含 `build/scene/composition-v4*` 等 |
+| 工具面 | 23 / 17：尽量从已发布 tarball 离线起 MCP 实测 `tools/list`；做不到则降级 warning 并注明「由 publish workflow / 工具列表核对」 |
+| 三站首页 | 标题、发布态横幅（`已发布` + 新版本；无 `main 未发布` / `尚未随 npm 发布`）、0 pageerror / console error（过滤 GoatCounter / 外部分析 / relay） |
+| 主站路由 | 6 个关键路由 + why 版本脚注 |
+| 子站 | es-pc 首页 / 组合页 / fragment-dashboard；es-eui 首页 / 组合页（h1 精确、6 行、映射证据、0 error）/ guide/vue2 / quickstart ③ 本地链接；8 个旧 404 路由回归 |
+| 可达性 | GitHub Pages 直连、三站自定义域 |
+| 外链 | esplus 站内、GitHub blob 404 为**硬失败**；网络错误 / 5xx / 限流可降级 warning 并在报告标明 |
+| 不包含 | SEO 不做独立检查（由本地 `check:site-seo` / `check:sitemap` / `check:llms` 等覆盖） |
+
+### 6.3 证据与判定
+
+- JSON 顶层：`generatedAt`、`ok`、`targets`、`versions`、`checks[]`（`id` / `group` / `ok` / `expected` / `actual` / `detail`）、`failures[]`、`warnings[]`。
+- 判定：`ok: true` 且 `failures: []` 才算通过；**不要用「页面能打开」替代 gate**，也不要把本地 `check:consistency` 通过当成实网通过。
+- 发布记录里写：gate 命令、时间、`ok`、failures/warnings 数、证据路径；旧线上基线保留，便于对比「发布前失败 → 发布后通过」。
+
+### 6.4 失败处理
+
+| 失败现象 | 处理 |
+|---|---|
+| npm 读数是旧版本 / 某包缺失 | 先等 1–5 分钟（dist-tag 传播）；`npm view <pkg> versions` 确认是否已发布；未发布 → 看 Publish run 日志，按 §4.4 补跑/修复；已发布但 dist-tag 错 → `npm dist-tag` 修正（需权限），不要回滚版本 |
+| tarball / 新能力文件 404 | 包未发全或发错版本；核对 `npm view dist.tarball` 与 `npm pack`；必要时重跑 Publish（未发布包才会发） |
+| 横幅仍是「main 未发布」/旧版本 | `release-state` 未切 released、或 `site-data:gen` 未跑、或 Deploy Docs 未部署新 commit；按 §7 重生成 → 重新部署 → 重跑 gate；注意 CDN 缓存，加 `--retries` |
+| 三站仍是旧构建 / 关键路由 404 | Deploy Docs 没跑或被取消/失败；看 `gh run list --workflow deploy-docs.yml`；确认 `master` 上是收尾 commit；必要时 `--workflow_dispatch` 重部署 |
+| 主站 Pages 直连 404、自定义域正常（或反之） | 检查 base 与入口：Pages 下主站是 `/es-plus/`；确认构建 env `VITE_BASE_URL`；`--pages` 默认包含 Pages 入口 |
+| es-eui 组合页数据/交互失败 | 核对 `generated-vue2` 映射产物、`vue$` alias、`typescript:false`；对照 `ES-PLUS-VUE2-P0C-CLOSURE-2026-12-18.md` 复跑 e2e |
+| 外链/GitHub blob 404 | 硬失败必须修（发布 commit 已推、文件存在、链接正确）；网络类 5xx 可重试，报告里保留 warning |
+| 工具面无法离线实测（降级 warning） | 保留 warning 并在报告注明已由 `tools:list:check` / tarball 核对；如能联网起 MCP，补一次离线实测 |
+
+- 修复后重跑 `npm run release:live-gate -- --retries=3 --wait=20000`；**不要**改脚本期望值来「通过」。
+- gate 不通过时：不要写「实网已通过」；在发布记录记 `failures` 与处理；涉及线上缺陷按 §8 评估回滚。
+
+### 6.5 人工抽查（gate 之外，5–10 分钟）
+
+1. 无痕窗口打开三站自定义域与 Pages 直连；检查标题、横幅（已发布 + 版本 + 23/17 + 关闭）、无 console error。
+2. 主站 `/two-routes`、`/demos/crud`、`/demos/composition` 真交互（查询/编辑/弹窗/图表）；es-pc 组合页；es-eui `/demos/composition`（Vue 2.6 映射，6 行、编辑、PUT/刷新、verify）。
+3. AI 画廊第 11 例 `order-ops-composition`：origin 标 `config`、claim 标注、`composition-plan` 可重放；不冒充 `origin=ai`。
+4. `/guide/ai-delivery`、`/capabilities`、`/guide/why-es-plus/` §7.7 与版本脚注；README / 安装页文案与 npm 一致。
+5. 外链（GitHub blob/仓库、三站互链）、`llms.txt`、`sitemap.xml`、`robots.txt`；390 宽移动视口与深色模式。
+6. npm 包页（README 展示、版本、provenance）；`npx @es-plus/mcp-server@2.1.0` 工具面（23/17）。
+7. 记录抽查人/时间/异常到发布记录或报告。
+
+---
+
+## 7. 发布后收尾
+
+### 7.1 顺序
+
+1. npm 8 包 + tarball + 23/17 + tags 核对通过（§4.3）。
+2. `release-state` → `released`；改 README / 文档 / 横幅 / 能力地图 / 脚注；重生成站点数据 / llms / changelog / subsite docs。
+3. 修守卫与 e2e 里的旧口径硬编码（§7.5）；跑守卫与 `check:release-state`、`check:consistency`。
+4. 收尾 commit → push `master`。
+5. Deploy Docs（Typecheck 绿后自动；否则手动）+ 实网 gate + 发布记录（§10）。
+
+> 本次实际：npm 核对后先把 `release-state` 切了 `released` 并改文档，Deploy Docs 因 Typecheck 红被 skipped（§9.9），随后走手动部署；以最终记录为准。
+
+### 7.2 `release-state` → `released`
+
+```jsonc
+{
+  "channel": "main",
+  "checkedAt": "2026-12-18",
+  "published": {
+    "@es-plus/shared": "2.1.0", "@es-plus/mcp-server": "2.1.0", "@es-plus/cli": "2.1.0",
+    "@es-plus/core": "1.6.0", "@es-plus/vue3": "1.10.0", "@es-plus/vue2": "1.7.0",
+    "@es-plus/adapter-antdv": "1.6.0", "create-es-plus": "0.2.0"
+  },
+  "publishedTools": { "full": 23, "frontDoor": 17 },
+  "pendingChangesets": 0,
+  "unreleased": [],
+  "notice": "本文档对应 main 分支；2026-12-18 已发布 2.1.0 系列：…。自由组合（composition@4 / useComposition）、patch@1、artifact@3、host-protocol@1、verify_artifact 与 23 工具（17 front-door）已随 npm 发布；npx @es-plus/mcp-server 安装到 2.1.0。",
+  "next": [ /* 发布后待办；可为空或写后续计划 */ ],
+  "status": "released",
+  "releaseVersions": { /* 同上 8 包 */ },
+  "releasedAt": "2026-12-18"
+}
+```
+
+- 不要写「已发布」直到 npm 核对完成；不要删除 `releaseVersions`（`publishing` / `released` 都校验）。
+- 切完立即 `npm run check:release-state`；若失败按报错逐项修（`published` 与 package.json、23/17、notice 关键字、README/入门页/横幅文案）。
+
+### 7.3 文档、站点、横幅、脚注、能力地图
+
+**必须同步的读者面文件**（本次实际范围）：
+
+| 类别 | 文件 | 要点 |
+|---|---|---|
+| README | `README.md` / `README.en.md` | 顶部发布态块（已发布 + 8 包 + 23/17 + 发布说明链接）；功能 bullet 去掉「尚未发布」；`npx` 说明；发布说明链接 `RELEASE-NOTES-2.1.0.md` |
+| Why | `docs/why-es-plus.md` / `.en.md`（→ `es-plus-docs/src/docs/` 镜像、`public/md` 镜像） | 顶部发布态、§7.7「发布态：main 已发布」、工具面/`npx` 说明、§8 边界（去掉「当前 main 未发布」）、版本脚注（Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0） |
+| 入门 / 安装 | `es-plus-docs/src/docs/getting-started.md`、`installation.md`（+ `public/md` 镜像） | 顶部/底部提示切「已发布」；安装命令 = 2.1.0；去掉「尚未随 npm 发布」 |
+| 对比 / 路线图 | `comparison(.en).md`、`roadmap(.en).md` | 发布态段落；P0/P1 已完成与 P2 待办；不再写「main 未发布 / 117 changesets 未消费」 |
+| AI 交付 / 案例 | `docs/ai/ai-showcase.md`、`es-plus-docs/src/views/GuideAiDelivery.vue` | 发布态提示切已发布；`order-ops-composition` 的 `origin=config` 边界保持诚实；eval 读数日期 2026-12-16 不复跑 |
+| 演示页 | `es-plus-docs/src/views/DemosCrud.vue`、`DemosComposition.vue`、`docs/demos/crud/README.md` | 去掉「main 分支的新能力尚未随 npm 发布」；改为已随 2.1.0 发布 |
+| 能力地图 | `docs/product/capability-map.json` | `meta.releaseNote`、`release-state` 行（标题/摘要/边界改「已发布」）、`ai-mcp-tools` 边界（旧写 19 工具/main 未发布 → 23/17）、`ai-crud` 案例数（10→11、config 6→7、2 ai/7 config/2 handcrafted）、`composition-three-end` 保持 **partial**、`updatedAt` |
+| 三站横幅 | `es-plus-docs/src/components/layout/ReleaseBanner.vue`、`es-pc/src/components/ReleaseBanner.vue`、`es-eui/src/components/ReleaseBanner.vue` | **保留横幅**；文案切「main 已发布（checkedAt）· npm latest：… · … 已随 npm 发布（23 tools / 17 front-door）」；不得含「main 未发布 / 尚未随 npm 发布」；版本行由 `release-state` 数据推导 |
+| 版本脚注 | `docs/why-es-plus*.md`、README、`es-eui/src/views/guide/introduction.vue` 等 | 与 8 包一致；本次 es-eui 时间线加 v1.7.0；`check:doc-numbers` / `check:site-claims` 校验 |
+| 变更日志 | `es-plus-docs/src/docs/changelog.md`、`public/md/guide/changelog.md` | 只由 `changelog:gen` 生成，勿手改 |
+| 历史文档 | 根 `ES-PLUS-*.md`、`ES-PLUS-VUE2-*`、`ES-PLUS-P2-*` 等 | 历史收口记录不是读者面；**不要**为发布回改历史记录（真要改，另写新记录） |
+
+- 三站横幅**不能删**：`check:release-state` 的 released 分支要求横幅含 `versionLine` 与「已发布」，且不含未发布字样。`ReleaseBanner.vue` 的模板文案与 `versionLine`（取 5 个核心包 + 等 N 包）由 `release-state` 数据驱动。
+- README / 安装页 / 站点提示中的 `发布态（2026-12-18）` 日期来自 `release-state.checkedAt`；released 校验要求 README 含 `发布态（<checkedAt>）`、`已发布`、新 mcp-server 版本。
+- 历史提示：`docs/demos/crud/README.md`、`DemosCrud.vue` 也曾带「main 未发布」，本次一并清掉（收尾时用 `grep`/`git grep` 全文搜「main 未发布 / 尚未随 npm 发布 / not yet published」确认清零——历史报告/变更日志中的旧记录除外，读者面为 0）。
+
+### 7.4 生成命令（收尾）
+
+```bash
+npm run docs:sync            # 根 docs/ → 站点镜像（why 等）
+npm run site-data:gen        # release-state / capability-map 等 → 三站 generated/
+npm run llms:gen             # llms.txt + 每页 .md 镜像（含 public/md）
+npm run subsite-docs:gen     # 主站 md → 子站生成片段
+npm run changelog:gen        # 各包 CHANGELOG → 站点 changelog + 镜像
+# 三站 ReleaseBanner 读取的 generated/release-state.js 由 site-data:gen 更新
+```
+
+- 生成后再跑：`npm run check:release-state`、`npm run check:site-claims`、`npm run check:doc-numbers`、`npm run check:guide-pages`、`npm run check:llms`、`npm run check:changelog`、`npm run check:subsite-docs`、`npm run check:site-data`、`npm run check:ai-cases`、`npm run check:ai-evidence`、`npm run tools:list:check`。
+- 最后 `npm run check:consistency`（201/201）与三站 build/budget；跑了生成器就重跑 e2e（至少主站 + es-eui 映射 + vue2）。
+
+### 7.5 守卫与 e2e 的旧口径硬编码（必须一起改）
+
+| 位置 | 旧口径 | 改为 |
+|---|---|---|
+| `scripts/check-guide-pages.mjs:75` | 要求 `GuideAiDelivery.vue` 含「main 未发布」或「尚未随 npm 发布」 | released 后断言已发布 / 不再要求未发布；否则 `check:consistency` 必红 |
+| `__tests__/e2e-runtime/tests/guide-pages.spec.ts:538` | 断言 release state 含 `"version": "2.0.0"` | 新版本（2.1.0） |
+| 同文件 `:614` / `:617` | 断言 `2.0.0`、`full 19 个 / front-door 15 个` | `23` / `17` 与 2.1.0 |
+| `scripts/check-release-state.mjs` | 已支持三态；released 分支要求 23/17、8 包、notice | 一般无需改；若改发布口径同步这里 |
+| `docs/product/capability-map.json` | release-state 行、ai-mcp-tools 边界、ai-crud 案例数、meta.releaseNote | 见 §7.3；`check:ai-cases --strict-coverage` / `check:capability-ledger` 会咬 |
+| benchmark 页 | `493.3 / 638.4 / 298.1`（与发布构建一致；±0.2 KB 构建波动） | 发布构建同组读数；`check:bundle-budget` 容差 1 KB |
+| `scripts/check-site-claims.mjs` / `check-doc-numbers.mjs` | 可能含版本 / 工具数 / 案例数断言 | 以 `check:consistency` 报错为准逐个同步 |
+| `scripts/check-guard-wiring.mjs` | 若 workflow 未接线 `check:site-shells` 会红 | 见 §9.2 / §9.9；不要用 EXCLUDED 掩盖真实接线缺失 |
+
+### 7.6 提交与 tag 对齐
+
+- 发布后收尾**单独 commit**（如 `docs(release): 2.1.0 发布后收尾 — release-state released / 撤 main 未发布 / 三站文案与数据`），push 到 `master`。
+- **tag 不移动**：per-package tag 指向 version commit（本次 `ebe5f4db`）；收尾 commit 在其后属于正常历史。`git describe` / tag 溯源仍指向含版本号与 CHANGELOG 的提交。
+- 若要打「发布总 tag」：用 `v2.1.0` 另打在收尾 commit 或 version commit 均可（**不要**用它替代 per-package tag）；不要移动已推的 per-package tag。
+- 收尾 commit 后确认：`git log --oneline -3`、`git status` 干净、`npm run check:release-state`、`check:consistency`；再触发/等待 Deploy Docs 与 live gate。
+- 发布记录（§10）补齐：Deploy Docs run id、live gate 结论、收尾 commit SHA、tag 清单、遗留项。
+
+### 7.7 收尾验收
+
+- [ ] `npm view` 8 包 = 目标版本；tarball / unpkg 可访问；23/17 有证据。
+- [ ] 8 个 per-package tag 存在且指向 version commit。
+- [ ] `release-state`: `released`、8 包、23/17、`unreleased: []`、notice 含已发布/2.1.0；`npm run check:release-state` 通过。
+- [ ] 读者面全文搜索：无「main 未发布」「尚未随 npm 发布」「not yet published」（历史报告/CHANGELOG 除外）。
+- [ ] 三站横幅保留且显示已发布；三站 build + budget 通过；`check:prerender` 通过。
+- [ ] `check:consistency` 201/201；`check:guide-pages` / `check:site-claims` / `check:doc-numbers` / `check:llms` / `check:changelog` / `tools:list:check` 通过。
+- [ ] Deploy Docs 成功（记录 run id）；三站自定义域 + Pages 直连可访问。
+- [ ] `npm run release:live-gate` 通过；`.tmp-eval/release/live-gate.json` `ok: true`；报告与 baseline 留存；人工抽查完成。
+- [ ] 发布记录（§10）无未填占位；遗留项（Vue2 A、origin=ai、英文 54 页、a11y 残余、主站性能、CI 修复/补推 workflow）已登记。
+
+---
+
+## 8. 回滚
+
+先分清阶段：**未发布**（npm 未动）→ **部分发布** → **已发布**。npm 版本不能覆盖；回滚通常是「弃用 + 发 patch」或「代码/站点回退」，不是删版本。
+
+### 8.1 未发布（Publish 前 / Publish 失败且未发任何包）
+
+- 未 push：直接 `git reset --hard <pre-release-sha>`（或 `git revert` version commit），恢复 `.changeset/*.md`，`release-state` 回 `unreleased`；重跑 `check:release-state`。
+- 已 push 到 master 但未发布：`git revert <version-commit>`（保留历史，避免强推 master）→ push；恢复 changeset 文件与 `unreleased` 状态；若已触发 Publish 失败，确认 registry 无新版本与残留 tag 后清理。
+- 残留 tag（runner 上的 tag 随失败消失一般无残留；如有）：`git push origin :refs/tags/<tag>` 删除远端，再删本地。
+
+### 8.2 部分发布（部分包已上 npm）
+
+- 先 `npm view` 逐包确认；**不要把部分发布时间线当成失败回滚**：
+  - 发布内容正确、只是缺包：补跑 Publish（未发包会发；已发包跳过）；补推缺失 tag（§4.3）。
+  - 某包内容有缺陷：对该包 `npm deprecate <pkg>@<ver> "原因 + 修复版本"`，随后按正常 changeset 流程发 patch（§8.3）；其余正常包保持。
+  - 版本号/依赖关系错了（如内链范围不对）：弃用相关版本 + 发 patch 修正；不要尝试复用版本号。
+- 未发的包可取消（回退 version commit 中对应包版本与 changeset；但 shared/mcp/cli 是 linked，改动要一致评估）。
+
+### 8.3 已发布（ npm 版本不可覆盖）
+
+**首选：deprecate + patch。**
+
+```bash
+# 1) 标记问题版本（不会删除包；安装者会看到警告）
+npm deprecate @es-plus/vue3@1.10.0 "已知问题：…；请升级到 1.10.1" --registry=https://registry.npmjs.org
+
+# 2) 正常发 patch：记录 changeset（patch）→ npx changeset version → commit & push → Publish
+#    patch 版本通过 OIDC 发布；不要本地 npm publish
+```
+
+- 如需把 `latest` 临时指回旧版本（仅在确认新版本不可用时）：
+  ```bash
+  npm dist-tag add @es-plus/vue3@1.9.0 latest --registry=https://registry.npmjs.org
+  npm dist-tag ls @es-plus/vue3 --registry=https://registry.npmjs.org
+  ```
+  注意这会让文档/发布态与 npm 再次错位；应同步 `release-state` 与文档，或尽快发修复版把 latest 指回。推荐优先发 patch。
+- `npm unpublish` 只在极端情况（发布错版本/泄露敏感信息）且**发布 72 小时内、无其他包依赖**时考虑；可能被 registry 拒绝、且会破坏已装用户；使用前先确认 `npm view` 依赖与团队决策，并记录。
+- 已发布包的内容/元数据不可原地修改；纠正只能发新版本。
+- provenance / tarball 问题：弃用问题版本 + 发 patch；检查 `repository.url` 等元信息，避免 E422 复发。
+
+### 8.4 tag 回滚 / 修正
+
+```bash
+# 删除错误 tag（本地 + 远端）
+git tag -d '@es-plus/vue3@1.10.0'
+git push origin :refs/tags/@es-plus/vue3@1.10.0
+
+# 在正确 commit 上补建（annotated；格式参考 changesets / deep-analysis-report §五）
+git tag -a '@es-plus/vue3@1.10.0' <commit> -m '@es-plus/vue3@1.10.0'
+git push origin '@es-plus/vue3@1.10.0'
+```
+
+- 只删/改**错误**的 tag；正常已发布 tag 不移动。重推时只推具体 tag，**不要 `git push --tags`**（可能把本地备份 tag 一起推上去）。
+- `git push origin --tags` 被拒（非 fast-forward/已存在）时先 `git ls-remote --tags origin` 对齐，再决定补建或删除；不要 `--force` 覆盖面广的历史。
+
+### 8.5 Pages 回退
+
+- 推荐：`git revert <问题 commit>` → push `master` → Typecheck 成功后自动 Deploy Docs（或 `gh workflow run deploy-docs.yml --ref master` 手动）。
+- **不要依赖重跑旧 Deploy Docs run**：`workflow_run` 的 checkout 取默认分支当前 commit，旧 run 重跑不一定回到旧产物。
+- Pages 环境部署记录可查看当前/历史 deployment，但回滚以「revert 后重新部署」为准；自定义域与 DNS 不受影响。
+- 回退后重跑 `live-gate`，确认三站页面与横幅恢复；记录在发布记录。
+- 若只是 CDN 缓存：先 `--retries`/无痕/加 `?v=` 复核，别把缓存问题当代码回退。
+
+### 8.6 文档 / release-state 回滚
+
+- 文档误改：`git revert` 对应收尾 commit，或按发布前文本恢复；重跑生成器（`docs:sync` / `site-data:gen` / `llms:gen` / `changelog:gen`）；再跑 `check:release-state`、`check:consistency`。
+- `release-state` 回滚原则：**必须反映 npm 真实状态**。
+  - npm 已发布但文档出错：保持 `released`，回滚文案/生成物后重新部署；不要退回 `unreleased`（会与 npm 矛盾）。
+  - npm 未发布/发布失败：回 `publishing` 或 `unreleased`，`published` 用旧读数；恢复「main 未发布」提示与横幅；重生成三站数据；`check:release-state`。
+  - 部分发布：不要写 `released`（要求 8 包全到位）；按实际情况保持 `publishing` + 旧 `published`，或单独评估；文档不得宣称 8 包全部已发布。
+- 回滚后复跑 live gate / 发布记录；若需重新发布，回到 §3–§6。
+
+### 8.7 回滚后核对
+
+- `npm view` 8 包 + dist-tags；tarball/unpkg；tag 列表；`release-state` 与 `check:release-state`；`check:consistency`；三站 + `live-gate`；发布记录写清回滚原因、影响版本、修复/下次发布计划。
+
+---
+
+## 9. 故障排查
+
+### 9.1 GitHub 直连受限与本地 CONNECT 代理（本机环境）
+
+- 现象：`github.com:443` 直连受限（本次 `20.205.243.166` 不通；部分 GitHub 边缘 IP 可用）；`git push` / `git fetch` 超时或 reset。GitHub API/`gh` 与三站/registry 可直连的情况不一定相同（本次 `gh run` 可用）。
+- 本次临时方案（仅本地）：`.tmp-eval/release/gh-proxy.mjs` 起一个本地 CONNECT 代理（`127.0.0.1:8899`），把 `github.com:443` 隧道到可用边缘 IP；TLS 仍由客户端端到端校验证书。用法：
+  ```powershell
+  node .tmp-eval/release/gh-proxy.mjs      # 另开一个终端；或后台 job
+  # 推送时让 git 走代理（不改全局配置）
+  git -c http.proxy=http://127.0.0.1:8899 -c http.postBuffer=524288000 push origin release-live:master
+  ```
+  - 该脚本/端口/IP 是**环境临时措施**，属于被 gitignore 的 `.tmp-eval/`；**不得提交、不得写进 README/CI、不得把凭据/代理地址写入仓库**。用完停掉进程；发布后清理。
+  - 不要关闭 TLS 校验（`http.sslVerify=false`）来绕过；不要把代理写进 `git config --global` / `.npmrc`；不要用不可信镜像。
+  - 若走系统代理：`HTTPS_PROXY` / `HTTP_PROXY` 只对当前 shell 生效；npm/gh 行为不同，逐工具验证。
+- 排查：`git ls-remote origin`、`gh auth status`、`curl -sI https://github.com`（可用时）；确认远端仍是 `https://github.com/liujiaao/es-plus.git`。
+
+### 9.2 OAuth token 缺 `workflow` scope（本次实际踩坑）
+
+- 现象：push 含 `.github/workflows/*.yml` 的 commit 被拒：
+  `! [remote rejected] master -> master (refusing to allow an OAuth App to create or update workflow ... without workflow scope)`。
+- 本次处理（**临时**）：在推送前用一个 commit（`b144f1b3`）把 4 个 workflow 文件恢复为远端版本，使发版 commit 可推；改进版保存在本地分支 **`backup/pre-release-workflows`**（未推送），发版后需用带 `workflow` scope 的凭据补推：
+  - 涉及 4 个文件：`.github/workflows/{e2e,eval-llm,scaffold-smoke,typecheck}.yml`；
+  - 改进内容：E2E 补 `create-es-plus` 单测、子站依赖与 `es-pc`/`es-eui` dist 构建、runtime e2e 覆盖子站；typecheck 增加 `site-artifacts` job（`check:site-shells` / 三站 budget / prerender 接线）、docs-build 内预算与 prerender、golden 分片并行（原单 job 60 分钟超时风险）；
+  - 修复方式：`gh auth refresh -s workflow`（浏览器授权）或换带 `workflow` scope 的 PAT/网页端编辑，然后从 `backup/pre-release-workflows` 取这 4 个文件提交并 push；**不要**用 `--force` 覆盖远端新提交。
+- 后果（本次实测）：因这 4 个 workflow 被回退，CI 的 `check:guard-wiring` 报 `check:site-shells` 未接线、`runtime e2e` 因未构建子站 dist 超时；发布后需补推修复（见 §9.9 与发布记录）。
+- 以后：发布 commit 尽量不夹带 workflow 改动；必须改时提前确认 token scope。`gh auth status` 可直接看 scopes（本次：`gist, read:org, repo`）。
+
+### 9.3 OIDC / Trusted Publisher（`ENEEDAUTH` / `E401` / `E422`）
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `ENEEDAUTH This command requires you to be logged in to https://registry.npmjs.org`（Publish 步骤） | 该包未配 Trusted Publisher（npm 没有可交换 OIDC 的对象，回退匿名/token 失败） | 在 npmjs.com 为该包配 Trusted Publisher（liujiaao / es-plus / `publish.yml` / Environment 留空）；逐包确认 8 个 |
+| `E401 Unauthorized` / 带凭据请求失败 | runner/仓库 `.npmrc` 有 `_authToken`（如重新加了 `registry-url`）或本地 token 干扰 | workflow 的 `Assert no npm auth token` 守卫会先失败；移除 `registry-url`、不要注入 token；OIDC 不需 token |
+| `E422` / `Error verifying sigstore provenance bundle` / `"repository.url" is ""` | 包 `package.json` 缺/错 `repository`（provenance 校验要求与 GitHub 仓库一致） | 补齐 `repository`（`https://github.com/liujiaao/es-plus`）与 license/description 等元信息；所有要发布的包逐一对齐；provenance 警告不可忽略 |
+| `EBADENGINE`（Upgrade npm 步骤） | 用了 `npm@latest`（npm 12 需要 Node ≥22） | 保持 `npm@^11.5.0`（Node 20 兼容且满足 Trusted Publishing ≥11.5） |
+| 部分包成功、部分失败 | changesets 逐个尝试后统一抛错；或某个包元信息/权限问题 | 以 `npm view` 为准；修对应包后重跑 Publish；已发布包会跳过；补 tag |
+| `npm publish`（本地）403 / 401 | 本地 token 写权限被 registry 限制/失效 | **不要本地发布**；只走 Actions OIDC |
+
+- workflow 权限必须同时有 `contents: write`（推 tag）与 `id-token: write`（OIDC）；`workflow_dispatch` 是唯一触发器；不要监听 tag push。
+- npm 账号/包权限：`npm owner ls <pkg>`、npmjs.com 包 Settings；新增维护者/转移包会影响 Trusted Publisher 配置（需重新核对）。
+- 首次发布新包：先创建包/首发（token 或既有流程），再配 Trusted Publisher；本仓库 8 包均已存在。
+
+### 9.4 npm 401 / 403 / OTP / 本地 token
+
+- 本机 npm token 已无效/受限：**本地不要 `npm publish` / `changeset publish`**；也不要为了「试试」去 `npm login` 把凭据写进仓库/脚本。
+- `EOTP`（需要 2FA OTP）：本地交互式发布才会遇到；OIDC 发布不需要。不要在 CI 里加 OTP/token。
+- `403 You cannot publish over the previously published versions`：版本已存在（重跑/版本冲突）；不能覆盖 → 走 patch 或 deprecate；先 `npm view <pkg> versions` 确认。
+- `403` 但版本不存在：检查包权限 / Trusted Publisher / provenance 元信息；看 Publish 日志具体报错，不要盲目重试。
+- 只读核对用 `npm whoami` / `npm view` / `npm owner ls`（`--registry=https://registry.npmjs.org`）；写操作只走 Actions。
+
+### 9.5 npm registry 镜像（npmmirror）
+
+- 本机默认 registry 可能是 `npmmirror`，读数会滞后/缺新版本。**所有核对显式加 `--registry=https://registry.npmjs.org`**：
+  ```bash
+  npm view @es-plus/mcp-server version --registry=https://registry.npmjs.org
+  npm view @es-plus/core dist-tags --registry=https://registry.npmjs.org
+  ```
+- `npm pack` 同样加 `--registry=https://registry.npmjs.org`；`npx` 验证已发布内容时可临时 `npm_config_registry=https://registry.npmjs.org`（只影响该命令，不要全局改配置）。
+- 不要为「让读数变新」去清镜像缓存/改全局 npmrc；以官方源 + unpkg 为准。实网 gate 脚本内部直接 fetch 官方 registry，不读 `.npmrc`。
+- 现象：`core`/`vue3` 的 `latest` 比其它包晚约 5 分钟；`versions` / unpkg 先可用。先重查，不要立刻判定发布失败。
+
+### 9.6 E2E 端口占用与子站 dist 缺失
+
+- 端口：`51730`（vue2）、`51731`（docs）、`51740`（table）、`51750`（es-pc）、`51751`（es-eui）；配置 `--strictPort`，被占用即失败（常见于上次 e2e/dev 进程未退）。
+  ```powershell
+  Get-NetTCPConnection -LocalPort 51730,51731,51740,51750,51751 -ErrorAction SilentlyContinue | Select-Object LocalPort,OwningProcess
+  Get-Process -Id <pid> | Select-Object Id,ProcessName,Path
+  Stop-Process -Id <pid>        # 确认是该仓库的残留进程再杀
+  ```
+  ```bash
+  # bash
+  netstat -ano | grep -E '51730|51731|51740|51750|51751'
+  ```
+- `Timed out waiting 120000ms from config.webServer`：先看 webServer 命令是否报错；**子站 e2e（`subsite-pc` / `subsite-eui`）打的是构建产物**，必须先构建 `es-pc` / `es-eui` 的 dist（CI 旧 `e2e.yml` 就因缺这一步超时，见 §9.9）；也检查依赖是否安装（`es-pc` / `es-eui` 各自 `npm ci --legacy-peer-deps`）。
+- 不要同时跑多份 `test:e2e:runtime`；先 `Ctrl+C`/kill 上一个 Playwright/webServer 进程，再重跑。
+
+### 9.7 dev server 配置不热更（es-eui 8080 空白）
+
+- 现象：`localhost:8080/#/demos/composition` 左栏/顶栏正常、正文空白；控制台 `defineComponent is not a function` + `App` 的 `isComponent` 未定义 warning。
+- 根因：8080 dev server 进程启动早于 `es-eui/vue.config.js` 的 C 映射改动（`vue$` → `@es-plus/vue2/vue26`）。`resolve.alias` 是 webpack **启动期配置，HMR 不热更**；HMR 加载了新页面/生成物，但 `vue$` 仍解析到真实 Vue 2.6 → 生成片段的 `defineComponent` 为 undefined。**不是代码/shim 缺陷**；生产构建/Playwright（dist）已用新 alias。
+- 处理：重启 es-eui dev server（结束旧进程 → `npm run serve`）；必要时清 `node_modules/.cache`。文档已写入 `packages/vue2/README.md` 与 `docs/vue2.md`；`es-eui/src/App.vue` 的 `is-component` 误用也已修（`isComponents`）。
+- 凡改 `vue.config.js` / `vite.config.*` 的 alias / base / define，一律**重启 dev server**，别指望 HMR。
+
+### 9.8 版本 / Release 冲突（`releases` 相关）
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `No unpublished projects to publish` 且 exit 0 | `.changeset/version` 没做，或 8 包已全发布 | 发布前确认 changeset 已消费；已发布则核对 `npm view` / tag；不要当作「刚发布成功」 |
+| `EPUBLISHCONFLICT` / `403 cannot publish over previously published versions` | 同版本已存在（重跑/手工改版本/部分发布后再发） | 不覆盖；确认 registry；弃用 + patch；或只补发未发布包 |
+| Publish 绿灯但某包/某 tag 缺 | 部分发布 / `Push release tags` 被跳过 / runner tag 丢失 | 以 `npm view` + `git ls-remote --tags` 为准；补发/补 tag（§4.3） |
+| 本地 / 远端 tag 同名但指向不同 commit | 手工补 tag / 重打 tag / 历史回滚 | 先确认 npm 版本内容；正确 commit 上补建（`git tag -f` 仅用于未消费/错误 tag）；不移动已发布正常 tag；delete + re-push 只针对错误 tag |
+| `gh release create` 报 `release already exists` / tag 已被占用 | GitHub Releases 与 tag 冲突；仓库历史只有 `v1.0.1`/`v1.0.2` | 发布流程不自动建 Release；要建时先 `gh release view <tag>`；已存在则编辑/删除 Release（不删包 tag），或换用未被占用的说明性 tag；**不要**为建 Release 重打 npm 包 tag |
+| 版本号 / CHANGELOG / release-state 不一致 | 只改了部分文件；手工改了 package.json 没跑 changeset；release-state 未同步 | 回 §3 用 `changeset version` 重算；`check:release-state` / `check:doc-numbers` / `check:distribution` 逐项修；不要手改 CHANGELOG 历史 |
+| tag 格式冲突：`v2.1.0` vs `@es-plus/*@2.1.0` | changesets 用 per-package tag；旧 workflow 曾监听 `v*` | 以 per-package tag 为准；`v*` 可作为发布说明 tag，但不要依赖它触发发布 |
+
+### 9.9 CI / Typecheck 红导致 Deploy Docs 被跳过（本次实测）
+
+本次（`b144f1b3`）Publish 成功但自动 Deploy Docs **skipped**，因为 `Typecheck` run `50249049398` 失败。根因与处理：
+
+1. **fresh CI 上 shared 构建早于 core**：`Build @es-plus/shared` 报 `Cannot find module '@es-plus/core'`（golden / golden-compile / e2e 6 组合 / 部分单测）；`Typecheck(core)` 报 `__tests__/request-d8b-map.spec.ts` 自引用 `@es-plus/core` 找不到（core 未先 build）。本地因 `build/` 已存在看不到。
+   - 修：在 `e2e.yml` / `typecheck.yml` 的 shared、golden、golden-compile 之前先构建 core；`typecheck(core)` 先构建 core（或把自引用测试改为相对导入 / tsconfig paths）；`shared` 也可加 `prebuild` 构建 core（非 workflow 兜底）。这些改动触及 workflow 时需 `workflow` scope。
+2. **`tools/list` 快照过期**：CI 报 `源码指纹 0efc14a1 ≠ 快照 a4b96da`；本地 `tools-list-snapshot --check` 通过（29.4/352.8），而 15:27 本地 consistency 为 29.5/354.9 → 本地 `node_modules` 与新的 `package-lock` 不同步。
+   - 修：`npm ci --legacy-peer-deps` → `npm run build:packages` → `npm run tools:list:snapshot` → 确认 `tools:list:check`、`check:surface-budget`、`check:doc-numbers`（29.4/352.8 与文档数字）→ 提交。
+3. **`check:guard-wiring` 失败**：`check:site-shells` 未接线 —— 因为改进版 `typecheck.yml`（`site-artifacts` job）未推，4 个 workflow 是远端旧版。
+   - 修：补推 `backup/pre-release-workflows` 的 workflow 改进（§9.2）；短期可在 `check-guard-wiring` 的 EXCLUDED 登记，但那是掩盖，应尽快接线。
+4. **E2E run 失败**（`50249049535`）：unit tests (core/shared)、6 组合（同 1 的 shared→core 构建）、runtime e2e 超时（旧 `e2e.yml` 未构建 es-pc/es-eui dist，见 §9.6/§9.2）。
+   - 修：同 1 + 推送 backup 的 e2e 改进（子站构建、`create-es-plus` 单测、runtime e2e 子站覆盖）。
+5. **临时部署**：`gh workflow run deploy-docs.yml --ref master`（手动触发绕过 Typecheck 门控；前提是 `master` 上站点 commit 已验证，且三站 docs-build 在 Typecheck 中已 success）。之后尽快修 CI 并重跑，别长期依赖手动部署。
+- 另注：`check:release-state` 在 `consistency` 内；改 `release-state` / 横幅 / README 时若不同步，CI 会红 —— 本地 `check:consistency` 要先过再 push（但本地依赖/构建状态必须与 CI 一致，否则会出现「本地绿、CI 红」）。
+
+### 9.10 生成物陈旧 / 守卫失败
+
+- 症状：`check:composition-demo` / `check:crud-demo` / `check:ai-cases` / `check:artifact-freshness` / `check:changelog` / `check:llms` 红；或站点展示旧版本/旧指纹。
+- 处理：按 §3.4 / §7.4 重跑对应生成器；**只改单源**；重生成后跑守卫与 e2e；`--check` 是逐字节比对，不要手改生成物「对齐」。
+- 版本升级后 `GENERATOR_VERSION` 变化会改变 artifact 指纹与 `envelope.json` / `provenance.json`，这是预期的；不要为保持旧指纹而跳过同步。
+
+### 9.11 其他
+
+- **npm dist-tag 传播延迟**：`core`/`vue3` 此次晚约 5 分钟；等 1–5 分钟重查；用 `versions` / unpkg 区分。
+- **`gh run` / API 与 git 网络差异**：本次 `gh` 可直连而 `github.com:443` 推送需代理；分别验证。
+- **PowerShell / UTF-8**：Windows PowerShell 里 `Get-Content` 读中文可能乱码（历史输出），核对文件用编辑器/`read` 工具或 Node；命令里包名/版本用 ASCII。
+- **`node_modules` 与 lock 不同步**：本地绿、CI 红时优先怀疑；`npm ci --legacy-peer-deps` 重建后重跑关键守卫。
+- **Actions 超时/取消**：golden 全量编译旧版单 job 约 40 分钟、60 分钟超时被记 `cancelled`（会阻断 Deploy）；backup 版已分片（4 shard × 30 分钟）。若再次遇超时，先看 workflow 是否为旧版。
+
+---
+
+## 10. 发布记录（2026-12-18）
+
+> 本节记录本次 2.1.0 的实际执行；`<待补>` 由发布负责人（root）在部署/实网 gate 完成后补齐。**以实际为准**。
+
+### 10.1 已核实事实
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 版本提交 | `ebe5f4db`：消费 117 changesets；shared/mcp/cli 2.1.0、core 1.6.0、vue3 1.10.0、vue2 1.7.0、antdv 1.6.0、create-es-plus 0.2.0 | `git show --stat ebe5f4db` |
+| 版本联动 | `GENERATOR_VERSION` 2.0.0→2.1.0；`server.json` 2.1.0；`package-lock.json` 同步；why 脚注 / es-eui 时间线 / changelog / release-state（publishing→released） | 版本提交 + `check:release-state` |
+| 重生成/核对 | composition/crud demo、order-ops 案例、es-eui 映射产物；`envelope.json` / `docs/demos/crud/*` 指纹随版本更新；`--check` 通过 | 版本提交、`ES-PLUS-VUE2-P0C-CLOSURE-2026-12-18.md` |
+| 一致性 | `check:consistency` **201/201**（153.6s，15:27） | `.tmp-eval/release/consistency-A2.log` |
+| 构建/预算 | docs 493.3 / es-pc 638.4 / es-eui 298.1 KB gz；回归线 500/650/305；目标线未达（已知库侧） | `.tmp-eval/release/budget-A.log` |
+| e2e | main 68 / es-pc 6（6 skipped）/ es-eui 10（1 skipped）/ vue2 46（passed）；以实跑为准 | `ES-PLUS-VUE2-P0C-CLOSURE-2026-12-18.md`、`.tmp-eval/vue2-p0/` |
+| Publish | run **50249062022** success（5m47s）；8 包已发布；8 个 per-package tag 已推 | `gh run view 50249062022`、`.tmp-eval/release/ci-publish.log`、`git ls-remote --tags` |
+| npm 核对（15:44） | shared 2.1.0 / mcp 2.1.0 / cli 2.1.0 / core 1.6.0 / vue3 1.10.0 / vue2 1.7.0 / antdv 1.6.0 / create-es-plus 0.2.0；`latest` 全部到位（core/vue3 曾延迟约 5 分钟）；unpkg 200 | `npm view … --registry=https://registry.npmjs.org` |
+| release-state | `released`；published 8 包；23/17；`unreleased: []`；`releasedAt: 2026-12-18` | `docs/product/release-state.json` |
+| 推送 | `release-live -> master`（`b144f1b3`）；OAuth token 无 `workflow` scope，4 个 workflow 保留为远端版本；改好版在本地 `backup/pre-release-workflows` | `push-A.log` / `push-A2.log`、`git diff HEAD backup/pre-release-workflows` |
+| 自动 Deploy | **skipped**（run `50249554958`）：Typecheck `50249049398` 失败（见 §9.9 与 `.tmp-eval/release/ci-typecheck-failed.log`、`ci-e2e-failed.log`） | `gh run view` |
+| 手动 Deploy Docs | `<待补：run id / 结果 / 时间>` | `gh run list --workflow deploy-docs.yml` |
+| 实网 gate | `<待补：命令 / ok / failures / warnings / 时间>`；证据 `.tmp-eval/release/live-gate.json`、`.tmp-eval/release/report-live-gate.md`、基线 `live-gate-baseline.json` | 待跑/待补（部署后） |
+| 收尾 commit | `<待补：SHA>`（release-state released / 文档 / 横幅 / 生成物 / 守卫 / 本文件 / 发布说明） | `git log` |
+| 发布说明 | `RELEASE-NOTES-2.1.0.md`（根目录） | — |
+| 外部登记 | MCP 官方 Registry：`<待补：是否已 mcp-publisher publish 2.1.0>`；GitHub Release：`<待补：未建 / 已建>` | `server.json`、registry / Releases 页面 |
+| 三站 URL | main https://main.esplus-ai.com/ · es-pc https://antdv.esplus-ai.com/ · es-eui https://esui.esplus-ai.com/ · Pages https://liujiaao.github.io/es-plus/ | — |
+
+### 10.2 本次已知问题 / 后续
+
+1. **CI 红**：Typecheck（Consistency / golden / golden-compile / Typecheck(core)）与 E2E 失败（shared→core 构建顺序、tools 快照、guard-wiring、runtime e2e 子站 dist）——根因与修复见 §9.9；**4 个 workflow 改进待用 `workflow` scope 补推**（`backup/pre-release-workflows`）。
+2. **发布后文档/守卫残留**（收尾时逐项清零）：`capability-map.json` 旧口径已对齐（releaseNote / release-state / ai-mcp-tools / ai-crud / ai-origin-claim / ai-artifact；15:58 复核），对应生成物由 root 重生成；仍未清：`guide-pages.spec.ts` 旧 2.0.0/19/15 断言、`check-guide-pages.mjs:75`、benchmark 页 493.4/638.2/298.2 与构建差 0.1–0.2 KB（见 §7.5）；`scripts/check-guide-pages.mjs` / e2e 硬编码清单同步在 `.tmp-eval/release/report-docs.md`。
+3. **实网 gate / Deploy Docs 状态**：以 §10.1 占位补全为准；在补齐前不得在 README/站点/发布说明中宣称「三站已上线」「实网已通过」。
+4. **未随本次发布完成的能力/边界**：Vue2 方案 A（es-eui 升 2.7）未做；AI 组合 `origin=ai` 仍缺（`order-ops-composition` 是 `origin=config`，不冒充 AI）；英文 54 页未译；a11y 残余（库内小目标/对比度/重复 id 等）；主站性能优化（Element Plus 288.8 KB、AntDV 图标等）；`composition-three-end` 保持 **partial**（2.6 需映射 + `typescript:false`，2.7 也需 TS 设置；as-is 仍 `not-runnable-as-is`）；Vue2 已 EOL；eval 读数沿用 2026-12-16（未复跑）。
+5. **环境清理**：停止本地 CONNECT 代理；删除 `npm pack` 产生的 tgz；确认 `.tmp-eval/` 未被跟踪（`git status --porcelain`）；临时脚本/代理地址不得入库。
+
+---
+
+## 附：命令速查
+
+```bash
+# 发布前
+npm run check:consistency            # 201/201
+npm run tools:list:check
+npm run check:composition-demo && npm run check:crud-demo
+node scripts/gen-eui-composition-demo.mjs --check
+node scripts/gen-ai-composition-case.mjs --check
+npm run check:release-state
+npm run build:packages && npm run typecheck
+# 三站 build 后：
+node scripts/check-bundle-budget.mjs && node scripts/gen-prerender.mjs --check
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-gallery-docs
+npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=vue2
+
+# 发版
 npx changeset version
-git add -A && git commit -m "chore: version packages"
+git add -A && git commit -m "chore(release): ..."
+git push origin release-live:master
+gh workflow run publish.yml --ref master
+gh run list --workflow publish.yml --limit 3
 
-# 2) 推送提交后，到 GitHub → Actions → Publish → Run workflow
+# 核对（显式官方源）
+for p in @es-plus/shared @es-plus/mcp-server @es-plus/cli @es-plus/core @es-plus/vue3 @es-plus/vue2 @es-plus/adapter-antdv create-es-plus; do
+  printf '%-28s %s\n' "$p" "$(npm view "$p" version --registry=https://registry.npmjs.org)"
+done
+git ls-remote --tags origin | Select-String '2.1.0|1.6.0|1.10.0|1.7.0|0.2.0'
+
+# 收尾
+npm run docs:sync && npm run site-data:gen && npm run llms:gen && npm run subsite-docs:gen && npm run changelog:gen
+npm run check:release-state && npm run check:site-claims && npm run check:doc-numbers && npm run check:guide-pages
+npm run check:consistency
+
+# 部署与实网
+gh workflow run deploy-docs.yml --ref master      # Typecheck 红时手动；绿时自动
+npm run release:live-gate -- --retries=3 --wait=20000
 ```
 
-工作流会依次：构建全部包 → `changeset publish`（按依赖拓扑排序，先 `shared`，再 `cli` / `mcp-server` 与各渲染器）
-→ 把 changesets 生成的 per-package tag 推回仓库。
-
-> **注意**：工作流前置守卫要求 `.changeset/` 下没有未消费的 changeset。若忘记第 1 步，
-> `changeset publish` 会以「No unpublished projects to publish」**退出码 0** 结束 ——
-> 绿灯但什么都没发布。守卫会直接失败以避免这种误判。
-
-`changesets` 生成的是 **per-package tag**（如 `@es-plus/shared@1.0.1`），不是 `v1.0.1`。
-`changeset publish` 只在本地 `git tag`、**从不自动推送**；推送由工作流里的 `git push origin --tags` 完成。
-
-### 4. 发布后的外部登记
-
-npm 包页展示的就是仓库里的 README，所以 `@es-plus/mcp-server` 的版本一升，
-**`packages/mcp-server/server.json` 也要一起改**（官方 MCP registry 的条目把版本号手抄了一份）。
-忘了同步不会让任何构建变红，只会让注册表一直引导人装旧版本 —— `npm run check:distribution`
-把它钉回 `package.json`（同一条守卫还检查仓库与每个已发布包的 README 是否都链到三站，
-以及 `package.json` 的 `mcpName` 与 `server.json` 的 `name` 是否逐字相同 —— registry 读
-**已发布 tarball** 里的那一行做 npm 归属校验，错了只会在 publish 那一刻报错）。
-
-```bash
-# 官方 mcp-publisher（不是 npm 包：装 GitHub releases 的二进制或 brew install mcp-publisher）
-mcp-publisher login github                  # 一次性 OAuth；namespace io.github.liujiaao 必须由本人登录
-mcp-publisher validate packages/mcp-server/server.json   # 离线校验，不联网发布
-mcp-publisher publish  packages/mcp-server/server.json   # 位置参数是 server.json 路径
-```
-
-两点实操提醒（都是 2026-11-06 那次登记里踩到的）：
-
-- **`login` 之后要立刻 `publish`。** 拿到的是有效期很短的 Registry JWT，实测中间插了
-  几分钟别的活再发布就会失败：`401 … token is expired`。过期重新 `login` 即可，但
-  login → publish 连着做最省事。
-- **`server.json` 的 `$schema` 要跟 registry 当前的 schema 版本**（今为
-  `https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`）。
-  用旧版仍能发布成功，但 `validate` 会打 `⚠️ Deprecated schema detected`；跨版本差异
-  是纯增量的，改 URL 即可，字段不用动。
-
-还有三项**只能人做**、代码管不了：
-
-- **GitHub Social preview**：仓库 Settings → Social preview 上传 `docs/brand/social-preview.png`
-  （由 `npm run og:gen` 按品牌单源画出，1280×640 —— GitHub 会把非 2:1 的图裁掉一截）。
-- **GitHub Discussions**：在仓库设置里开启；页脚/README 的入口已就位。
-- **分析统计站点 code**（审计 3.5）：三站已接好 GoatCounter（无 Cookie、无同意横幅），端点在
-  `docs/analytics/analytics.json`，默认 `es-plus.goatcounter.com`。到 https://www.goatcounter.com
-  免费注册这个 code（1 分钟）数据才会真正进后台；换一个 code 只改那份 JSON 的 `endpoint`，
-  `npm run check:analytics` 会把三站的 index.html 与运行时拉齐。注册前站点照常运行 ——
-  count.js 拉不到只是不计数，`gc()?.count?.()` 是可选链、不抛错。
-
-
-## 版本号规则
-
-| 场景 | 级别 | 示例 |
-|------|------|------|
-| 修复 bug、文档更新 | `patch` | 1.0.0 → 1.0.1 |
-| 新增功能、新增工具 | `minor` | 1.0.0 → 1.1.0 |
-| 破坏性 API 变更 | `major` | 1.0.0 → 2.0.0 |
-
-## 构建顺序
-
-发布前需确保构建通过。根目录一条命令构建全部可发布包：
-
-```bash
-npm run build:packages
-```
-
-内部按依赖顺序编排：`schemas:sync → core → shared → vue3 → vue2 → adapter-antdv → cli → mcp-server`。
-
-- `@es-plus/core` **在脚本内且最先构建**（`core → shared → ...`）：vue3/vue2/adapter-antdv 都依赖它，先于三者产出。
-- `@es-plus/adapter-antdv` 的 `prebuild` 会先 `sync-schemas`，`prepublishOnly` 会自动 `typecheck + build`。
-
-## 预发布（Prerelease）
-
-如需发布 beta/rc 版本：
-
-```bash
-# 进入预发布模式
-npx changeset pre enter beta
-
-# 正常记录变更 + version + publish
-npx changeset
-npx changeset version    # 生成如 1.1.0-beta.0
-npx changeset publish
-
-# 退出预发布模式
-npx changeset pre exit
-```
-
-## 首次发布检查清单
-
-- [ ] 确认各包 `package.json` 中 `publishConfig.access` 为 `"public"`
-- [ ] 确认已登录 npm：`npm whoami`
-- [ ] 确认包名在 npm 上未被占用
-- [ ] 确认 `packages/shared` 已构建：`ls packages/shared/build/index.js`
-- [ ] 运行测试：`cd packages/shared && npm test`
-
-## 常见问题
-
-**Q: 改了 shared 但忘记记录 changeset？**
-CI 可配置 [changeset-bot](https://github.com/apps/changeset-bot) 在 PR 中提醒。
-
-**Q: 只改了 mcp-server，需要选 shared 吗？**
-不需要。只选实际修改的包。changesets 会自动判断是否需要 bump 依赖方。
-
-**Q: `linked` 和 `fixed` 的区别？**
-- `linked`：版本号保持一致，但只有实际变更的包才发布
-- `fixed`：版本号保持一致，且所有包一起发布（即使没变更）
-
-本项目用 `linked`，避免不必要的发布。
-
-## @es-plus/adapter-antdv 的版本与发布
-
-`@es-plus/adapter-antdv`（Ant Design Vue 4.x 适配器）**在 changesets 体系内，但不在 `linked` 组**：给它提 changeset（`npx changeset` 时勾选 `@es-plus/adapter-antdv`）即走标准 `version` + `publish` 流程，版本号与 vue3 / vue2 互不联动。
-
-由于它与 `@es-plus/vue3` 共享同一份配置 Schema，**破坏性 Schema 变更应与 vue3 同步升 major**（在 changeset 里选 major 即可）。
-
-> 紧急补丁也可绕开 changesets 手动发布（下方步骤）；但日常发版请走 changeset，避免版本与 CHANGELOG 漂移。
-
-### 发布步骤
-
-```bash
-cd packages/adapter-antdv
-
-npm run build                                   # 重新构建，确认 dist/resolver.* 已生成
-npm pack --dry-run                              # 检查打包清单（应仅含 dist/、schemas/、README.md）
-npm publish --registry=https://registry.npmjs.org/
-npm view @es-plus/adapter-antdv version         # 验证，应返回已发布版本号
-```
-
-### 注意事项
-
-- `prepublishOnly` 脚本会自动执行 `npm run typecheck && npm run build`，发布前再次校验。
-- 本机默认 registry 可能是 `npmmirror`（淘宝镜像），**必须显式 `--registry=https://registry.npmjs.org/`**；`package.json` 的 `publishConfig.registry` 已锁定官方源作为兜底。
-- 详细的架构、构建产物与开发说明见 [`packages/adapter-antdv/DEVELOP.md`](./packages/adapter-antdv/DEVELOP.md)。
+**发布负责人签字 / 日期**：`<待补>` · 证据目录：`.tmp-eval/release/`（gitignored，不随仓库发布）。

@@ -278,7 +278,8 @@
     "check:conv-corpus": "node scripts/eval/convergence-corpus.test.mjs",
     "check:prompt-teaching": "node scripts/eval/prompt-teaching.test.mjs",
     "check:prose-schema": "node scripts/check-prose-schema.mjs",
-    "check:crud-demo-contract": "node scripts/check-crud-demo-contract.mjs"
+    "check:crud-demo-contract": "node scripts/check-crud-demo-contract.mjs",
+    "release:live-gate": "node scripts/release-live-gate.mjs"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^0.7.0",
