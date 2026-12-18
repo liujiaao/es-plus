@@ -3,10 +3,15 @@ name: LLM Accuracy Eval (nightly)
 # Layer-2 accuracy scorer: drives the real NL→config reasoning path against the
 # golden corpus and measures in-schema-intent zero-edit accuracy (target >= 95%).
 #
-# This needs an ANTHROPIC_API_KEY and costs money, so it does NOT run per-PR — only
-# nightly and on manual dispatch. The free per-PR gate is the `golden` job in
-# typecheck.yml (Layer-1 deterministic scorer). Without the secret, eval:llm exits 0
-# as a no-op, so a fork/PR without the key never fails here.
+# This needs an ANTHROPIC_API_KEY (and an explicit ESPLUS_EVAL_MODEL) and costs money,
+# so it does NOT run per-PR — only nightly and on manual dispatch. The free per-PR gate
+# is the `golden` job in typecheck.yml (Layer-1 deterministic scorer).
+#
+# 缺 secret 时的行为：本 workflow 显式传 `--require-key`，所以**没有 key 会失败**，
+# 不会「静默 no-op」。这是刻意的 —— 之前头注写的是「无 key 退出 0」，而命令行实际带
+# `--require-key`，描述与行为相反，读者会以为夜间任务一直在跑。
+# 同理 ESPLUS_EVAL_MODEL 必须由仓库变量提供：脚本已不再内置默认模型 id
+# （旧的默认值 'claude-opus-5' 并不存在，缺变量时读数会被归到从未运行的模型上）。
 
 on:
   schedule:
