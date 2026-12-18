@@ -69,7 +69,7 @@
   ],
   "contracts": {
     "artifact": "es-plus.artifact@3",
-    "generatorVersion": "2.0.0",
+    "generatorVersion": "2.1.0",
     "generatorContracts": {
       "artifact": "es-plus.artifact@3",
       "composition": "es-plus.composition@4",

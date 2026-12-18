@@ -619,7 +619,7 @@
         "fingerprint": "8401f730583e608732687ca6745573514ef0fa176962161999c420752b2a5bf4",
         "regionHashes": {},
         "generator": {
-          "version": "2.0.0",
+          "version": "2.1.0",
           "contracts": {
             "artifact": "es-plus.artifact@3",
             "composition": "es-plus.composition@4",
@@ -762,7 +762,7 @@
         "fingerprint": "a9365820ff21969a7d562e1368d827d6c0dff7db441e986b450a49e52aaae2e5",
         "regionHashes": {},
         "generator": {
-          "version": "2.0.0",
+          "version": "2.1.0",
           "contracts": {
             "artifact": "es-plus.artifact@3",
             "composition": "es-plus.composition@4",
@@ -893,7 +893,7 @@
         "fingerprint": "a6ca1d1c9077af31ea2892f8cd619184d370f3c885b5bcc456186e9a6d89cd7e",
         "regionHashes": {},
         "generator": {
-          "version": "2.0.0",
+          "version": "2.1.0",
           "contracts": {
             "artifact": "es-plus.artifact@3",
             "composition": "es-plus.composition@4",

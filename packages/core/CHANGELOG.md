@@ -1,5 +1,3137 @@
 # @es-plus/core
 
+## 1.6.0
+
+### Minor Changes
+
+- c551c8e: P1-4b-2a：运行时组合底座支持 **不透明 component 节点**（接线/派生/`useComposition`；页面发射器与 `@4` 切换在 P1-4b-2b）。
+
+  ## 接线与派生（`composition-wiring`）
+
+  - `CompositionNodeDescriptor.artifact` 扩为 `RuntimeArtifactKind | 'component'`（新导出 `CompositionNodeArtifact`）；
+    新增 `CompositionComponentManifest { exposes?, emits? }` 与描述符 `manifest?`。
+  - component 的通道词表来自 manifest：`from`（可触发）= `emits`；`to`（可调用）/暴露面 = `exposes`。片段仍读 `ARTIFACT_RUNTIME`。
+  - `validateCompositionDescriptors`：component 的 manifest 形状校验（只接受 exposes/emits、字符串数组、合法通道名、去重）；
+    role 作用域按 `component` 唯一；component 不计入 table/form/dialog。
+  - **逐通道「接上或升级为页面事件」**：component 每个 `emits` 通道若没有显式接线，自动派生
+    `from: node.emit → page emit "<node>:<emit>"`（`faces.emit` 随最终 wires 投影；显式接线覆盖同 from，不重复派生）。
+  - 显式接线：component emit → 片段通道 / 页面事件、片段（如 row-action）→ component expose 均按同一套校验；
+    弹窗 open 的 row-action 限制只对弹窗目标生效，component 目标的 `open` 视为普通 expose 方法。
+
+  ## 运行时（`useComposition`）
+
+  - 新节点类型 `CompositionComponentNode`（`{ artifact:'component', ref, manifest?, role? }`），接受 `artifacts: { id: 'component' }` 简写。
+  - 结果新增 `componentHandlers: { [nodeId]: { [emit]: (payload?) => void } }`：模板可绑
+    `@point-click="page.componentHandlers['chart']['point-click']"`；payload 透传给目标通道；
+    component → page emit 的参数统一为 `{ id, data }`；未接线 emit 走自动升级的 `<node>:<emit>` 页面事件。
+  - 所有 component 接线同样受 wire `guard` 门控（上下文 `{ action: emit, node, row: undefined, payload }`）。
+  - `CompositionWireInput` 简写补 `guard?`；`nodeById` 目标可以是 component（`callNode` 调其 expose 方法）。
+
+  ## 验证
+
+  - 新增 `packages/shared/__tests__/composition-component.spec.ts` **4/4**：manifest 通道校验 / 未知 emit·expose 拒绝 / manifest 形状拒绝；
+    显式接线保留 + 未接线 emit 自动升级 `bare:ready` + faces.emit 投影；component emit → 片段方法（payload 透传 + guard 门控）；
+    row-action → component expose；component → page emit `{id,data}`；未接线 emit 自动事件。
+  - shared 全量 **1129/1129**；core 全量 **778/778**；core/shared 构建通过；一致性链 **185/185**。
+
+  ## 未包含（P1-4b-2b）
+
+  `emitComposition` 页面发射（component 标签/ref/事件绑定、`layout` stack·grid·tabs、`slot` 节点、`@slot`）、
+  `es-plus.composition@4` 版本切换与工具形状、vue2 内联页面 component 支持、`composition-source`/provenance 适配。
+
+- 7036446: P1-4b-1：组合 wire `guard`（JSONLogic 子集）—— 计划校验、生成物与 `useComposition` 运行时门控（vue3 / antdv；vue2 显式拒绝）。
+
+  ## `@es-plus/core`
+
+  - `CompositionWire` 新增 `guard?: unknown`（JSONLogic 子集，与 `isHidden` 同一套 `EXPR_OPS`）。
+  - `deriveCompositionWiring`：显式 wire 允许 `guard` 键，用 `validateExpr` 校验（未知算子 / 错 arity / 函数等非 JSON 值
+    带路径报错）+ 可 JSON 序列化校验；显式 wires 原样保留 guard（派生 wires 仍无 guard）。
+  - `useComposition` 运行时：`normalizeWire` 接受 `guard` 并在执行前求值（缺省通过、求值异常按不通过）；
+    门控点覆盖 **row-action**（上下文 `{ action:'row-action', node, row: payload.row, payload }`）、**dialog onSuccess**
+    （`{ action:'onSuccess', node, row: data, payload: data }`）、**form query/submit**（`{ action: channel, node, row: undefined, payload: model }`）；
+    guard 不满足时该条接线不执行（dialog 的 hostCallback 仍由宿主回调照常触发）。
+
+  ## `@es-plus/shared`
+
+  - `planComposition` 保留合法 guard 到 `analysis.wires`（生成页 wires JSON、组合信封 `wires[]`、fingerprint 一并纳入）。
+  - **vue2 + guard 显式报错**（`emitComposition` → `isError`；`planComposition` 抛错）：vue2 是内联页面，guard 接线在
+    P1-4b-2，先拒绝而不是静默忽略；vue3 / antdv 运行时页已由 `useComposition` 门控。
+
+  ## 验证
+
+  - 新增 `packages/shared/__tests__/composition-guard.spec.ts` **6/6**：合法 guard 保留 / 非法 guard 拒绝；emit(vue3) 页面与
+    信封带 guard 且指纹随 guard 变化；vue2 显式拒绝；运行时 row-action / form / dialog 三处门控（不满足不执行、满足才执行）。
+  - shared 全量 **1125/1125**；core / shared 构建通过；一致性链 **185/185**。
+
+  ## 未包含（P1-4b-2）
+
+  component / slot 节点与 `layout` 的页面生成（三端）、`es-plus.composition@4` 版本切换与 `generate_composition` 工具形状；
+  vue2 内联页面的 guard 接线；`composition-source` 回读/provenance 对 v4 的适配；P1-4c 组合 eval 腿与逐通道守卫。
+
+- ec8f3ec: P1-4a（`composition@4` 第一批）：组合 v4 计划层 —— 节点种类（fragment / component / slot）+ `layout` + wire `guard` 的归一与校验。
+
+  ## `@es-plus/core`
+
+  - `expr.ts` 新增导出 `validateExpr(node, path?)`：不依赖 model 的 JSONLogic 子集结构校验（与 `evalExpr` 同一套
+    `EXPR_OPS` / arity 判据；拒绝未知算子、错 arity、空 `var`、函数/symbol 等非 JSON 值；带路径抛 `ExprEvalError`）。
+    生成期即可拒绝非法守卫表达式，不必等运行时；`ExprEvalError` 一并从 core 导出。
+
+  ## `@es-plus/shared`（`scene/composition-v4.ts`）
+
+  - 新增 `normalizeCompositionPlanV4(plan)`（纯函数；发射器/运行时/eval 接线在 P1-4b/c）：
+    - **节点**：`kind:'fragment'`（`scene` + `intent`；旧 `{ id, plan }` 形状继续接受并归一 + warning）、
+      `kind:'component'`（`component` 归一 `<HostChart>`→`HostChart`；`importFrom` 拒绝 URL/盘符/`..`；
+      `manifest{exposes,emits}` 缺省空数组；无意图/无内省/不生成逻辑）、`kind:'slot'`（`slot` 名；`default` 表示默认插槽）；
+      节点 id 仍为 kebab-case 且唯一、组件名唯一、role 同作用域唯一、crud 节点拒绝、target 一致性 / vue2+composable 检查沿用 @3 判据。
+    - **`layout`**：`stack | grid | tabs` + `regions[{ id, children }]`；`children` 为节点 id 或 `@slot`（默认插槽占位，全页
+      至多一次）；每个节点必须**恰好放置一次**（漏放/重复/未知节点/重复 region/非法 region id 均带路径报错）；
+      省略 layout 时按声明顺序生成默认 stack（并 warning）。`layoutExplicit` 标记来源。
+    - **wire `guard`**：可选 JSONLogic 子集（`validateExpr` 校验 + 可 JSON 序列化），原样保留在归一结果；不满足时该条
+      接线不执行（运行时求值在 P1-4b）。`when.rowAction` 必须是源表 `rowButtons` 已声明 key（死分支校验）。
+    - **通道校验**：component 的 `from` 通道必须 ∈ `manifest.emits`、`to` 通道必须 ∈ `manifest.exposes`；slot 无通道
+      （作为端点直接报错）；fragment 的通道按 `ARTIFACT_RUNTIME`（`from` ∈ emits ∪ success.name；`to` ∈ invokable）；
+      `to.model` 仍要求 `$row.<字段>` 路径；未知键不静默忽略。
+  - 导出 `COMPOSITION_V4_CONTRACT = 'es-plus.composition@4'`、`COMPOSITION_LAYOUT_TYPES`、`COMPOSITION_DEFAULT_SLOT` 与全部
+    v4 类型（`CompositionPlanV4` / `CompositionNodeV4` / `CompositionLayoutV4` / `CompositionWireV4` / `NormalizedCompositionV4` 等）。
+
+  ## 未包含（P1-4b / P1-4c）
+
+  - **P1-4b**：`emitComposition` 切换到 `es-plus.composition@4`：component/slot 节点页面生成（三端）、`layout` 渲染、
+    wire `guard` 在生成页与 `useComposition` 运行时求值（复用 `validateExpr` / `evalExpr`）；`generate_composition` 工具
+    形状、`composition-source` 回读、provenance 重建与三端编译守卫。
+  - **P1-4c**：组合页 AI eval 腿（≥20 条：master-detail / 多弹窗 / slot / 不透明组件）+ 逐通道「接上或升级为页面事件」
+    守卫扩展 + 组合 eval 进一致性链。
+
+  ## 验证
+
+  - 新增 `packages/shared/__tests__/composition-v4.spec.ts` **10/10**：旧 @3 节点归一与 warning / 三节点与 manifest 缺省 /
+    layout 合法与非法（类型/空/重复/漏放/多放/@slot 两次）/ 节点非法（crud、kind、component、importFrom、重复名、slot、未知键）/
+    target 与 vue2 弹窗、role 唯一 / 通道校验（component emit·expose、slot 端点、死分支 rowAction、未知节点、未知键）/
+    guard 合法·非法（未知算子、arity、空 var、函数）/ `to.model` 与旧 wire。
+  - shared 全量 **1119/1119**（根 cwd）；core 新增 `validateExpr` + `ExprEvalError` 导出；`check:exports` / `check:api` /
+    `check:readme` / `check:contract` / `check:doc-drift` / `check:render-plan` 绿；一致性链 **185/185**。
+  - 本批不改变任何既有生成物 / 工具面 / prompt（contract 常量仍为 `es-plus.composition@3`，发射器在 P1-4b 切换）。
+
+- bec3885: P1-1a（统一模型第一批）：单一 `CrudPageIR`（合同 `es-plus.crud@4`）与 `CrudPageSchema` 的双向投影。
+
+  ## 为什么
+
+  审计 P1-1：CRUD 页面过去有三套模型 —— 生成器输入 `StructuredCrudConfig`、运行时 `CrudPageSchema`、
+  组合页 `CompositionPlan`。三套模型各自演进，「配置里有、schema 里没有」「schema 里有的、读回时不知道」
+  反复出现（成组的 AI-xx / AN-xx 缺陷根因）。本批落下**一个 JSON-safe 的页面 IR** 与双向投影：
+
+  ```ts
+  CrudPageIR {
+    contract: 'es-plus.crud@4'
+    data: { list: RequestSpec; write: Record<string, RequestSpec> }   // 请求面是数据
+    fields: CrudFieldSpec[]        // 三面投影 inQuery / inTable / inForm（显式布尔）
+    buttons: { toolbar?; table?; row?; operationColumn? }
+    dialogs?: Record<string, CrudDialogSpec>
+    actions?; pagination?; table?; formLayout?; layout?（P1-4 预留）
+  }
+  RequestSpec { method; url（支持 /api/orders/:id）; body?: 'form'|'row'|{字段: 'row.x'|'form.x'}; onSuccess? }
+  ```
+
+  ## 新增 API（`@es-plus/core`）
+
+  - `CRUD_PAGE_IR_CONTRACT = 'es-plus.crud@4'` 与 IR 类型（`CrudPageIR` / `CrudFieldSpec` / `RequestSpec` /
+    `CrudDialogSpec` / `CrudButtonSpec` / `CrudRowButtonSpec` / `CrudHostSpec` / `CrudProjectionLoss` …）。
+  - `validateCrudIR(ir)`：入口校验（**不静默**）—— 未知键、非 JSON 值（函数/Date/Map/…）、非法 prop 路径段、
+    三面全 false、非法 HTTP 方法 / `body` 映射语法 / `onSuccess`、悬空 `dialogKey`、`inForm` 无弹窗承载、
+    全局 `inForm` 与弹窗自有 `fields` 混用、`operationColumn=false` + 行按钮、弹窗按钮 `action` 不是
+    `confirm/cancel`（schema 模式会变成死按钮）等，全部以 `CrudPageIR:` 前缀抛错。
+  - `toCrudPageSchema(ir, { i18n? })` → `{ schema, host, losses }`：
+    - 映射与生成器 `buildFormItem` / `buildTableColumn` / schema 模式弹窗装配同一套规则（默认查询栅格
+      6、Date/Time picker 8、弹窗 24、`attrs.clearable:true`、`required` 自动规则消息/触发器、
+      `dataOptions` 列投影只留 `label/value/tagType`、`tableOptions` 默认值、`pagination.pageSize` 默认 10、
+      数据列派生、操作列/按钮面、`actions` 显式才发射）；
+    - `host` 原样携带 `{ list, write }`（写请求不塞进渲染 schema）；
+    - 声明了但不投影的字段面属性、`layout.blocks`（P1-4）、空 `dialog.fields` 等逐条记 `losses`。
+  - `fromCrudPageSchema(schema, { host? })` → `{ ir, losses }`：
+    - 读回规范形 JSON 子集（字段三面合并 / 弹窗字段提升为全局 `inForm` / 按钮 / 弹窗 / 分页 / 表格选项 /
+      `actions` / `formLayout`）；`host.write` 存在时恢复 `data.write`；
+    - 函数式逃生舱（`render` / `formatter` / `click` / `onConfirm` / 自定义弹窗渲染 / 列内 `btns` /
+      动态 `title` / 自定义按钮 …）、旧版键（`queryBtns` / `dialogFormItems` / `dialogOptions`）、
+      出处键 `__esPlusSource`、`data.write`（无 host 时）等**逐条记 loss**；
+    - 结构不成立（缺 `columns` / 缺 `apiParams.url`）时返回 `ir: null` 并说明原因。
+  - `resolveCrudRequest(spec, { row?, form? })`：解析 `:param`（row → form，取不到直接抛错，不发带字面量
+    `:id` 的请求）、`body:'form'|'row'|映射`，产出 `{ url, method, data }`；供 P1-1b 的 host / `:ir` 运行时使用。
+
+  ## 规范形与无损往返
+
+  - **规范形 IR**：默认值省略；字段顺序 = 查询面顺序 → 仅表格字段（列顺序）→ 仅弹窗字段（弹窗顺序）。
+  - `from(to(ir).schema, { host: to(ir).host })` 对规范形 IR **逐键无损**（`losses: []`）；显式写默认值的 IR
+    会被规范化（`attrs.clearable:true`、`querySpan` 默认、`formSpan:24`、`formtype:'Input'`、派生
+    `labelKey`、`table` 默认值、`pagination.pageSize:10`）—— 有测试锁定。
+  - 弹窗字段：所有弹窗一致且与查询面兼容 → 读回提升为全局 `inForm`；否则按弹窗各自 `fields` 保留
+    （测试覆盖两种规范形与混合拒绝）。
+
+  ## 验证
+
+  - 新增 `packages/core/__tests__/crud-ir.spec.ts`：**48/48**（校验 18 例、to 映射、规范形往返 / 二次往返 /
+    显式默认规范化 / per-dialog / 仅弹窗字段 / 表格-only / 隐藏操作列 / 最小页面、损失账本、`resolveCrudRequest`）。
+  - core 全量单测 **744/744**；core build 通过；`check:exports` / `check:api` / `check:typecheck-leg` /
+    `check:contract` / `contract:check` / `check:readme` / `check:lint` 绿；一致性链 **185/185**。
+
+  ## 未包含（P1-1b，下一批）
+
+  `<es-crud-page :ir>` 运行时（三端 `:ir` 与 `:schema` 共用渲染路径 + host 写请求执行 + `onSuccess`）、
+  `render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）、`ir → schema` 与 `mode:'schema'` 生成物的 e2e
+  按钮/列/弹窗/请求次数逐项等价、`useComposition` 与 IR 的衔接、文档/示例与 `generate_crud` 输出 IR。
+
+- e749c24: P1-1b（统一模型第二批）：`<es-crud-page :ir>` 运行时 —— 三端接受单一 `CrudPageIR`，写请求由 `data.write` 自动执行。
+
+  ## 运行时
+
+  - **`:ir` prop（三端）**：`schema` 与 `ir` 二选一（同时传 / 都不传 → 渲染期明确抛错）。
+    `:ir` 模式内部 `bindCrudIrSchema(ir, hooks)` → `toCrudPageSchema(ir)` 得到与 `:schema` **同一份**
+    `CrudPageSchema`，再走同一条渲染路径；不另写模板。`schema` 变为可选，`CrudPageProps` 增加
+    `ir?: CrudPageIR`、`schema?: CrudPageSchema`。
+  - **写请求自动执行**：
+    - 弹窗确认 → `data.write[弹窗 key]`（`body:'form'`；成功后 `context.close()`；失败保持弹窗打开并提示）；
+    - 无 `dialogKey` 的行按钮 → `data.write[key]`（`body:'row'`）；工具栏 / 表格工具栏按钮 → `data.write[key]`
+      （`body:'form'` 为查询模型）；
+    - 键取值与组件既有分派一致：行按钮 `key || name`，工具栏 `key || actionType || name`，弹窗用弹窗 key；
+    - 没有 `data.write[key]` 的弹窗/按钮保持原行为（宿主 `@btn-click` / legacy emit），不猜。
+  - **`onSuccess`**：缺省 `refresh`（保留条件重取当前页）；`reload` 回第 1 页；`patch-row` 不重取 ——
+    有 `row` 时把 `form`（对话框编辑）或返回对象（行内写）合并进该行；`none` 不动表格。
+  - **失败不静默**：错误经目标 UI 库提示（vue3 `ElMessage` / antdv `message` / vue2 `MessageBox.alert`）；
+    行/工具栏按钮失败被捕获（不产生 unhandled rejection）；弹窗确认失败会重新抛出以保持打开。
+  - **既有扩展点**：工具栏/表格按钮复用既有 `BtnConfig.click`（`es-crud-page` 此前从未调用它；P1-1b 起
+    在 confirm 之后、dialogKey 之前 `await btn.click(model, { refresh, reload, getSelectedRows, openDialog })`，
+    第 2 参传 CRUD 上下文；`:ir` 写请求与宿主自定义 click 都走这里）。`RowBtnContext` / `DialogActionContext` 新增
+    `reload: () => void`（回第 1 页重取）。三端 `types.ts` 与组件实现同步。
+
+  ## 新增 core API
+
+  - `runCrudIrWrite(ir, key, { httpRequest, refresh?, reload?, row?, form? })`：`resolveCrudRequest` →
+    `httpRequest` → `onSuccess`；缺 `data.write[key]` / URL 参数解析失败 / 请求抛错均原样抛，不执行 onSuccess。
+  - `bindCrudIrSchema(ir, { httpRequest, refresh?, reload?, onError? })`：把 IR 投影为可喂给
+    `<es-crud-page :schema>` 的运行时 schema，并按既有扩展点（弹窗 `onConfirm`、按钮 `click`）挂写请求闭包。
+  - `CrudRowButtonSpec.hidden` 收紧为**布尔**（表格 operate 列只认 boolean/function；JSONLogic 对象会被当常真）；
+    读回时函数/对象 hidden 记 loss。行显隐条件留给 P1-2 `visibleWhen`。
+  - `toCrudPageSchema` 新增 loss：弹窗有确认按钮（显式 confirm，或省略 `buttons` 时组件自动生成「确定」）但
+    `data.write` 无该 key → `dialogs.<key>.write`（`:ir` 会退回宿主 btn-click 事件，不静默假装已接）。
+
+  ## 验证
+
+  - core `crud-ir.spec.ts` **66/66**（新增 `runCrudIrWrite` 9 例 + `bindCrudIrSchema` 7 例 + 行按钮 hidden /
+    弹窗无写请求 loss）；core 全量 **744+**。
+  - vue3 `crud-ir-runtime.spec.ts` **6/6**（真实 EsCrudPage/EsTable/EsForm/useDialog + 内存后端：只给 IR
+    渲染列表，新增 POST、编辑 PUT、删除 DELETE+confirm、工具栏写按钮、写失败保持弹窗打开）；
+    antdv `crud-ir-runtime.spec.ts` **2/2**；vue2 `crud-ir-runtime.spec.ts` **3/3**（stub 挂载：activeSchema
+    投影 + 弹窗/行按钮写请求 + refresh/close）。
+  - 既有 CRUD 测试无回归：vue3 82/82、antdv 51/51、vue2 9/9；三端构建通过。
+  - `usage`/`crud-page.md`/`component-doc.data.ts`/MCP `get-component-api` 同步 `:ir` 与 `CrudPageProps`。
+
+  ## 未包含（P1-1c，下一批）
+
+  `render-plan` 升级为对账 `IR × 两个投影`（漏登记即红）；`ir→schema` 与 `mode:'schema'` 生成物在 e2e 下
+  按钮/列/弹窗/请求次数逐项等价（生成 wrapper + 同一内存后端浏览器对比）；`generate_crud`/`generateFromConfig`
+  直接产出 IR；文档示例与截图。
+
+- d9ee3c3: P1-2a（声明式请求第一批）：`defineCrudService` —— 接后端三件套 + 错误三通道收敛。
+
+  ## 新增 API（`@es-plus/core`，三端与 shared 再导出）
+
+  `defineCrudService(options)` 把 CRUD 接后端的三件套（`httpRequest` / `apiParams` / `configTableOut`）与错误处理
+  收进一份声明：
+
+  ```ts
+  const service = defineCrudService({
+    baseUrl: "/api",
+    resource: "/users",
+    rowkey: "id",
+    response: {
+      total: "total",
+      tableData: "list",
+      pageSize: "pageSize",
+      current: "pageIndex",
+    },
+    transport: async ({ url, method, query, data }) => {
+      /* axios / fetch */
+    },
+    onError: (err) => ElMessage.error(err.message),
+  });
+  // 全局：app.use(ESPlus, { httpRequest: service.httpRequest })
+  // schema：tableOptions: { ...service.tableOptions }；:ir：data: service.requestSpec('list'|'add'|'edit'|'delete')
+  ```
+
+  - **transport 契约**：`({ url, method, query?, data?, headers? }) => Promise<data>`。列表的
+    `{ formParams, pageIndex, pageSize }`（core 表直连）与 `{ params: {...} }`（wrapper 的 `fetchData`）
+    两种形状都归并成 `query`（`pageIndex/pageSize` 顶层优先，其次 `params`/`formParams`）；写请求
+    `{ url, method, data }` 原样透传。业务代码**零 `formParams` 手工拼装**。
+  - **同源产物**：`httpRequest`、`apiParams`、`configTableOut`、`tableOptions`（合并好的
+    `{ apiParams, configTableOut? }`）、`endpoints`、`urlOf(action, row?)`（`:rowkey` 取值并 URL 编码）、
+    `requestSpec(action, { onSuccess?, body?, method? })`（add/edit/delete/list/自定义端点 → `RequestSpec`，
+    可直接作 `CrudPageIR.data.list/write`）。
+  - **错误三通道收敛**：transport 抛错（无 status）→ `CrudServiceError.kind='transport'`；带
+    `status`/`statusCode`/`response.status` 或 fetch 形状 `{ ok:false, status }` → `kind:'http'` + `status`；
+    业务信封 `{ code: 非成功码 }` 或 `{ success:false }`/`{ ok:false }` → `kind:'business'` + `code`。
+    三者统一：`onError(CrudServiceError)` 调一次（自身抛错不掩盖原错误）→ 仍 reject，继续交给表格既有
+    `requestError` + `request-error` + Promise 拒绝展示链，不另造通道。成功信封（`code:0/200`、`success:true`、
+    纯列表信封）原样返回。
+  - 入口校验：缺 `transport` / 缺 `resource` 与 `endpoints.list` 直接抛错；未知动作 `urlOf`/`requestSpec`
+    直接抛错（不静默）。
+
+  ## 示例替换（验收）
+
+  - `usage.md` 新增「接后端：defineCrudService（三件套 + 错误三通道，P1-2）」章节、`crud-page.md` 同步；
+    示例 transport 只做 `fetch(url + query)`，**零 `formParams` 手工拼装**；`crud-page.md` 的内存示例保留原样
+    并加指向新章节的说明。
+  - 集成验证（vue3 `define-crud-service.spec.ts`，真实 EsCrudPage/EsTable/EsForm/useDialog）：
+    - 三件套路径：`httpRequest: service.httpRequest` + `tableOptions: service.tableOptions` → 挂载拉数、查询带
+      query、`configTableOut` 信封映射；断言 transport 收到的请求只含 `{url, method, query?|data?}` 四键，
+      **没有 `formParams`/`params` 透传**；
+    - `:ir` 路径：`service.requestSpec` 直接生成 `CrudPageIR.data`，新增/编辑/删除全部经 transport，
+      写后自动 refresh（POST/PUT/DELETE 的 URL/method/body 逐条断言）。
+  - 单元：`packages/core/__tests__/crud-service.spec.ts` **16/16**（端点解析、两种列表形状归并、写请求、
+    三通道错误 + onError 一次 + onError 自身抛错、成功信封、urlOf/requestSpec）。
+
+  ## 未包含（P1-2b，下一批）
+
+  `actionsDetail` 进 `StructuredCrudConfig`（`request` / `visibleWhen` / `confirm` / `permissionValue`）；
+  删除 schema/sfc 生成器里的 `key==='add'?POST:PUT` 与 `title==='新增'?POST:PUT` 约定分支（旧约定保留为
+  deprecated 告警回退）；`approve` 自定义请求在 schema/sfc/IR 三处一致生成；i18n 切换不影响 method；
+  `defineCrudService.requestSpec` 与 `actionsDetail` 同源；`actionsDetail` 进 render-plan / IR_ROUTES / 文档。
+
+- 1df605f: D24：给三端 `es-dialog` 加 z-index 策略（我们自己的 dialog 之间保证「后开的在上」）。
+
+  ## 缺陷（已确认）
+
+  三端 dialog 组件（606 / 816 / 683 行）**没有任何 z-index 管理**（grep 零命中）。
+  多层弹窗（A 打开 B）时顺序取决于底层 UI 库内部行为；与 `useDialog` 命令式 API 混用时，
+  可能出现「新弹窗在老弹窗下面」。
+
+  ## 修法（决策文档里的方案 B，不做方案 A）
+
+  `packages/core/src/z-index.ts`（新）：
+
+  - `Z_INDEX_BASE = 2000`，首个号码 2001；
+  - `nextZIndex()` 自增并记入活跃集合 → **后取的号码一定大于未归还的旧号码**；
+  - `releaseZIndex(z)` 归还（重复/未知号码是空操作），活跃集合清空时基准复位（长跑不无限增长）；
+  - `resetZIndex()` 测试用。
+
+  三端接入（结构一致，均为 `dialogZIndex` ref + 幂等 acquire/release）：
+
+  - 取号：`visible` false→true（含 `immediate` 与 SSR hydrate 后的补取）；SSR 下（无 `window`）不取；
+  - 归还：true→false 归还，`onBeforeUnmount` 兜底；
+  - 下发 prop：vue3 `ElDialog/ElDrawer` 的 `zIndex`；antdv `a-modal/a-drawer` 的 `zIndex`；
+    vue2 `el-dialog/el-drawer` 的 `zIndex`（`Popup` mixin 声明了它，`PopupManager` 会采用）；
+  - **不接管**底层库的全局 z-index 上下文（那是方案 A，与 popup 层级冲突风险高）。
+    已知边界：宿主绕过本组件直接开原生 dialog 时，号码区间可能重叠。
+
+  ## 验证
+
+  - core 单测 **681**（675 + 新增 6：递增 / 基准高于库 / 归还后仍大于活跃旧号 /
+    未知与重复归还被忽略 / 栈空复位 / reset）；
+  - vue3 752 / vue2 467 / adapter-antdv 797 全绿（无回归）；
+  - vue3 typecheck 通过；
+  - **反向验证**：把 `nextZIndex()` 改成固定返回基准+1 → core 3 条断言红
+    （含 `expected 2001 to be greater than 2001`），还原后 681 全绿。
+
+- 4886cf3: P2-1b —— `fields[].$id` 出处（IR / fieldDiff rename）与 `check:artifact-ref`。
+
+  ## 变更
+
+  - **`fields[].$id`（只进出处）**：`StructuredCrudConfig.fields[]` 与 `dialogs[*].formItems[]` 接受可选稳定字段 id
+    `$id`（`SurfaceFieldSchema` 排除它，前门 `surfaces` / prompt 形状不变）；`crudIrFromSchema` 按 prop 把 `$id`
+    附加到 `CrudPageIR.fields[].$id`（`read_page({ir:true})` / `generateFromConfig().ir` 可见）。
+    同一 `$id` 同 prop 跨 fields/弹窗复用合法；同 `$id` 不同 prop 视为歧义、不附加；无 `$id` 不伪造。
+  - **不渲染**：`$id` 不进 `pageSchema` / `toCrudPageSchema` / 生成代码（只允许出现在 `__esPlusSource` 出处里）；
+    `fromCrudPageSchema`（无 config）读回的 IR 没有 `$id`。
+  - **`fieldDiff` rename（P2-1b）**：`applyConfigPatch().fieldDiff` 新增 `renamed: [{ $id, from, to }]`；两侧字段同 `$id`
+    时按 `$id` 匹配（prop 变 → renamed，不误报 remove+add；`added/removed/changed` 不重复报）；没有 `$id` 时仍按
+    `prop` 匹配 → remove+add（不猜）。`no-change` 分支同样带 `renamed: []`。
+  - **新守卫 `check:artifact-ref`（21 项）**：$id 出处 / 渲染隔离 / rename·add·remove / 歧义与回退 / 补丁不触 fields 时
+    $id 保留；接链 **190 步**（`189→190`）；`guards:index` **171**；`guards:index` / `guard-wiring` 绿。
+  - **测试**：`config-patch.spec`（+rename/add/remove/no-id 用例）、`crud-ir-from-config.spec`（+2 例）、
+    `read-page-tool.spec`（+1 例）；`check:eval-freshness` 绿（`$id` 不进 prompt）。
+  - **文档**：`crud-page.md` patch@1 小节补 `$id` 与 rename 语义、已包含/尚未包含清单；`AI-NATIVE-ARCHITECTURE.md` 注释。
+
+- 073d208: P2-3a（开发体验第一批）：`useComposition` **调试三视图**、**错误码速查目录**、vxe `columnConfig` 教学（eval 回归处理）。
+
+  ## `useComposition({ debug: true })` 三视图（`@es-plus/core`）
+
+  - 新增 **`debug?: boolean`** 选项（默认 `false`）：关闭时返回形状与行为**完全不变**（无 `debug` 键、零开销）。
+  - 开启后返回值多一个 `CompositionDebugSnapshot`：
+    - **`resolution`**（组合解析结果）：`behavior` / `nodes` / `defaultTableId?` / `faces`；
+    - **`wiring`**（接线）：最终 `wires` + `rowRoutes` / `componentRoutes` / `formRoutes` / `dialogSuccessRoutes` / `pageEvents`
+      （行按钮 `when` 与每条接线的 `guard` 原样保留）；
+    - **`dispatches`**（请求/派发）：运行时每次行按钮 / 组件 emit / 表单通道 / 弹窗成功 / 页面事件 / `open()` / `expose`
+      的 `from → to`；**guard 求值为假**记 `blocked: 'guard'`（目标不被调用、事件不派发）；只保留最近 200 条；
+      `debug.clear()` 只清派发记录。
+  - 导出类型：`CompositionDebugDispatch` / `CompositionDebugRoute` / `CompositionDebugSnapshot`（`@es-plus/core`）。
+  - 测试：`packages/core/__tests__/composition-runtime.spec.ts` 新增 2 例（debug 关闭无 `debug` 键；三视图 + guard 拦截 +
+    clear）；core 全量 **780/780**。
+
+  ## 错误码速查 + 调试文档（`es-plus-docs`）
+
+  - `usage.md` 新增「调试三视图（`debug: true`）」与「错误码速查（P2-3）」：按层列出配置/生成、CRUD IR（`CrudPageIR:` 前缀 +
+    `losses[]`）、handoff@1（6 codes）、patch@1（7 codes）、组合接线/运行时（setup 抛错 + guard fail-closed + `visibleWhen`
+    fail-closed）、MCP 工具（`isError` / profile），并标注各层文案真源文件。
+  - 门禁 `scripts/check-debug-catalog.mjs`（`npm run check:debug-catalog`，**19 项**）：从源码 esbuild 打包 `useComposition`
+    （命中 `core/build` 即红），验证 debug 关闭/开启、三视图、行按钮/表单/弹窗成功/页面事件/expose/open 派发、guard 拦截
+    不调用目标、`clear`；并校验错误码目录覆盖 handoff 6 + patch 7 + `CrudPageIR:` 且这些 code 存在于对应源码。
+  - 接链：`package.json` script + `check:consistency:legacy`（`check:composition-eval` 之后）+ `guard-groups.mjs`；
+    `guards:index` 重生成（169 脚本）；一致性链 **187 → 188 步**；`check:guard-wiring` / `check:api` / `check:exports` /
+    `check:composition-contract` / `check:composition-eval` / `check:doc-drift` / `check:llms` 绿。
+
+  ## eval 回归处理：vxe `columnConfig` 教学（`@es-plus/shared`）
+
+  - 根因（第 113 轮全量）：`194-user-toolbar-vue3`（zh/en）要求「vxe 工具栏 + 列宽可拖拽」，gold 为
+    `toolbarConfig{export,refresh,custom}` + `columnConfig{resizable:true}`；本次输出漏 `columnConfig`，导致
+    `vxeConfig` 66.67%（2/3）< 基线 100% → 回归门红（准确率门 96.28% 已过）；prompt/corpus/ruler 指纹与基线一致，非代码回归。
+  - 修法：`teaching/table-vxe.ts` 新增 **`VXE_COLUMN_CONFIG_TEACHING`**（vxe 工具栏/列宽拖拽/键盘鼠标校验打印导出等纯 JSON
+    options 建模；明确「toolbar 请求不蕴含 columnConfig、列宽拖拽必须发 `columnConfig:{resizable:true}`」），接入 CRUD prompt
+    规则（`INLINE_EDITING_TEACHING` 之后）；`@es-plus/shared` 导出；B10b 教学单源块登记。
+  - `accuracy-baseline.json` 的 `promptFingerprint.crud` 更新为 `48093b349bbc2df3`（`updatedAt 2026-12-16`），使重跑按新
+    prompt 与旧 rates 比较；`check:prompt-teaching` / `check:eval-prompt` 绿；`check:eval-freshness` 在重跑完成前为红（预期）。
+  - **全量重跑 `eval:llm` 进行中**：完成后写回 `last-accuracy.json`/badge、更新基线 rates/source，并跑全量一致性。
+
+- 1df605f: D12（可增量部分）：行泛型类型辅助 `TableColumnOf<Row>` 等 5 个类型。
+
+  ## D12 的两半，本轮做哪一半
+
+  D12 原文：「无 formtype 判别联合、无行类型泛型」。核实后两半的可行性差别很大：
+
+  ### 不能在本轮正确完成：formtype 判别联合
+
+  判别联合的前提是「每种 formtype 接受哪些字段」有一份**权威清单**。核实结果：
+
+  - `form-item.schema.json` 只有 `formtype` 的**枚举**（17 个值），**没有任何 `if/then`/`allOf`
+    按类型分叉**（唯一的 `oneOf` 是 `width` 的 number|string）；
+  - `props` / `attrs` 是 `additionalProperties: true`（透传给底层组件），本来就不按类型收窄；
+  - `formtype` 在 **144 个文件、1490 处**被引用。
+
+  要正确做这件事，得先**新建**一份「formtype × 各端可用字段」的数据源——那是 17 种类型 ×
+  三端 UI 库的字段语义表，属于设计与数据编写工作，不是类型重构。凭印象写会把错规则编码成
+  「类型安全」，比没有更糟。计划也把它列为**破坏性变更**（需 minor + 兼容别名跨版本）。
+  因此本轮**不做**，并把阻塞条件写清楚（见 changeset 末尾）。
+
+  ### 本轮完成：行泛型（加法式，零运行时成本）
+
+  新增并由 `@es-plus/core` 导出：
+
+  | 类型                      | 作用                                                                                                  |
+  | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+  | `AnyRow`                  | 未提供泛型时的默认行形状                                                                              |
+  | `RowPath<Row>`            | 列 `prop`/`key` 的合法值：Row 的键，或**至多两层**的点路径                                            |
+  | `TableColumnOf<Row>`      | 与 `TableColumn` 结构相同，只收窄 `prop`/`key`，并把 `formatter`/`render`/`groups` 的行参数换成 `Row` |
+  | `TableQueryResultOf<Row>` | `httpRequest` / 分页返回：`data: Row[]`                                                               |
+  | `TableSelectionOf<Row>`   | 选中项：`selectedRows: Row[]`                                                                         |
+
+  关键取舍：**没有**给 `TableColumn` 加必填泛型参数。它在 144 个文件、1490 处被引用，
+  加了会让所有手写配置与生成器产物一起变红；计划要求破坏性变更走 minor + 兼容别名。
+  新类型默认泛型是 `AnyRow`，**既有代码零改动**（core `tsc --noEmit` 与 675 条测试全绿）。
+
+  ## 为什么不能做在组件层（SFC 泛型）
+
+  `<script setup generic="Row">` 需要 Vue **3.3+**；本仓三个渲染包声明的都是 `vue: ^3.2.0`。
+  所以「行类型」只能以类型辅助形式提供，由用户在页面里显式应用（运行时零成本）。
+
+  ## 类型测试抓到的两个真问题（都改了实现，不是改测试）
+
+  1. **约束写错**：`Row extends Record<string, unknown>` 会**拒绝普通 interface**
+     （`interface Order { id: number }` 没有索引签名）→ 改成 `Row extends object`。
+     第一版就是这么写的，测试当场报 `Index signature for type 'string' is missing`。
+  2. **`RowPath` 没有收窄**：第一版是 `` (keyof Row & string) | `${string}.${string}` ``，
+     等于放行**任意**点路径 —— 测试里 `'nope.nope'` 能通过，正好证明它什么都没守住。
+     改成按 Row 结构递归的两层路径后，`user.name` 通过、`nope.nope` 报错。
+     已知边界：深于两层的路径不在收窄内，可用未收窄的 `TableColumn` 作为逃生口（已在注释写明）。
+
+  ## 验证
+
+  - `packages/core/__tests__/row-generic.types.spec.ts`：3 个用例、9 条 `@ts-expect-error`，
+    由 `npm run typecheck -w @es-plus/core` 真实检查（vitest 不做类型检查，故同时有运行时断言）；
+  - core `tsc --noEmit` 通过；core 单测 **675**（+3）；
+  - `check:consistency` **178/178**。
+
+  ## formtype 判别联合的阻塞条件（留给后续）
+
+  1. 需要新建「formtype × 三端可用字段」的单源数据（建议放在 `packages/shared` 的契约里，
+     由 `contract:sync` 生成到 core，与 `VALID_FORM_TYPES` 同一条链路）；
+  2. 需要一次破坏性变更窗口（minor）：`FormItem` 收窄为判别联合 + 保留旧类型别名；
+  3. 需要先补齐三端字段差异的事实（Element Plus / Element UI 2.x / Ant Design Vue 各自支持什么），
+     否则类型会把错的约束固化。
+
+- 178c21f: P1-2d-2b：`actionsDetail.visibleWhen` 行按钮 JSONLogic 条件显隐全链路接线 —— P1-2d 收尾，P1-2 代码遗留清空。
+
+  ## 契约
+
+  - **IR**：`CrudRowButtonSpec.visibleWhen?: JsonValue`；`ROW_BUTTON_KEYS` / `ROW_BUTTON_KNOWN` 纳入 `visibleWhen`；
+    `validateCrudIR` 校验为**单个 JSONLogic 表达式对象**（`validateExpr`，与 `isHidden` 同一套子集），非法即入口报错；
+    `hidden` 仍只收布尔。`fromCrudPageSchema` 投影保留 `visibleWhen`（schema ↔ IR 往返不丢）。
+  - **Schema**：`RowBtnSchema.visibleWhen`（宽松 record + `superRefine` 单表达式校验，避免递归 JSONLogic schema 在工具
+    JSON Schema 里重复膨胀）；`actionsDetail.visibleWhen` 仍以 `HiddenConditionListSchema` 校验，但只接线单个表达式
+    （数组 / 旧 `{field,op,value}` 明确告警、不接线）。
+  - **运行时**：core 新增 `isRowButtonVisible(button, row)`（三端 operate 列共用）：
+    - `hidden`（布尔 / 按行函数）语义不变：`true` 或函数返回 `true` = 隐藏；
+    - `visibleWhen`：**真值 = 可见**；求值模型 `{ ...row, row }`（`var:'status'` 与 `var:'row.status'` 都可用）；
+      求值抛错 **fail-closed 隐藏**；`hidden` 与 `visibleWhen` 同时存在时 `hidden` 优先；
+    - 三端 `es-table` operate 列（vue3 / vue2 / antdv 含 vxe 与 `getOperateBtns` 两处）统一改走该 helper。
+  - **类型**：`ColumnConfig.btns` 显式声明 `hidden` / `visibleWhen`。
+
+  ## 生成器接线
+
+  - **显式行按钮**（`operationColumn.btns`）：`applyActionsDetailToButtons` 合并 `visibleWhen`（仅行按钮；工具栏/表格按钮
+    不作为目标）；按钮自带 `visibleWhen` 优先并告警冲突；进入 schema、wrapper、SFC（显式面）与 `:ir`。
+  - **SFC 派生行按钮**（`view` / `edit` / `delete`）：`buildActionBtns` 直接发射 `visibleWhen` JSON；三端 operate 列求值。
+  - **schema/IR 派生行按钮**：无显式行按钮时不静默 —— 告警要求 `operationColumn.btns` 显式声明 key；
+    工具栏动作（`add`/`export`/`import`）的 `visibleWhen` 告警「仅行按钮支持」；SFC 模式显式行按钮不消费亦如实告警。
+  - 按钮级字段告警重构为**独立遍历全部 `actionsDetail` key**（原先挂写请求候选循环，`view`/`export`/`import` 的
+    confirm/permissionValue/visibleWhen 告警会被漏掉）；`export` 等非写动作的告警现可如实出现。
+
+  ## 文档
+
+  - `crud-page.md`：actionsDetail 按钮级字段更新（`visibleWhen` 已接线、单表达式约束、显式/SFC 派生/未支持边界）；
+    行按钮示例与属性表新增 `visibleWhen`（`hidden` 注明函数返回 true = 隐藏）。
+  - `ActionDetailSchema.visibleWhen` 描述更新；`crud-ir` 相关 loss 文案更新为「声明式条件显隐请用 visibleWhen」。
+
+  ## 工具面
+
+  - `tools-list.snapshot.json` 刷新：前门 **29.2 KB / 15 工具**（预算 30 KB），full **354.6 KB / 21 工具**（预算 355 KB）。
+    为守住预算，`RowBtnSchema.visibleWhen` 采用宽松 record + `superRefine`（而非重复嵌入递归 `HiddenExprNodeSchema`），
+    校验严格度不降（入口非法即报错）。
+
+  ## 验证
+
+  - shared 新增 `P1-2d-2b` **5** 用例（显式行按钮 schema/wrapper/IR 携带；按钮自带值优先+冲突；数组/旧条件不接线 +
+    `validateCrudIR` 拒绝非法表达式；SFC 派生 view/edit/delete 消费 + 工具栏动作告警；`isRowButtonVisible` 布尔/函数/
+    visibleWhen/坏表达式/优先级）；`actions-detail-wiring.spec` **12/12**、`action-requests.spec` **10/10**。
+  - shared **1146/1146**；core **778/778**；MCP **456/456**；vue3 **770/770**；adapter-antdv **802/802**；vue2 **470/470**。
+  - 三端 `es-crud-page` 行按钮透传测试补 `visibleWhen` 断言（vue3 52/13/9 定向 + 全量绿）；`check:eval-freshness` / `check:prd` /
+    `check:doc-numbers` / `check:doc-drift` / `check:llms` / `check:tool-surface` / `check:surface-budget` 绿；一致性链 **186/186**。
+
+  ## 收尾状态
+
+  P1-2d（`actionsDetail` 按钮字段 + fragment 对话框显式请求）全部完成。P1-2 仅剩外部项：changeset version/publish、CI、
+  ai-relay 部署、发布三站、`LLM_API_KEY` eval 重测、vue2 host locale。
+
+- 19981e7: P0-3a（组合审计落地第六批）：`useComposition` 运行时组合 SDK —— 契约/校验/派生单源到 `@es-plus/core`。
+
+  ## 为什么（S-09 / 审计 P0-3）
+
+  组合页此前只有**生成器**会接线：手写一张「查询表单 + 表格 + 弹窗」页面仍要自己写 50–125 行胶水
+  （`ref.value?.reload(...)`、按 `payload.key` 分派、弹窗 `onSuccess` 刷表……），写错一处仍能编译、页面仍能打开。
+  审计要求把「宿主」从人变成 **`useComposition`**：channel 词表复用 `ARTIFACT_RUNTIME`、非法通道在 setup 期抛错、
+  且 `emitComposition` 的生成页与手写页共用一条运行时实现。本批先落运行时底座（生成页切换与示例替换见紧随的
+  P0-3b / P0-3c）。
+
+  ## 架构：为什么把运行时契约下移到 core
+
+  - `@es-plus/vue3` 只依赖零依赖的 `@es-plus/core`；`@es-plus/shared` 带生成器重依赖（ajv / esbuild / zod）。
+    要让渲染器与生成器读**同一张** `ARTIFACT_RUNTIME` 并用**同一份**校验，契约只能住在 core。
+  - 于是把 `ARTIFACT_RUNTIME` / `composition` 的**纯函数**部分下移：
+    - `packages/core/src/artifact-runtime.ts`：`ARTIFACT_RUNTIME`、`runtimeOf`、类型（原 shared `scene/runtime.ts`）；
+    - `packages/core/src/composition-wiring.ts`：`CompositionWire` / `CompositionFaces` / `CompositionBehavior`、
+      `validateCompositionDescriptors`、`deriveCompositionWiring`（逐字保留原校验错误文案）；
+    - `packages/shared/src/scene/runtime.ts` 改为再导出；`composition.ts` 的 `planComposition` 改为调用
+      `deriveCompositionWiring`（公开类型/常量再导出，调用方 import 路径不变）；shared 新增 `@es-plus/core` 依赖。
+  - 派生/校验只有一份实现：**手写页 setup 期抛出的错误与 `planComposition` 逐字相同**（由 parity 测试锁定）。
+
+  ## `useComposition`（新 API，三端再导出）
+
+  ```ts
+  const page = useComposition({
+    nodes: {
+      filter: { artifact: "form", ref: filterRef },
+      users: {
+        artifact: "table",
+        ref: usersRef,
+        role: "master",
+        rowActions: ["edit", "remove"],
+      },
+      edit: { artifact: "dialog-component", ref: editRef, title: "编辑" },
+    },
+    wires: [
+      { from: "filter:query", to: "users:reload" },
+      { from: "users:row-action", when: { key: "edit" }, to: "edit:open" },
+      {
+        from: "users:row-action",
+        when: { key: "remove" },
+        to: "page:emit:remove",
+      },
+    ],
+    emit, // defineEmits 返回的 emit；有 page emit 接线时必须提供
+  });
+  ```
+
+  - `nodes` 支持显式 `{ artifact, ref | open, role?, rowActions?, title? }`；也支持 `nodes: { users: usersRef }`
+    - `artifacts: { users: 'table' }` 的简写（composable 弹窗传 `open` 函数）。
+  - `wires` 支持完整 `CompositionWire` 对象与字符串简写（`'filter:query'` / `'users:reload'` / `'page:emit:event'`，
+    `when` 接受 `{ key }` 或 `{ rowAction }`）；**省略 `wires` 时按生成器规则派生**（master/唯一表、data-wiring/ui-only、
+    行按钮 key 命中弹窗 id → `open` 否则页面事件 `row-action`、表单 query/reset → reload、submit → save、onSuccess → refresh）。
+  - 返回：`rowActionHandlers`（按表 id）、`onRowAction`（单表别名）、`onQuery/onSubmit/onReset`、`open(id, options)`、
+    `refresh/reload`（默认表）、`expose`（与生成器 `faces.expose` 同名同序：refresh/reload/open/多表 `<camel>Refresh|Reload`）、
+    `faces`、`wires`、`defaultTableId`。
+  - setup 期错误：未知节点 / 非法或不可调用通道 / `to.model` 规则 / 未声明行按钮 key / 未声明 `when` / 缺少 `ref`/`open` /
+    多表单 / 会产生页面事件却未传 `emit` 一律抛错；模板 ref 未挂载时保持与生成页一致的静默可选调用。
+  - 三端 `@es-plus/vue3`、`@es-plus/adapter-antdv`、`@es-plus/vue2` 均再导出 `useComposition`（Vue 2.7 可在 `setup()` 中使用；
+    生成的 vue2 组合页仍为 Options API 内联接线，切换见 P0-3b）。
+
+  ## 验证
+
+  - **core 单测 15/15**（新增 `composition-runtime.spec.ts`）：三节点不写 wires 复现生成器 7 条派生接线；
+    query/submit/reset、行按钮 open/页面事件、open 的宿主回调顺序、`to.model` 映射、多表 expose 命名、
+    ui-only、composable 弹窗、字符串简写、`when.key`、纯句柄+artifacts 简写；全部 setup 期拒绝分支。
+  - **shared parity 17/17**（新增 `composition-runtime-parity.spec.ts`）：6 组组合（三节点 / ui-only / 多表+master+to.model /
+    显式覆盖 / composable 弹窗 / 无表格）的 wires 与 faces 与 `planComposition` 逐字相同；11 组非法接线两边错误文案**逐字相同**。
+  - 既有回归：shared `scene-composition.spec.ts` 53/53；`check:composition-contract`（44 组组合/18 例结构化拒绝）绿；
+    `check:composition` / `check:composition-gallery` / `check:artifact-envelope` / `check:artifact-runtime` /
+    `check:parity` / `check:deps` / `check:exports` 全绿；core/shared/vue3/vue2/antdv 构建通过；**一致性链 185/185**。
+  - `packages/shared/vitest.config.ts` 增加 `@es-plus/core → core/src` 别名（单测直接吃 core 源码，不依赖构建产物）；
+    `package-lock.json` 已随 shared 新依赖更新。
+
+- e98cafa: feat(vue2): P0+C — Vue2 组合兼容（Vue 2.6 映射 + Vue 2.7 原生）
+
+  - shared：@4 Vue2 Page 注册 `components`（片段 + component；重名结构化拒绝）；Vue2 target 产物 warning（2.7 形状 + TS + 2.6 映射提示）；`VUE2_TARGET_WARNING` 导出。
+  - mcp-server：`generate_composition` 页面 target 向未显式声明 target 的节点 intent 继承（parse 前注入；显式冲突仍报错）；target 描述修正；tools/list 快照更新。
+  - core：`useComposition` 新增 `isRef` 选项（Vue 2.6 `@vue/composition-api` sealed ref 解包；默认 `__v_isRef` / plain handle 行为不变）。
+  - vue2：新增 `@es-plus/vue2/vue26` host shim 子路径（默认导出真实 Vue 运行时 + 命名导出取自 `@vue/composition-api`；2.6 自动安装 polyfill；2.7 原生安全）；README 补 C 映射用法。
+  - 站点/文档：es-eui 保持 Vue 2.6，`vue$`→`@es-plus/vue2/vue26` + `typescript:false` 新增 `/demos/composition` 映射运行实例；Vue 2.7 生成页真挂载 e2e；compat/能力地图/why/comparison/migration/README 口径更新（as-is 2.6 不可运行；C 映射已实测；2.7 原生；能力行仍 partial）。
+
+### Patch Changes
+
+- 1df605f: 127 项缺陷台账**逐条核对完成**（127/127）+ A17 修复（公开类型里的 `any`）。
+
+  ## 一、把「逐项核实」这件事真正做完
+
+  上一轮台账只回填了 42 项，剩 **21 项标着「未核实」**。本轮把这 21 项全部做代码级核对，
+  现在 **127 / 127 项都有明确状态与依据**，台账里「未留痕」为 **0**。
+
+  第三轮核对的结论：
+
+  | 结论                            | 项                                                                                                                                                   |
+  | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 已解决                          | S5（主站首屏已写渲染端+包名）、S10/S11（子站孤儿页与 AI 证据页导航已由 `check-nav-coverage` 三站化覆盖）                                             |
+  | 部分解决                        | S3（快速开始仍无整页 CRUD 案例）、A38（`check-doc-numbers` 覆盖一部分）、A42（CI 跑 coverage 但**无门禁**）、G5（有情成员比对，跳过比例待复查）      |
+  | **仍未解决（已确认存在）**      | A39（工具无 per-call timeout/取消）、A40（脚手架 smoke 触发窄 + 模板指 latest）、A41（`create-es-plus` 无单测）、**S28（两子站无 Playwright 覆盖）** |
+  | 未做（有前提）                  | S23（子站缺 FAQ/对比/基准/路线图/EOL，需先把内容收敛成单源再分发）、A36（MCP 侧不做 repair loop 的**边界没有写进文档**）                             |
+  | 阻塞（需 API key 跑批）         | A32（基线 target 维度 185 vs 90 的漂移判定）                                                                                                         |
+  | 需人工确认（未做量化/内容核对） | A33、A34、A35、A37、S8、S12、S24                                                                                                                     |
+
+  加上第二轮确认的 **A11（Ajv 不覆盖主产物）** 与 **D24（三端无 z-index 策略）**，
+  台账现在列出 **6 项「已确认仍存在」的真实缺陷**，每条都写了「为什么没做」：
+
+  - A11 需要先决定「把 pageSchema 纳入 Ajv」还是「统一单一校验器」——架构选择；
+  - D24 要给三端各接 UI 库的 zIndex 上下文，需要设计确认 + 视觉验证；
+  - A39/A40/A41 属工具链可靠性，改动面横跨所有工具 / 需与发布节奏一起定；
+  - **S28 是本轮确认的最大测试缺口**：两个子站完全没有浏览器级覆盖，
+    导航与页面结构只有静态守卫兜着。已在台账里标为最高优先级后续项。
+
+  ## 二、A17：公开产物类型里的 4 处 `any`
+
+  `CrudPageExpose` / `CrudDialogConfig` 是**宿主拿到的公开类型**，里面出现 `any` 等于放弃检查：
+
+  | 位置                                     | 改法                                                                                                                    |
+  | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+  | `render?: (h: any, ctx) => VNode \| any` | `render?: (createElement: typeof h, ctx) => VNode`（参数改名 `createElement` —— 叫 `h` 会与 `typeof h` 自引用，TS2502） |
+  | `registerRef: (name, el: any)`           | `el: unknown`（确实可能是任意实例，unknown 强制调用方断言）                                                             |
+  | `tableRef: any` / `formRef: any`         | 复用 core 已有的 `EsTableInstance` / `EsFormInstance`                                                                   |
+
+  改完重新生成 `bundled/*.d.ts`（`packages/mcp-server/scripts/bundle-types.mjs`），
+  bundled 里 `: any` **归零**；`vue3` typecheck 通过、**752 条测试全绿**、mcp-server 437 条全绿。
+
+  ## 为什么这一轮值得
+
+  之前 60 项是**暧昧的沉默**（谁也不知道修没修），上一轮把它们压到 21 项待核实，
+  这一轮把 21 项也清完 —— 台账现在能回答「D31 修了吗」「A24 为什么没结论」这类问题。
+  其中 **6 项确认没修**，这是诚实的结果：比把它们混在「已修」里更有用。
+
+- 1df605f: 提交前自检：`check:delivery`（交付完整性守卫）+ 提交/发布操作清单。
+
+  ## 缺陷
+
+  本批改动横跨 9 个包 + 3 个站点 + 44 份 changeset，「该提交的都在这」不能靠人记。
+  三类东西漏了**都不会有报错**：
+
+  1. **changeset 缺 frontmatter** —— `changeset version` 会**静默跳过**那一条，版本说明里凭空少一项；
+  2. **交付文档缺失** —— 审计报告 / 缺陷清单 / 方案 / 执行记录 / 收口状态 / 最终验收，
+     缺一份就断掉一条给读者的线索；
+  3. **关键生成物缺失**（三站 `llms.txt`、三站版本矩阵、三站适用卡片、两站高亮配置）——
+     本地缺了会让守卫在**别人机器上**才变红。
+
+  ## 交付
+
+  - `scripts/check-delivery-complete.mjs` + `npm run check:delivery`，作为一致性链第 **176** 步；
+  - `ES-PLUS-COMMIT-CHECKLIST.md`：提交前自检命令、**5 个提交的拆分建议**（含具体 `git add` 路径）、
+    发布命令、发布后必须执行的外部项、以及仍被阻塞的 A3。
+
+  ## 顺带核实：本批的 4 个文件删除都是清理，不是误删
+
+  | 删除                                           | 依据                                                                                                   |
+  | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+  | `es-pc` / `es-eui` 的 `src/product/shots.json` | 与 `docs/product/shots.json` 重复；两站页面**不展示**产品截图（Home 里的 "shots" 仅是注释，无 import） |
+  | `es-plus-docs/src/ai/ai-tools.json`            | 单源在 `docs/ai/ai-tools.json`；主站无任何 `@/ai/` import                                              |
+  | `test-project/.vite/deps_temp_*/package.json`  | Vite 依赖预打包残留；`.gitignore` 已有 `test-project/.vite/`，该文件是规则加入前误入库                 |
+
+  ## 反向验证
+
+  - 移走一份 changeset → 计数从 44 变 43（**仍是绿**：少一份 changeset 是合法状态，不该误报）；
+  - 删掉 `ES-PLUS-FINAL-VERIFICATION.md` → 「缺失」；
+  - 删掉 `es-pc/public/llms.txt` → 「产物缺失: es-pc/public/llms.txt（运行对应生成器）」。
+
+- 1df605f: G3：守卫脚本的 `fail` 重复定义收敛（共享 reporter + 棘轮守卫）。
+
+  ## 缺陷
+
+  `scripts/` 下 265 个脚本里 **99 个各自写了一份 `fail`**，其中 67 个是同一形态：
+
+  ```js
+  const fail = (msg) => {
+    failed = true;
+    console.error(`❌ ${msg}`);
+  };
+  ```
+
+  代价不是行数，是**约定会漂**：错误前缀有 `❌` 也有 `✗`、退出码有 `process.exit(1)`
+  也有 `process.exitCode = 1`、空扫描有的报绿有的报红。更麻烦的是**迁移成本** ——
+  想统一「空扫描即失败」这类判据，得在 99 个文件里各改一遍，于是没人改。
+  （计划原文还提到 `nl-evidence.mjs` 死代码 —— 核实为**已删除**，此项无遗留。）
+
+  ## 交付
+
+  ### `scripts/lib/report.mjs`
+
+  `createReporter({ label })` → `{ fail, ok, warn, finish, failures, failed, passCount }`。
+  统一：失败前缀 `✗`、成功前缀 `✅`、`finish()` 汇总并 `exit(1)`。
+  明确**不做**「扫到 0 项自动绿」的隐式假设 —— 那需要各脚本显式判 `requireFloor`。
+
+  ### 迁移 10 个脚本（每个都验证行为等价）
+
+  `check-dark-mode` / `check-doc-nav` / `check-generator-contract` / `check-llms` /
+  `check-option-shape` / `check-page-meta` / `check-readme-claims` / `check-site-api-drift` /
+  `check-subpage-title` / `check-theme-bridge`。
+
+  迁移方法刻意保守：**逐个跑迁移前后的脚本，比对退出码与输出（忽略 `❌`→`✗` 前缀与新增的
+  finish 摘要行），不一致就自动 `git checkout` 回滚**。
+
+  结果如实记录：20 个「同形态」脚本中 **10 个行为等价、8 个行为改变被回滚、1 个有标识符冲突跳过**。
+  被回滚的那 8 个（a11y / analytics / brand-assets / code-block / code-fence / distribution /
+  site-claims / sitemap）形态看似相同，实际还在别处引用 `failed` 变量 ——
+  **正则批量改异构代码会改坏语义**，所以没有硬迁。
+
+  ### `check:fail-duplication`（一致性链第 **177** 步，棘轮）
+
+  - 自建 `fail` 的脚本数**不许增长**（现在 89）；
+  - 数量下降时**报红并提示收紧基线** —— 否则棘轮会悄悄松掉余量。
+
+  ## 反向验证
+
+  - 给 `check-deps.mjs` 加回一个自建 `fail` → 「增加到 90 个（上限 89），新守卫请用 lib/report.mjs」；
+  - 从 `check-a11y.mjs` 移除自建 `fail`（数量 89→88）→ 「⚠ 已降到 88（基线 89）—— 请把 BASELINE 改成 88，
+    否则棘轮会松掉 1 个位置」。
+
+  （第二次反向验证第一次没红：我的破坏脚本用 `\n` 匹配 CRLF 文件，替换没生效却没断言 ——
+  补上「替换必须真的改变文件」的断言后才成立。这条也说明了为什么守卫的注入实验本身必须先被验证有效。）
+
+- 1df605f: 仓库卫生：`.gitignore` 补齐临时产物规则（防止把探针目录提交进去）。
+
+  ## 缺陷
+
+  `.gitignore` 里是**逐个列举**的 `.tmp-xxx/`（`.tmp-inspect/`、`.tmp-eval/`、`.tmp-audit/`、
+  `.tmp-guard/`、`.tmp-verify/`）。每轮工作会新建新的 `.tmp-*` 目录，**列举一定会漏**：
+  本轮实测残留的 `.tmp-s21b/`（早期轮次的溯源脚本目录）就出现在 `git status` 的未跟踪列表里，
+  直接 `git add -A` 会把它提交进仓库。
+
+  ## 修法
+
+  改成通用规则（保留原有具体路径，新规则覆盖后续所有轮次）：
+
+  ```gitignore
+  # 临时脚本/探针目录（每轮都会新建，逐个列举一定会漏 —— 曾漏掉 .tmp-s21b）
+  .tmp-*/
+  .tmp-*.log
+  ```
+
+  并删掉遗留的 `.tmp-s21b/`。`.tmp-eval/`（评测证据）与 `.tmp-audit/`（审计中间产物）保留在本地，
+  规则已覆盖、不会被提交。
+
+  ## 核对
+
+  `git status` 里不再出现任何 `.tmp-*`；`check:consistency` 175/175 仍全绿
+  （`.gitignore` 改动不影响任何守卫）。
+
+- 1df605f: 守卫加固第二批：类型文本比对、文档数字绑定、pre-commit 快速门禁。
+
+  ## G5：`check:type-exports` 不再跳过非对象类型（24 处 → 0）
+
+  此前「两端都不是对象」（联合 / 工具类型）直接 `aliasSkipped++` 跳过 —— **24 处类型
+  因此在三端之间完全没有被比对过**：`EsButtonSize`、`EsTableSize`、`EsButtonType`、
+  `ModelData`、`RenderFn`、`AnyVNode`、`FormType`、`ColumnFilterMode`、`DialogCallOptions`。
+
+  这不是理论风险：`FormType` 是 16 个字面量的联合，漏一个就是「换 import 路径即编译错」；
+  `DialogCallOptions` 在 vue3 与 antdv **各写了一份**本该从 core 再导出的联合。
+
+  现在改为比对**归一化后的类型文本**（抹掉空白/引号风格/行尾分号等纯排版差异），
+  并新增：`ALIAS_EQUIVALENTS` 登记表（语义等价时的唯一合法出口，必须写理由）、
+  登记表过期检测、`aliasUnresolved`（取不到类型右侧时判红而不是装作比过了）。
+  反向验证：删掉 vue3 `DialogCallOptions` 的一个联合成员 → 守卫精确报出
+  `core: DialogModalOptions|DialogDrawerOptions / 本端: DialogModalOptions`。
+
+  顺带修掉一个真实缺陷：`viaCore` 分支（从 core 再导出的端）此前不返回 alias，
+  导致新的比对路径拿到 `undefined`。现在它回填 core 的那一份。
+
+  ## G10：新增 `check:doc-numbers`
+
+  `check:readme` 只绑了 5 类数字，其余手写数字**没有任何守卫**。审计实测的漂移已经
+  发生过（`tools/index.ts` 注释写 generate_crud 80.9 KB、实际 132.3 KB；架构文档写
+  语料 188 条、实际 227；写 front-door 12 工具、实际 13）。
+
+  现在把「文档数字」与「可计算事实」做相等性断言：工具数（full / front-door）、
+  `tools/list` 体积（UTF-8 字节，与 `check-surface-budget` 同口径）、契约类型数、
+  formtype 数、AI 语料规模。锚点命中不到也判红（文案被改写 MUST 同步守卫，
+  否则守卫守的是一句已不存在的话）。反向验证：把 README 的「19 个工具」改成 17 → 红。
+
+  ## G12：pre-commit 加 lint + 受影响包的 typecheck
+
+  此前本地提交只查 lockfile，什么都不跑；完整 159 步要 100+ 秒且依赖三站安装，
+  结果大家直接 `--no-verify`。现在只跑两件便宜且高频的：eslint（仅改动文件、秒级）
+
+  - 改动包的 tsc（单包十秒级）。完整守卫仍只在 CI。
+
+- 1df605f: 文档与守卫：A23 / A35 / A36 / S8 / S12 / S24 / D35 / A38 的核实与落地。
+
+  ## 新增的两个公开文档小节（都是审计确认的缺口）
+
+  - **A23「AI 生成面的边界：哪些能生成、哪些必须手写」**（`mcp-server.md`）：
+    A/B/C/D 四层分级表（前门声明式 / 组合页 / 逃生舱 / 非生成目标），
+    并明确**不提供通用 `rawCode` 注入槽**的三条理由（可校验 / 三端等价 / 可 diff），
+    以及「需要生成之外的能力时」的四步做法。已核实 `packages/` 与 `docs/` 内无 `rawCode`，
+    文档与实现一致。
+  - **A35「Prompt 的 role 限制」**（`mcp-server.md`）：MCP 的 `prompts/get` 只允许
+    user/assistant 角色，所以 system 级指令落在 user 消息里 —— 这是协议约束而非实现偷懒；
+    给出三条通道的对照与建议（优先工具 + 服务器级 `instructions`）。
+
+  ## S8 / S12 / S24：站点结构文档重写并让它**不再过期**
+
+  `docs/internal/site-structure.md` 已过期（还写着「es-pc / es-eui 缺生态组」「三站 H1 统一」），
+  且完全靠人工守护。重写为当前真实结构，并把两处**有意差异**写进规范：
+
+  - **S8**：三站导航模型不同（主站顶栏+侧栏 / es-pc 纯侧栏 / es-eui 顶栏+页内目录）
+    —— 统一 DOM 会牺牲各站可用性，故规范的是「7 节点骨架齐全」而不是同一份 DOM；
+  - **S24**：H1 口径不同（主站＝能力句「一份 JSON 配置 生成整页 CRUD」；
+    子站＝品牌定位句「中后台 CRUD 的配置层」+ 渲染端身份行）—— 这是有意的分层，已写进第三节。
+
+  **S12 的根治**：文档加机器可读事实块（静态页数 / 导航目标 / i18n key），
+  由 `check:nav-coverage` 现场解析源码后逐项核对 —— 页面增删而文档没同步就判红。
+  反向验证：把 `es-pc.staticPages = 28` 改成 27 → exit 1；还原 exit 0。
+
+  ## D35：三端默认列对齐与按钮色的**浏览器实测**结论
+
+  - 品牌 token `--es-brand-primary` **三站一致** `#3b82f6`（`sync-tokens` 单源）；
+  - 浏览器 computed style 实测：es-pc 主按钮 `rgb(59,130,246)`、es-eui 主按钮
+    `rgb(59,130,246)`、主站 `--el-color-primary` 也是 `#3b82f6` → **按钮色统一为品牌色**；
+  - 列对齐：core 只给内置列（selection/index/expand）设 `align: 'center'`，三端**零分叉**
+    （各页不同的对齐是 demo 自己的配置，不是默认值分叉）。
+    → 原审计「默认列对齐、按钮色三端不一致」**不成立**，已记录为已核实。
+
+  ## A38 族：基准页数字漂移（S23 复核时发现）
+
+  `benchmark.md` 写 448.6 / 604.9 / 273.8 KB，实测 474.9 / 627.7 / 285.2 —— 读者会误判
+  「离目标还差多少」。已更新，并给 `check:bundle-budget` 加断言：**文档数字与实测差 >1 KB 即红**
+  （该守卫需要 dist，跑在 CI 的 site-artifacts job 与本地构建后）。反向验证：改回 448.6 → 红。
+
+- 1df605f: 修复：`--target` 之外的可复现性——`initTabHeight` 明确标注废弃。
+
+  三端都声明并给了默认值 `400`，但**没有任何一处读取它**（初始高度由
+  `options.tabHeight` / `options.height` + `heightType` 决定）。README 与组件页却仍在
+  「初始表格高度」一栏把它当能力宣传。
+
+  本次只做文档与类型上的诚实化：源码加 `@deprecated` 说明，文档标明「不再被读取，
+  下一个 major 移除」。保留声明是为了不破坏既有调用。
+
+- 1df605f: S16：子站 AI 生成器页说明「三端通用」+ 生成器链接预设本站渲染端。
+
+  ## 先纠正我自己的说法
+
+  上一轮我说「阶段 4 主体完成」。本轮逐项核实 **S15 / S16 / S20 / S21 四项实际都没做** ——
+  其中 S16 与 S21 属于可立即闭环的，本轮做 S16（S15/S20 需要新基建，见文末）。
+
+  ## 缺陷
+
+  子站的「AI 工具链」页把读者送到主站的 `/ai-crud` 生成器，但链接**不带任何 target** ——
+  读者到了一个默认 `vue3` 的生成器前，得自己再选一次渲染端。而**选错渲染端正是新手最常见的
+  第一次失败**（错装不报错，只会样式全乱）。页面上也没写「生成的配置三端通用」这句关键事实。
+
+  ## 交付（落在单源上，不是三个页面各写一遍）
+
+  `docs/ai/ai-tools.json`（三站 AI 页的唯一文案源，`sync-ai.mjs` 分发）：
+
+  1. `subtitle` 补「生成的配置**三端通用**：同一份 JSON 换渲染端只需换包名」；
+  2. `demo` 区的生成器链接改为 `https://main.esplus-ai.com/#/ai-crud?target={target}`；
+  3. `demo.intro` 说明「链接已把 target 预设为本站渲染端」。
+
+  三站渲染时把 `{target}` 替换成本站 key（主站无独立 AI 工具页，故只有两子站）：
+  es-pc → `antdv`、es-eui → `vue2`。
+
+  主站 `AiCrud.vue` 读 `?target=` 作为初始值（非法值静默回落默认，外部链接可能被改坏）。
+
+  ## 三个"看起来对、其实没接线"的问题（都是实测/守卫抓到的）
+
+  1. **hash 路由下读错了地方**：第一版用 `window.location.search` —— 主站是 hash 路由，
+     `#/ai-crud?target=antdv` 的查询串在 **hash 里**，`search` 永远是空串，功能等于没接。
+     改用 `route.query`（vue-router 自动处理 hash 模式）。
+  2. **只替换了文案、没替换链接**：`intro` 过了 rendererize，`link.href` 没过 ——
+     真实浏览器点开链接是 `?target={target}`（页面文字看不出问题）。
+  3. **XSS 之外的重复插入**：改用 route.query 时我的补丁脚本插了两份 `QUERY_TARGET`，
+     还把 `ref(...)` 的括号删坏了；已修并确认只剩一份。
+
+  ## 守卫（并入 `check-site-data`，不是新脚本）
+
+  - 单源 `subtitle` 必须含「三端通用」；
+  - 生成器**链接**必须带 `?target={target}`（**不能**只查文件里有没有 `{target}` ——
+    intro 里也有一处，链接丢了照样过；R1 反向验证正是这么漏的）；
+  - 两子站页面必须**正向**出现 `:href="rendererize(link.href)"`
+    （反向找 `=link.href` 的正则漏掉了引号，也漏过一次）；
+  - 主站必须用 `route.query.target`，且**不得**再出现 `window.location.search`。
+
+  反向验证三方向：去掉链接占位 → exit 1；主站改回 `location.search` → exit 1；
+  `href` 改回裸 `link.href` → exit 1；还原 → exit 0。
+
+  ## 真实浏览器验证
+
+  `vite preview` + Playwright 打开 es-pc 的 `/ai-tools`：
+  链接为 `/#/ai-crud?target=antdv`、文案含「三端通用」与「预设为本站渲染端」、
+  页面无裸 `{target}`、`pageerror` 为 0。
+
+  ## 未做（原因）
+
+  - **S15 Playground 三站化**：需给两子站新建 Playground 页（iframe 嵌主站或接 StackBlitz 模板），
+    属新页面 + 新交互，不是小改；
+  - **S20 子站 i18n**：两子站**没有 locale 基建**（无 `src/locales`、无语言切换），
+    要做「至少英文化快速开始与安装页」得先建整套 i18n 与切换 UI；
+  - **S21 8 页面族结构守卫**：本轮时间用在前两项核实与 S16，留待后续（数据单源已就位 4 份）。
+
+- 1df605f: 阶段 4 / S27 收尾：两子站组件页也展示「能力边界」（三站一致）。
+
+  ## 缺陷
+
+  上一轮把能力边界数据生成到了**三站**，但只有**主站**组件页渲染了 ——
+  数据生成了、子站读者却看不到「这三端差异是什么」。这正是「数据单源」最常见的半成品：
+  生成链路通了，展示链路只接通了一站。
+
+  ## 交付
+
+  - `es-pc/src/components/doc/CapabilityBoundaries.vue`（Ant Design Vue）
+  - `es-eui/src/components/doc/CapabilityBoundaries.vue`（Vue 2 + Element UI，模板手写、数据共享）
+  - 挂载到 4 个页面：es-pc `EsForm.vue` / `EsTable.vue`，es-eui `EsFormDocs.vue` / `EsTableDocs.vue`
+
+  两站展示的是**同一份**契约派生数据（`es-form` 5 条 / `es-table` 10 条），默认折叠。
+
+  ## 守卫扩展（第 169 步 `check:component-boundaries` 的 D 段）
+
+  原来只要求「主站有页面 import 数据」，现在要求：
+
+  - 每站都有展示组件引用生成物；
+  - **每个有差异的组件**（生成物里出现的 key）在该站都要有页面**在模板里挂载**展示组件
+    （`COMPONENT_PAGES` 登记 slug → 页面；新增组件页要补一行）。
+
+  ## 三个被守卫抓到的真实问题（都不是我主动发现的）
+
+  1. **`a-collapse` / `el-collapse` 未注册**：两站都是**按需注册**（es-pc `install-antd.js`、
+     es-eui `install-element.js`），我用了没注册的组件 —— 运行时会渲染成未知标签。
+     `check-bundle-sources` 抓到，已补 `Collapse`（含守卫的 `ANTD_TAG_GROUPS` 映射）。
+  2. **守卫判据太松（我的错）**：反向验证时「只删模板挂载、留 import」守卫**仍是绿的** ——
+     因为我只检查标识符 `CapabilityBoundaries`。改成检查**模板里真的挂载**（`<CapabilityBoundaries`），
+     再验才红。这是本轮最值得记的一条：**「import 了」不等于「渲染了」**。
+  3. **静态外壳被重建冲掉**：修改页面后重建了两站 dist，`check:site-shells` 立刻红
+     （`es-pc/dist/quickstart/index.html` 等缺失）。重新跑 `shells:gen` 后恢复 ——
+     这印证了上一轮把外壳挂到 `prerender:gen` 的必要性：**构建会清空产物，生成步骤必须跟着构建走**。
+
+  ## 真实浏览器验证（两站各一次）
+
+  - es-pc `/#/es-form` → 能力边界小节存在，展开后 **5 行**，首行是
+    「有意差异 / antdv / ColorPicker / Ant Design Vue 无 ColorPicker，降级为原生 input」；
+  - es-eui `#/component/esform` → 5 行；`#/component/estable` → **10 行**，首行是 `groups:default`；
+  - 两站 `pageerror` 均为 0。
+
+  反向验证：移除 es-pc `EsTable.vue` 的模板挂载（保留 import）→ 守卫报
+  「没有在**模板里挂载**能力边界（只 import 不渲染等于没展示）」。
+
+- 1df605f: 阶段 4 / S27：组件页新增「能力边界」小节（三端差异 / 降级实现 / 已知限制）。
+
+  ## 计划里点名的数据源并不存在
+
+  计划写「三端差异（来自 `parity-known-gaps.json` 自动生成）」—— 仓库里**没有**这个文件。
+  真实的差异登记写在 `scripts/renderer-contract.mjs` 的 `deviation` / `knownGaps` 字段上
+  （`check-renderer-parity` 一直靠它们放行有意差异）。
+
+  所以这次**不新建一份 JSON 手抄**：手抄必然与契约分叉，而分叉的那天不会有任何守卫变红。
+  改为从契约**派生**，计划的验收口径「三端差异页与 parity 登记表一致」因此从构造上成立。
+
+  ## 交付
+
+  - `scripts/lib/component-boundaries.mjs`：纯逻辑（契约 → 按组件聚合的条目），
+    含 `KEY_TO_COMPONENT` 映射（`FORM_RENDER`/`FORM_BEHAVIOR` → `es-form`，
+    `COLUMN`/`EMIT` → `es-table`）；
+  - `scripts/gen-component-boundaries.mjs` → 三站 `src/data/generated/component-boundaries.js`
+    （**15 条**：es-form 5 / es-table 10）；
+  - 主站组件页在 **API 小节之前**插入「能力边界」表格（先讲限制、再看 API）：
+    类型（有意差异/已知限制）、渲染端、差异点、说明；中英 i18n 各 6 条；
+  - 新守卫 `check:component-boundaries`（第 169 步）。
+
+  ## 守卫的四条判据
+
+  1. **新鲜度**：三站生成物与「从契约重新派生」逐字节一致；
+  2. **不丢条目 + 不多写条目**：按 `contract|key|renderer` 三元组**双向**核对 ——
+     只查一个方向的话，「文档漏写一条」和「文档多写一条旧数据」都发现不了；
+  3. **能映射到组件**：`unmapped` 非空直接红（新加一条差异但页面上永不显示，是这条链路最可能的失效方式）；
+  4. **被页面使用**：主站必须有页面 import 这份数据。
+
+  另加空扫描防护：契约里一条都没匹配到也算红（字段名改了会被这条抓住）。
+
+  ## 途中修掉的一个可读性缺陷
+
+  `EMIT_CONTRACT` 里某条 `deviation` 不是字符串，而是 `{ keys: [...], reason: '…' }`。
+  直接 `JSON.stringify` 会在页面上渲染成**裸 JSON**（读者看到一坨引号），
+  `String(obj)` 更糟（`[object Object]`）。新增 `readableReason()` 按形态取内层 `reason`，
+  并把 `keys` 作为「涉及：…」附在后面。
+
+  ## 验证
+
+  - `check:consistency` **169/169**；
+  - 反向验证：改契约文案不重生成 → 三站各报「与契约派生的结果不一致」；
+    从 devOnly 生成物里删一条 → **同时**报「不一致」与「缺少契约里的差异条目 `EMIT|es-table|vue2`」；
+  - e2e（真实浏览器）：`/#/components/es-form` 有 `#boundaries` 小节、表里有真实条目；
+    `/#/components/es-table` 的条目里出现具体渲染端名。
+
+- 9df591e: P0-2a（组合审计落地第二批）：组件契约补齐——类型化句柄、es-dialog defineExpose、`selection-change` 显式 emit。
+
+  ## 依据（先核对源码，两处推翻了原计划）
+
+  1. **不能只给 vue3 加 `defineEmits(['selection-change'])`**：`scripts/renderer-contract.mjs` 把
+     `selection-change` 登记为 vue3/vue2 的 **forwarded**（内层原生事件经 attrs 透传），并规定
+     「已登记 forwarded 的端不得再声明它（投递方式互斥）」。只加声明会造成**双触发**
+     （宿主 `onSelectionChange` 仍被 `tableBindAttrs`/`vxePassthroughAttrs` 传给内层表格）。
+     → 正确做法是**同时改投递**：vue3 改为显式 emit，并把 `onSelectionChange` 从两条透传管道剔除；
+     vue2 保持 `$listeners` 透传（不改）；antdv 一直显式 emit。
+  2. **三端 expose 面实际一致**（table 22 项 / form 8 项），只是 `Es*Instance` 类型落后（只写了
+     10 / 3 项）。所以类型对齐是「补真话」，无需三端分叉。
+
+  ## 改动
+
+  ### 1) `EsTableInstance` / `EsFormInstance` 对齐真实 expose（core + vue3 + antdv）
+
+  - `EsTableInstance` 10 → **22** 项：补 `getSelectionRows` / `removeSelection` / `scrollToRow` /
+    `getUpdateRecords` / `getInsertRecords` / `getRemoveRecords` / `revertData` / `clearActived` /
+    `clearValidate` / `validate` / `vxeInstance` / `requestError`；
+  - `EsFormInstance` 3 → **8** 项：补 `validateField` / `scrollToField` / `getFormRef` /
+    `formItmeRequestInstance` / `syncA11y`；
+  - `clearValidate` 签名补可选 `props`（与实现一致）；三端成员名一致（`check:exports` 成员级比对通过）；
+  - `packages/mcp-server/bundled/types.d.ts` 由 `bundle-types` 重新生成（不手改）。
+
+  ### 2) `EsDialog`：运行时 `instance.exposed` → `defineExpose`
+
+  - 语义完全等价，但编译产物 d.ts 现在真的带 `close / closed / toggleFullscreen / doClose`（此前暴露位是 `{}`）；
+  - `scripts/check-exposed-api.mjs` 的 vue3 EsDialog 锚点同步改为 `defineExpose({`；
+  - 新增 `es-dialog-expose.spec.ts`：模板 ref 上四个方法可调用、`close()` 走闸门回写 `update:visible=false`。
+
+  ### 3) `selection-change`：vue3 显式 emit（先更新内部选区，再派发）
+
+  - `defineEmits` 增加 `'selection-change': [rows]`；三条引擎链路统一走 `notifySelectionChange`：
+    先 `handleSelectionChange(...)` 再 `emit('selection-change', rows)`，**只触发一次**；
+  - `tableBindAttrs` 与 `VXE_SKIP_EVENTS` 剔除 `onSelectionChange`，避免与原生事件双触发；
+  - `renderer-contract.mjs`：删除 `forwarded.vue3['selection-change']`，并在「已裁决偏差」登记原因；
+  - `check-site-api-drift.mjs`：`FORWARDED_EVENTS['selection-change']` 只保留 vue2；
+    `VUE3_COMPONENTS['es-table'].forwarded` 移除（文档事件表现与 `defineEmits` 直接对账）；
+  - `component-doc.data.ts` 的 `selection-change` 描述补一句「回调里可同步读 `getSelectionRows()`」。
+
+  ## 验证
+
+  - **vue3 单测 755/755**（新增 2 组：selection-change 显式 emit 时序/载荷/单次；dialog expose）；
+  - **真实浏览器 e2e 7/7**（`table-vue3.spec.ts`：新增「选择事件单次触发 + 回调内 getSelectionRows() 已同步」
+    用例；排序/分页/导出/行内编辑/空态全过）；
+  - 守卫：`check:exports` / `check:parity` / `check:api` / `check:threeway` / `check:component-api` /
+    `check:site-api-drift` / `check:option-shape` 全绿；
+  - **一致性链 185/185**；core/vue3/antdv/vue2 构建通过。
+
+- 1df605f: 阶段 4 / S9：三站新增组件总览页（`/components`）。
+
+  ## 缺陷（审计 WP-S1）
+
+  三站此前**都没有**组件总览：主站只有 `/components/:name` 单篇文档，子站是侧栏一列条目。
+  新读者要先知道「有哪些组件」，才能去查某一篇 —— 这一步原先只能靠侧栏自己数。
+  而用户原始诉求里最直接的正是「让开发者快速理解核心能力」。
+
+  ## 数据：目录单源 + 机械检测
+
+  `docs/product/components.json` 成为组件清单单源（名字 / 一句话价值 / 解决什么问题 /
+  各站文档路径），`gen-component-catalog.mjs` 为三站生成数据模块。
+
+  **`renderers`（三端是否支持）不写进 JSON**，而是按三端包的 `src/components/<id>/`
+  **目录机械检测**。手写「支持/不支持」会过期，页面就会对用户撒谎 —— 这是本项最重要的取舍。
+
+  ## 三站页面
+
+  - 主站 `/components` + 侧栏「组件组」首项；
+  - es-pc `/components` + 侧栏入口 + `DOC_NAV` 条目；
+  - es-eui `/components` + 顶栏入口 + `DOC_NAV` 条目（Vue 2 不复用 Vue 3 组件，模板手写、数据共享）。
+
+  三站卡片都显示：组件名、一句话价值、**解决什么问题**、三端一致性徽章、文档链接。
+
+  ## 新守卫 `check:component-catalog`（第 167 步）
+
+  五条判据：
+
+  1. **新鲜度**：三站生成物与单源重新生成结果逐字节一致；
+  2. **`renderers` 不许是手写声明**：每个标志必须等于「该端包目录是否存在」；
+  3. **`docsPath` 真实可达**：必须落在该站路由表里（主站是 `/components/:name` 参数路由，单独判）；
+  4. **被页面 import + 路由可达**：防「数据生成了没人用」「页面做了没入口」；
+  5. **单源 id 有效**：必须在三端包目录里都真实存在（拼错会得到「三端都没有」）。
+
+  守卫只 import 纯模块，绝不 import 可执行生成器（沿用上一轮的教训）。
+
+  ## 接线时被 7 个既有守卫依次拦下（都算"新页面要接入既有体系"）
+
+  | 守卫                  | 抓到的问题                                                   |
+  | --------------------- | ------------------------------------------------------------ |
+  | `check-motion`        | `transition` 写了字面量时长 `180ms`                          |
+  | `check-design-tokens` | 三页共 38 处硬编码 px / 颜色                                 |
+  | `check-page-meta`     | 主站新页没有 `usePageMeta` 条目                              |
+  | `check-search-index`  | 新页不在搜索索引（做了搜不到）                               |
+  | `gen-site-seo`        | 两子站 `/components` 与主站同路径，需 `meta.duplicate: true` |
+  | `check-doc-nav`       | 两子站 `DOC_SOURCES` 缺这一页（不会有「最后更新」）          |
+  | `check-nav-coverage`  | es-pc 侧栏没有入口（页面做了读者到不了）                     |
+
+  ### 两个自己制造又自己抓到的错
+
+  1. **令牌名写了不存在的**：我先用了 `--es-radius-pill` / `--es-shadow-card` /
+     `--es-border-width` / `--es-success-bg` —— 设计令牌守卫只查「有没有字面量」，
+     **查不出引用了不存在的变量**。自己补了一段复查脚本，才发现 4 个令牌名对不上真实定义，
+     改成 `--es-radius-lg` / `--es-shadow-md` / `--es-border-light` + `color-mix` 派生。
+     （这提示：设计令牌守卫应再加一条「引用必须已定义」的判据 —— 记为后续项。）
+  2. **PAGE_META 条目形状**：`parsePageMeta` 只认「两空格缩进 + title 紧跟 description」，
+     我在中间插了 `titleEn`，还顺手把它后面 `quickstart` 的缩进挤成 4 空格 ——
+     于是 `/quickstart` 也一起失配报红。**一个条目的形状错误能连累相邻条目**，
+     这是那类「手工往正则解析的表里插行」的固有风险。
+
+  ## 验证
+
+  - `check:consistency` **167/167**；
+  - 反向验证：把某组件 `renderers.antdv` 改成 `false` → 新鲜度 + 机械检测**两条同时红**；
+    把单源里 es-pc 的文档路径改成不存在的 `/es-form-typo` → 「卡片点进去会 404」；
+  - e2e（真实浏览器，主站）：`/#/components` → h1 → 六个组件卡片齐全 →
+    每张卡都有「解决什么问题」→ 链接都指向 `/components/*` → 导航里有入口。
+
+- 75d773b: P1-1c（统一模型第三批）：IR × 两个投影对账、`:ir` 与 `mode:'schema'` 生成物 e2e 等价、生成器直接产出 IR。
+
+  ## 生成器 IR 出口（`@es-plus/shared`）
+
+  - `generateFromConfig({ ...config, mode: 'schema' })` 返回新增 `ir?: CrudPageIR` 与 `irLosses`：IR 由**同一次**
+    生成的 `pageSchema` 读回（`fromCrudPageSchema(schema, { host })`），写请求面按生成 wrapper 的约定构造
+    （`add` → `POST apiUrl`；其余非 `view` / 非 `hasCustomRender` 弹窗 → `PUT apiUrl/:rowkey`；`delete` →
+    `DELETE apiUrl/:rowkey` 无 body；`actions` 不含 delete 不派生 delete 写）；`mode:'sfc'` 不附带。
+  - 新增导出：`crudIrFromConfig(config)` → `{ ir, host, losses, warnings }`（只要 IR 时用）、
+    `buildCrudHostFromConfig(config)`、`crudIrFromSchema(schema, config)`。
+  - 投影损失如实入账：`__esPlusSource`、旧版 `dialogFormItems`/`queryBtns`、`render`（schema → 列 `scopedSlots`）、
+    显式 `columns` 与查询面不一致、`expandConfig` 非数据列、工具栏按钮 `position` 等；旧版 `dialogFormItems`
+    模式不保证 `:ir` 等价（losses 点名，不伪造 add/edit 写请求）。
+  - i18n：`fromCrudPageSchema` 对**派生** `labelKey`（`field.<prop>`）读回时省略并记 `normalized` loss
+    （IR 不携带 i18n 选项），不再静默丢失 i18n 语义。
+
+  ## 生成物 wrapper 修复（P1-1c，e2e 暴露）
+
+  - **edit 写请求 rowkey 兜底**：生成的 wrapper（新/旧两套）监听 `@dialog-open` 捕获打开弹窗时的行；
+    `edit`/自定义弹窗的 PUT URL 用 `data[rowkey] ?? dialogRows[dialogKey][rowkey]`。此前弹窗表单不含 rowkey
+    字段（如 `edit` 弹窗只放业务字段的 golden 配置 05）会生成 `PUT /api/.../undefined`。
+    - vue2 wrapper 的 `setup()` 返回值补 `handleDialogOpen`（否则模板取不到，`check:generated-typecheck` 报
+      `TS2339`）；TS 模式下 `dialogRows` 标为 `Record<string, any>`（避免 `{}` 索引错误）。
+  - **写后只刷一次列表**：组件 legacy 确认分支（无 `onConfirm`）在宿主监听 `btn-click` 或 `dialog-confirm`
+    时不再自行 `refresh()` —— 此前生成的 wrapper 写请求 + 组件自动刷新 + wrapper 刷新共打两次列表请求；
+    现在生成物与 `:ir`（`onSuccess:'refresh'`）列表请求次数逐项一致。无宿主监听时保持原自动刷新行为。
+
+  ## 对账与 e2e（`check:render-plan` + vue3 spec）
+
+  - `scripts/check-render-plan.mjs` 新增 **IR 路由表** `IR_ROUTES`：键集必须与 `StructuredCrudConfig` 顶层键
+    一致（漏登记即红）；每个非 meta 键在 `ir` / `loss` / `warning` 中有登记 token；`ir` 路由 token 还必须出现在
+    同一次生成的 `pageSchema` 里（IR × schema 同源）。反向验证：移除 `mergeConfig` 路由 → 守卫红；还原 → 绿。
+  - 新增 `packages/vue3/__tests__/ir-vs-schema-parity.spec.ts`：同一份 config 分别走
+    `generateFromConfig` 的真实 wrapper SFC（动态 import）+ `schema.ts` 与 `generateFromConfig().ir` 的
+    `<es-crud-page :ir>`，同一内存后端执行**查询 → 新增 → 编辑 → 删除**，逐项比较列头 / 工具栏 / 行按钮 /
+    弹窗标题 / 编辑回填 / 列表次数轨迹（`[1,2,3,4,5]`）/ 写请求逐条（method/url/data）/ 最终内存数据与页面文本。
+  - 新增 `packages/shared/__tests__/crud-ir-from-config.spec.ts`（9 例）：IR 出口与 `crudIrFromConfig` 同一份、
+    IR 渲染面、`to(ir)` 与生成 schema 语义相等、写请求约定（自定义弹窗/view/hasCustomRender/无 delete）、
+    旧版模式与逃生舱的 losses、wrapper rowkey 兜底文本。
+
+  ## 验证
+
+  - core `crud-ir.spec` **66/66**（新增 i18n labelKey loss）；shared 新增 **9/9**；shared 全量 **1070/1070**
+    （其中 `a7`/`a19` 需在仓库根 cwd 下运行，`--root packages/shared` 验证通过；与本批无关的既有 cwd 依赖）；
+  - vue3 CRUD **89/89**（含 parity 1/1、generated 18/18、ir runtime 6/6）；antdv **53/53**；vue2 **12/12**；
+  - `check:render-plan` 绿（含 IR 路由反向验证）；三端构建通过；一致性链 **185/185**。
+
+- 1df605f: 阶段 4 第一项：新增「上线检查清单」页（WP-S4 / S26）——直接回应"无后顾之忧"。
+
+  ## 为什么先做这一页
+
+  用户原始诉求里最实际的一条是：**"让开发者简单快速上手、无后顾之忧"**。
+  前面二十多轮修的都是"能力本身对不对"，而这一页回答的是"我用完了、要上线，还差点什么"——
+  它是全部修复的**出口**，也是唯一能把散落在各文档里的上线前提收拢到一处的位置。
+
+  ## 内容（每条都对照源码核过，不写没根据的话）
+
+  四类：
+
+  1. **必须配**（不配会静默出错）：全局 `httpRequest`（不配则数据永远空且不报错）、
+     返回值映射 `configTableOut`（含"为什么 `{}` 是错误配置"）、权限函数、locale。
+  2. **按场景配**：大数据量三档策略（后端分页 / `localPagination` / `engine: 'vxe'`）、
+     弹窗高度、跨页选择必须配 `rowkey`（不配静默退化为单页）。
+  3. **部署相关**：SSR 能力边界（声明式 ✅ / `useDialog` ❌，附我们刚加的明确报错文案）、
+     子路径部署的 `base`。
+  4. **上线前跑一遍**：`npx -y @es-plus/cli validate ./config.json`、typecheck、关键路径 e2e。
+
+  最后附"还是出问题了"的反馈模板（包与版本 / 渲染端 / 最小配置 JSON / 期望与实际）。
+
+  ## 写作中改掉的三个错误（都是"文档与实现不符"）
+
+  1. 我把 `configTableOut` 写成点号路径 `{ tableData: 'data.records' }` ——
+     实现是「先平铺字段名、再**按字段名递归查找**」，**不支持点号路径**。已改正并写明规则。
+  2. 我写 `npx es-plus validate` —— 守卫指出**包名是 `@es-plus/cli`**，`es-plus` 只是 bin 名，
+     `npx` 需要包名。已改为 `npx -y @es-plus/cli`。
+  3. `validate` 的参数是 **JSON 配置文件**，不是 `.ts`。已改正。
+
+  第 1 条特别值得记：这类错误正是审计里"文档宣称 vs 实现不符"那一类缺陷，
+  如果我自己写文档时不逐条核实现对，等于又制造一条。
+
+  ## 接线与验收
+
+  - 注册：`doc-meta`（标题）+ `doc-registry`（正文）+ 侧栏入口 + 中英 i18n（`sidebar.goLiveChecklist`）；
+  - 生成物：`npm run sitemap:gen`（50 条）、`npm run llms:gen`（33 个镜像）、`npm run prerender:gen`（28 页）；
+  - 浏览器验收：新增 `__tests__/e2e-runtime/tests/stage4-sites.spec.ts` ——
+    打开 `/#/guide/go-live-checklist` → h1 在 → 正文含 `httpRequest`/`configTableOut` →
+    侧栏有入口且**不是裸 i18n key**。
+
+  ## 两个已踩并记入注释的坑
+
+  1. **主站是 hash 路由**：正确地址 `/#/guide/go-live-checklist`；写成 `/guide/...` 会落到别的页，
+     h1 一直等不到，整条用例超时。
+  2. **dev server 看不到预渲染产物**：预渲染新鲜度归构建期守卫（`prerender:gen` + 一致性链），
+     不要在浏览器用例里假装验证。
+  3. 还有一次真实事故：我给侧栏加的图标 `Finished` **没进导入**（我的脚本先插入用法、再判断
+     "文件里是否已含 Finished"，判断自然为真，于是跳过了导入）——
+     浏览器里 `ReferenceError: Finished is not defined`、整页空白。
+     这类错误在构建期不报，只有真浏览器能抓到，也说明这条 e2e 用例值得存在。
+
+- 1df605f: 阶段 4：上线检查清单同步到两个子站（markdown 单源 + 薄模板 + 新鲜度守卫）。
+
+  ## 做法：一处写、三站用
+
+  主站是 markdown 驱动，两个子站（es-pc / es-eui）是**手写 Vue 页面**。
+  要三站都有同一页，只有两条路：三处各写一遍（必然分叉，审计 S21 记的就是这个），
+  或**一处 markdown、生成另两站能直接 import 的片段**。走后者：
+
+  ```
+  es-plus-docs/src/docs/go-live-checklist.md        ← 唯一真源
+        ↓ node scripts/gen-subsite-docs.mjs
+  es-pc/src/docs/generated/go-live-checklist.js     ← 派生（不要手改）
+  es-eui/src/docs/generated/go-live-checklist.js    ← 派生（不要手改）
+        ↓ 薄模板 v-html
+  ```
+
+  ## 三个必须解释清楚的取舍
+
+  1. **产出 `.js` 而不是 `.html`**：两站打包器不同 —— es-pc 是 Vite（支持 `?raw`），
+     es-eui 是 **webpack**（不支持）。第一版产出 `.html` + `?raw`，es-eui 构建当场失败。
+     改成「导出字符串的 JS 模块」后两边都只是普通 import，差异消失。
+  2. **用 `JSON.stringify` 包字符串**：正文里有反引号与 `${…}`（代码示例），
+     模板字符串要逐个转义、漏一个就是构建期语法错误。
+  3. **子站片段不做高亮/复制按钮**：那些是主站 chrome，子站有自己的 `code-block.js`。
+
+  ## 抓到的一次「守卫自己修复被检查对象」
+
+  `check-subsite-docs` 第一版 `import { moduleOf } from './gen-subsite-docs.mjs'` ——
+  而生成器是**可执行脚本，import 即执行**。于是守卫一跑就先把生成物重写一遍再比对，
+  **永远绿**。反向验证（改 md 不重生成）本该红却绿了，才暴露出来。
+
+  修法：把清单与渲染逻辑抽到**纯模块** `scripts/lib/subsite-docs.mjs`，
+  生成器与守卫都只 import 它；守卫**绝不** import 生成器脚本。
+  备注已写进守卫头注，因为这类缺陷（守卫顺手修好被检查对象）极容易复发。
+
+  ## 接线过程中被各守卫依次教训的四件事
+
+  | 守卫                  | 抓到的问题                                                                  | 修法                                   |
+  | --------------------- | --------------------------------------------------------------------------- | -------------------------------------- |
+  | `check-nav-coverage`  | es-pc 侧栏（`DocLayout.vue`）没有入口 —— 页面做了但读者到不了               | 补 `router-link` + 图标导入            |
+  | `check-doc-nav`       | `DOC_SOURCES` 键名用了 `guide-checklist`，应为 URL 段的 `go-live-checklist` | 改键                                   |
+  | `check-eol-hygiene`   | `es-pc/src/router/index.js` 出现 `\r\r\n`（我的补丁二次转换行尾）           | 统一行尾                               |
+  | `check-design-tokens` | 两页里写了硬编码 `#666` / `#606266` / `28px`                                | 改用 `var(--es-text-secondary)` 等令牌 |
+
+  另外两子站 sitemap 需重新生成（`npm run site-seo:gen`），否则路由与 sitemap 不一致。
+
+  ## 一致性链
+
+  新增第 **164** 步 `check:subsite-docs`：片段新鲜度（逐字节比对）+ **被页面 import**
+  （防「生成了没人用的死文件」）+ **路由与导航都有入口**（防「有页无入口」）。
+
+  反向验证：改 md 不重生成 → 两站各报一条「与主站 markdown 不一致」；重跑生成器后绿。
+
+- 1df605f: G17：`golden-compile` 按语料分片并行（此前会因超时阻断部署）。
+
+  ## 缺陷（不只是慢，是会阻断发布）
+
+  `golden-compile` 是单 job 串行跑全语料的 `vite build`。实测 **28.4 分钟跑完 211/279 例**
+  （≈8.1 s/例），全集约 40 分钟，贴着 `timeout-minutes: 60`。
+
+  关键在于超时的**后果**：GitHub 把超时 job 记为 `cancelled`，`deploy-docs` 的
+  `workflow_run.conclusion == 'success'` 门控因此不成立 → **部署整段 skipped，线上停在旧包**。
+  所以这条不是性能优化，是**发布可靠性**问题。
+
+  ## 改动
+
+  ### `__tests__/e2e/scripts/run-golden.mjs`
+
+  新增 `--shard i/n`（0 基）：
+
+  - **按 `file` 排序后取模**。语料目录的读取顺序不保证稳定，直接按索引取模会让同一片
+    在不同机器上覆盖不同用例 —— 分片跑绿了却漏了别的用例，这是最坏的假绿。
+  - 片内仍按 target 分组，保住「一个 target 只装一次依赖」这个最贵的前提。
+  - **越界/格式错误明确报错**（`--shard 5/4`、`--shard abc`），不静默降级成全量跑。
+
+  ### `.github/workflows/typecheck.yml`
+
+  `golden-compile` 改为 `matrix.shard: [0,1,2,3]` 四片并行，`timeout-minutes: 60 → 30`。
+
+  ## 验证
+
+  - **不重不漏**：296 条用例（CRUD 216 + 片段）→ 4 片各 **74** 条；并集 296、缺失 0、重复 0；
+  - **参数生效**：`--shard 2/4 --kind fragment` → `17/69 条用例`；
+  - **校验有效**：`5/4` → 「越界（应为 0..3/4）」；`abc` → 「需要 i/n 形式」。
+
+- 1df605f: G13 / G15：守卫索引（自动生成）+ 贡献者本地验证闭环的入口说明。
+
+  ## 缺陷（G15）
+
+  仓库有 **161 个守卫脚本**（`check:consistency` 178 步），但**没有任何集中索引**：
+  想知道「改了三端表格列该跑哪几个守卫」，只能去翻 `guard-groups.mjs`（那里只有脚本名与组标题）
+  或 `package.json`（只有命令）。**看不到每个守卫在守什么** —— 于是贡献者要么全跑（含构建、
+  打包，十几分钟），要么凭感觉挑几个，后者就是「本地绿、CI 红」的来源。
+
+  ## 交付
+
+  ### `scripts/gen-guards-index.mjs` → `docs/internal/GUARDS-INDEX.md`（自动生成）
+
+  - 从每个守卫自己的**头部注释**抽「标题 + 为什么」，按 `guard-groups.mjs` 的 14 个组归类；
+  - 脚本名 → 文件路径**从 `package.json` 的命令文本解析**（脚本名 ≠ 文件名：`check:exports` →
+    `check-type-exports.mjs`、`contract:check` → `gen-contract.mjs --check`）；
+  - 文档开头给一张「你想做什么 → 该跑什么」的表（按组跑 / 全量 / 只查产物新鲜度），
+    这就是 G13 说的「本地验证闭环」的入口。
+
+  ### 新守卫 `check:guards-index`（一致性链第 178 步）
+
+  索引过期（改了守卫头部没重生成）即红。
+
+  ## 三个自己踩的坑（都被"看产物"发现）
+
+  1. **脚本名 → 文件映射靠猜**：第一版按 `check:<x>` → `scripts/check-<x>.mjs` 猜，
+     14 个组里大批条目标成「未找到脚本文件」——**索引第一屏就是错的**。改为从 `package.json` 解析。
+  2. **预扫描只收顶层文件**：`info` 来自 `readdirSync('scripts')`，而有的脚本在 `scripts/eval/`。
+     36 条被标成「未找到」。改为按路径**按需**读头部。
+  3. **把「文件在但没头部注释」也叫「未找到」**：如实区分成 `(无头部注释)` / `(脚本路径无法解析)`。
+
+  ## 一处刻意不做的门禁
+
+  我本来给「头部没写为什么」加了棘轮（上限 70）。实测 87 个「缺」，逐个看会发现**多数其实写了
+  理由，只是没用「为什么/背景」这几个词** —— 关键词启发式当门禁，只会逼贡献者改文案凑关键词，
+  索引反而更假。改为**信息性统计**（在文档里报数字，不判红），并在产物里写明这一点。
+
+  ## 验证
+
+  - 反向验证：改 `check-deps.mjs` 的头部标题、不重生成 → `check:guards-index` **exit 1**
+    （「索引已过期」）；还原 → exit 0；
+  - 索引内容：161 个脚本、14 个组、**0 条路径解析失败**、仅 1 条无头部注释；
+  - `check:consistency` **178/178**。
+
+- 1df605f: 阶段 4 / S22–S25：三站首屏身份 + 「适用 / 不适用」决策卡片。
+
+  ## 先核实，两个真缺口（一条被我误判）
+
+  先对照计划逐条体检三站首页，结果分两类：
+
+  **误判（已有，不算缺陷）**：
+
+  - 「给出另外两端的切换链接」——主站与 es-pc 的**顶栏**都有三站切换器（`SITES` 清单），
+    es-eui 首页另有一条。要求已满足，只是不在 `Home.vue` 里 —— 我最初只看首页文件才误判。
+
+  **真缺口（本轮修）**：
+
+  1. **三站首屏都没写"本站是哪个渲染端 + 包名 + 一行安装命令"**。
+     三端是三套包名，新手装错是最常见的第一次失败，而错装**不会报错** ——
+     只会"样式全乱/组件不出来"。
+  2. **三站首页都没有「不适合」**。只讲优点，读者会在错误场景里试用两周才发现不合适。
+
+  ## 交付
+
+  ### 首屏身份行（S23）
+
+  三站 hero 各加一行：`本站渲染端 · @es-plus/<本站包> · npm i @es-plus/<本站包> <UI 库>`。
+
+  ### 适用 / 不适用卡片（S24）
+
+  `docs/product/fit-guide.json` 单源（4 条适合 + 4 条不适合，每条写明"为什么"），
+  经已有的 `gen-site-data` 生成到三站，分别用各自 UI 库渲染（Element Plus / Ant Design Vue / Vue 2 + Element UI）。
+
+  ### 新守卫 `check:home-identity`（第 171 步）
+
+  - 每站首页含本站包名 + 一行安装命令；
+  - **反向断言**：安装命令里不得出现另两端的包名 ——
+    从别的站复制代码忘了改包名，正是这类错误的真实来源；
+  - 首页 import 了 fit-guide 生成物，且**同时**遍历 `fit` 与 `notFit`（只讲优点会误导选型）；
+  - 单源每侧至少 3 条（清空 JSON 后页面变两个空列表会被抓住）。
+
+  ## 两次踩到既有布局预算（都按预算修，不是直接抬上限）
+
+  | 预算                      | 我的内容撑高            | 处理                                                          |
+  | ------------------------- | ----------------------- | ------------------------------------------------------------- |
+  | 首页总高 ≤5,000px         | 5,249 → 逐轮压到 5,002  | 卡片列表改双列、说明 clamp 一行、引导语并入标题、间距逐档收紧 |
+  | es-table 文档页 ≤10,000px | 加上能力边界段后 10,930 | 能力边界改**默认折叠**（−270px）                              |
+
+  关于 es-table 那条要如实说明：**去掉我新增的能力边界段后仍是 10,744px —— 超限在新增内容之前就存在**。
+  原因是半年来的公开 API（`removeSelection` / `pruneSelection` / mergeConfig 系列 / spanMethod 等）
+  真实地进了那张 API 表（单表 7,191px）。因此把该页预算显式调到 **11,000** 并在测试里写明实测依据
+  与"留 70px 余量，下次内容增长要重新审视而不是继续抬"；真正的解法（API 表按小节折叠）记为后续项。
+
+  ## 途中修掉的三个自身问题
+
+  1. **e2e 用例插错位置**：我把新 `test()` 插进了上一条用例的函数体里（错把内部 `})` 当文件结尾），
+     症状是 `Error: Playwright Test did not expect test() to be called here`。
+  2. **对比度**：我拿 `--es-warning`（#d97706，白底 3.0:1）当标题**文字**色，`contrast.spec` 立刻红。
+     设计令牌里有专门的 `--es-success-text` / `--es-warning-text`（各 5.02:1）—— 文字用 `-text` 变体，
+     状态色留给图标/边框。
+  3. **一个既有竞态**：`layout.spec` 的深链落点断言是"等到一次 <900 再取一次坐标"，
+     中间若再发生一次 reflow，第二次读数会被推到 1066（本轮页面变高后暴露）。
+     改为**要求位置连续两次读数稳定**再断言，判据没有放松。
+
+  ## 验证
+
+  - `check:consistency` **171/171**；全量 e2e **136 条**（含 layout 10 条、mobile 2 条、contrast 4 条）；
+  - 反向验证：把 es-pc 安装命令改成 `@es-plus/vue3` → 报「安装命令里出现了另一端的包名 ——
+    十有八九是从别的站复制过来忘了改」；把「不适合」组改成遍历 `fit` → 报「只讲优点会误导选型」。
+
+- 1df605f: 新增三端镜像率守卫（WP-C5），并收敛 `locale.ts` 这个镜像率最高的运行时文件。
+
+  ## 一、先把「镜像率」变成可度量、只许降的数字
+
+  `scripts/check-mirror-rate.mjs`：
+
+  - **逐文件**：三对端（vue3↔vue2 / vue3↔antdv / vue2↔antdv）的「有意义代码行」集合做
+    Jaccard，取三对平均；
+  - **汇总**：**行加权**（Σ 交集 / Σ 并集）而不是文件平均 —— 小文件只有 3 行，差 1 行比率
+    就跳 33%，按文件平均会被噪声主导；
+  - 「有意义代码行」= 去空行、去纯注释行。排除注释是因为三端注释是**各自**的说明
+    （常常在讲「本端与另两端的差异」），拿它算重合会把说明当镜像。
+
+  当前基线：**行加权 29.0%**（审计目标 < 20%），7 个实现类同名文件 + 10 个登记排除项。
+  最高三位：`use-table-resize.ts 81%` / `locale.ts 67%` / `use-table-selection.ts 49%`。
+
+  守卫的三条硬判据：
+
+  1. **未归类的三端同名文件 → 红**：新副本必须显式说明「要收敛」（进 SCOPE）还是
+     「设计如此」（进 EXEMPT 并写原因）；
+  2. 逐文件镜像率超过登记上限 → 红；
+  3. 行加权总率超过上限 → 红。
+
+  外加两条**棘轮提醒**：某文件明显降了（>3pp）却没下调登记值、或登记的条目已不是同名文件
+  （改名/合并后忘了删）—— 都会点名，避免棘轮失效。
+
+  已进 `check:consistency`（162 步）。
+
+  ### 为什么排除项也是资产
+
+  `vxe-types-augment.ts` 100% 看起来最刺眼，但它是**按 target 的 vxe 大版本分叉**的
+  （vue2 → v3.x，vue3/antdv → v4.x），且各自列出的「已在 core 定义」的键不同 ——
+  不是可合并的副本。把它显式排除并写明理由，比追求一个好看的数字更有价值。
+
+  ## 二、收敛 `locale.ts`（91.7% → 66.7%）
+
+  三端 `locale.ts` 各写约 20 行同样的逻辑，差异只有 `ref` 的来源（`vue` vs `vue-compat`）。
+  core 新增 `createReactiveLocaleBridge({ ref })`（独立模块 `locale-bridge.ts`），
+  三端各自只剩两行：
+
+  ```ts
+  import { ref } from "vue"; // 或 './vue-compat'
+  import { createReactiveLocaleBridge } from "@es-plus/core";
+  export const { resolveBuiltinText } = createReactiveLocaleBridge({ ref });
+  ```
+
+  放在独立模块而不是塞进 `locale.ts`：`config.ts`（locale 版本号）与 `locale.ts`（读全局配置）
+  之间已有一处循环引用，本模块同时需要两者，单独成文件避免把循环加深。
+
+  ## 测试
+
+  - `packages/core/__tests__/locale-bridge.spec.ts` 4 条：读当前语言、**热切换后立刻拿新语言**、
+    订阅把新版本号写回 ref（依赖登记的前提）、单键 `messages` 覆盖仍优先；
+  - 守卫反向验证两个方向：
+    ① 把 `use-table-resize` 三端复制成完全一致 → `镜像率 100.0% 超过登记上限 82%`；
+    ② 三端注入同一相对路径的新文件 → `未归类 —— 在 SCOPE 登记…或在 EXEMPT 登记`。
+
+  （第 ② 项第一次验证没触发，因为三端注入的路径层级不同、根本不算「同名」——
+  修正为同一相对路径后才红。这类「探针自己写错」的教训按惯例记在这里。）
+
+- 1df605f: S15：Playground 三站化（主站加 EsCrudPage 选项卡，两子站 iframe 嵌入）。
+
+  ## 缺陷
+
+  计划要求 Playground 三站可用：主站加 EsCrudPage 选项卡、子站嵌主站 iframe 并传 `renderer`。
+  此前：主站 Playground 只演示 `es-form` / `es-table` / `useDialog` **三个单组件**，
+  两子站**根本没有 Playground 页**。
+
+  单组件演示看不出本库最核心的卖点：**查询表单 / 表格 / 弹窗之间的联动**。
+
+  ## 交付
+
+  ### 主站 `Playground.vue`
+
+  - 第 4 个选项卡 **EsCrudPage**：整页 CRUD 演练（查询表单 + 表格 + 行操作），
+    配置用 monaco 编辑器可改、可应用/重置，并给出**具体 JSON 错误位置**；
+  - 演示数据走**内存 httpRequest**（不接后端），照抄读者自己换成真接口即可；
+  - 关键配置点 `configTableOut: { tableData: 'data', total: 'total' }` 显式写出 ——
+    EsTable 没有这个映射就**不会猜**响应里哪个是数组（`core/request.ts` 的 `mapConfigTableOut`
+    直接返回空），这也正是上线检查清单里「必须配」的一项；
+  - 读 `?renderer=antdv|vue2`，在标题下提示「你从 X 端过来 —— 演练场运行在 Vue 3 + Element Plus 上，
+    但配置完全一致（三端通用）」。
+
+  ### 两子站
+
+  各新增一页（`es-pc` 的 `PlaygroundPage.vue`、`es-eui` 的 `playground.vue`）：
+  iframe 嵌主站 `https://main.esplus-ai.com/#/playground?renderer=<本站 key>`，
+  并写明「配置三端通用、运行时在 Element Plus 侧」——避免读者误以为本站教程只适用一端。
+  路由（`/playground`，标 `duplicate: true`）+ 导航入口（es-pc 侧栏、es-eui 顶栏）都补齐，
+  `check-nav-coverage` 通过。
+
+  ## 三个「构建不报错、只有浏览器能发现」的问题
+
+  1. **EsCrudPage 的 props 猜错**：我按直觉写了 `:config` / `:mock`，真实是
+     `schema` / `httpRequest` / `autoLoad`。
+  2. **schema 键名猜错**：写了 `tableOpts`，真实是 `tableOptions`；且 `columns` 是**必填**。
+     结果表格渲染 0 行，vite 构建完全正常（模板只引用变量名）。
+  3. **不配 `configTableOut` 就不显示数据**：组件刻意不猜响应结构，`tableData` 映射缺了就返回空。
+
+  每一次都是「构建绿、页面空」。修正后浏览器实测 4 行订单数据、配置编辑器在位、`pageerror` 为 0。
+
+  ## 守卫（并入 `check-site-pages`）
+
+  - 主站 Playground 必须有 `es-crud-page`、必须用 `.query.renderer` 读来源、
+    **不得**用 `window.location.search`（hash 路由下取不到）；
+  - 两子站页面必须有 `<iframe>`、`?renderer=<本站 key>`、且写明「三端通用」。
+
+  反向验证四方向：去掉 `renderer=` / 去掉「三端通用」/ 去掉 EsCrudPage 选项卡 /
+  改用 `location.search` → 全部 exit 1；还原 exit 0。
+
+  > 反向验证本身也修了两次：R1 第一次没红是因为我 `replace` 只改了**注释里**的第一次出现
+  > （脚本里的还在）——守卫报绿是**正确的**，是我注入错了；改用 `replaceAll` 才成立。
+  > R3 第一次没红是因为只删了 radio 按钮、面板里的 `activeComponent === 'es-crud-page'` 还在。
+
+  ## 连带修复
+
+  加了两站新页面后 `check:feature-coverage` 报「站点台账与磁盘不同步」→
+  重跑 `sites:coverage:gen`（es-eui 103 / es-pc 136 例，合计 239，映射 145）。
+
+- 1df605f: S20：子站快速开始英文化（中英切换 + 单源 `*En` 字段）。
+
+  ## 范围决定：只做快速开始，安装页不做
+
+  计划原文是「子站至少英文化快速开始与安装页」。核实后两半差别很大：
+
+  | 页面     | 规模                                                                       | 有单源吗                 |
+  | -------- | -------------------------------------------------------------------------- | ------------------------ |
+  | 快速开始 | es-pc 125 行、es-eui 142 行；正文全在 `docs/product/quickstart-cases.json` | **有**                   |
+  | 安装页   | es-pc `Guide.vue` 298 行、es-eui `guide/installation.vue` 950 行           | **没有**（各站手写一份） |
+
+  安装页硬翻成英文 = 再产生两份需要长期同步的英文副本，与「数据单源」方向相反。
+  正确顺序是先把安装页内容收敛成单源（S21 那类工作），再谈翻译 —— 已记入未完成项。
+
+  ## 交付
+
+  ### 单源 `docs/product/quickstart-cases.json`
+
+  hero 与每个 case 各加 `*En` 字段（`titleEn` / `leadEn` / `subEn` / `painEn` / `winEn`）。
+  `gen-site-data` 原样透传整个 JSON，所以生成器**无需改动**，三站自动拿到英文字段。
+
+  ### 两子站 QuickStart 页（各 1 个文件）
+
+  - 页面级语言选择（中文 / English），存 `localStorage['es-plus-lang']`，刷新后保持；
+  - `pick(zh, en)` 按 lang 取值，**英文缺失回落中文**（不渲染空串）；
+  - es-pc 用 `<script setup>` + `ref`；es-eui 是 Vue 2 Options API，用 `data/methods`。
+
+  为什么不用 vue-i18n：两子站**都没有 i18n 基建**（无依赖、无 locale 目录），
+  而需要英文的只有快速开始页 —— 为两个页面引入整套 i18n 与语言切换 UI 不成比例。
+
+  ## 守卫（并入 `check-site-data`）
+
+  - 单源 hero 的 `titleEn`/`leadEn`/`subEn` 与**每个** case 的 `titleEn`/`painEn`/`winEn` 非空；
+  - 两个子站页面都必须使用 `*En` 字段、都用 `localStorage` 持久化、且 **pick 必须有回落**；
+  - 卸掉任何一条 → 判红。
+
+  反向验证三方向：删 `case[1].winEn` → exit 1；页面不用 `*En` → exit 1；
+  去掉回落 → exit 1；还原 → exit 0。
+
+  ## 真实浏览器验证（两站各一次）
+
+  es-pc 与 es-eui 的 `/#/quickstart`：
+  初始标题「三个案例看懂「配置驱动」」→ 点 English 后变成
+  「Three examples that show what "config-driven" means」、
+  首个 case 变「① Config-driven form」、标签变「Pain:」、
+  **刷新后仍是英文**（localStorage 生效）、`pageerror` 为 0。
+
+  ## 途中被守卫抓到的一处
+
+  我给切换按钮写样式时用了字面量 `12px / 13px / 6px / 4px / 2px 8px` →
+  `check:design-tokens` 立刻报「es-eui quickstart.vue：18 → 22 新增字面量」。
+  已全部换成既有令牌（`--es-text-xs` / `--es-text-sm` / `--es-space-1` / `--es-radius-sm`），
+  无回归通过。这是「样式必须走令牌」这条规矩第一次咬到我自己新写的代码。
+
+- 1df605f: 阶段 4 / S21：三站「快速上手」案例数据收敛为单源（首个页面族去重切片）。
+
+  ## 先量后改（数据）
+
+  `scripts` 侧体检三站 8 个页面族，得到：
+
+  | 页面族     | 三端共享行 / 并集 |
+  | ---------- | ----------------- |
+  | Cases      | 186 / 466         |
+  | QuickStart | 67 / 258          |
+  | NotFound   | 33 / 97           |
+
+  「快速上手」是三站都有、且共享内容最集中的一族（三个案例的标题/痛点/收益/示例代码）。
+  逐字段比对了三站原文：**当前内容还没漂移**（标题/痛点/收益/路由三站一致），
+  所以这是一次**预防性去重**，不是修已发生的缺陷 —— 说清楚这一点比假装"修了 bug"重要。
+
+  ## 单源设计：只允许两处差异
+
+  `docs/product/quickstart-cases.json` 成为唯一真源，`gen-site-data.mjs` 为每站生成
+  `src/data/generated/quickstart-cases.js`。差异只有两处，都在生成时解析掉：
+
+  1. **`routes`**：同一案例在三站的文档路径不同（`/components/es-form` vs `/es-form`
+     vs `/component/esform`）→ 单站模块里收成 `route` 字符串；
+  2. **`%PKG%`**：示例代码里的包名（`@es-plus/vue3` / `@es-plus/adapter-antdv` /
+     `@es-plus/vue2`）→ 按站替换。这是**唯一允许的文字差异**。
+
+  其余内容三站逐字相同 —— 与 `check-site-claims`（三站宣传口径一致）同一口径。
+
+  合并时我把主站的 dialog 案例 `route` 猜错了（写成 `/components/es-dialog`，
+  实际是 `/advanced/use-dialog`），被自己的逐字段比对脚本抓住后修正。
+  **合并类工作必须对着原文逐字段验，不能凭印象。**
+
+  ## 结果
+
+  三页各删掉约 51–53 行内联数据（共 ~155 行），改为一行 import + 一行 `const { cases }`。
+  页面模板与站点专属样式保持原样（这才是"数据单源 + 薄模板"的意思：
+  **数据共享，呈现各自**）。
+
+  ## 新守卫 `check:site-data`（第 165 步）
+
+  三条判据：
+
+  - **A 新鲜度**：重新生成并与磁盘逐字节比对；
+  - **B 被使用**：每站必须有页面 import 生成模块（防「页面又抄回内联数据」和「死文件」）；
+  - **C 无残留占位符**：`%PKG%` 必须全部替换 —— 漏一个，读者就会在页面上看到 `%PKG%`。
+
+  外加一条：数据模块里必须出现本站真实包名（改错包名会生成"能跑但引错库"的示例代码）。
+
+  ## 守卫自身的纪律（沿用上一轮教训）
+
+  守卫**只** import 纯模块 `lib/site-data.mjs`，绝不 import 生成器脚本 ——
+  上一轮 `check-subsite-docs` 因 import 可执行脚本而「先修复再比对、永远绿」。
+
+  ## 反向验证（三个方向）
+
+  - 改单源 JSON（70 行 → 60 行）不重生成 → 三站各报「与单源 JSON 不一致」；重生成后绿；
+  - 删掉某站的 `import` → 报「没有页面 import 生成物 —— 要么页面又抄回了内联数据，要么数据成了死文件」；
+  - 还原后全绿。
+
+  另修一处 e2e 项目归属：`stage4-sites` 被 `vue2` 项目误收（它需要主站的 hash 路由文档站），
+  已加入该项目的 `testIgnore`。
+
+- 1df605f: S21：8 个站点页面族的三站结构守卫（`check:site-pages`）。
+
+  ## 缺陷
+
+  三站有 8 个页面族是**同构**的（首页、案例、旗舰案例、AI 生成、原生 vs AI、AI 画廊、
+  快速开始、404），计划要求它们「三站都有、结构一致、共享数据走单源」。
+  此前**没有任何守卫**保证这件事，而现实里的失败形态都很安静：
+
+  1. 某站页面文件被改名/删除 → 路由指向不存在的模块，**懒加载只在访问时才炸**；
+  2. 页面文件在、但**路由没接** → 做了没人找得到。`check-nav-coverage` 是从**路由出发**
+     做闭包的，所以它看不见「文件存在但没被路由引用」这一类；
+  3. 三站首页/快速开始的**共享数据**被某一站改回内联副本 → 数字与文案各自漂移
+     （`check-site-data` 只查它登记的两份数据，管不到别处又被抄一遍）。
+
+  ## 交付：新守卫 `check:site-pages`（一致性链第 **180** 步）
+
+  判据与失败形态一一对应：
+
+  | 判据                                                                                 | 对应失败形态             |
+  | ------------------------------------------------------------------------------------ | ------------------------ |
+  | A. 存在：8 族 × 3 站文件都在（映射写死，改名必须同步）                               | 文件被删/改名            |
+  | B. 路由可达：该站 router 必须引用页面                                                | 做了没人找得到           |
+  | C. 非空壳：有 `<template>` 且有效内容 ≥3 行                                          | 占位文件骗过存在性检查   |
+  | D. 共享数据被消费：Home×3 import `fit-guide`、QuickStart×3 import `quickstart-cases` | 改回内联副本导致三站漂移 |
+
+  另加**空扫描防护**（检查点必须恰好 24 = 8 族 × 3 站；路径映射失效时判红）。
+
+  ## 反向验证（四方向，每种失败形态各一次）
+
+  删除 es-eui 页面文件 → exit 1「缺少 NativeVsAi 页面」；
+  去掉 es-pc 路由引用 → exit 1「页面存在但没有引用 —— 做了没人找得到」；
+  把 NotFound 改成空壳 → exit 1「模板几乎为空；
+  首页不 import `fit-guide` → exit 1「该页面数据是单源分发的」。还原后 exit 0。
+
+  ## 顺带被棘轮纠正一处
+
+  新守卫第一版自建了 `fail`（然后我把它改成 `const fail = report.fail` 别名）——
+  `check:fail-duplication` **两次都报了**：先报「自建 fail 增加到 90」，改用别名后又报一次
+  （棘轮判据是「文件里出现 `const fail =`」，别名也算）。
+
+  我选择**保持判据严格、不加例外**：直接调 `report.fail`，不留别名。
+  棘轮的意义就是"不做例外"，一旦为别名开口子，下次就会为别的形态开口子。
+
+- 1df605f: 阶段 4 / S18：三站静态外壳页 + `llms.txt` 链接改为路径式。
+
+  ## 缺陷（两件叠加）
+
+  三站都是 hash 路由，站点页（`/quickstart`、`/cases`、`/components` …）在静态托管上
+  **没有对应文件**。此前只有主站的内容页（guide/components/advanced）做了预渲染：
+
+  | 站点   | 静态页数 | 有独立 HTML 的页         |
+  | ------ | -------- | ------------------------ |
+  | 主站   | 13       | 内容页有，站点页**没有** |
+  | es-pc  | 21       | **0**                    |
+  | es-eui | 35       | **0**                    |
+
+  而 `llms.txt` 里的站点页链接还写成 `https://main.esplus-ai.com/#/quickstart` ——
+  fragment 对不执行 JS 的抓取器/AI 工具**完全没有意义**。两件事叠加的后果是：
+  「机器可读资源」里全是打不开的地址，抓取器看到的"整站"只有一个首页。
+
+  ## 交付
+
+  ### `scripts/gen-site-shells.mjs`
+
+  以各站构建出的 `dist/index.html` 为模板，按路由表为每个**静态页**写
+  `<path>/index.html`，替换 `title` / `description` / `canonical` / `og:url`，
+  并给 `#app` 打 `data-shell-hint` 标记（外壳是抓取落地页，交互仍由 SPA 承担）。
+
+  产物：**69 个外壳页**（主站 13 / es-pc 21 / es-eui 35）。
+
+  标题来源分别是「路由 meta」或「主站 PAGE_META」—— 后者是必须的：主站标题不在 router 里，
+  第一版没接上，13 个外壳的 `<title>` 全是站点默认值（等于 13 份重复页）。
+
+  ### `llms.txt` 链接
+
+  `pageUrl` 从 `/#route` 改为 `/${route}/`（与 sitemap 的 `articleUrl` 同口径）。
+  生成后 `#/` 残留 **0** 条。
+
+  ### 接入构建流水线
+
+  外壳是构建后产物，挂在 `prerender:gen` 上（两者都是"构建后静态 HTML"），
+  否则重建 dist 后外壳就没了 —— 而这类"产物被下次构建冲掉"的问题不会有报错。
+
+  ## 新守卫 `check:site-shells`（第 174 步）
+
+  A. **外壳齐全**：路由表中每个静态页都要有 `<path>/index.html`；
+  B. **canonical 各自正确**：必须等于本站 origin + 路径（都指首页等于自我稀释）；
+  C. **标题不重复**：同站 N 个外壳的 `<title>` 不能全部相同；
+  D. **llms 无 fragment**：不许出现 `#/`；
+  E. **llms 链接有落点**：`https://main.esplus-ai.com/<path>/` 必须能找到 `dist/<path>/index.html`。
+
+  （E 的过滤条件踩了一次：第一版把 `/schemas/*.json` 这种**资源**也当成页面，报了 5 条假红 ——
+  判据补上"带扩展名的是资源"。）
+
+  ## 连带更新 `check-llms`
+
+  它原来的口径是「条目地址要么是镜像文件、要么是 `#/` 路由」—— 链接改路径式后全部判红。
+  已更新为「路径式 + 必须在路由表里」（并**明令禁止**再出现 `#/`，把这次的修复变成长期约束）。
+
+  ## 反向验证
+
+  - 删掉一个外壳页 → 报「缺少静态外壳 es-pc/dist/es-form/index.html」；
+  - 把 llms 一条链接改回 `#/` → **同时**报「仍用 `#/` 形式（fragment 对抓取器无意义）」与
+    「链接 /#/quickstart 没有对应静态页」。
+
+- 1df605f: 阶段 4 / S13–S14：子站代码高亮接上（S13 全文搜索经核实已存在，不动）。
+
+  ## 先核实，避免做无用功
+
+  - **S13（全文搜索）**：三站都已有 `components/doc/DocSearch.vue`，且 `check-header-parity`
+    一直守着「词表从路由表取、三站都有入口」—— **已成立，本轮不动**。
+  - **S14（代码高亮）**：真缺口。子站 `utils/code-block.js` **支持**高亮
+    （`renderCodeBlockHtml({ highlighted })`），但两子站里**没有高亮器**，四个调用点
+    也**没传 `highlighted`** —— 于是主站代码块有颜色、子站是纯文本。
+    「三端一致」的卖点在读代码第一眼就被打破，而**没有任何构建会报错**。
+
+  ## 交付
+
+  1. **主站抽出单源**：`highlightCode()` 从 `doc-markdown.mjs` 移到 `utils/highlight.mjs`
+     （那里已经是「只注册文档用到的 11 种语言」的单源），`doc-markdown` 改为引入并重导出。
+  2. **`scripts/sync-highlight.mjs`**：把主站的高亮配置 **与** 主题样式
+     （新增 `docs/theme/hljs-theme.scss`，从主站 `index.scss` 抽出）分发到两子站，
+     并给两子站补 `highlight.js` 依赖（^11.6.0）。
+  3. **四个调用点接上**：es-pc 的 `CodeDemo.vue` / `AiTools.vue`、es-eui 的
+     `CodePlayground.vue` / `ai-tools.vue` 都在 `renderCodeBlockHtml` 里传
+     `highlighted: highlightCode(raw, lang)`。
+  4. **新守卫 `check:code-highlight`（第 172 步）**：配置同源（且注册语言数在 1–40，
+     防回退到全集入口）、主题同源**且被 main.js import**（只有类名没颜色比不高亮更难排查）、
+     每个调用点都传了 `highlighted`、两子站都声明依赖。
+
+  ## 一次冲突判断的记录
+
+  子站 `CodeDemo.vue` 原注释写着「不给两端各装一份 120 KB 的高亮库是刻意的取舍」。
+  本轮按计划 S14 改了这条决定，理由是：那 120 KB 指 **highlight.js 全集入口**；
+  本库用的是 `lib/core` + 11 种按需语言（主站实测这套远小于全集），
+  而代价换来的是「三端代码块视觉一致」—— 这是文档站的核心体验之一。
+  这个取舍变化记录在此，便于日后回看时知道它是有意改的，不是漏掉了原注释。
+
+  ## 真实浏览器验证（不是只看构建产物）
+
+  用 `vite preview` + Playwright 打开 es-pc 的组件页并展开代码：
+
+  - 修后：代码块内 **161 个 token span**，类名含 `hljs-tag` / `hljs-keyword` / `hljs-string`，
+    实际计算色 `rgb(34,134,58)` —— CSS 也生效了；
+  - **反向验证**：移除 `highlighted` 一行后重建 → `spans: 0`、`color: null`；还原后恢复 161。
+
+  ## 途中修掉的三个自身错误
+
+  1. `@use` 被插到 `index.scss` 中部 —— Sass 要求 `@use` 在其他规则之前（构建报错）。
+  2. 我用正则把 `export { highlightCode }` 插进了函数体 →
+     `'import' and 'export' may only appear at the top level`；修复时又**误删**
+     `const md = createDocMarkdown()`，构建报 `ReferenceError: md is not defined`，已补回。
+  3. 守卫第一版把「定义处」`export function renderCodeBlockHtml(...)` 当成调用点，
+     把工具模块自己报成漏传 —— 加了 `isDefinitionFile` 排除。
+
+  ## 另需登记（不是缺陷）
+
+  派生的 `hljs-theme.scss` 含固定的 GitHub/One Dark token 色，被设计令牌守卫判为「新增字面量」。
+  在 `check-design-tokens` 的 `SKIP` 里登记并写明理由：**语法配色是公认配色，
+  不该替换成品牌令牌**；主站那份已计入基线，这两份是它的派生副本。
+
+- 1df605f: S28：给两个子站补上浏览器级覆盖 —— 并且它**立刻抓到一个真实运行时 bug**。
+
+  ## 缺陷（台账里确认的最大测试缺口）
+
+  `playwright.config.ts` 里没有 es-pc / es-eui 的 project：**两个子站完全没有 Playwright 覆盖**。
+  三站的导航、页面结构、iframe 嵌入、i18n 切换只有**静态守卫（grep 源码）**兜着，真实浏览器里
+  坏没坏没人知道。而「源码写着、页面里没生效」正是本仓反复遇到的失效形态。
+
+  ## 交付
+
+  ### 1. 零依赖静态服务 `scripts/serve-static.mjs`
+
+  es-eui 是 webpack 产物（没有 `vite preview`），e2e 必须打**构建产物**而不是 dev server。
+  不用 `http-server` 之类第三方包：CI 多一个下载步骤就会多一处「本地绿、CI 红」的来源。
+  60 行足够：静态文件 + SPA 回退 + mime + 目录穿越防护。
+
+  ### 2. 两个 project + 两条 webServer
+
+  - `subsite-pc`：`vite preview` 打 es-pc 的 dist；
+  - `subsite-eui`：静态服务打 es-eui 的 dist。
+
+  ### 3. `tests/subsites.spec.ts`（4 条 × 2 站 = 8 条）
+
+  每站断言：首屏身份行（含本站包名、**不含另两端包名**）、快速开始 3 个案例有真实代码块、
+  中英切换生效且刷新后保持、Playground iframe 指向主站并带**本站** renderer、导航有组件总览与 Playground 入口。
+
+  ### 4. CI 接线 + 前置检查
+
+  `e2e.yml` 的 runtime-e2e job 增加「安装两站依赖 + 构建两站 dist」；
+  新增 `npm run e2e:build-sites`（`scripts/check-e2e-site-dist.mjs`）在 dist 缺失时**直接给出构建命令**，
+  而不是让 Playwright 报一个「webServer 启动超时」——那和「页面坏了」在日志里长得一样。
+
+  ## 它抓到的真实 bug（本轮最重要的一件事）
+
+  `es-eui` 首页在浏览器里报：
+
+  ```
+  Vue Error: ReferenceError: fitGuide is not defined
+  ```
+
+  根因：我在阶段 4（S22–S25）给三站首页加「适用/不适用卡片」时，用一个「在首个 `import` 之后插入」
+  的脚本处理 es-eui 的 `home/index.vue` —— 而该页 `<script>` 在模板**之后**，第一处 `import`
+  出现在**正文文案**里（「同一份配置只需把 import 换成…」），于是 import 语句被插进了
+  `<p>` 中间：模板里 `fitGuide` 一直被引用，但 import 从未执行。
+
+  **构建完全正常**（webpack 只是少了绑定）、静态守卫也看不出（grep 得到 `fitGuide`
+  字符串）、`check:site-pages` 只查文件/路由/模板非空。只有真实浏览器 + `console` 监听能发现。
+  已修（模板正文恢复 + import 移进 `<script>`），es-eui 重建后 4 条全绿。
+
+  ## 验证
+
+  - 全量运行时 e2e：**144 条全绿**（原 136 + 新增 8）；
+  - `check:consistency` **180/180**；
+  - CI 新增步骤与 `e2e:build-sites` 前置检查已接线。
+
+  ## 说明（诚实边界）
+
+  `subsites.spec.ts` 只断言「跨站点稳定、与实现细节无关」的东西（页面能渲染、导航有入口、
+  切换生效、iframe target 正确），**不断言具体文案**（文案随内容迭代会频繁红）也不断言 CSS 排版。
+
+- 1df605f: S23：两个子站补齐 5 类内容页（FAQ / 对比 / 基准 / 路线图 / Vue2-EOL），复用既有单源生成链。
+
+  ## 缺陷（已确认）
+
+  主站五篇都在（`es-plus-docs/src/docs/{faq,comparison,benchmark,roadmap,vue2-eol}.md`），
+  **两个子站的 router 一个都没有** —— 子站读者要查 FAQ / 迁移对比 / 基准 / 路线图，
+  只能回主站或干脆不知道有这些页。
+
+  ## 修法（复用 S26 的 go-live-checklist 同一条链，不手写两份）
+
+  `es-plus-docs/src/docs/*.md`（单源）→ `scripts/lib/md-fragment.mjs`（渲染）
+  → `scripts/lib/subsite-docs.mjs` 的 `PAGES` 清单 → `scripts/gen-subsite-docs.mjs`
+  → 每站 `src/docs/generated/<slug>.js` → 薄模板 `v-html`。
+
+  新增薄模板 10 个（es-pc `views/Guide*.vue`、es-eui `views/guide/*.vue`），
+  两站各补 5 条路由 + DOC_NAV 条目 + 侧栏/顶栏入口；重生成 site shells / 子站 llms /
+  sitemap / feature-coverage 台账。
+
+  内容适配沿用既有约定（doc 链没有 `{renderer}` 占位）：**渲染端措辞写在薄模板导语**
+  （es-pc 写 `@es-plus/adapter-antdv`，es-eui 写 `@es-plus/vue2` / Element UI）。
+
+  ## 验证
+
+  - 两站构建 exit 0（es-pc 4342 modules / es-eui Build complete）；
+  - `check-subsite-docs`（6 页 × 2 站）、`check-nav-coverage`、`check-site-pages`、
+    `check-site-shells`（81 外壳）、`check-subsites-llms`、`gen-site-seo --check` 全绿。
+
+  ## 顺带补的两个守卫缺口（S23 反向探针发现的）
+
+  1. **薄模板的渲染端措辞无守卫**：把 es-pc 某页导语改成 `element-ui`，8 个相邻守卫全绿。
+     → `check-subsite-docs` 增加按站断言：薄模板必须出现本站渲染端措辞，且
+     **安装命令 / import 行**不得出现另一端的包名（正文里讲另一端是正当的，
+     Vue2-EOL 页就要讲 Vue 2 —— 第一版全篇禁词误伤了它，已收窄到可执行行）。
+  2. **反向验证**：给 es-pc 薄模板插一条 `import ... from '@es-plus/vue2'` → exit 1；还原 exit 0。
+
+- 1df605f: 阶段 4 / S17：两个子站补上机器可读入口（`llms.txt`）。
+
+  ## 缺陷
+
+  `llms.txt` 此前**只有主站有**。AI 工具访问 `antdv.esplus-ai.com` / `esui.esplus-ai.com` 时：
+  拿不到索引，也不知道「同一份配置在这站对应哪个包」—— 而**装错渲染端正是新人最常见的第一次失败**。
+
+  ## 一个刻意的口径：子站只出索引，不复制 `.md` 镜像
+
+  主站的镜像是「源 markdown 原文 + front matter」，正文一个字节都不改（唯一真源）。
+  两个子站的页面是**手写 Vue 组件**，没有 markdown 原文；若现在生成镜像，
+  只能是「把渲染结果再转成 markdown」—— 那是**第二真源**，正文一改就漂。
+
+  所以子站索引做三件事：
+
+  1. 说明「本站是哪个渲染端、装哪个包」（含 UI 库大版本提示）；
+  2. 列出本站全部静态页（路径式链接，配合上一轮的静态外壳页）；
+  3. **明确指向主站的 `llms.txt` 与 `/md/` 镜像** —— 内容级文档只有一份。
+
+  产物：es-pc 60 行 / 23 个站点页；es-eui 74 行 / 37 个站点页。
+
+  ## 新守卫 `check:subsites-llms`（第 175 步）
+
+  A. 不是空壳（H1 + 引用块摘要 + 安装命令）；
+  B. 安装命令必须是**本站**包 + **本站** UI 库包，且**不得出现另两端的包**；
+  C. 站点页链接指向本站 origin 且路径在路由表里；
+  D. 必须有指向主站 `/md/` 镜像的入口（子站不复制正文，必须告诉 AI 去哪读）；
+  E. 三站互链齐全。
+
+  ## 途中修掉的两个自身错误
+
+  1. **安装命令取成半截词**：我用 `uiLib.split(' ')[0]` 从展示名「Ant Design Vue 4.x」取包名，
+     得到 `npm i @es-plus/adapter-antdv Ant`。改成显式 `uiPkg` 字段。
+  2. **守卫把 `llms.txt` 自身当页面**：本站 origin 下的 `…/llms.txt` 带扩展名，不是路由页面 ——
+     判据补上「带扩展名的是资源」。
+
+  ## 反向验证
+
+  - 把 es-pc 的安装命令换成主站包 → **三条同时红**（缺本站包、缺本站 UI 库、出现别的端的包）；
+  - 删掉 es-eui 的主站镜像入口 → 报「子站不复制正文，必须告诉 AI 去哪读」。
+
+- 1df605f: G6：`sync-*` 产物增加「被消费」断言 —— 并据此**根治了 3 处死副本**。
+
+  ## 缺陷（审计 G6）
+
+  `sync-cases --check` 这类守卫只证明「三站副本与 `docs/**` 单源**逐字节一致**」。
+  它证明不了另一件事：**副本被页面真的 import 了吗**。
+
+  于是存在静默失效：同步照常跑 → 字节照常一致 → 门禁全绿 → 而页面早已改读别的数据
+  → 副本成了死文件，单源维护的是没人用的东西。
+
+  这不是假想：新守卫第一次跑就抓到 **3 处真死副本**。
+
+  ## 新守卫 `check:sync-consumption`（第 166 步）
+
+  对 6 个家族（`cases.json` / `cases-metrics.json` / `registry.js` / `flagship-approval.json` /
+  `shots.json` / `ai-tools.json`）× 3 站执行五条判据：
+
+  1. **副本存在**；
+  2. **与单源一致**（生成物除外，它的一致性归 `sync-cases --check`）；
+  3. **被页面引用**（在**剥注释**后的源码里找引用 —— 顺手复用了 G4 的工具，
+     所以「把 import 注释掉」也算死文件）；
+  4. **豁免无漂移**：`NOT_CONSUMED` 的键必须仍真实存在，页面加回来就该删豁免；
+  5. **登记有效**：清单里的目标必须真的存在，防清单自己过期。
+
+  ## 三处死副本：改分发，而不是登记豁免
+
+  | 家族         | 站点           | 实情                                                                                    | 处理                                                                   |
+  | ------------ | -------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+  | `ai-tools`   | 主站           | 主站没有独立 AI 工具链页面（写进 markdown 文档）                                        | `sync-ai` 的 `TARGETS` 收敛到真实消费的两站，删除主站死副本            |
+  | `shots.json` | es-pc / es-eui | 图片三站都要（`public/product`，按 URL 引用），但**清单**只有主站 `ProductShots.vue` 读 | `sync-product` 新增 `MANIFEST_TARGETS`（清单只发主站），图片仍三站分发 |
+
+  两处都选择了「改分发范围」而不是「在守卫里写豁免」——**豁免会让死副本永久合法化**，
+  而这正是这条守卫要消灭的东西。
+
+  ## 连带：`check-product-assets` 的口径也更新了
+
+  它原来断言「三站 `src/product/shots.json` 都与单源一致」，现在改为
+  「**消费方**持有且一致、**非消费方不得持有**」。后者才是完整判据：
+  「多一份没人用的数据」和「少一份」都是错，前者正是这次被抓住的形态。
+
+  ## 反向验证（三个方向）
+
+  - 删掉某站 `cases.json` 副本 → 报「缺少副本」；
+  - 改动某站 `cases-metrics.json` → 报「与单源不一致」；
+  - 把 `es-pc` AiTools 的 `import` 注释掉（副本仍在）→ 报「副本成了死文件，
+    单源维护的是没人用的东西」。
+
+  三个方向还原后全绿；`sync-ai --check` 与 `sync-product --check` 在新分发范围下仍通过。
+
+- 1df605f: 阶段 4 / S19：深色模式能力边界写清楚（es-eui 是 light-only）。
+
+  ## 缺陷本质：缺省状态被读成承诺
+
+  核实结果：主站与 es-pc **都有**主题切换器（`stores/theme` + header 按钮，状态写到
+  `documentElement`）；**es-eui 完全没有，且一句声明也没有**。
+
+  读者在 es-eui 上找主题按钮 —— 找不到也不确定是「这站没有」还是「我没找到」。
+  这类问题的本质不是缺功能，而是**缺省被当成承诺**。
+
+  计划对 S19 给了两条路：接入深色变量，或维持 light-only 并在页脚写明。
+  这里选后者并说明理由：Element UI 2.x **没有官方深色主题**，Vue 2 也已 EOL ——
+  为已停止维护的 UI 库手写一套深色覆盖，维护成本高于收益，且会让「只在 Vue 2 站特别」的样式分叉。
+
+  ## 交付
+
+  1. **单源 `buildFooterMeta` 新增 `capabilityNote` 参数**（`docs/theme/site-footer.js`）——
+     站点专属的诚实声明走参数，**不硬写进模板**：页脚数据是三站单源、由 `sync-theme` 分发，
+     硬写会被下一次同步冲掉。
+  2. es-eui 页脚传 `capabilityNote: '仅浅色主题'`（构建产物已验证含该文案）。
+  3. `es-plus-docs/src/docs/vue2.md` 的「不支持」表加一行：深色模式不支持 + 为什么 + 去哪站找。
+
+  ## 新守卫 `check:theme-support`（第 173 步）
+
+  判据是**双向**的 —— 单向只能防一半：
+
+  | 情形     | 判据                                                                                           |
+  | -------- | ---------------------------------------------------------------------------------------------- |
+  | 有切换器 | 主题 store **必须**把状态写到 `documentElement` / 类名（防"假开关"：按钮点了没效果比没有更糟） |
+  | 有切换器 | **不许**声明 light-only（自相矛盾，读者不敢用深色）                                            |
+  | 无切换器 | **必须**在页脚声明 light-only                                                                  |
+  | 无切换器 | 声明必须走 `capabilityNote` 参数（模板硬写会被 sync 覆盖）                                     |
+  | 文档     | `vue2.md` 的「不支持」表要能查到深色模式一行                                                   |
+
+  另加空扫描防护：三站既没扫到切换器也没扫到 light-only 时判红（判据在空转）。
+
+  ## 反向验证（两个方向都试）
+
+  - 删掉 es-eui 的 `capabilityNote` → 报「读者会以为是自己没找到按钮」；
+  - 给 es-eui 注入一个 `toggleTheme`（假装加了切换器却没删声明）→ **同时**报两条：
+    「有切换器但 store 没写到 documentElement —— 按钮点了没效果」与
+    「有切换器却声明 light-only —— 自相矛盾」。
+
+- 1df605f: 新守卫：CSS 变量**引用必须已定义**（补 `check-design-tokens` 的抓不到的缺口）。
+
+  ## 缺口是上一轮自己撞出来的
+
+  `check-design-tokens` 只查「有没有写字面量颜色/尺寸」，**查不出「引用了不存在的变量」**。
+  而后者更隐蔽：
+
+  ```css
+  color: var(--text-color-placeholder); /* 变量从未定义、也没有 fallback */
+  ```
+
+  这一行在浏览器里**不报错**，颜色静默退回继承值 —— 视觉上只是「颜色好像不太对」。
+  上一轮我给组件总览页用了 4 个不存在的令牌（`--es-radius-pill` / `--es-shadow-card` /
+  `--es-border-width` / `--es-success-bg`），有的带 fallback（能跑、看不出问题）、
+  有的不带（直接失效）。**设计令牌守卫全程是绿的** —— 因为「零字面量」不等于「引用有效」。
+
+  ## 新守卫 `check:token-references`（第 168 步）
+
+  全仓扫描 `var(--x)` 引用与 `--x:` 定义取差集。差集里的每一项必须：
+
+  1. 在 `RUNTIME_PROVIDED` 里显式登记（库在运行时注入），或
+  2. 被修掉（改用已定义令牌 / 补定义）。
+
+  ## 首次运行抓到 5 类真问题（全部修掉，不是登记豁免）
+
+  | 变量                       | 处数 | 实情                                                 | 处理                     |
+  | -------------------------- | ---- | ---------------------------------------------------- | ------------------------ |
+  | `--es-radius-pill`         | 2    | 上轮我自己写的、令牌不存在（有 fallback 所以看不出） | → `--es-radius-lg`       |
+  | `--code-font-family`       | 4    | 令牌不存在，设计令牌里已有 `--es-font-mono`          | → `--es-font-mono`       |
+  | `--text-color-placeholder` | 2    | 不存在且其中一处**没有 fallback** → 颜色静默失效     | → `--es-text-tertiary`   |
+  | `--el-*`                   | 11   | Element Plus 运行时注入                              | 登记豁免（写明谁提供）   |
+  | `--es-plus-table-*`        | 2    | 本库表格通过 inline style 注入                       | 登记豁免（写明注入位置） |
+
+  ## 一次刻意的「记一笔」
+
+  `RUNTIME_PROVIDED` 的键按**前缀或全名**匹配，且带一条反向检查：登记过但已无人引用的
+  豁免会提醒删除 —— 豁免清单和别的 debt 清单一样要能缩小，否则会慢慢变成
+  「什么都能放过」的垃圾桶。
+
+  另加空扫描防护：扫描面为空（定义 0 / 引用 0）直接判红，而不是打印「全部有定义」。
+
+  ## 反向验证（三个方向）
+
+  - 注入一个不存在的变量（**带 fallback**，最隐蔽的形态）→ 精确报出变量名与文件；
+  - 把扫描目录改成不存在的路径 → 报「本守卫正在空转」，不是绿；
+  - 还原后全绿。
+
+  三站构建通过（`--es-font-mono` / `--es-text-tertiary` 都是真实令牌）。
+
+- 1df605f: 阶段 4 / S29：版本支持策略页（矩阵从 `package.json` 机械读取）+ Issue 模板三类分流。
+
+  ## 一、版本矩阵页 `/version-matrix`
+
+  **为什么必须机械读取**：版本矩阵最常见的失效不是"页面报错"，而是**声明过期** ——
+  某包 `peerDependencies` 从 `^2.15.0` 提到 `^2.16.0`、页面还写着旧值。读者照页面选版本，
+  装上不兼容的组合，而**没有任何构建会因此变红**。
+
+  所以矩阵的每一格都由 `gen-version-matrix.mjs` 从 `packages/*/package.json` 的
+  `peerDependencies` / `engines` 读出（7 个包 × 10 个 peer 依赖），页面只负责展示。
+
+  页面内容：
+
+  - 依赖矩阵表（空白格 = 该包不声明这个依赖，**不是**"不支持"，已在页面上写明）；
+  - 「为什么这些范围不能再宽」—— 每个包的关键判断（如 `vue ^3.2.0` 是编译期 API 下限、
+    `toValue`(3.3) 被刻意回避；AntDV 4.x 要求 `dayjs` peer）；
+  - Node 版本要求；
+  - 弃用与兼容策略（弃用周期 ≥ 一个 major、别名与新名同时出现在 API 表）。
+
+  ## 二、Issue 模板三类分流
+
+  原有两个模板（bug / feature）**没有**计划要求的三个方向。新增：
+
+  | 模板           | 标签     | 关键要求                                                          |
+  | -------------- | -------- | ----------------------------------------------------------------- |
+  | 🔀 三端不一致  | `parity` | 逐端现状 + 最小可复现配置 JSON + 各端包/UI 库版本                 |
+  | 📖 文档错误    | `docs`   | **文档怎么说 vs 实际是什么** + 相关配置 JSON                      |
+  | 🤖 AI 生成错误 | `ai`     | 原始提示词 + 生成的配置 JSON + 分层定位（输入契约/生成器/渲染端） |
+
+  三端不一致的模板里直接引导读者先看组件的「能力边界」小节（`#boundaries`）——
+  那里登记的是**有意为之**的差异，避免把已知边界当缺陷提交。
+
+  ## 三、守卫 `check:version-matrix`（第 170 步）
+
+  A. 新鲜度（三站生成物 vs 重新读取）；
+  B. **逐格核对**：拿磁盘上的 `package.json` 再读一次，比对每个 peer 范围 ——
+  双向（矩阵少写 / 多写一个已被移除的 peer 都红）；
+  C. 不丢包；D. 被页面使用；
+  E. **Issue 模板检查**（同一工作包的另一半）：三个模板存在、标签正确、
+  都要求 `render: json`、至少一个必填项。模板是纯 YAML，删掉或放宽约束
+  不会有任何构建变红 —— 直到收到一条无法复现的 issue。
+
+  ## 四、踩到的一个小坑（记下来）
+
+  生成器头注里写 `` `packages/*/package.json` `` —— **`*/` 提前闭合了块注释**，
+  文件当场 SyntaxError。这类注释里的通配符路径是很容易犯的错，已改为文字表述。
+
+  ## 验证
+
+  - `check:consistency` **170/170**；`check:nav-coverage` / `check:page-meta` /
+    `check:search-index` 三个既有守卫都要求新页接入，全绿；
+  - 反向验证：把 `vue2` 的 `element-ui` peer 提到 `^2.16.0` 不重生成 →
+    **同时**报「与 packages 的真实声明不一致」与「@es-plus/vue2 · element-ui 写的是
+    ^2.15.0，但 package.json 是 ^2.16.0 —— 页面上的版本范围已过期」；
+    删掉 parity 模板的 `render: json` → 报「无法复现的反馈等于无效反馈」；
+  - e2e（真实浏览器）：`/#/version-matrix` 渲染出 ≥7 行、包含四个包名、出现真实版本范围、
+    弃用策略段落与 Vue 2 EOL 链接、导航有入口。
+
+- 1df605f: API 参考表限高 + 把 es-table 文档页预算**从 11,000 收回 10,000**。
+
+  ## 背景：上一轮我抬了一条线，这轮把真正的修法补上
+
+  一周前 es-table 文档页实测 10,930px 超过 10,000 预算，当时核实「去掉新增的能力边界小节后
+  仍是 10,744px」——**超限确实来自 API 表的自然增长**，不是某个新功能撑破的。
+  我当时的处理是把该页预算抬到 11,000 并在测试里写明依据。
+
+  但那只是**让问题消失**。真正的修法在计划里写得清楚（「API 表按小节折叠」的后续项）：
+  参考表是**查**不是**通读**，可以限高 + 内部滚动。
+
+  ## 改动
+
+  `ComponentDoc.vue` 的 API 参考表加 `:max-height="480"`（限高 + 内部滚动）。
+
+  实测（1440×900，es-table 页）：
+
+  | 指标       | 改前      | 改后         |
+  | ---------- | --------- | ------------ |
+  | 整页高度   | 10,186 px | **6,587 px** |
+  | API 段高度 | 6,570 px  | **2,971 px** |
+
+  其中被压下来的主要是三张长表：TableOptions 2,198 → 523、TableColumn 1,431 → 523、
+  Expose 1,308 → 约 520。
+
+  ## 预算收回
+
+  `layout.spec.ts`：`ES_TABLE_DOC_BUDGET` **11,000 → 10,000**（回到原始验收线），
+  测试标题同步改回 ≤10,000px，并重写注释 —— 说明「抬线是绕开问题，限高才是修法」，
+  以及改后实测 6,587（留 3.4 倍余量）。删掉了原来那句「API 表折叠见执行方案后续项」
+  （后续项已完成）。
+
+  ## 验证
+
+  - `layout.spec.ts` 10 条全绿（含 `≤10_000` 断言在 6,587 上通过）；
+  - 渲染确认：API 表仍完整可查（只是表内滚动），Props/Events 等短表不受影响；
+  - `check:consistency` **180/180**。
+
+  ## 说明
+
+  限高选 480px 是经验值：一屏能看约 10 行、又明显小于任何一张长表的总高。
+  如果你更希望「默认折叠、点开再看」，是另一种可接受的方案 —— 但**限高不损可扫性**，
+  而折叠会让最常见的查表动作多一次点击，所以选了限高。
+
+- 1df605f: G8：评测产物新鲜度**从「只警告」改成「超期必须显式降级」**。
+
+  ## 缺陷
+
+  `check-artifact-freshness` 此前只对「产物 commit / corpusHash 与工作区不一致」**警告**，
+  于是**一份半年前测出来的准确率可以永远以「当前读数」的姿态**挂在徽章和文档上。
+
+  它自洽（算术对、字段全、徽章匹配），但已经不代表今天的代码。这不是算术错误，是**时效问题** ——
+  而守卫里没有任何时间维度。
+
+  ## 修法：加时间维度 + 给一条显式降级通道
+
+  `verifyArtifact()` 新增：
+
+  ```js
+  export const MAX_ARTIFACT_AGE_DAYS = 14
+  export function artifactAgeDays(artifact, now)
+  ```
+
+  规则（三档）：
+
+  | 情形                              | 结果                                                                                |
+  | --------------------------------- | ----------------------------------------------------------------------------------- |
+  | 产物在 14 天内                    | 通过（无输出）                                                                      |
+  | 超期且**未**声明降级              | **判红**，并给出两条解法：重跑 `eval:llm` 或写 `staleReading: true` + `staleReason` |
+  | 超期但已声明 `staleReading: true` | 通过，但**持续打印**「历史读数」警告                                                |
+  | 缺 `measuredAt`                   | 判红（无法判断时效）                                                                |
+
+  ### 为什么不直接判红
+
+  夜间全量评测需要 LLM API key。没有 key 的环境（或 key 失效期间）产物必然变旧 ——
+  直接判红会让门禁**长期恒红**，而恒红等于红盲（本仓库的反复教训）。
+  所以降级是**声明**，不是沉默：写 `staleReading` 即通过，但每条相关守卫都会继续提醒。
+
+  ## 途中修掉的两个自身问题（都被测试抓到）
+
+  1. **夹具的 `measuredAt` 写死**：`complete()` 没有该字段，新判据一上来让 **19 条既有断言变红**。
+     夹具改成 `new Date().toISOString()` —— 写死日期会让整套测试在 14 天后集体变红，
+     那时所有人都会以为是守卫坏了。时效判据本身另有专门用例（注入 `now`），不受影响。
+  2. **判据过度**：`measurement: 'failed'` 的产物是「这次没测成」的记录，**没有任何对外读数**，
+     要求它「当令」没有意义（第一版把这条用例判红了）。改为只对**发布读数**的产物要求时效。
+
+  （修第一个问题时我的替换脚本把旧块留下了、只替换了 1 行，导致"改了但没生效" —— 已清理重复块。）
+
+  ## 验证
+
+  - `artifact.test.mjs` **91 条判据全绿**，其中新增 5 条 G8 用例（当令/超期未降级/超期已降级/降级必警告/缺 measuredAt）；
+  - 四档注入验证：R1 超期未声明 → 红（并指出两条解法）；R2 超期已声明 → 绿 + 警告；
+    R3 缺 `measuredAt` → 红；R4 真实产物（4 天）→ 绿。
+  - `check:consistency` **177/177**。
+
+- 1df605f: 修复：跨页选择的三处缺陷（D7）—— 新增 `removeSelection`、自动回收失效行、rowkey 不再是快照。
+
+  ## 1. 新增 `removeSelection(keys)`（三端同名同义）
+
+  修前只有 `clearSelection()` / `clearAllSelection()` 这一个出口，语义是**清空全部**。
+  宿主删掉一行之后要么自己 filter、要么把用户的其它勾选一起清掉 —— 两者都不对。
+
+  现在可以精确剔除：`tableRef.value.removeSelection([2, 3])`，返回实际移除的行数。
+  `selectionsByPage` 与 `multipleSelection` 同时更新（只改后者会在下一次
+  `applySelectionChange` 被旧缓存**复活**）。
+
+  **实现要点**：必须同时**取消 DOM 勾选**。只改内部状态的话，那些行的复选框仍是选中态，
+  下一次 `selection-change` 的载荷里还带着它们，`applySelectionChange` 会把它们拼回全集 ——
+  实测就是「删了又复活」。反向验证过：注释掉取消勾选那一行，`removeSelection` 用例立刻红
+  （`Received array: [1, 2, 3, 4, 5]`，被删的 2 又回来了）。
+
+  ## 2. 数据刷新后自动剔除本页已不存在的行
+
+  删一条记录再 `refresh()` 时，那行的对象仍在 `selectionsByPage` 里，
+  `getSelectionRows()` 继续返回它 —— 拿它去批量删除会打到 404。现在 `dataSource` 变化时
+  先 `pruneSelection` 再回显（顺序不能反，否则被删的行会先被勾上、视觉闪一下）。
+
+  刻意**只清理当前页**：其它页的行不在本次 `dataList` 里，跨页缓存要保留。
+  本页拿到**空数据**时也不清 —— 空页可能是请求失败/筛选无结果，不代表行被删。
+  两条不对称的取舍都写在 core 的注释里，因为「误清 = 用户勾选丢失且无提示」的代价更大。
+
+  ## 3. `rowkey` / `cachePageSelection` 改为运行期读取
+
+  旧签名在 `setup()` 里传 `tableOptions.value.rowkey` —— 那是**取值那一刻的快照**。于是
+  `options` 异步到达（从接口取 UI 配置）时 rowkey 永远是 `undefined`，跨页选择**静默退化成
+  单页**；运行期改 rowkey 也不生效。三端里只有 antdv 传 getter 是对的。
+
+  现在 vue3 / vue2 也接受 `string | (() => string)`，每次判据当场读。传字符串仍可用（向后兼容）。
+
+  ## 测试
+
+  - core 单测 10 条（含「删除后不复活」「其它页保留」「空页不清」「数字/字符串键等价」）；
+  - e2e 6 条（vue3 + antdv 真实浏览器，断言落在 `getSelectionRows()` 到底还回不返回那一行）。
+
+  `check-exposed-api` 的权威快照同步加入 `removeSelection`（三端同时新增 —— 这正是快照要求
+  的形态）；三站 API 文档表与 `component-doc.data.ts` 一并补齐（`check-site-api-drift` 守着）。
+
+  > vue2 的 e2e 未覆盖：其 e2e 项目跑的是 CRUD fixture，没有表格页与 `__fixture` 钩子。
+  > 已在 playwright 配置里显式排除并写明原因，属待补项（需要给 vue2 建一个 table fixture）。
+
+- 1df605f: es-eui（Vue 2 + Element UI 子站）导航与排版修复：顶栏瘦身 + 全局左栏 + 内页样式补齐。
+
+  ## 用户报的问题（截图：localhost:8080）
+
+  1. **顶部导航彻底乱了**：11 个入口全部平铺在顶栏，1350px 容器装不下。
+  2. 案例、证据、指南等二级导航不该放在顶栏。
+  3. 首页与其它页面「样式凌乱、布局差、美观度差」。
+
+  ## 根因（逐条实测，不是猜测）
+
+  **① 顶栏换行溢出**：`.header .nav` 是 flex 但入口默认 `flex-shrink:1`，11 项一挤 →
+  每个 `<a>` 被压到比中文标题还窄 → 文字换行成两行；而 `line-height:60px` 让每行 60px
+  → `<a>` 高度 **120px**，在 60px 高的顶栏里上下各溢出 30px，直接叠到说明条上。
+  实测：`nav link height = 120, top = -30`。
+
+  **② 内页类名根本没有样式**：`.modern-hero` / `.section-header` / `.section-icon` /
+  `.section-title` 在全局 CSS 里**一个定义都没有**（grep 零命中）—— 所以组件页的
+  「核心组件」徽章、标题、图标各自独占一行、没有层距，看起来就是「没排版」。
+
+  **③ 右栏目录被推出屏幕**：`.docs-container` 写死 `max-width:1400px + padding:20`，
+  与 260px 左栏相加后，`.main` 作为 flex 项默认 `min-width:auto` 无法收缩
+  → 实测 `document.scrollWidth = 1900`（视口 1680），右栏「本页目录」被裁掉 220px。
+
+  **④ 区块标题继承了文档正文 h2 的下划线**：`docs-content.css` 的
+  `.es-doc-content h2` 带 `border-bottom` + 品牌渐变短线（给 markdown 正文用的），
+  但演示页的 `.section-title` / 能力边界标题也在 `.es-doc-content` 内 → 每块标题下都有
+  一道蓝线。
+
+  **⑤ 首页同一屏说三遍渲染端**：身份行 + 段落「本站是 Vue 2 + Element UI 渲染端」+
+  徽章「本站渲染器：Vue 2 + Element UI」。
+
+  ## 修法
+
+  ### 顶栏瘦身（一级入口 11 → 5）
+
+  首页 / 快速开始 / 组件 / AI 工具链 / Playground（+ GitHub、搜索、站点切换）。
+  `.nav` 加 `flex-wrap: nowrap` + 入口 `flex: 0 0 auto; white-space: nowrap`，
+  从根上杜绝「压缩 → 换行 → 溢出」。
+  折叠断点从 768 提到 **1024**（900px 小笔记本同样装不下 6 项，实测 logo 换行、站点名断行）。
+
+  ### 全局左栏（新）
+
+  `utils/nav-groups.js` 新增 `NAV_GROUPS`：快速上手 / 核心案例 / 案例与证据 / 开发指南 /
+  进阶 / 组件 / AI 工具链，共 7 组。左栏在**所有非首页路由**渲染（此前只有 guide/component
+  两个文档壳有侧栏，案例与证据页没有任何二级导航）。
+
+  - 同一个页面只出现一次（第一版把「快速开始/安装/上线检查清单」同时放进两个组 → 重复条目）；
+  - 不在 DOC_NAV 的页面（如 `/quickstart`）标题显式给（第一版回退成了路径 `/quickstart`）；
+  - 文档页标题统一从 `DOC_NAV` 取，保证一页一个名字；
+  - 窄屏（≤1024）收成抽屉，顶部「文档目录」按钮开关，遮罩点击即关。
+
+  **为什么单独一个 `nav-groups.js`**：`check:doc-nav` 用「源码里 `key:` 出现次数」比对
+  DOC_NAV 条目数，把左栏条目写进 `doc-nav.js` 会直接判红（实测 37 vs 27）。
+
+  ### 样式补齐
+
+  - `.modern-hero` / `.hero-badge` / `.hero-title` / `.hero-desc` / `.section-header` /
+    `.section-icon` / `.section-title` 新增全局定义（全部走设计令牌）；
+  - `.main .docs-container` 去掉写死的 `max-width:1400 + padding:20`；
+  - `.main { min-width: 0 }` 修 flex 溢出（scrollWidth 1900 → **1680**）；
+  - 区块标题取消「文档正文 h2」的下划线与渐变短线（`.capability-boundaries h2` 同处理）；
+  - 首页 hero 两栏比例 0.95:1.05 → **1:1**（原比例下文案列仅 ~490px，中文断在「渲染出 | 一致界面」）；
+  - 首页删除重复渲染端徽章、缩短段落、身份行加 chip 样式与窄屏居中。
+
+  ## 验证（浏览器实测，非目测）
+
+  | 项           | 结果                                                                                                                                                                                                            |
+  | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | 顶栏         | 6 项、高度全部 60px、无换行溢出（此前 120px / top -30）                                                                                                                                                         |
+  | 左栏         | 260px，非首页全部渲染；当前页高亮（`router-link-active`）                                                                                                                                                       |
+  | 溢出         | `scrollWidth = 1680 = innerWidth`（此前 1900）                                                                                                                                                                  |
+  | 右栏目录     | 完整可见（right=1640 < 1680）                                                                                                                                                                                   |
+  | 1024/900/768 | 顶栏收下拉；「文档目录」抽屉可开（left 0 / width 280 / is-open）                                                                                                                                                |
+  | 页面错误     | **0**                                                                                                                                                                                                           |
+  | 守卫         | `check:nav-coverage` / `check:doc-nav` / `check:subpage-title` / `check:site-pages` / `check:a11y` / `check:design-tokens` / `check:subsite-docs` / `check:subsites-llms` 全绿；`check:consistency` **181/181** |
+  | e2e          | `subsite-eui` **4 条全绿**（含导航入口断言）                                                                                                                                                                    |
+
+  ## 顺带修掉的守卫配置
+
+  `check-nav-coverage` 把 `es-eui/src/utils/nav-groups.js` 登记为 es-eui 的导航面
+  （它现在确实是导航来源之一，不登记的话案例/证据页会被误判为孤儿页）。
+
+- 1df605f: 修复：表单错误与控件之间**没有 aria 关联**（D29 / WP-C4）。
+
+  ## 先说一条被证伪的结论
+
+  审计列出三项 a11y 缺口：表头 `aria-sort`、表单错误 `aria-describedby`、弹窗焦点陷阱。
+  **实测（真实浏览器）后只有第二项成立**：
+
+  - **`aria-sort` 不是缺陷**：Element Plus / Ant Design Vue 在排序后都会给 `th` 设
+    `aria-sort="ascending"`。我最初误判过一次 —— 点的是 `th` 而不是排序小三角，
+    根本没触发排序，读到的 `aria-sort=""` 是假象。已把这条写成用例钉住（点击小三角后断言）。
+  - **焦点陷阱**：三端弹窗底层（ElDialog / a-modal / el-dialog）自带焦点管理，未见缺口。
+
+  ## 真缺陷：错误文案只有视觉用户可见
+
+  真实浏览器校验失败后的实际读数：
+
+  ```
+  input:    { ariaDescribedby: null, ariaInvalid: null }
+  错误元素: [ { id: '', role: null, txt: '请输入姓名' } ]
+  ```
+
+  **读屏用户听到「姓名，编辑框」，永远听不到错误文案** —— 视觉用户看到红字，
+  键盘/读屏用户毫无感知。EP / ADV 只给表单项加 `is-error` / `ant-form-item-has-error` 类，
+  既不建 `aria-describedby`，错误 div 也没有 id。
+
+  ## 修法：core 里的无框架 DOM 后处理
+
+  新增 `packages/core/src/a11y.ts` 的 `wireFormItemA11y(root, selectors)`：
+
+  - 给错误节点补 id（**模块级自增**，保证全页唯一）；
+  - 给控件设 `aria-invalid="true"` 并把错误 id 追加进 `aria-describedby`
+    （**保留宿主已有的值**，不覆盖）；
+  - 校验通过后**精确回收**：只移除我们自己加的那个 id 与 `aria-invalid`，
+    宿主的 `aria-describedby` 原样保留；
+  - 幂等，可反复调用。
+
+  三端在 `es-form` 里接线（选择器各自不同：`.el-form-item` / `.ant-form-item`）：
+
+  - 暴露方法 `validate` / `validateField` / `resetFields` / `clearValidate` 都包一层；
+  - **MutationObserver** 盯表单项的 class 变化 —— 覆盖**库自己触发**的校验
+    （`rules` 带 `trigger: 'blur'`、`reactions` 派生的必填规则），这类不走暴露方法；
+  - 新增暴露方法 `syncA11y()`，供宿主自行渲染错误节点时手动触发。
+
+  ## 三个被自己踩到的坑（都留了注释/用例）
+
+  1. **id 撞车**：最初用「每次调用的局部序号 + `Date.now()`」，而一次校验会触发多次
+     `syncA11y`（暴露方法 + observer），每次局部序号都从 0 开始 → 两个错误节点拿到**同一个 id**，
+     `aria-describedby` 只指得到第一条错误，第二条被跳过。改成模块级自增。
+  2. **e2e flaky**：恢复断言原先是立即断言，会在「DOM 已移除错误节点、我们的后处理还没跑」
+     的窗口里偶发失败。改成 `expect.poll`（用 `--repeat-each=2` 连续两轮验证稳定）。
+  3. **vue2 的 e2e 覆盖不了**：它的 e2e 项目跑的是 CRUD fixture（无排序列、无 `__fixtureReady`），
+     已显式从 `testIgnore` 排除并写明原因 —— vue2 的接线由 core 单测 + 三端 typecheck 覆盖。
+
+  ## 连带：新 API 的三端/三站同步
+
+  `syncA11y` 是三端同时新增的暴露方法，`check-exposed-api` 的权威快照、主站
+  `component-doc.data.ts`、es-pc 的 `formMethods`、es-eui 的 `EsFormDocs` 全部同步
+  （`check-site-api-drift` 守着）。
+
+  ## 测试
+
+  - `packages/core/__tests__/a11y.spec.ts` 7 条（DOM 桩）：配对与 id、**id 互不相同**、
+    保留宿主 describedby、精确回收、幂等、无错误态不动、null/非元素安全返回；
+  - `__tests__/e2e-runtime/tests/a11y.spec.ts` 2 条 × vue3/antdv（真实浏览器）：
+    排序后 `aria-sort="ascending"`；校验失败后 `aria-describedby` 指向错误 id 且
+    `aria-invalid="true"`，填全必填项后 `aria-invalid` 被回收。
+
+  反向验证：把 id 改成常量、去掉 aria-invalid 回收 → core 2 条红
+  （`两个错误节点拿到同一个 id`）。
+
+- 1df605f: 修复：`formatConfigOut` 三份副本收敛（D8 第二批）。
+
+  ## 为什么第一批没动它
+
+  `formatConfigOut` 和 `checkQueryFields` 不同：它**不是纯函数** —— 三端那份直接往组件
+  ref（`tableData` / `paginationConfig` / `showPagination` / `hasRequested`）里写。而 core
+  的同名函数走**内部** `listData` 约定、只返回映射结果。所以「core 版可复用」在这条上
+  本来就不成立，硬换会打断响应式写入。
+
+  ## 收敛方式：纯映射下沉，落地层留在各端
+
+  新增 `core` 的 `mapConfigTableOut(row, configTableOut, keyList)`（**纯函数**），逐条对齐
+  三端原语义：
+
+  - 响应本身是数组且要 `tableData` → 整段作为列表，`total` 取长度（早先数组响应会得到空表）；
+  - 取值优先 `row[mapped]`，缺失时回落 `findValueByKey` 深度查找；
+  - `tableData` 强制数组；其它字段数字直通，否则 `parseInt` 失败为 0；
+  - 只提取**被要求（keyList）且被映射**的键，避免把未映射字段写成 0。
+
+  三端的本地函数改成薄层并**改名 `applyConfigOut`** —— 名字如实表达「把映射结果落到 ref」，
+  不再是「又一份漏斗实现」。它保住了各端**无法共用**的差异：
+
+  - vue3：`showPagination` 可直接赋值（返回 total 就点亮分页器）；
+  - vue2：累积后**一次性替换** `paginationConfig.value`，避免逐键 setter 触发多轮渲染；
+  - antdv：`showPagination` 是**只读 computed**（由 total 推导），不赋值。
+
+  ## 守卫棘轮真的降了
+
+  `check-request-single-source` 的 `ALLOW` 删掉 3 条 `formatConfigOut`，
+  `DEBT_MAX` 6 → **3**，输出从「6/6 条」变成「3/3 条（仅 `queryTableListMethod` ×3）」。
+  棘轮的价值就在这里：收敛必须伴随登记下调，否则守卫会因「登记多余」而红。
+
+  ## 测试
+
+  - `packages/core/__tests__/request-d8b-map.spec.ts` 10 条（数组快路径、深度回落、
+    非数组退化、非法值 0、数字直通、keyList 过滤、未映射键不写、空映射不提取）；
+  - 端到端（映射真的落到 DOM）复用既有 golden 用例 `generated-runtime.spec` 的
+    `31-inventory-response-map`（配置正是 `{ tableData:'list', total:'totalCount' }`，
+    断言渲染行数）—— 重构前后都绿，说明行为等价。**没有**再写一条脆弱的 httpRequest
+    装配用例去重复验证同一件事（试过：组件里驱动漏斗的成本高且易受装配细节影响）。
+
+  反向验证：让 vue3 落地层「拿到映射但什么都不写」→ `generated-runtime` 8 条红，
+  其中映射断言精确报 `configTableOut 应把 list 映射到 tableData（否则这里恒为空）`。
+
+- 1df605f: 守卫加固：字符串存在性判据统一**先剥注释**（G4 / WP-G1）。
+
+  ## 缺陷
+
+  大量守卫靠「在源码里找某个字符串」断言结构存在或不存在。注释里也能出现同样的字符串：
+
+  - 「必须有」型的判据能被注释喂饱 —— 把实现挪进注释、或注释掉旧实现，**判据仍然绿**（假通过）；
+  - 「禁止有」型的判据会被一句说明文字触发 —— 注释里写 `// 别用 transition: all` 就**假失败**，
+    逼人删掉有价值的说明。
+
+  两种都会把 reviewer 带偏。
+
+  ## 交付
+
+  ### 1. `scripts/lib/source-text.mjs` —— 共享的剥注释工具
+
+  按语言分开（这是关键：混用一个正则必然出错）：
+
+  - `stripJsComments`：处理 `//`、`/* */`、字符串字面量、**模板字符串 `${}` 嵌套**、
+    **正则字面量**（用「前一个非空白字符」判断 `/` 是除号还是正则开头）；
+  - `stripCssComments`：`/* */` + SCSS 的 `//`，但**不误伤 `url(http://…)`**；
+  - `stripHtmlComments`：`<!-- -->`；
+  - `stripVueComments`：按 `<template>` / `<style>` / `<script>` 分块选规则，
+    **并且块外文本也先剥 HTML 注释**（踩过：SFC 顶层注释不在任何块里，
+    只按 JS 规则剥会漏，于是注释里写着 `class="search-btn"` 仍被当成实现存在）；
+  - 所有剥法**保留换行**，这样报错行号仍指向原文件。
+
+  ### 2. 三个守卫改为在剥注释文本上判定
+
+  `check-header-parity` / `check-motion` / `check-eui-column-prop`，各自内嵌
+  `selfProofSourceText()` 自证（工具坏了就立刻红，而不是静默全绿）。
+
+  ### 3. 新守卫 `check-source-text`（第 163 步）
+
+  把这套工具的 11 条非空证明提升为独立门禁步骤。理由：它被多个守卫共用，
+  **它坏掉后那些守卫会「看起来仍然全绿」**——比单个守卫写错更危险。
+  另加 2 个真实文件现场抽检（不是只对合成用例有效），抽检全跳过也算失败（防新的空转口子）。
+
+  ## 顺手抓到的两个真问题
+
+  1. **`check-header-parity` 的 `meta.title` 判据此前是靠注释通过的**。
+     真实代码是 `(r.meta as Record<string, unknown> | undefined)?.title`，
+     从 `meta` 到 `title` 约 44 字符，而旧正则窗口只有 40 —— 匹配不到，绿的是文档注释里那句
+     `meta.title`。剥注释后立刻暴露，窗口放宽到 80 才真正匹配实现。
+     **这正是 G4 要消灭的形态，而它就在计划点名要改的守卫里。**
+  2. e2e/单测无变化（本次只改守卫与工具，不动运行时）。
+
+  ## 验证（注入式，逐个方向）
+
+  - `check-header-parity`：把模板里的 `class="search-btn"` 挪进 HTML 注释 → 守卫判红
+    （旧判据此时仍绿，证明它原本假通过）；还原后绿。
+  - `check-motion`：注入「一句含 `transition: all` 的注释 + 一条真实违规声明」→
+    只报真实那条，且**行号准确**（第 3 行）；注释不报；还原后绿。
+  - `check-eui-column-prop`：注入「注释掉的旧列定义」→ 绿；同样内容去掉注释符号写成真实代码
+    → 红并准确指出 `__probe_real.vue:38`；还原后绿。
+  - 工具自证：去掉 JS 行注释剥离 → `check-source-text` 与依赖它的 `check-header-parity`
+    **同时**报「自证失败」；还原后都绿。
+
+- 1df605f: 守卫加固：G4 剩余四个守卫也改为**先剥注释**再判定。
+
+  ## 本次覆盖
+
+  | 守卫                          | 加固点                                                                                                          |
+  | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+  | `check-ai-gallery-host-guard` | 三个模板结构判据（必须有 `host.kind === 'generic'` 守卫、必须有 `host.route`、不许裸 `v-if="entry"`）           |
+  | `check-page-meta`             | 新增 `readCode()`，页面/`PAGE_META` 的存在性判据走剥注释文本                                                    |
+  | `check-analytics`             | 新增 `readCode()`；HTML、运行时、router、main 的读取都剥注释（**`analytics.json` 保持原样**，JSON 不做剥离）    |
+  | `check-llms`                  | 索引小节与镜像正文的 `### API` 小节判据剥注释（镜像正文是 AI 工具唯一读到的来源，假通过等于给模型错误结构信息） |
+
+  每个守卫都内嵌 `selfProofSourceText()`：剥注释工具坏了就立刻红，而不是静默全绿。
+
+  ## 注入式验证（四组，都做了双向）
+
+  1. **`check-page-meta`**：把 `AiGallery.vue` 的 `usePageMeta(...)` 调用改成注释形式 →
+     守卫报三条（两个路由「没有调用 usePageMeta / useHead」+「PAGE_META 的 'ai-gallery' 没有任何路由在用」）；
+     还原后绿。
+  2. **`check-ai-gallery-host-guard`**：在三站模板里加一句**注释**，内容正好是禁用写法
+     `<ai-case-host v-if="entry" />` → 守卫**绿**（注释不算违规，旧判据会假失败）；
+     把注释换成真实标签 → 守卫红。还原后绿。
+  3. **`check-analytics`**：把 `es-pc/index.html` 里配置 GoatCounter 的 `<script>` 整块注释掉、
+     文字仍留在注释里 → 守卫报「未设 no_onload」（旧判据会被注释里的字喂饱而假绿）；还原后绿。
+  4. `check-llms`：并入既有 163 步链路，产物与镜像一致。
+
+  ### 一次注入写错的记录
+
+  `check-analytics` 的第一次注入是把 `no_onload: true` 包在 `-->…<!--` 之间 —— 这在 HTML 里
+  **不构成注释区间**（只是文本），所以剥注释后内容仍在、守卫照常绿。正确做法是注释掉整个
+  `<script>` 块。教训与上一轮同类：**注入实验本身要先验证「注入确实生效」**，
+  否则「守卫没变红」会被误读成「守卫没有牙齿」。
+
+  ## 一处刻意不做的
+
+  `check-analytics` 的 `analytics.json` 仍用原样读取：JSON 没有注释语义，
+  对它跑 JS 剥注释只会在字符串含 `//` 时引入风险。**能讲清不做的理由，比机械统一更有价值。**
+
+- 1df605f: 守卫接线检查 + 修回我自己弄坏的 CI 与首屏预算。
+
+  ## 起因：评估 D13 时撞到「挂了却没人跑的守卫」
+
+  D13 的验收里有一条「bundle 体积不增加」。跑 `check:bundle-budget` 发现它**是红的**
+  （es-pc 首屏 638.3 KB > 回归线 630 KB），而更严重的是：**它不在一致性链里、也不在任何
+  workflow 里** —— 红了也没人看得到。
+
+  ## 三个真问题（都是我的）
+
+  ### 1. 我把 CI 的 consistency job 弄红了
+
+  我在阶段 4 把 `check:site-shells` 接进了一致性链，但**它需要三站 `dist`**，
+  而 CI 的 `consistency` job **不构建站点**（只有单独的 `docs-build` matrix，每个 leg 只
+  构建一站）。本地因为 dist 一直在，所以一直绿 —— 典型的「本地绿、CI 红」。
+
+  修法：从链里移除 `check:site-shells`，新增 CI job **`site-artifacts`**：构建三站 →
+  `shells:gen` → 依次跑 `check:site-shells` / `check:bundle-budget` / `check:prerender`
+  （这三条都要产物，此前只有后两条在 docs-build 里跑）。
+
+  ### 2. es-pc 首屏涨到 638.3 KB（回归线 630）
+
+  实测构成：vendor-antd **331.5** + antd-icons **181.4** + index **84.4** + vue **41.0**。
+  index 从 2026-10-28 的 64.9 涨到 84.4 —— 因为 es-pc 的路由把 `Guide` / `GuideChecklist` /
+  `ComponentsIndex` / `QuickStart` / `Cases` **静态导入**（连同我新加的两个页面），
+  等于把每个页面的代码都塞进首屏。
+
+  修法：这 5 个页面改懒加载（保留 `Home` 与 `DocLayout` 静态 —— 懒加载 `Home` 是把首屏挪进
+  路由 chunk，那是绕守卫不是优化）。**638.3 → 626.6**，回到线内。
+
+  > 顺带把能力边界的折叠面板从 `a-collapse`/`el-collapse` 换成原生 `<details>` 并去掉
+  > 两个组件的按需注册 —— 这次实测对体积没有影响（诚实记录：换了但没省），
+  > 保留它是因为为一个折叠控件引入组件注册本就不划算，而且 `<details>` 语义正好。
+
+  ### 3. `check:highlight-sync` 是我加了却没接线的守卫
+
+  新写的接线守卫立刻抓到了它（说明判据有效，不是空转）。
+
+  ## 新守卫 `check:guard-wiring`（一致性链第 **179** 步）
+
+  `package.json` 里每个 `check:*` 必须属于三分法之一：
+  ① 在一致性链里；② 被某个 workflow 直接调用；③ 在 `EXCLUDED` 里**写明理由**。
+
+  反向也查：`EXCLUDED` 里的键必须真实存在（过期条目要点名删除，否则名单会变成垃圾桶）；
+  链里的每个步骤必须在 `package.json` 里有对应脚本（拼错的名字会让 runner 跑不存在的命令）。
+
+  现状：165 个 `check:*` —— 链内 157 / workflow 5 / 登记例外 3。
+
+  ## 验证
+
+  - 反向验证：往 `package.json` 加一个未接线的 `check:orphan-guard` → **exit 1**
+    并点名「定义了没人跑的守卫等于不存在（check:bundle-budget 就曾长期红着没人知道）」；还原 → exit 0；
+  - `check:bundle-budget` exit **0**（无回归；目标未达成仍打印 ⚠️ 但不判红 —— 那三条是库侧成本，见脚本注释）；
+  - 链与 legacy 仍逐步一致（179 = 179）；
+  - `check:consistency` **179/179**。
+
+- 1df605f: 修复：i18n 两处硬编码（D9）—— `reactions` 的必填文案与 UI 库 locale。
+
+  ## 1. `reactions` 派生的必填文案写死中文（core）
+
+  `buildReactionRequiredRule` 里 `'该字段' / '请选择' / '请输入'` 是裸中文字面量。它在
+  **core** 里，而 core 与框架无关 —— 于是 en-US 宿主拿到的校验消息是「请选择姓名」这种
+  中英混排，且宿主**没有地方改**：reactions 是纯 JSON 规则，没有写 message 的位置。
+
+  三个键进字典（`requiredField` / `pleaseSelect` / `pleaseInput`），zh 与 en 同时填值。
+  英文模板自带尾随空格（`'Please select '`），与中文的零空格拼接对齐，所以拼接逻辑不用按
+  语言分支写。
+
+  ## 2. `es-form` 完全没有 UI 库 locale 的注入点（vue3）
+
+  - `es-table` 里是 `const locale = ref(zhCn)` —— **写死中文**。宿主调了
+    `configureEsPlus({ locale: 'en-US' })` 之后，分页器仍是「共 N 条」、空态仍是「暂无数据」。
+  - `es-form` 里**连注入点都没有**：DatePicker / Upload / Select 的内置文案永远是中文，
+    而表格那边早就有 provider —— 同一个页面两种语言。
+
+  新增 `packages/vue3/src/use-element-locale.ts`：
+
+  - `useElementLocale()`：locale 名 → EP 的 locale 对象（`en-US` → EP 的 `en`，注意两者不是
+    同名）。优先级：宿主注入 > `configureEsPlus({locale})` > zh-CN。返回 computed，
+    依赖 core 的 locale 版本号，所以热切换会重算。
+  - `provideElementLocale()`：把 locale 注入给子树的 EP 组件，**宿主已 provide 时不注入**
+    （`provide()` 会覆盖祖先值，那等于把宿主的设置抢掉）。
+
+  `es-table` 改用它（替掉写死的 `zhCn`）；`es-form` 在 setup 里调用 `provideElementLocale()`。
+
+  ### 为什么用 `provide` 而不是包一层 `<el-config-provider>`
+
+  我先按直觉包了一层，`fragment-runtime.spec` 立刻红：`ElConfigProvider` 的插槽是直接渲染的，
+  组件根会变成 **fragment** —— 多根组件的属性透传、`$el`、以及按 DOM 结构定位的既有用法
+  全部变形。EP 的 ConfigProvider 本身就是 `provide(localeContextKey, ...)`，直接做同一件事
+  语义等价、DOM 结构不变。
+
+  ### 两个注入相关的坑（单测直接踩到）
+
+  1. `element-plus/es/hooks/use-locale` 这类**深路径**不在包的 exports 里，vite/vitest
+     解析失败 → 必须从公共入口 `element-plus` 取 `localeContextKey`。
+  2. 断言注入不能看 `appContext.provides`（那是应用根）：组件里的 `provide()` 写进的是
+     **instance.provides**，且键是 **symbol**。
+
+  ## 测试
+
+  - `packages/core/__tests__/d9-reactions-locale.spec.ts` 6 条：zh/en 两种文案、en-US 下
+    **不得出现中文**（含 label 本身是中文时）、label/prop 兜底顺序、Select 类用「请选择」；
+  - `packages/vue3/__tests__/d9-ui-locale.spec.ts` 3 条：zh 空态、en-US 空态变英文、
+    宿主注入 elLocale 时尊重宿主；
+  - `packages/vue3/__tests__/d9-form-locale.spec.ts` 3 条：en/zh 注入值、宿主优先。
+
+  反向验证：`reactions` 改回硬编码 → 2 条红（含「en-US 下仍出现中文」）；撤掉 es-form 的
+  注入 → `es-form 没有 provide locale —— EP 控件内置文案没有注入点`。
+
+- 1df605f: 修复：`getListenToCallBack` 三份副本收敛到 core（D8 同类副本）。
+
+  ## 缺陷
+
+  三端各写一份 `getListenToCallBack`（vue3 9 行 / vue2 7 行 / antdv 7 行），逻辑逐字相同，
+  只有缩进不同。这类副本的代价不是行数，而是**改一处忘两端** ——
+  比如某端给宿主回调加了保护，另两端就没有。
+
+  ## 收敛
+
+  core 新增 `invokeListenToCallBack(listenToCallBack, eventName, params)`：解析全部复用
+  既有的 `getCallback`（含旧名别名 `brcb`/`qrcb`/`crtn`），本函数只补两条 ——
+  没配置 → `undefined`；解析结果不是函数 → `undefined`。
+
+  三端删掉本地定义，2 个调用点（`onBeforeRequest` / `onAfterResponse`）直接调 core；
+  顺带把已无用的 `getCallback` 导入换成 `invokeListenToCallBack`。
+
+  ## 一个差点写错的约定
+
+  我最初在注释里写「`listenToCallBack` 支持单个函数对所有事件生效」。查 `getCallback`
+  后确认**不成立**：它按属性名取值（`cb[name]`），函数上没有该属性 → 传裸函数会被静默跳过。
+  这是既有约定，已改正注释并**用测试钉住**（`裸函数不对全部事件生效`），
+  免得后来者按「单函数通用」的直觉改错。
+
+  ## 守卫
+
+  `check-request-single-source` 的受保护单源清单加入 `invokeListenToCallBack`，
+  并把历史名 `getListenToCallBack` 一起纳入 —— 防止有人按老名字再写一份。
+  债务仍是 0/0。
+
+  ## 测试
+
+  `packages/core/__tests__/request-d8d-listen-callback.spec.ts` 9 条：映射形态命中、
+  未命中返回 undefined、裸函数不生效、旧名别名可用、新名优先于旧名、未配置多形态、
+  返回值透传（含 falsy）、宿主抛错冒泡、参数引用透传。
+
+  反向验证：把「按事件名解析」改成「取第一个函数」→ 2 条红
+  （`expected { rewritten: true } to be 'after'` —— 事件名被忽略后调错了回调）。
+
+- 1df605f: 修复：多级表头只渲染两层（D3）与 antdv 静默忽略函数式 `spanMethod`（D4）。
+
+  ## D3：多级表头改为自递归，层级不再是常量
+
+  README 的示例是三层（基本信息 → 地址 → 省份/城市），而 vue3 / vue2 的 `column-item`
+  手写了**两层**：内层 `el-table-column` 不再看 `item.groups`。于是第三层被**静默丢弃**
+  —— 不报错、不告警，只是列不见了。vxe 引擎与 antdv 端都递归到 N 层，所以同一份配置
+  换个引擎/换个渲染器就少一列。
+
+  - vue3：`column-item.vue` 自己渲染自己（额外挂一个普通 `<script>` 块导出 `name`，
+    因为 `<script setup>` 在 Vue 3.2 里没有 `defineOptions`）；
+  - vue2：Vue 2 的模板解析不按文件名自引用，用 `beforeCreate` 把 `$options` 注册进本地
+    组件表（Vue 2 的标准自递归写法）。
+
+  ## D4：antdv 支持函数式 `spanMethod`
+
+  `spanMethod` 是 Tier-3 逃生舱（任意闭包），el-table / Element UI 直接支持；a-table 没有
+  `span-method` prop，但可以用逐列 `customCell(record, rowIndex) => ({ rowSpan, colSpan })`
+  承载同一语义。此前 antdv 只实现了声明式 `mergeConfig`，函数式**被静默忽略**。
+
+  - core 新增 `normalizeSpanResult()`：数组 / `{rowspan,colspan}` / `{rowSpan,colSpan}`
+    三种形态统一归一化；非法值按「不合并」处理且**不抛错**（它是渲染期代码，抛错会打掉整表）。
+  - antdv 在列适配阶段把 `spanMethod` 翻译成 `customCell`，并把 a-table 的列形状补成
+    `{ prop, label }`，让同一份 `spanMethod` 在三端都能读懂 `column.prop`。
+  - 与 `mergeConfig` 并存时**显式 spanMethod 优先**并告警 —— 与 vue3 同规，不静默覆盖。
+
+  ## 测试
+
+  - core 单测 6 条（三种返回形态 + 非法值不抛错 + 字符串数字）；
+  - vue3 单测 3 条（三层表头的第三层叶子列出现在表头与表体；两层写法回归）；
+  - adapter-antdv 单测 4 条（`customCell` 的 rowSpan/colSpan；无 spanMethod 时不注入；
+    `mergeConfig` 回归）；
+  - e2e 2 条 × 三端（D3 三层表头、D4 `rowspan=2` 且被合并格真的消失），跑在真实
+    Element Plus / Element UI / Ant Design Vue 上。
+
+  **反向验证**：还原成两层表头 → `expected '基本信息姓名地址' to contain '省份'`；
+  禁用 antdv 的 spanMethod 分支 → `expected 'undefined' to be 'function'`。
+
+  > 途中记一笔：先在 e2e 层做 D4 的反向验证没生效 —— Playwright 的 `reuseExistingServer`
+  > 复用了仍带旧 dist 的 dev server。结论是**浏览器级反向验证必须确认产物是新的**，
+  > 不能只看「跑通了」。因此 D4 的反向验证改在单测层做（不经过 dev server 缓存）。
+
+- 1df605f: 修复：操作列同时接受 `prop: 'operate'` 与 `prop: 'action'`（D1）。
+
+  AI 契约（CrudPage schema 模式）约定操作列 `prop: 'action'`，而三端渲染器此前只认字面量
+  `'operate'` —— 按约定写出的 `{ prop: 'action', btns: [...] }` 被当成普通数据列，行内按钮
+  一个都不渲染，也没有告警。
+
+  - core 新增 `isOperationColumn(col)` 与 `OPERATION_COLUMN_PROPS`，三端表格（默认引擎 / vxe /
+    antdv 适配列）与 CSV 导出统一经由它判定；
+  - `'operate'` 仍按名字判定（与历史行为一致）；`'action'` 同时是常见业务字段名，因此只有
+    **同时带 `btns` 数组**时才视为操作列，否则照常作为数据列显示与导出；
+  - AI 契约、生成器与已生成代码无需改动。
+
+- 1df605f: 修复：`queryTableListMethod` 三份副本收敛到 core（D8 第三批，D8 收官）。
+
+  ## 缺陷
+
+  三端各写一份请求漏斗（vue3 92 行 / vue2 101 行 / antdv 86 行），**算法完全一致**，
+  差异只有「怎么解包响应式值」（`toRaw(unref(x))` vs 普通对象）。core 里那份
+  `queryTableListMethod` 不可复用：它没有序号淘汰、没有 hooks、没有 settle 归一、
+  请求函数回落链也不同。这正是审计说的「请求漏斗三份副本，core 版不可复用」。
+
+  ## 收敛
+
+  core 新增 `runQueryTableList(ctx)` —— 三端唯一的请求漏斗，包含四条**曾经出过故障**的行为：
+
+  1. **排序参数在漏斗内合并**：首屏 / 翻页 / 边界回退 / 表头重取四个构造点因此行为一致；
+  2. **序号淘汰**：每次调用同步自增序号，只有最新序号的响应被采纳；
+  3. **被淘汰的请求不得收起 loading** —— 否则会清掉仍在途的最新请求的加载态；
+  4. **空/非对象响应归一为 `{}` 后仍调用 `success`** —— `httpRequestInstance` 的 Promise
+     只在 success/fail 里 settle，漏掉会让表格加载**永久挂起**（代价：204 被视为空列表）。
+
+  框架无关：core 不 import 任何 Vue API，响应式解包由调用方做（`formData` / `apiParams` /
+  `sortState` 传进来时已是普通值）。三端的本地函数缩成 25–27 行的薄调用，改名
+  **`requestTableList`** —— 名字如实表达「解包 + 交给 core」，不再冒充一份漏斗实现。
+
+  ## 守卫棘轮归零
+
+  `check-request-single-source` 的 `ALLOW` 清空、`DEBT_MAX` **3 → 0**；
+  `runQueryTableList` 加入受保护单源清单（谁再在渲染器里重写它就红）。
+  输出变成「已知债务 0/0 条」。
+
+  ## 测试
+
+  - core `request-d8c-runner.spec.ts` 12 条：payload 拼装（params/formData/model/headers/options）、
+    `actionUrl` 优先、两条同步配置错误（`no url/apiParams configured` / `no httpRequest configured`
+    且 `isCurrent=true` + 收起 loading）、三级请求函数回落、序号淘汰下旧响应 `isCurrent=false`、
+    空响应 settle、数组响应原样交回、抛错透传、`beforeRequest`/`afterResponse` 钩子。
+  - 既有三端单测与 e2e（82 条）全部保持绿 —— 请求漏斗是这些用例的核心路径，
+    重构前后全绿是行为等价的最强证据。
+
+  反向验证：把「空响应归一为 {}」改成「不回 {} 就不调 success」→
+  `expected [] to have a length of 1 but got +0`（成功回调没被调用 = 加载会挂起）。
+
+- 1df605f: 守卫修复：`check:renderer-parity` 的分支窗口用括号配对定界（排版一变就假红 / 失明）。
+
+  `mapEndIndex` 原先用 `search(/\n\s*\]\s*\)/)` —— 「第一行长得像 `])` 就算 map 结束」。
+  于是**任何在 formtype 分支内部出现的多行数组 / 多行函数调用**都会提前命中：
+
+  ```js
+  : h('el-button', { props: { … } }, [
+      resolveBuiltinText('selectFile'),   // ← 这一行的 `])` 让窗口在这里截断
+    ])
+  ```
+
+  后果有两个方向，都坏：
+
+  - **假红**：截断点之后的 `'el-upload'` / `setNestedValue` 不在窗口里 → 报「分支未绑定契约组件」，
+    而实现完全正确（本次改 Upload 默认触发器时亲身踩到）；
+  - **失明**：真要有人把控件换掉，只要在分支里包一层多行调用，窗口同样被截断，
+    断言就永远咬不住 —— 比假红更危险。
+
+  现在按 `[` / `]` 配对（跳过字符串内的括号）找 `new Map([ … ])` 的收尾。
+
+  反向验证：把 vue2 Upload 分支里的 `'el-upload'` 换成 `'el-input'` → 仍精确报
+  「分支未绑定契约组件（期望其一：el-upload）」；恢复多行排版 + 注释后守卫保持绿。
+
+- 1df605f: 修复：请求漏斗判据三份副本且 core 版**不可复用**（D8 第一批）。附带记录一次误判与纠正。
+
+  ## 缺陷
+
+  `checkQueryFields` 在 core 与三个渲染器里**各有一份**，而且它们回答的不是同一个问题：
+
+  | 位置                | 键集                                       | 语义                           |
+  | ------------------- | ------------------------------------------ | ------------------------------ |
+  | core `request.ts`   | total / pageSize / current / **listData**  | 要求 4 键**齐全**              |
+  | vue3 / vue2 / antdv | total / pageSize / current / **tableData** | 只要求「对象里的键都在白名单」 |
+
+  核心是**两套键**：`ConfigFormFieldOut`（内部约定）用 `listData`，用户面 `ConfigTableOut` 用
+  `tableData`（更早版本里叫 `listData`，所以两者长得很像但不同义）。因此 core 的
+  `checkQueryFields` **不能**被渲染器复用 —— 这正是审计写的「core 版不可复用」。
+
+  收敛后：
+
+  - `checkQueryFields`（内部）：文档化两套键的区别，语义保持不变（要求齐全）；
+  - **新增 `checkConfigTableOut`**（用户面）：三端共用，语义保持不变（允许部分映射，
+    白名单外键与非空字符串校验同旧实现）；
+  - 导出 `CONFIG_FORM_FIELD_KEYS` / `CONFIG_TABLE_OUT_KEYS` 作为键集的唯一真源；
+  - 三个渲染器删掉本地副本，改用 core。
+
+  ## 一次误判（值得留档）
+
+  我最初的判断是：三端本地判据「不要求键齐全」是个 bug —— 漏 `tableData` 的部分映射
+  会被当成完整映射原样采用，`tableData` 为 undefined → 空表。我甚至用 vue3 单测证明了
+  `configTableField.tableData === undefined`，然后把判据改成「要求 4 个键齐全」。
+
+  **这个"修复"是回归。** `generated-runtime.spec` 的 golden 用例
+  `31-inventory-response-map` 立刻变红：它的配置正是
+
+  ```json
+  "configTableOut": { "tableData": "list", "total": "totalCount" }
+  ```
+
+  只映射 2 个键 —— 因为**部分映射就是契约**：消费侧逐键遍历 `configTableField`，
+  只映射出现的键，缺失的键保持默认。我那句「`tableData` undefined」观察是真的，
+  但推论错了：那不是「映射被误用」，而是「这个键本来就没映射」。
+
+  已有测试抓住了它，我把判据改回按历史行为保真，并把这个过程写进测试注释与
+  changeset，避免后来者用同样的推理再改坏一次。
+
+  顺带修掉一个真实的小洞：判据现在拒绝**空对象**。此前 `{}` 会被判为有效并被原样采用
+  （什么都不映射），而 `fieldOutput` 那条调用支路没有额外的非空守卫。
+
+  ## 守卫
+
+  新增 `scripts/check-request-single-source.mjs`：禁止渲染器里再出现
+  `checkQueryFields` / `checkConfigTableOut` / `formatConfigOut` / `queryTableListMethod`
+  的本地定义。已进 `check:consistency`（161 步）。
+
+  剩余的两类副本（`formatConfigOut` ×3、`queryTableListMethod` ×3）以**显式债务**登记在
+  守卫的 `ALLOW` 里并带棘轮（`DEBT_MAX = 6`，只许降）—— 它们是 D8 的第二、三批，
+  签名与回调形状差异较大（vue3 93 行 / vue2 48 行 / antdv 87 行），不适合和判据一起改。
+
+  反向验证：往 vue2 加回一份本地 `checkQueryFields` → 守卫精确报红。
+
+  ## 测试
+
+  - `packages/core/__tests__/request-d8.spec.ts` 12 条（两套键集互不混用、部分映射通过、
+    空对象拒绝、白名单外键拒绝、内部要求齐全）；
+  - `packages/vue3/__tests__/d8-config-table-out.spec.ts` 3 条（部分映射被采用、空映射回落、
+    拼错的键回落）。
+
+- 1df605f: 修复：SSR 下弹窗的两个问题（D10 / WP-C4）。
+
+  ## 一、vue3 在**渲染期**读 `window.innerHeight`
+
+  `initDialogHeight` 是 computed，内部调 `getMaxContentHeight()` → `window.innerHeight`。
+  computed 在渲染期求值，服务端没有 `window` —— 一个纯展示属性就能把整页 SSR 打挂。
+
+  值得记一笔的对比：**vue2 / antdv 两端早就有** `typeof window !== 'undefined' ? window.innerHeight : 800`
+  的守卫，只有 vue3 漏了 —— 典型的三端漂移。
+
+  修法：视口高度改成 `ref`，SSR 用确定默认值（800），客户端 `onMounted` 后立即改正并监听
+  `resize`。用 ref 而不是「在函数里判断 `typeof window`」，是因为后者在 computed 里**不可观察** ——
+  值不会在客户端 hydrate 后自动重算。
+
+  ## 二、`useDialog()` 在服务端只会得到裸 `ReferenceError`
+
+  命令式弹窗要 `document.createElement` 造容器、挂 `document.body`、解析 `appendTo` 选择器。
+  SSR 期调用得到的是 `document is not defined`，堆栈指不到本库 API，用户分不清
+  「是我在 setup 里调了它」还是「库坏了」。
+
+  core 新增 `assertClientSide(apiName, hint?)`，三端 `useDialog` 入口统一调用，抛**可操作**的错误：
+
+  ```
+  [@es-plus] `useDialog()` 只能在浏览器端调用：服务端渲染（SSR）时没有 document。
+    · 把它放进 `onMounted()`、生命周期钩子之外的用户事件（click 等），或者只在客户端组件里调用；
+    · SSR 页面可以正常渲染 EsForm / EsTable（纯声明式），但**弹窗是客户端能力**；
+    · 若只想在 SSR 期跳过，用 `import.meta.env.SSR` / `process.server` 判断。
+  ```
+
+  判据用 `typeof document` 而不是 `typeof window`：有些运行时给了 window 但没有 document，
+  而本库要的正是 document。
+
+  ## 三、README 写清支持范围
+
+  三端 README + 根 README 新增「SSR 支持范围」：**声明式组件 ✅ / 命令式 API ❌**，
+  附正确写法（放进 `onMounted`）与「为什么这条边界是刻意的」。
+
+  ## 测试
+
+  - `packages/core/__tests__/d10-assert-client.spec.ts` 5 条：有 document 不抛、
+    无 document 抛且信息含 API 名/SSR/document、给出正确做法、自定义 hint、
+    **判据是 document 而非 window**；
+  - `packages/vue3/__tests__/d10-ssr-dialog.spec.ts` 4 条：用真正的
+    `@vue/server-renderer` 渲染（无 window 环境）。
+
+  ## 两次「测试没有牙齿」，都记在注释里
+
+  1. **`visible: false` 时 computed 根本不被求值** —— 有 bug 也是绿的。必须是 `visible: true`。
+  2. **`delete globalThis.window` 在 happy-dom 下删不掉**（属性不可配置），
+     「没有 window」的条件压根没建立。改成 `globalThis.window = undefined`。
+  3. 另外 core 的 node 环境**本来就没有 document**，第一版测试写
+     `expect(typeof document).not.toBe('undefined')` 直接依赖环境；改为**显式构造**两端。
+
+  反向验证：把 `assertClientSide` 改成空实现 → 4 条红
+  （`SSR 下调用 useDialog 竟没有报错 —— 会在别处以裸 ReferenceError 炸掉`）。
+  中途还发现测试导入的是构建产物，破坏源码不会变红 → 改为从 `../src` 导入。
+
+  ## 如实说明一处「审计说法未能在组件级复现」
+
+  `ElDialog` 走 Teleport，纯 SSR 下插槽内容不渲染，因此**通过 `<EsDialog>` 声明式使用**时
+  那个 computed 不会被求值 —— 审计描述的「SSR 报错」未必经此路径发生。
+  但「渲染期读 window」这个不安全的形态确实存在（也确实是三端里唯一漏掉守卫的一端），
+  已消除；判据从「组件级崩溃复现」退到「函数级 SSR 分支 + 真 SSR 渲染冒烟」，
+  这个降级在此说明，不假装达到了更强的证明。
+
+- 1df605f: 表格高度算法下沉 core（WP-C5 燃尽第一项），并修正镜像率守卫的**指标缺陷**。
+
+  ## 一、先修守卫：比率会惩罚真正的去重
+
+  上一版用 Jaccard 比率做棘轮，实测撞到反常：把 `use-table-resize` 里完全共享的 13 行
+  算法下沉到 core 后，比率从 81% **涨到 83.7%** —— 删掉的正是「三端都有」的行，
+  分子分母同减，比率上升。**比率会惩罚真正的去重**，拿它当棘轮会把人往反方向推。
+
+  改成主指标 **三端共享行的绝对条数**（`|A∩B∩C|` 求和）：下沉共享代码它下降，
+  往三端各抄一段它上升，方向与目标一致。比率仍打印，只作诊断。
+
+  ### 还有一个局限，已写进守卫头注
+
+  它把「不可避免的胶水」也算成共享行：算法下沉后，三端剩下的是结构相同的薄调用块
+  （读几个 DOM 尺寸 → 调 core → 写回 ref），这些行本来就完全一致。实测 13 行算法下沉后
+  共享行只从 84 降到 71 —— 因为新增调用块又贡献了约 10 行「相同」行。
+  **数字降得慢不等于没做对**：判断收敛要看「共享行里还有多少是算法/判定逻辑」+
+  「core 侧是否已有单源实现与测试」。
+
+  ## 二、下沉内容
+
+  core 新增 `table-height.ts`（纯函数，零依赖、无 DOM）：
+
+  - `parseTabHeight(value)` → 三类：`px` / `measure`（有单位，必须量真实容器）/ `fallback`。
+    历史 bug 就在这里：`parseInt('100%')` 得到 100（把「占满」当成 100px）、
+    `parseInt('1.5rem')` 得到 1。
+  - `computeTableHeight({...})` → 「容器高 − 表头 − 按钮条 − 分页器」的算式，含
+    「容器比要减的还矮」时的兜底（`NEGATIVE_SLACK`），避免高度变负塌成一条线。
+  - `extraHeight`：antdv 专用（a-table 的 `scroll.y` 只控制 body，表头是独立一块）。
+
+  三端 `use-table-resize` 删掉 13 行本地算法，改为「量 DOM → 调 core」。
+
+  ## 三、被既有测试抓住的一次回归
+
+  我的批量替换**丢掉了 antdv 特有的表头扣减**（`.ant-table-header` / `.ant-table-thead`
+  的 `getBoundingClientRect`），`adapter-antdv/__tests__/use-table-resize.spec.ts` 立刻红
+  （`expected 600 to be 552`）。修法不是把逻辑塞回去，而是给 core 的入参加
+  `extraHeight` 显式表达「额外固定占位」—— 顺带把 antdv 的差异变成了**有名字的契约**。
+  另外替换脚本产生的多余空行也一并整理。
+
+  ## 测试
+
+  - `packages/core/__tests__/table-height.spec.ts` 20 条：三类解析（含
+    `100%`/`1.5rem` 不被 parseInt 吃掉、NaN/Infinity → fallback）、算式各分支
+    （px 优先 / height 或 measure 用容器高 / NaN 回退 450 / 负值兜底 / 整数结果 /
+    `extraHeight` 参与扣减与兜底 / 常量是对外承诺）；
+  - 三端既有 `use-table-resize` 用例（含 antdv 28 条）全绿；
+  - 守卫反向验证：往三端各抄同一段 5 行 → `共享行 43 超过上限 39`、`合计 202 超过上限 198`。
+
+  反向验证（算法层）：删掉 `measure` 分类 → `parseTabHeight` 用例精确红在
+  「**有单位**的其它值 → measure」。
+
+- 1df605f: 跨页选择状态机下沉 core（WP-C5 燃尽第二项）：`use-table-selection` 共享行 39 → 2。
+
+  ## 缺陷
+
+  vue3 / vue2 两份 `use-table-selection.ts`（143 / 146 行）除 `ref` / `nextTick` 的来源
+  （`vue` vs `vue-compat`）**逐字相同** —— 典型的三端副本。选择集合的合并、去重、回显、
+  回收本来全在 core 的纯函数里（D7 已沉淀），缺的只是「把纯函数接到响应式状态上」的胶水。
+
+  ## 收敛
+
+  core 新增 `createTableSelectionBridge(deps, rowkeyInput, cacheInput)`（`table-selection-bridge.ts`）：
+
+  - **不 import 任何框架**：`ref` / `nextTick` 由调用方注入；
+  - 返回类型用泛型 `R` 保留调用方的 ref 类型，模板/computed 里照常用 `.value`；
+  - 对外 API 与三端原 composable 逐项一致（含 D7 的 `removeSelection` / `pruneSelection`）。
+
+  vue3 / vue2 各自缩成约 20 行绑定层，**唯一差别是那一行 import**。
+
+  antdv **不动**：它有真正的差异（声明式 `rowSelection`、`selectedRowKeys` 镜像、
+  `toggleRowSelection` 的无 rowkey 告警与 no-op 语义、`clearSelection` 与 `clearAllSelection`
+  不同语义）。为收敛而抹平这些差异是倒退 —— 已在守卫里以「语义不同」保留。
+
+  ## 指标
+
+  - `use-table-selection` 三端共享行：**39 → 2**；
+  - 三端共享行合计：**198 → 161**（占并集 14.5%）；
+  - 守卫棘轮随之收紧（39→2、198→161），两条「请下调」提醒按设计触发。
+
+  ## 一个连带的指针漂移（被守门人抓住）
+
+  `capability-witnesses.data.mjs` 里 vue2 的 `cachePageSelection` 见证用**源码锚点**
+  （`restoreSelectionForPage\(` 出现在 `packages/vue2/src/composables/use-table-selection.ts`）。
+  逻辑搬到 core 后该锚点失效，`check:capability-witnesses` 立刻红（`锚点未命中`）。
+
+  修法是把指针指向真正落地的地方（`packages/core/src/table-selection-bridge.ts`）并写明原因 ——
+  **指向已删掉的本地实现会让见证变假**，这正是这类「证词」最该守住的。
+
+  修的过程还踩了一次自己的坑：替换脚本里的正则转义被模板吃掉一层，写成了
+  `'restoreSelectionForPage\('`（编译出未闭合分组 `(`），守卫报 `pattern 不是合法正则`。
+  文件里需要的是 `\\(`。
+
+  ## 测试
+
+  `packages/core/__tests__/table-selection-bridge.spec.ts` 9 条，重点钉 D7 修过的三条语义：
+
+  - **rowkey 当场读**：getter 在运行期切换后开始真正跨页累积（快照实现会一直用旧键）；
+  - **回收同时清缓存**：`removeSelection` 后再次触发变化，被删行**不得复活**；
+  - **`isInitChange` 必须复位**：残留 `true` 等于「用户再也选不中任何行」；
+    另含 `pruneSelection` 只清当前页、`cachePageSelection=false` 退化为单页、
+    无 tableRef 不挂起、`handleSelectData` 回显只勾命中行。
+
+  反向验证：把 rowkey 改成快照 → 「rowkey 是 getter → 运行期切换生效」精确红。
+
+- 1df605f: 修复：`formtype: 'Upload'` 在 vue3 / antdv 渲染成不可点击的空控件（D2）。
+
+  `ElUpload` / `AUpload` 的**可点击区就是它们的默认插槽**。vue3 与 antdv 的渲染分支只在
+  调用方给了 `triggerRender` 时才挂插槽 —— 于是按文档写 `{ prop: 'avatar', formtype: 'Upload' }`
+  得到的是一块看不见、点不到的区域：配置合法、零告警、校验也照常，用户只会觉得「上传坏了」。
+  vue2 端一直有默认「选择文件」按钮，三端因此行为不一致。
+
+  - vue3 / antdv 补默认触发器（`el-button` / `a-button`，primary + small），
+    `picture-card` 模式落到 `trigger` 插槽、其余落 `default`（ADV 无 `trigger`，落 `default`）；
+  - 文案走新增的内置字典键 `selectFile`（zh: 选择文件 / en: Choose file）——
+    顺带把 vue2 里写死的「选择文件」也收进字典，英文宿主不再拿到中文按钮；
+  - 文案从**包内** locale 桥取（`../locale`），`configureEsPlus({ locale })` 后按钮文案会跟着重算。
+
+  ## 同时：D11「数组路径校验失效」经实测**不成立**，已从缺陷清单更正
+
+  审计把这条列为【推断】（依据是 vue3 模板 `:prop="item.prop"` 原样透传、而 antdv 写了
+  `toAdvNamePath`）。真实浏览器实测：`user.name` 与 `list[0].code` 的必填校验在三端**都生效**
+  （页面真的出现了「请输入姓名」「请输入编码」两条错误文案）。因此不做「修复」，只补用例钉住。
+
+  ## 测试
+
+  `__tests__/e2e-runtime` 新增 `tests/form-parity.spec.ts` 与三端 fixture 区块（D2 + D11），
+  6 条用例跑在真实 Element Plus / Element UI / Ant Design Vue 上。
+
+  反向验证：撤掉 vue3 的默认触发器并重构建 → D2 用例在真实浏览器里红（`toBeVisible() failed`）。
+
+  > 途中两次单测探测给出相反结论（一次 `wrapper.vm.validate` 不存在、TypeError 被 catch 当成
+  > 「拦住了」；一次连扁平字段都不校验）—— 这正是「必须用真实浏览器判定」与「探针要自证」的
+  > 实例，已在 spec 头注里记下。
+
+- 1df605f: 测试：三端行为矩阵第一批（操作列两种写法），并让 5 个守卫不再「空集即绿」。
+
+  ## 三端行为矩阵（WP-C1 第 1 批）
+
+  `__tests__/e2e-runtime` 新增 parity fixture 与 spec：**同一份配置**在真实
+  Element Plus / Element UI / Ant Design Vue 上各渲染一遍，断言只落在行为上。
+
+  第一批覆盖 D1：`prop: 'operate'`（生成器 SFC 模式）与 `prop: 'action'`（AI 契约
+  CrudPage 模式）必须**都**渲染出行内按钮；而 `action` 不带 `btns` 时必须仍按普通
+  数据列显示业务值（审计日志式「操作类型」字段不能被吃掉）。
+
+  为什么必须在浏览器里跑：单测能证明 `isOperationColumn()` 返回 true，证明不了
+  「btns 真的变成了单元格里的按钮」—— D1 能长期存活，正是因为三层断言都止步于
+  「列对象上有 btns」，中间那一步没人看。反向验证：撤掉修复后该用例在真实浏览器里
+  变红（`expected 0 to be 3`）。
+
+  ## 守卫加固（WP-G1/G2/G11）
+
+  - 新增 `scripts/lib/guard-hardening.mjs`：`requireFloor`（扫描面下限）、
+    `createSkipCounter`（跳过率上限）、`--bless` 语义（必须带 `--reason`，CI 禁用）。
+  - 5 个「扫不到文件 ⇒ 循环 0 次 ⇒ 打印 ✅」的守卫加下限：
+    `check-pc-large-data-guard`、`check-design-tokens`、`check-demo-validate-promise`、
+    `check-code-block`，以及 `check-render-plan`（同一类结构）。
+  - `--update` 改名 `--bless`：`check-design-tokens`、`check-render-plan` 两条基线守卫
+    现在**先校验理由再写盘**（此前「忘了写理由」也会把基线/快照改掉），理由与日期
+    落盘到基线文件的 `blessedReason` / `blessedAt`；旧参数名被调用时直接报错并给出指引。
+  - `check-bundle-budget` 与 `gen-prerender --check` 从「只在合并到 master 后跑」
+    前移到 PR 阶段的 docs-build job（它们需要真产物，而那里刚好构建完）。
+
 ## 1.5.1
 
 ### Patch Changes

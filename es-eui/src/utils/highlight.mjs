@@ -30,6 +30,7 @@ import yaml from 'highlight.js/lib/languages/yaml'
 hljs.registerLanguage('bash', bash) // 自带 sh / zsh 别名
 hljs.registerLanguage('css', css)
 hljs.registerLanguage('diff', diff)
+hljs.registerLanguage('gitignore', plaintext) // highlight.js 11.11.1 无 gitignore 语言包；用 plaintext 注册，保证 ```gitignore fence 可渲染且不增包体
 hljs.registerLanguage('javascript', javascript) // 自带 js / jsx 别名
 hljs.registerLanguage('json', json)
 hljs.registerLanguage('plaintext', plaintext) // 自带 text / txt 别名（CodePlayground 的兜底）

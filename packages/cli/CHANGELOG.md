@@ -1,5 +1,69 @@
 # @es-plus/cli
 
+## 2.1.0
+
+### Minor Changes
+
+- 5d8ef41: P1-1d-2（CLI 暴露 IR）：新增 `es-plus ir <file>` 命令 —— 从生成页（带 `__esPlusSource` 出处）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`）。
+
+  - `resolveIrFromText(code, label)` 纯函数（导出便于单测）：组合出处 → 明确报错（组合页无单页 IR）；生成页出处 →
+    用读回的 config；否则尝试配置 JSON；再经 `crudIrFromConfig` 投影（与 `read_page({ ir: true })` / `generateFromConfig(...).ir`
+    同一份；不从源码反推渲染结果）。
+  - 命令选项：默认打印 IR JSON；`--full` 输出 `{ ir, losses, warnings }`；`-o/--out <file>` 写文件；非法输入报错退出。
+  - 文档：`cli.md` 命令总览 + 「ir — 输出 CrudPageIR（P1-1d）」小节。
+  - 测试：新增 `packages/cli/__tests__/ir.spec.ts` **4/4**（配置 JSON / 生成页 schema·sfc 与配置同源 IR / 组合页与非法输入报错 /
+    命令注册与选项）；CLI 全量；一致性链 **185/185**。
+
+  至此 P1-1d 的 **MCP + CLI 暴露 IR** 完成；剩余 **P1-1d-3**：站点 `:ir` 可运行示例与截图。
+
+- 53f2c08: P2-1 —— CLI `es-plus patch`：`patch@1` 配置补丁入口（no-change / stale-base / rename 判定）。
+
+  - 新命令 `es-plus patch <config> --ops <ops.json>`：对 `StructuredCrudConfig` 打 `patch@1` JSON-Patch 子集
+    （`add/remove/replace/test`，`path` 限 `/config/...`），输出新 config 或完整结果信封。
+  - `--base <hash>`：乐观并发（上次 `nextHash`）；不匹配 → `stale-base`，不返回 config、不写盘、exit 1。
+  - `--out <file>`：**只在 `applied` 时写**；`no-change` / `rejected` 不写盘（退出码：applied/no-change 0，rejected 1）。
+  - `--json`：打印完整结果（`baseHash/nextHash/regionHashes/changedRegions/fieldDiff`）；默认 `applied` 时把新 config
+    JSON 打到 stdout，可重定向后喂 `es-plus create --from-config`。
+  - 复用 shared `applyConfigPatch`：`no-change` 幂等、`stale-base`、原子拒绝、区域哈希、`fieldDiff.renamed`（带 `$id`
+    的 rename 判定）全部与库 API 同源；`packages/cli/__tests__/patch.spec.ts` 6 例覆盖 applied/no-change/stale-base/
+    rename/非法输入/命令注册。
+  - 文档：`cli.md` 命令总览 + `patch — 配置补丁` 小节（选项、退出码、与 `create --from-config` 的衔接）。
+  - 验证：CLI 构建 + 目标测试绿；`check:llms` / `check:consistency` 绿（见提交记录）。MCP 的 patch 工具入口仍待做。
+
+### Patch Changes
+
+- Updated dependencies [9863a62]
+- Updated dependencies [58c639d]
+- Updated dependencies [e5c1475]
+- Updated dependencies [ee85124]
+- Updated dependencies [e97ec18]
+- Updated dependencies [7036446]
+- Updated dependencies [f1c5582]
+- Updated dependencies [fb7b196]
+- Updated dependencies [ec8f3ec]
+- Updated dependencies [6acd4ef]
+- Updated dependencies [1df605f]
+- Updated dependencies [75d773b]
+- Updated dependencies [d9ee3c3]
+- Updated dependencies [e9172a3]
+- Updated dependencies [1df605f]
+- Updated dependencies [4886cf3]
+- Updated dependencies [0a06bb3]
+- Updated dependencies [ce8ddb4]
+- Updated dependencies [073d208]
+- Updated dependencies [1df605f]
+- Updated dependencies [178c21f]
+- Updated dependencies [d3d34f4]
+- Updated dependencies [19981e7]
+- Updated dependencies [1df605f]
+- Updated dependencies [1df605f]
+- Updated dependencies [1df605f]
+- Updated dependencies [1df605f]
+- Updated dependencies [1df605f]
+- Updated dependencies [1df605f]
+- Updated dependencies [e98cafa]
+  - @es-plus/shared@2.1.0
+
 ## 2.0.0
 
 ### Major Changes

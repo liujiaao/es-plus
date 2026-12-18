@@ -986,4 +986,4 @@ ES-Plus 选择把这三件事做成可复跑的工程约束，同时也把边界
 
 ---
 
-<small>本文档版本对应（2026-12）：Vue3 1.9.0 / Vue2 1.6.1 / AntDV 1.5.0 / Core 1.5.1 / Shared 2.0.0 / CLI 2.0.0 / MCP-Server 2.0.0。当前 main 未发布，npm latest 版本与已发布工具面见 §7.7；所有引用的源文件链接均指向当前仓库 master 分支。</small>
+<small>本文档版本对应（2026-12）：Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0。当前 main 未发布，npm latest 版本与已发布工具面见 §7.7；所有引用的源文件链接均指向当前仓库 master 分支。</small>

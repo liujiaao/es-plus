@@ -8,7 +8,7 @@
   "fingerprint": "2aa968f7a746cd6c70dd02f328397e1b1162016bd492bd74f49fd35f2e033a54",
   "regionHashes": {},
   "generator": {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "contracts": {
       "artifact": "es-plus.artifact@3",
       "composition": "es-plus.composition@4",

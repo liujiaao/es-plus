@@ -499,6 +499,10 @@ export default {
       // 版本记录与 packages/vue2/CHANGELOG.md 对齐（此前停在 v1.0.2）
       versions: [
         {
+          version: 'v1.7.0',
+          content: 'Vue2 组合 P0+C：修复 @4 Vue2 Page 缺 components、generate_composition target 继承、useComposition.isRef；新增 @es-plus/vue2/vue26 宿主映射，本站保持 Vue 2.6 并真实运行 /demos/composition（Vue 2.7 原生同样支持）。'
+        },
+        {
           version: 'v1.6.1',
           content: '修复 Vue 2.6 下 import \'@es-plus/vue2\' 即抛错（1.6.0 回归）；Vue 2.7+ 不受影响，用户无需改代码。'
         },

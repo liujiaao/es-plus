@@ -59,7 +59,7 @@ import { sha256Hex } from '../content-hash.js'
 export const ARTIFACT_CONTRACT_VERSION = 'es-plus.artifact@3' as const
 
 /** 生成器版本（P2-1b：与 shared 包版本同步；守卫 `check:artifact-envelope` 对账）。 */
-export const GENERATOR_VERSION = '2.0.0' as const
+export const GENERATOR_VERSION = '2.1.0' as const
 
 /**
  * 与产物信封相关的契约集合（P2-1b）。字符串与各契约真源由 `check:artifact-envelope` 对账；

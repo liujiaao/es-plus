@@ -170,7 +170,7 @@
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
 - `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
 - `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P1 守卫：quickstart 的「两条主路 × 四个案例」必须真实、可运行、代码对得上 API。**
-- `check:release-state`（`scripts/check-release-state.mjs`）：**P0 守卫：发布态与文档态一致。** — 背景（审查报告 §4.3 / §0.2-10）：仓库有 112+ 未消费 changeset；npm latest 仍是 shared/mcp 2.0.0、vue3 1.9.0、core 1.5.1；published shared 2.0.0 仍是 composition@3/
+- `check:release-state`（`scripts/check-release-state.mjs`）：**P0 守卫：发布态与文档态一致（发布前 / 发版中 / 已发布 三态）。** — 背景（审计报告 §4.3 / §0.2-10）：仓库曾有 112+ 未消费 changeset；npm latest 仍是 shared/mcp 2.0.0、vue3 1.9.0、core 1.5.1；published shared 2.0.0 仍是 composition@3 /
 - `check:subsite-facts`（`scripts/check-subsite-facts.mjs`）：**P0 守卫：子站事实与选中态。**
 - `check:navigation`（`scripts/check-navigation.mjs`）：**P1 守卫：三站导航同名同序的 7 组骨架 + 主站单源新鲜度。**
 - `check:crud-demo`（`scripts/gen-crud-demo.mjs`）：**`/demos/crud` 的构建期生成器 —— 把「一份配置 → 能跑、能审、能改、能验、三端可运行」的**

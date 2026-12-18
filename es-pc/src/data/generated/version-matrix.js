@@ -5,7 +5,7 @@ export default {
     {
       "dir": "packages/core",
       "name": "@es-plus/core",
-      "version": "1.5.1",
+      "version": "1.6.0",
       "peerDependencies": {},
       "engines": {},
       "notes": []
@@ -13,7 +13,7 @@ export default {
     {
       "dir": "packages/shared",
       "name": "@es-plus/shared",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "peerDependencies": {},
       "engines": {},
       "notes": []
@@ -21,7 +21,7 @@ export default {
     {
       "dir": "packages/vue3",
       "name": "@es-plus/vue3",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "peerDependencies": {
         "@element-plus/icons-vue": "^2.1.0",
         "element-plus": "^2.2.0",
@@ -37,7 +37,7 @@ export default {
     {
       "dir": "packages/vue2",
       "name": "@es-plus/vue2",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "peerDependencies": {
         "@vue/composition-api": "^1.7.0",
         "element-ui": "^2.15.0",
@@ -53,7 +53,7 @@ export default {
     {
       "dir": "packages/adapter-antdv",
       "name": "@es-plus/adapter-antdv",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "peerDependencies": {
         "@ant-design/icons-vue": "^7.0.0",
         "ant-design-vue": "^4.0.0",
@@ -69,7 +69,7 @@ export default {
     {
       "dir": "packages/mcp-server",
       "name": "@es-plus/mcp-server",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "peerDependencies": {},
       "engines": {
         "node": ">=18.0.0"
@@ -79,7 +79,7 @@ export default {
     {
       "dir": "packages/cli",
       "name": "@es-plus/cli",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "peerDependencies": {
         "@anthropic-ai/sdk": "*"
       },

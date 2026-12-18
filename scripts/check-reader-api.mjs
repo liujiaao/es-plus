@@ -62,6 +62,11 @@ const ALLOW = new Map([
   // 生成器会产出带 @query/@submit/@reset 的**片段组件**（那些组件自己声明了事件），
   // 与 EsForm 无关。
   ['packages/shared/src/scene/composition.ts', '片段组合页：@reset 属于生成的片段组件'],
+  // 变更日志是历史记录：旧包名/旧 API 是当时版本的事实（非当前教程）；当前写法见 migration / legacy README。
+  ['es-plus-docs/src/docs/changelog.md', '站点变更日志：历史记录（旧包名/旧版本事实）'],
+  ['packages/vue3/CHANGELOG.md', '包变更日志：历史记录（旧包名是当时事实）'],
+  ['packages/vue2/CHANGELOG.md', '包变更日志：历史记录（旧包名是当时事实）'],
+  ['packages/adapter-antdv/CHANGELOG.md', '包变更日志：历史记录（旧包名是当时事实）'],
 ])
 
 /** 递归收集待扫描文件。 */

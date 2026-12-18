@@ -954,4 +954,4 @@ ES-Plus makes these three things reproducible engineering constraints — and st
 
 ---
 
-<small>This document corresponds to (2026-12): Vue3 1.9.0 / Vue2 1.6.1 / AntDV 1.5.0 / Core 1.5.1 / Shared 2.0.0 / CLI 2.0.0 / MCP-Server 2.0.0. `main` is not released; npm latest versions and the published tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>
+<small>This document corresponds to (2026-12): Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0. `main` is not released; npm latest versions and the published tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>

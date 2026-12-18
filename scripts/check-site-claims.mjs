@@ -1177,6 +1177,9 @@ function checkPublicPackageNames() {
     checked += 1
     const lines = src.split('\n')
     for (let i = 0; i < lines.length; i += 1) {
+      // 允许「错误示例 + 纠正」的自述行（如 CHANGELOG 里「我写 npx es-plus validate —— 守卫指出…」）；
+      // 只豁免明确带纠正语义的行，不放过普通示例。
+      if (/守卫指出|包名是\s*`?@es-plus\/cli|bin 名才是/.test(lines[i])) continue
       for (const { re, why } of PUBLIC_NAME_PATTERNS) {
         if (re.test(lines[i])) {
           fail(`${file}:${i + 1} ${why}：${lines[i].trim().slice(0, 120)}`)
