@@ -141,7 +141,7 @@ const BUDGETS = {
     // 收紧到 288 = 实测 273.8 + 约 5%。再往下就是 vxe 与 es-plus 库本体，站点侧改不动。
     //
     // 2026-12-18 抬线（P1 两条主线落地后）：fresh 实测 297.2 KB（chunk-vendors 230.5 / app 66.7）；
-// 2026-12-18 C 映射落地：宿主 shim（vue$→@es-plus/vue2/vue26）真实成本 +约 1.3 KB → 实测 298.5（app 67.9）；
+// 2026-12-18 C 映射落地：宿主 shim（vue$→@es-plus/vue2/vue26）真实成本 +约 1.0–1.3 KB → 实测 298.2（app 67.7）；
     // 较 285.2 增加 12.0，主要来自 P1 首页 Vue2 组合说明、4 承诺、发布态横幅与导航/页脚。
     // 抬到 305（+5.9%），target 400 不变；下一步把首页非首屏内容与导航数据拆块后再收紧。
     ceiling: 305,
@@ -414,7 +414,7 @@ function main() {
           + '\n   这不是回归（回归线未破），是已知的未完成项。剩下的底都是**库侧**的：'
           + '\n   es-plus-docs 的大头是 element-plus 288.8（`@es-plus/*` 内部直接 import 的组件）；'
           + '\n   es-pc 是 antd 331.5（adapter-antdv 自己 import 的）+ 图标 181.4（它 `import * as`）。'
-          + '\n   es-eui 已经达标（298.5 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
+          + '\n   es-eui 已经达标（298.2 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
           + '\n   它现在的大头是 Element UI 的按需部分 + `@es-plus/vue2` 本体（vxe 跟路由懒加载）。',
       )
     }

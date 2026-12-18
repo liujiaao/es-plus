@@ -471,5 +471,6 @@ export default {
 2. **生成时设 `typescript:false`**（片段 intent 字段；或给宿主配 TS loader）。2.6 没有 TS 管线时默认 TS 产物会先在构建期失败；JS 化时不要只粗暴删 `lang="ts"`（`ref<any>` 会变比较表达式）。
 3. **手写 `useComposition`**：传 `isRef`（`import { isRef } from '@vue/composition-api'`）或直接传 plain handle（`{ refresh() {} }`）。composition-api 的 ref 是 `Object.seal` 的 RefImpl、没有 `__v_isRef`（`isRef()` 为 true），补不了 marker。
 4. **Vue 2.7**：不需要 shim（原生 Composition API）；同样要处理 TS（`typescript:false` 或 TS loader）；生成页仍需 P0 修复后的 `components` 注册。
+5. **改完 `vue.config.js` 的 alias 必须重启 dev server**：`resolve.alias` 是 webpack 启动期配置，HMR 不会热更。若 dev server 在接入 C 映射之前启动（或刚重建过 `packages/vue2/dist`），HMR 会加载新页面/新导航，但生成片段仍按旧 `vue$` 解析到真实 Vue 2.6 → 路由报 `defineComponent is not a function`、页面空白（生产构建不受影响）。重启 `npm run serve`（必要时清 `node_modules/.cache`）后再打开页面。
 
 真实运行实例：**es-eui `/demos/composition`**（保持 Vue 2.6.14 + Element UI 2.15.14 + `@vue/composition-api` 1.7.2；`withMapping` 证据见 `docs/demos/composition/es-eui-with-mapping.json`，e2e `__tests__/e2e-runtime/tests/subsites.spec.ts` 5 passed）；Vue 2.7 真挂载 e2e 见 `__tests__/e2e-runtime/tests/vue2-order-ops.spec.ts`（6 passed）。无映射时 es-eui 的 as-is 仍 `not-runnable-as-is`；P0 已修 @4 Page 缺 `components`、`generate_composition` target 继承、`useComposition.isRef`。完整评审见根目录 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。

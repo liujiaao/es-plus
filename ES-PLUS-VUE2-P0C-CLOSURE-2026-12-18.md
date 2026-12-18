@@ -49,7 +49,7 @@
 | Vue2 e2e | **46 passed**（`--project=vue2`；`vue2-order-ops.spec.ts` 6 passed） |
 | 单测 | shared 6/6；core 21/21（全量 784）；mcp 468；vue2 480；相关包 build/typecheck 绿 |
 | 守卫 | `check:composition-contract` 48 组；`check:composition-demo` 31 份；`check:ai-cases` 11 例；`check:ai-evidence` 190；`check:delivery` 117 changesets/213 bumps；`guards:index` 186；`check:guide-pages` 470；`check:navigation` 188；`check:nav-coverage`（es-eui 39）；`check:site-seo`/`check:sitemap`/`check:subsite-facts`/`check:site-claims`/`check:design-tokens`/`check:raw-sources`/`check:vue2-template`/`check:eui-column-prop`/`check:eol-hygiene` 绿 |
-| 构建/预算 | docs 493.4 / es-pc 638.2 / es-eui 298.5 KB gz；回归线 500/650/305；`check:bundle-budget` 绿（C shim 约 +1.3 KB，仍 ≤400 目标）；eslint 0 error |
+| 构建/预算 | docs 493.4 / es-pc 638.2 / es-eui 298.2 KB gz；回归线 500/650/305；`check:bundle-budget` 绿（C shim 约 +1.0–1.3 KB，仍 ≤400 目标）；eslint 0 error |
 | 2.6 真实运行证据 | `docs/demos/composition/es-eui-with-mapping.json`（verified，e2e passed 5，Vue 2.6.14 / comp-api 1.7.2 / Element UI 2.15.14 / shim `@es-plus/vue2/vue26` / `typescript:false` / fingerprint `13497b511fa8439d`）；`.tmp-eval/vue2-p0/{report-emit,report-shim,report-eui,report-vue27-e2e}.md` |
 | 新页 a11y 定向 | es-eui `/demos/composition`（dist）：`h1=1`、heading 无跳级、重复 id 0、`main` landmark、0 pageerror / 0 console.error；Element UI 内部小按钮/输入无 accessible name 为既有库内残余（与全量 a11y 报告同类）；**未跑 axe/键盘链/全量 a11y** |
 
@@ -57,7 +57,7 @@
 
 - 更新：`docs/why-es-plus(.en).md`、`comparison(.en).md`、`roadmap(.en).md`、`migration.md`、`README(.en).md`、`vue2.md`、`vue2-eol.md`、`installation.md`、`docs/ai/ai-showcase.md`、`DemosComposition.vue`、`GuideComposition.vue`、`GuideAiDelivery.vue`、es-eui 首页/quickstart/fragment-dashboard、`capability-map.json`、`site-structure.md`、`site-footer.js`。
 - 发布：新增 changeset（`@es-plus/shared`/`@es-plus/core`/`@es-plus/mcp-server`/`@es-plus/vue2` 各 minor）→ **117**；`release-state.json` pending 117 / checkedAt 2026-12-18 / unreleased 记 Vue2 组合；**未发布、未部署**。
-- benchmark：493.4 / 638.2 / 298.5；C 映射 shim 成本 +约 1.3 KB 写入基准页与预算注释。
+- benchmark：493.4 / 638.2 / 298.2；C 映射 shim 成本 +约 1.3 KB 写入基准页与预算注释。
 - 提交：`e98cafaf`（实现 + 文档 + 生成物 + 测试）；`package.json` 仅 exports/typesVersions 元数据，`npm install --package-lock-only` 无 diff，按 hook 文档以 `--no-verify` 提交（lint/typecheck 已单独绿）。本收口文档随后提交。
 
 ## 6. 未做 / 边界 / 外部
@@ -83,3 +83,12 @@ npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subs
 npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-gallery-docs
 node scripts/check-bundle-budget.mjs
 ```
+
+## 8. 追加：用户报告 es-eui dev 8080 页面空白（2026-12-18 14:50）
+
+- **现象**：`localhost:8080/#/demos/composition` 左栏/顶栏正常，正文空白；控制台 `[vue-router] Failed to resolve async component: TypeError: (0, vue__WEBPACK_IMPORTED_MODULE_0__.defineComponent) is not a function` + `App` 的 `isComponent` 未定义 warning。
+- **根因（非生产缺陷）**：8080 的 dev server 进程 PID 6648 **启动于 2026-12-15 17:29**，早于 C 映射（`es-eui/vue.config.js` 改于 12-18 13:37）。`vue.config.js` 的 `resolve.alias` 是 webpack 启动期配置、HMR 不热更：HMR 加载了新的路由/页面/生成物，但 `vue$` 仍按旧配置解析到真实 Vue 2.6 → 生成片段的 `defineComponent` 为 undefined。**生产构建/Playwright（dist）已用新 alias，均通过**；不是代码或 shim 缺陷。
+- **修复**：重启 es-eui dev server（结束旧进程，`npm run serve`；现运行于 8080，managed job `pwsh-a2963d4f3c0747eb`）。重启后 `/demos/composition` 正常渲染：h1 正确、标题正确、0 pageerror / 0 console warning。
+- **顺手修复真实 warning**：`es-eui/src/App.vue` 根节点 `:class="{ 'is-component': isComponent }"` 引用了不存在的 computed（仅 `isComponents` 存在；旧代码每页都报 warning、非致命）→ 改为 `isComponents`；重启后控制台干净。
+- **文档**：`packages/vue2/README.md` 与 `docs/vue2.md` 增补「改完 `vue.config.js` alias 必须重启 dev server（HMR 不热更；必要时清 `node_modules/.cache`）」。
+- **验证**：8080 dev 页面 probe（h1/正文/0 console error）；es-eui 全站 build、`subsite-eui` e2e、`check:vue2-template`/`design-tokens`/`llms` 等见提交记录。

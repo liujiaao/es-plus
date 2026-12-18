@@ -27,7 +27,7 @@ type: 'guide'
 |---|---|---|---|
 | es-plus-docs（路由 `/guide/getting-started`） | **493.4 KB** | ≤ 300 KB | 500 KB |
 | es-pc（入口） | **638.2 KB** | ≤ 400 KB | 650 KB |
-| es-eui（入口） | **298.5 KB** | ≤ 400 KB | 305 KB |
+| es-eui（入口） | **298.2 KB** | ≤ 400 KB | 305 KB |
 
 > 口径：`check-bundle-budget.mjs` 称的是**首屏 / 入口 JS 的 gzip（level 9）**，不是全量 JS —— 动态 `import()` 的块不计、CSS 不计；es-pc / es-eui 没有路由拆包，数字是入口闭包。作为量级参照，`dist` 内**全部 JS** 的 gzip（level 9）约 **5.2 MB / 1.4 MB / 1.1 MB**（主站的大头是 monaco 与四个 worker，懒加载、不进首屏；全量数字随内容增长，不作预算口径）。回归线于 2026-12-18 经评审上调（480 → 500 / 630 → 650 / 288 → 305），依据与下一步优化写在 `scripts/check-bundle-budget.mjs` 的 `BUDGETS` 注释里；**目标线不变**。
 >
@@ -35,7 +35,7 @@ type: 'guide'
 
 主站这一格以前写「约」，因为**这一页的正文自己就在首屏里**：每改一次文档它就动零点几 KB。指南正文改成按 slug 惰性加载之后，这个依赖消失了 —— 基准页写多长都不再影响首屏，所以这里是一个数。
 
-es-eui 是三站里**唯一进目标线**的（298.5 ≤ 400，2026-12-18 复核）。它原本是 667.6 —— 差的那一半几乎全是 vxe：`Vue.use` 写在入口顶层，webpack 的 splitChunks 顺手把它们收进了 `chunk-vendors`，于是每一页都下载。挪成路由门之后（见「子站」一节）就掉到 325.4；再把 Element UI 从全量注册改成按需，落到 273.8；随后首页/导航等内容增长、C 映射宿主 shim 增加约 1.3 KB（Vue 2.6 跑生成组合页的 `vue$`→`@es-plus/vue2/vue26` 真实成本），2026-12-18 复核为 **298.5**。主站与 AntDV 站还没进目标线，两者的底都在库侧。
+es-eui 是三站里**唯一进目标线**的（298.2 ≤ 400，2026-12-18 复核）。它原本是 667.6 —— 差的那一半几乎全是 vxe：`Vue.use` 写在入口顶层，webpack 的 splitChunks 顺手把它们收进了 `chunk-vendors`，于是每一页都下载。挪成路由门之后（见「子站」一节）就掉到 325.4；再把 Element UI 从全量注册改成按需，落到 273.8；随后首页/导航等内容增长、C 映射宿主 shim 增加约 1.0–1.3 KB（Vue 2.6 跑生成组合页的 `vue$`→`@es-plus/vue2/vue26` 真实成本），2026-12-18 复核为 **298.2**。主站与 AntDV 站还没进目标线，两者的底都在库侧。
 
 三站的构成（同一份产物里的几块大头）：
 
@@ -51,7 +51,7 @@ es-eui 是三站里**唯一进目标线**的（298.5 ≤ 400，2026-12-18 复核
 
 vxe-table（344.2 KB）、Element Plus 的全量注册（80.8 KB）、指南正文与搜索索引（125.9 KB）都已经从首屏里拿掉了 —— 各自的加载时机见下面几节（括号内是 2026-10-28 首次测量时的重量）。
 
-es-pc：antd 331.5 + antd-icons 181.4 + index 84.1 + vue 41.1 = 638.2（vxe 已按需，antd 已改成 26 组显式清单）。es-eui 是 webpack 单 vendor + app：`chunk-vendors` 230.5（Element UI 按需部分 + `@es-plus/vue2` 本体）+ `app` 67.9（站点壳与页面；含 C 映射宿主 shim 约 +1.3）= 298.5（vxe 已按需，Element UI 已改成 44 个组件的显式清单）。剩下的大头 —— es-pc 的 icons 与 antd、es-eui 的 Element UI 按需部分与库本体 —— 都不是站点侧一行 import 能改的事，见「还没做完的部分」。
+es-pc：antd 331.5 + antd-icons 181.4 + index 84.1 + vue 41.1 = 638.2（vxe 已按需，antd 已改成 26 组显式清单）。es-eui 是 webpack 单 vendor + app：`chunk-vendors` 230.5（Element UI 按需部分 + `@es-plus/vue2` 本体）+ `app` 67.7（站点壳与页面；含 C 映射宿主 shim 约 +1.0–1.3）= 298.2（vxe 已按需，Element UI 已改成 44 个组件的显式清单）。剩下的大头 —— es-pc 的 icons 与 antd、es-eui 的 Element UI 按需部分与库本体 —— 都不是站点侧一行 import 能改的事，见「还没做完的部分」。
 
 ### 指南正文为什么曾经在首屏里
 
@@ -143,7 +143,7 @@ node scripts/check-bundle-budget.mjs --verbose
 
 es-pc 的 638.2 KB 里有两块**量出来的**库侧底：`adapter-antdv` 直接 import 的 antd 组件（删掉全量插件后 `vendor-antd` 仍有 310.1）与 `import * as Icons` 的图标包（181.4）。它离 400 差的 238.2 KB 几乎全在这两块里，所以「站点侧再挤一挤」这条路到头了 —— 要么 adapter 的图标解析改成异步按名加载（会改变「任意图标名」的契约），要么接受这个数。**下一步**：`adapter-antdv/src/utils/icon.ts` 的 `import * as Icons` 改成按需 / 按名异步加载，预计回收 **100 KB+**；代价是「任意图标名」不再即时解析，需要单独评估契约与回归。
 
-es-eui 的 298.5 KB = `chunk-vendors` 230.5（Vue 2 + Element UI 的按需部分 + `@es-plus/vue2` 本体；vxe 跟路由懒加载、不在首屏）+ `app` 67.9（站点壳与页面；含 C 映射宿主 shim 约 +1.3；P1 后随首页/导航内容增长）。库侧没有下一个可拿的整块；`app` 侧还有空间（下一步：首页 / 导航拆块）。
+es-eui 的 298.2 KB = `chunk-vendors` 230.5（Vue 2 + Element UI 的按需部分 + `@es-plus/vue2` 本体；vxe 跟路由懒加载、不在首屏）+ `app` 67.7（站点壳与页面；含 C 映射宿主 shim 约 +1.0–1.3；P1 后随首页/导航内容增长）。库侧没有下一个可拿的整块；`app` 侧还有空间（下一步：首页 / 导航拆块）。
 
 按需加载的代价是「哪些路由/哪一步需要什么」变成要维护的清单。现在有七份：主站 `vxe-loader.ts` 的路由清单、`ELEMENT_PLUS_COMPONENTS` 的组件清单、示例 glob 的 eager 策略、`doc-meta.ts` 的 slug 清单，以及两个子站各自的 `vxe-loader.js` 路由清单、es-pc 的 `ANT_DESIGN_VUE_COMPONENTS` 与 es-eui 的 `ELEMENT_UI_COMPONENTS`。全部由前门守卫钉住，加一个示例却忘了改清单会直接红 —— 这是让「按需」不退化回「全量」的唯一办法。
 

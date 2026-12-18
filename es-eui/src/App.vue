@@ -1,7 +1,7 @@
 <template>
   <div
     id="app"
-    :class="{ 'is-component': isComponent }"
+    :class="{ 'is-component': isComponents }"
   >
     <!-- 键盘用户的第一站：Tab 一下跳过导航直达正文（路线图 1.7） -->
     <a class="es-skip-link" href="#es-main">跳到主内容</a>
