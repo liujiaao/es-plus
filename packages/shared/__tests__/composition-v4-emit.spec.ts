@@ -58,6 +58,16 @@ function v4Plan(extra: Partial<CompositionPlanV4> = {}): CompositionPlanV4 {
   }
 }
 
+/** 把全部 fragment intent 的 `typescript` 设为 false：页面顶层没有 typescript 旋钮，它是片段 intent 的字段。 */
+function jsFragmentPlan(plan: CompositionPlanV4): CompositionPlanV4 {
+  return {
+    ...plan,
+    nodes: plan.nodes.map((n) =>
+      'kind' in n && n.kind === 'fragment' ? { ...n, intent: { ...n.intent, typescript: false } } : n,
+    ),
+  }
+}
+
 function compilePage(code: string): void {
   const { descriptor, errors } = parse(code, { filename: 'Page.vue' })
   expect(errors).toEqual([])
@@ -117,6 +127,8 @@ describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）'
     expect(res.text).toContain('es-plus.composition@4')
     expect(res.text).toContain('component "chart"')
     expect(res.text).toContain('[guard]')
+    // P0：Vue2 契约 warning 只挂在 vue2 目标上（vue3 / antdv 不应出现）。
+    expect(res.warnings!.join('\n')).not.toContain('@es-plus/vue2/vue26')
   })
 
   it('tabs 布局生成 activeTab 切换；antdv 用 adapter 包；默认/无 component 的 @4 也成立', () => {
@@ -148,7 +160,7 @@ describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）'
     compilePage(stack.files!.find((f) => f.path === 'Page.vue')!.code)
   })
 
-  it('vue2 + @4：生成 Options API 内联页面（layout/slot/component + inline guard），模板可编译；旧 @3 仍输出 @3', () => {
+  it('vue2 + @4：生成 Options API 内联页面（layout/slot/component + inline guard + components 注册），模板可编译；旧 @3 仍输出 @3', () => {
     const res = emitCompositionV4(v4Plan({ target: 'vue2' }))
     expect(res.isError).toBeFalsy()
     expect(res.envelope!.target).toBe('vue2')
@@ -167,6 +179,21 @@ describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）'
     expect(page.code).toContain('"guard"')
     expect(page.code).toContain('DIALOG_TITLES')
     expect(page.code).toContain('__dispatch')
+    // P0：Options API 不会自动注册子组件 —— components 必须覆盖全部片段（pascalOf(id)）与宿主组件（component 名）。
+    expect(page.code).toContain('components: { Filter, Orders, Edit, HostChart },')
+    const registered = /components:\s*\{([^}]*)\}/.exec(page.code)?.[1].split(',').map((s) => s.trim())
+    expect(registered).toEqual(['Filter', 'Orders', 'Edit', 'HostChart'])
+    // 每个默认导入的本地组件名都必须注册；evalExpr 是具名导入，不参与。
+    const defaultImports = [...page.code.matchAll(/^import\s+([A-Za-z_$][\w$]*)\s+from\s+['"][^'"]+['"]/gm)].map((m) => m[1])
+    expect(defaultImports).toEqual(['Filter', 'Orders', 'Edit', 'HostChart'])
+    for (const name of defaultImports) expect(registered).toContain(name)
+    // P0：Vue2 契约 warning（2.7 形状 / 默认 TS / 2.6 映射 + TS 选择）随 warnings 与文本产出。
+    const warnings = res.warnings!.join('\n')
+    expect(warnings).toContain('Vue 2.7 形状')
+    expect(warnings).toContain('typescript:false')
+    expect(warnings).toContain('@es-plus/vue2/vue26')
+    expect(warnings).toContain('vue$')
+    expect(res.text).toContain('Vue 2.7 形状')
     // 片段字节与单独发射一致（vue2）
     const standalone = emitSceneArtifact({ scene: 'table', intent: { ...((v4Plan().nodes[1] as { intent: Record<string, unknown> }).intent), target: 'vue2' } as never })
     expect(res.files!.find((f) => f.path === 'orders.vue')!.code).toBe(standalone.envelope!.files[0].code)
@@ -178,6 +205,64 @@ describe('P1-4b-2b — emitCompositionV4（component / slot / layout / guard）'
     })
     expect(legacy.isError).toBeFalsy()
     expect(legacy.envelope!.contract).toBe('es-plus.composition@3')
+  })
+
+  it('vue2 + typescript:false：页与片段全部输出 JS（无 lang="ts" / interface / ref<any>），components 仍注册', () => {
+    const res = emitCompositionV4(jsFragmentPlan(v4Plan({ target: 'vue2' })))
+    expect(res.isError).toBeFalsy()
+    const page = res.files!.find((f) => f.path === 'Page.vue')!
+    expect(page.code).toContain('<script>')
+    expect(page.code).toContain('components: { Filter, Orders, Edit, HostChart },')
+    for (const f of res.files!) expect(f.code).not.toContain('lang="ts"')
+    // 片段真的输出 JS（不是只去掉 lang="ts"）：TS 接口与泛型 ref 都必须消失。
+    const form = res.files!.find((f) => f.path === 'filter.vue')!
+    expect(form.code).toContain('<script>')
+    expect(form.code).not.toContain('interface FormModel')
+    expect(form.code).not.toContain('reactive<FormModel>')
+    const orders = res.files!.find((f) => f.path === 'orders.vue')!
+    expect(orders.code).toContain('<script>')
+    expect(orders.code).not.toContain('ref<any>')
+    compileVue2Page(page.code)
+  })
+
+  it('注册名冲突：片段 pascalOf(id) 与 component 名（或两个片段）撞名 → 结构化拒绝，不产出半坏页面', () => {
+    const table = (id: string) => ({ id, kind: 'fragment' as const, scene: 'table' as const, intent: { fields: [field('no', '单号')] } })
+    const conflict = emitCompositionV4({
+      target: 'vue2',
+      nodes: [
+        table('chart'),
+        { id: 'host', kind: 'component', component: '<Chart>', importFrom: '@/components/Chart', manifest: { exposes: [], emits: [] } },
+      ],
+    })
+    expect(conflict.isError).toBe(true)
+    expect(conflict.files).toBeUndefined()
+    expect(conflict.envelope).toBeUndefined()
+    expect(conflict.text).toContain('组合注册名冲突')
+    expect(conflict.text).toContain('Chart')
+    expect(conflict.text).toContain('片段 "chart"')
+    expect(conflict.text).toContain('组件 "host"')
+
+    // 片段之间也会撞：chart2 与 chart-2 的 PascalCase 都是 Chart2（vue3 的默认 import 同样会重名）。
+    const fragments = emitCompositionV4({ target: 'vue3', nodes: [table('chart2'), table('chart-2')] })
+    expect(fragments.isError).toBe(true)
+    expect(fragments.text).toContain('组合注册名冲突')
+    expect(fragments.text).toContain('Chart2')
+
+    // vue2 内联页的顶层常量名（REFS/WIRES/DIALOG_TITLES/COMPONENT_IDS/MULTI_TABLE）不能被注册名占用
+    // —— 否则 import 本地名与 const 重复声明；vue3 没有这些顶层常量，不受此限。
+    const reservedPlan = {
+      target: 'vue2' as const,
+      nodes: [
+        table('orders'),
+        { id: 'refs', kind: 'component' as const, component: 'REFS', importFrom: '@/components/Refs', manifest: { exposes: [], emits: [] } },
+      ],
+    }
+    const reserved = emitCompositionV4(reservedPlan)
+    expect(reserved.isError).toBe(true)
+    expect(reserved.text).toContain('组合注册名冲突')
+    expect(reserved.text).toContain('REFS')
+    expect(reserved.text).toContain('与 vue2 页面内联常量同名')
+    expect(emitCompositionV4({ ...reservedPlan, target: 'vue3' }).isError).toBeFalsy()
   })
 
   it('运行时：v4 页面声明的 wires 可直接喂 useComposition（component emit → 片段方法 + guard；row-action → component expose）', () => {

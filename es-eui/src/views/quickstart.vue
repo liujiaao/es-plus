@@ -24,8 +24,8 @@
         </p>
         <p class="qs-vue2-note">
           {{ pickZhEn(
-            'Vue 2.6 说明：本站在 2.6 上运行的是 @es-plus/vue2 运行时与手写页；生成器产物（整页 CRUD / 片段 / 组合）为 Vue 2.7 形状 + 片段默认 TS，2.6 需构建期映射 + typescript:false。案例 ③④ 的 target 为 vue3，运行页在主站（Vue 3）；本页只作代码与边界展示。',
-            'Vue 2.6 note: this site runs the @es-plus/vue2 runtime and hand-written pages on 2.6; generator output (CRUD / fragments / composition) is Vue 2.7-shaped with TS by default and needs build-time mapping + typescript:false on 2.6. Cases ③④ target vue3; their runnable page is on main (Vue 3).'
+            'Vue 2.6 说明：生成器产物为 Vue 2.7 形状 + 片段默认 TS；本站 /demos/composition 是 C 映射实例（vue$→@es-plus/vue2/vue26 + typescript:false），案例 ③ 的生成式组合可到本站映射页看真实运行；案例 ④ 手写 useComposition 需 isRef/plain handle，运行示例在主站（Vue 3）。',
+            'Vue 2.6 note: generator output is Vue 2.7-shaped with TS by default; this site runs the C mapping at /demos/composition (vue$→@es-plus/vue2/vue26 + typescript:false). Case ③ (generated composition) runs there; case ④ (hand-written useComposition) needs isRef/plain handle on 2.6 and its runnable example is on main (Vue 3).'
           ) }}
         </p>
       </div>
@@ -84,17 +84,27 @@ export default {
   data() {
     return {
       // 组合两例在 Vue 2.6 不可运行：CTA 指向主站运行页，不落到 /component/combination（audit-sub P1-5）
-      cases: QUICKSTART.cases.map((c) =>
-        String(c.id).startsWith('composition')
-          ? {
-              ...c,
-              external: true,
-              route: 'https://main.esplus-ai.com/#/demos/composition',
-              linkText: '查看主站组合工作台（Vue 3 运行）',
-              linkTextEn: 'Open the composition lab on main (Vue 3)'
-            }
-          : c
-      ),
+      cases: QUICKSTART.cases.map((c) => {
+        if (c.id === 'composition-generated') {
+          return {
+            ...c,
+            external: false,
+            route: '/demos/composition',
+            linkText: '查看本站组合工作台（Vue 2.6 映射运行）',
+            linkTextEn: 'Open this site\'s composition lab (Vue 2.6 mapped run)'
+          }
+        }
+        if (c.id === 'composition-handwritten') {
+          return {
+            ...c,
+            external: true,
+            route: 'https://main.esplus-ai.com/#/advanced/use-composition',
+            linkText: '查看主站手写 useComposition（Vue 3）',
+            linkTextEn: 'Open hand-written useComposition on main (Vue 3)'
+          }
+        }
+        return c
+      }),
       hero: QUICKSTART.hero,
       LANGS: [
         { value: 'zh', label: '中文' },

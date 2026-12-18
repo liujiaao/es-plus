@@ -34,7 +34,7 @@ ES-Plus flips this around: **let the LLM do what it's good at (turn requirements
 - **The LLM emits config, not code** — via MCP, the host LLM (Claude Code / Cursor) receives the schema & conventions and outputs a single JSON
 - **The library validates** — zod + JSON Schema reject invalid config before compilation; bad config never reaches the output
 - **Deterministic compilation** — the same config always compiles to deterministic output; in schema mode `pageSchema` is byte-identical, while wrappers/events/components adapt per renderer (not "byte-identical wrappers"); guarded in CI by a golden corpus × determinism invariants + real esbuild parsing
-- **Three renderers, one config** — the same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 2 + Element UI, and Vue 3 + Ant Design Vue; capability differences are listed in the matrix, visuals follow the UI library (Vue2 examples are still being aligned)
+- **Three renderers, one config** — the same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 2 + Element UI, and Vue 3 + Ant Design Vue; capability differences are listed in the matrix, visuals follow the UI library (Vue2 examples are still being aligned). **Vue 2 generated-output contract**: runtime + hand-written Options API work on 2.6/2.7; generator output is Vue 2.7-shaped with TS fragments — native on 2.7 (set `typescript:false` or a TS loader), on 2.6 map `vue$` → `@es-plus/vue2/vue26` + `typescript:false` (option C; verified at es-eui `/demos/composition`; P0 fixed @4 Page `components`, target inheritance and `useComposition.isRef`)
 - **Free composition** — `useComposition` runtime + `composition@4` (`Page.vue`: stack/grid/tabs + component/slot + wires/guard); non-standard multi-block pages are not locked into a rigid CRUD schema
 - **Verifiable delivery** — `artifact@3`, `patch@1` (`$id`/diff/nextHash), `host-protocol@1`, `verify_artifact`, handoff/eject, eval + claim ladder (most capabilities are not yet published; see the release notice above)
 
@@ -96,8 +96,9 @@ Peer dependencies: `vue ^3.2.0`, `element-plus ^2.2.0`, `@element-plus/icons-vue
 ### Vue 2 project?
 
 ```bash
-npm install @es-plus/vue2 element-ui
-# Vue 2.6 also needs @vue/composition-api
+npm install @es-plus/vue2 element-ui @vue/composition-api
+# Vue 2.6 requires @vue/composition-api; Vue 2.7 needs no Vue.use, but the current dist still statically imports it
+# Generated composition on Vue 2.6: build-time vue$ → @es-plus/vue2/vue26 + typescript:false (see packages/vue2/README.md)
 ```
 
 ### Ant Design Vue project?

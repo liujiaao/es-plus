@@ -1151,10 +1151,10 @@
           "edit.vue",
           "Page.vue"
         ],
-        "pageLines": 187,
-        "fingerprint": "693fe1a8ab111774",
+        "pageLines": 188,
+        "fingerprint": "4c97b740abdaa78c",
         "compiled": true,
-        "note": "Vue 2.7 形状的 Options API 内联页 + 片段；过 vue@2.7 compiler-sfc（es-eui 2.6 见 compat）"
+        "note": "Vue 2.7 形状的 Options API 内联页 + 片段；P0 后已注册 components；2.7 原生（需 TS 设置/loader）、2.6 经 vue26 映射（es-eui /demos/composition 实测，见 compat）"
       }
     ],
     "esEui": {
@@ -1169,13 +1169,20 @@
       "compositionApiRef": {
         "ok": true,
         "hasValue": true,
-        "hasVIsRef": false
+        "hasVIsRef": false,
+        "isRef": true
       },
       "useCompositionRefProbe": {
-        "withoutVIsRef": {
+        "compApiRef": {
           "refreshCalls": 0
         },
-        "withVIsRef": {
+        "compApiRefWithIsRef": {
+          "refreshCalls": 1
+        },
+        "plainHandle": {
+          "refreshCalls": 1
+        },
+        "v27LikeRef": {
           "refreshCalls": 1
         }
       },
@@ -1186,13 +1193,80 @@
         "computed"
       ],
       "generatedVue2PageUsesCompositionRuntime": false,
+      "generatedVue2HasTs": true,
+      "generatedVue2PageRegistersComponents": true,
+      "generatedVue2PageComponents": [
+        "Filters",
+        "Orders",
+        "Edit",
+        "HostChart"
+      ],
+      "generatedVue2UnregisteredComponents": [],
+      "blockers": [
+        "typescript-default",
+        "vue-imports",
+        "ref-unwrap"
+      ],
+      "pageBlockers": [
+        "typescript-default",
+        "vue-imports"
+      ],
+      "handwrittenBlockers": [
+        "ref-unwrap"
+      ],
       "verdict": "not-runnable-as-is",
-      "summary": "es-eui 是 Vue 2.6.14 + @vue/composition-api：vue 包不导出 defineComponent/ref，且 composition-api 的 ref 没有 __v_isRef。同 plan 生成的 vue2 片段从 'vue' 导入 defineComponent/ref（Vue 2.7 形状），在 es-eui 里解析不到；手写 useComposition 在 Vue 2.6 上也不会解包 composition-api ref（实测 refreshCalls=0）。",
+      "summary": "es-eui 是 Vue 2.6.14 + @vue/composition-api 1.7.2：生成页为 Vue 2.7 形状 + 片段默认 TS，as-is 阻塞为 typescript-default / vue-imports；P0 已修 @4 Page 缺 components，并补 target 继承与 warning。C 方案（构建期 vue$→@es-plus/vue2/vue26 映射 + typescript:false）已在 es-eui /demos/composition 真实运行；手写 useComposition 在 2.6 需传 isRef 或 plain handle（ref-unwrap）。",
       "requirements": [
-        "方案 A（推荐）：es-eui 升级到 Vue 2.7（生成物已按 Vue 2.7 形状产出，测试也在 packages/vue2 的 Vue 2.7 下跑）。",
-        "方案 B：Vue 2.6 宿主构建期为生成片段把 `from 'vue'` 的 Composition API 导入映射到 `@vue/composition-api`（generator 目前没有该选项），并在手写页把 ref 解包成普通句柄或补 `__v_isRef`。",
-        "生成的 vue2 组合页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr），阻塞点在片段对 `vue` 的 Composition API 导入。"
-      ]
+        "C（推荐且已实测）：Vue 2.6 宿主保持 2.6，构建期把 vue$ 映射到 @es-plus/vue2/vue26（默认导出真 Vue + 命名导出取自 @vue/composition-api），生成时 typescript:false；es-eui /demos/composition 即此路径的真实运行实例。",
+        "Vue 2.7：原生 Composition API；生成物同样需 typescript:false 或 TS loader，并注册 components（P0 已修）。",
+        "as-is 不可运行：es-eui（2.6）未启用映射时，TS 默认先挂、2.6 的 vue 不导出 defineComponent/ref；手写 useComposition 需 isRef 或 plain handle（comp-api ref 被 Object.seal，补不了 __v_isRef）。",
+        "生成页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr）；片段是 composition-api（from vue），因此 2.6 需要 host 映射。"
+      ],
+      "withMapping": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "site": "es-eui",
+        "route": "/demos/composition",
+        "runtime": {
+          "vue": "2.6.14",
+          "compositionApi": "1.7.2",
+          "elementUi": "2.15.14",
+          "hostShim": "@es-plus/vue2/vue26"
+        },
+        "mapping": {
+          "alias": "vue$ -> @es-plus/vue2/vue26 (packages/vue2/dist/vue26.js)",
+          "vueRuntimePin": "vue/dist/vue.runtime.esm.js -> es-eui/node_modules/vue (2.6.14)",
+          "typescript": false,
+          "generatedWith": "generate_composition({ target: 'vue2' }) + all fragment intents target:'vue2' + typescript:false",
+          "fingerprint": "13497b511fa8439d",
+          "componentsRegistered": true,
+          "components": [
+            "Filters",
+            "Orders",
+            "Edit",
+            "HostChart"
+          ],
+          "generator": "scripts/gen-eui-composition-demo.mjs",
+          "artifactsDir": "es-eui/src/components/composition/generated-vue2"
+        },
+        "e2e": {
+          "project": "subsite-eui",
+          "spec": "__tests__/e2e-runtime/tests/subsites.spec.ts",
+          "describe": "es-eui 组合工作台（Vue 2.6 映射实例）",
+          "command": "npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subsite-eui subsites.spec.ts",
+          "passed": 5,
+          "failed": 0,
+          "runAt": "2026-12-18"
+        },
+        "interactions": [
+          "生成页真实挂载：6 行数据 + slot 页头 + canonical 指回主站 + 左栏当前项 + as-is/映射边界文案",
+          "查询 → reload；重置回 6 行；请求经宿主 mock httpRequest",
+          "guard 拦截 processing 行；pending 行编辑 → 弹窗 → 确定 → PUT → 关闭 → 表格刷新",
+          "行「刷新图表」→ HostChart.refresh 计数 +1；图表 emit → 页面事件 chart-point-click",
+          "代码 tabs / verify 证据 / 映射证据；离开页面恢复全局 httpRequest（不泄漏 OrderOps mock）"
+        ],
+        "note": "as-is（未启用构建期映射）仍 not-runnable-as-is；本证据只证明 C 映射路径（Vue 2.6 + @es-plus/vue2/vue26 + typescript:false）。Vue 2.7 原生且同样需处理 TS；映射版生成页无 useComposition/debug。"
+      }
     },
     "esPc": {
       "status": "running",

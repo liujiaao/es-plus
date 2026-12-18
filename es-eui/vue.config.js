@@ -47,7 +47,22 @@ module.exports = defineConfig({
             symlinks: false,
             alias: {
                 '@': path.resolve(__dirname, 'src'),
-                vue$: path.resolve(__dirname, 'node_modules/vue'),
+                // ── C 方案（Vue 2.6 映射版组合工作台，/demos/composition）──────────────
+                // 生成器产出的 Vue 2 代码按 **Vue 2.7 形状**发出：片段 `import { defineComponent,
+                // ref } from 'vue'`。es-eui 保持 Vue 2.6.14，构建期把 `vue$` 映射到
+                // `@es-plus/vue2/vue26`（package exports './vue26' → dist/vue26.js）：
+                //   · default = 真实 Vue 运行时（vue/dist/vue.runtime.esm.js）；
+                //   · defineComponent / ref / reactive / computed / ... = @vue/composition-api；
+                //   · 2.6 下在模块求值阶段幂等安装 polyfill；2.7 宿主误配也安全（本页不是）。
+                // 全站共用同一个映射：全局 `vue$` 换成 shim 后，Element UI / vue-router / vuex
+                // 与页面拿到的是同一个真实 Vue 实例（单实例是 setup/inject 不跑两份的前提）。
+                // 最终交付前必须切到正式子路径（scripts/gen-eui-composition-demo.mjs --check 会校验）。
+                vue$: path.resolve(__dirname, '../packages/vue2/dist/vue26.js'),
+                // shim 内部 import 'vue/dist/vue.runtime.esm.js'（绕开 vue$ 别名防自引用）。
+                // monorepo 下该子路径会按 packages/vue2 的位置解析到 packages/vue2/node_modules/vue
+                //（devDependency 2.7.16）—— 必须 pin 回 es-eui 自己的 Vue 2.6.14，否则 shim 的
+                // 版本判定（isVue27Plus）与 polyfill 安装都会跑在 2.7 上，映射失效。
+                'vue/dist/vue.runtime.esm.js$': path.resolve(__dirname, 'node_modules/vue/dist/vue.runtime.esm.js'),
                 'element-ui$': path.resolve(__dirname, 'node_modules/element-ui'),
                 '@vue/composition-api': path.resolve(__dirname, 'node_modules/@vue/composition-api'),
                 // es-plus 指向 monorepo 本地包（dist/build），避免解析到 node_modules 里

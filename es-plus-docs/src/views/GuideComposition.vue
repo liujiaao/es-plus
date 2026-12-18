@@ -348,7 +348,7 @@
           <li><strong>wiring</strong>：最终 <code>wires</code> + 按来源分组的路由表（<code>rowRoutes</code> / <code>componentRoutes</code> / <code>formRoutes</code> / <code>dialogSuccessRoutes</code>）+ <code>pageEvents</code>；<code>when</code> 与 <code>guard</code> 原样保留。</li>
           <li><strong>dispatches</strong>：每次行按钮 / 组件 emit / 表单通道 / 弹窗成功 / <code>open()</code> / <code>expose</code> 的 <code>from → to</code>；guard 拦截记 <code>blocked: 'guard'</code>；只保留最近 200 条，<code>clear()</code> 只清派发记录。</li>
           <li><strong>生成页</strong>：<code>Page.vue</code> 默认<b>不传</b> <code>debug</code>；要在生成页上排查，可在本地副本的 <code>useComposition</code> 调用里加 <code>debug: true</code>，或对照 <router-link to="/advanced/use-composition">手写等价页</router-link>。</li>
-          <li><strong>Vue2</strong>：生成页是 Options API 内联派发，不经过 <code>useComposition</code>，因此没有 debug 快照；Vue 2.7 形状的生成物已过编译，但 es-eui（Vue 2.6）当前不可直接运行（见边界）。</li>
+          <li><strong>Vue2</strong>：生成页是 Options API 内联派发，不经过 <code>useComposition</code>，因此没有 debug 快照；产物为 2.7 形状 + 片段默认 TS（P0 已修 @4 Page <code>components</code>）。Vue 2.7 原生（设 <code>typescript:false</code> 或 TS loader）；Vue 2.6 经构建期映射（<code>vue$</code>→<code>@es-plus/vue2/vue26</code> + <code>typescript:false</code>）已在 es-eui <a href="https://esui.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">/demos/composition</a> 真实运行；as-is 仍 <code>not-runnable-as-is</code>；手写 <code>useComposition</code> 在 2.6 需传 <code>isRef</code> 或 plain handle。</li>
         </ul>
       </div>
     </section>
@@ -688,7 +688,7 @@ const boundaries = [
   '一个页面至多一个 form；crud 节点不能参与组合；vue2 页面的弹窗只支持 mode: \'component\'，且 Vue2 生成页是 Options API 内联派发（不经过 useComposition、无 debug）。',
   'handoff@1 / claim / eject 只支持 scene: \'crud\' 的 handoff 页面；组合页没有 handoff base，修改靠重生成或接管源码。',
   'debug 只在手写 useComposition({ debug: true }) 时存在；生成页默认不传 debug；dispatches 只保留最近 200 条。',
-  '三端差异：主站（Vue 3 + Element Plus）与 es-pc（Ant Design Vue）的同场景生成页已真实运行；Vue2 生成页是 Vue 2.7 形状的 Options API 内联页，已过编译；但 es-eui 是 Vue 2.6.14 + @vue/composition-api 1.7.2，实测 not-runnable-as-is：生成的 vue2 片段从 \'vue\' 导入 defineComponent / ref（Vue 2.7 形状），且 composition-api 的 ref 没有 __v_isRef，手写 useComposition 不会解包。需要升级到 Vue 2.7，或在构建期把片段导入映射到 @vue/composition-api / 解包 ref（生成器目前没有该选项）。三端是同一契约可编译运行，不是视觉一致；Vue2 已 EOL。',
+  '三端差异：主站（Vue 3 + Element Plus）、es-pc（Ant Design Vue）与 es-eui（Vue 2.6.14 映射版，/demos/composition）的同场景生成页均已真实运行；Vue2 生成页是 2.7 形状的 Options API 内联页 + composition-api 片段；P0 已修 @4 Page 缺 components 与 target 继承。es-eui 无映射时 as-is 仍 not-runnable-as-is（片段默认 TS、2.6 的 vue 不导出 defineComponent/ref）；C 方案用构建期 vue$→@es-plus/vue2/vue26 映射 + typescript:false 运行；2.7 原生同样需处理 TS。手写 useComposition 在 2.6 需 isRef 或 plain handle（comp-api ref 被 Object.seal，补不了 __v_isRef）。三端是同一契约可编译运行，不是视觉一致；Vue2 已 EOL。',
   'AI 画廊 /ai-gallery/composition 的 18 例是 CRUD 多面归并的事实检视，不是 composition@4 布局组合；目前没有 origin=ai 的冻结组合案例。',
   'verify_artifact（mode: \'composition\'）只检查文件形状、路径、target / mode、.vue 结构与 compileLog 错误特征；不编译、不执行、不证明运行时行为。',
   'Page.vue 是可挂载组件，不是自动生成的路由；挂载、权限、后端与部署由宿主负责。',

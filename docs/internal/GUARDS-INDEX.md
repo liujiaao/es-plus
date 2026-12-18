@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **185** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 106 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **186** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 106 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -297,6 +297,7 @@
 - `scripts/gen-component-boundaries.mjs`：**生成三站的「组件能力边界」数据（阶段 4 / WP-S5 · S27）。**
 - `scripts/gen-component-catalog.mjs`：**生成三站「组件总览」目录数据（阶段 4 / WP-S1 · S9）。**
 - `scripts/gen-composition-view.mjs`：**P2-3b：把组合画廊视图（`AiComposition.vue`）从共享单源生成到主站与 es-pc。**
+- `scripts/gen-eui-composition-demo.mjs`：**es-eui（Vue 2.6）「映射版组合工作台」的**构建期生成器 + 新鲜度守卫**。** — 为什么需要映射：生成器的 Vue 2 产物按 **Vue 2.7 形状**发出（片段 `import { defineComponent, ref } from 'vue'`），es-eui 保持 Vue 2.6.14。宿主 `es-eui/vue.config.js` 在构建期把 `vue$` 映射到
 - `scripts/gen-llms.mjs`：**`llms.txt` + 每页 `.md` 镜像（路线图 Wave 3 · 3.4）。** — 为什么一个中后台组件库的文档站要做这件事：我们的用户不是「翻文档的人」，而是 「让 AI 读文档再写代码的人」。SPA 文档站对这种用法是**最坏形状** —— HTML 里只有
 - `scripts/gen-navigation.mjs`：**主站导航生成器（P1 7 组单源）。**
 - `scripts/gen-prerender.mjs`：**内容页静态 HTML（路线图 3.1「每个内容页独立 HTML；深链 200；title 静态可见」）。** — 为什么这一步比「换成 history 路由」更值得先做：站点是 hash 路由，`/guide/x` 这种 路径式地址在 GitHub Pages 上没有文件 —— 抓取器、AI 工具、聊天软件的预览卡片拿到的

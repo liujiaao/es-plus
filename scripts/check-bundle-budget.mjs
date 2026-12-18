@@ -84,7 +84,7 @@ const BUDGETS = {
     // 不是某一次提交的突发回归。抬到 480（+2.1% headroom），target 300 不变；
     // 下次再抬仍须先定位增量来源并写明理由，不许连续无理由上调。
     //
-    // 2026-12-18 抬线（P1 两条主线落地后）：fresh HEAD 8446b745 实测 493.2 KB（入口 413.6）。
+    // 2026-12-18 抬线（P1 两条主线落地后）：fresh HEAD 8446b745 实测 493.4 KB（入口 413.6）。
     // 增量几乎全在入口 index：106.5 → 124.3 KB（+17.8），来自 P1 新增 /two-routes、/capabilities、
     // /demos/crud、/demos/composition、/guide/composition、/guide/ai-delivery 的路由元数据/导航/i18n/
     // 发布态横幅；element-plus(288.8)、Doc(53.6)、DocMeta(24.2) 不变。旧 dist 是 12-14 的陈旧产物
@@ -141,6 +141,7 @@ const BUDGETS = {
     // 收紧到 288 = 实测 273.8 + 约 5%。再往下就是 vxe 与 es-plus 库本体，站点侧改不动。
     //
     // 2026-12-18 抬线（P1 两条主线落地后）：fresh 实测 297.2 KB（chunk-vendors 230.5 / app 66.7）；
+// 2026-12-18 C 映射落地：宿主 shim（vue$→@es-plus/vue2/vue26）真实成本 +约 1.3 KB → 实测 298.5（app 67.9）；
     // 较 285.2 增加 12.0，主要来自 P1 首页 Vue2 组合说明、4 承诺、发布态横幅与导航/页脚。
     // 抬到 305（+5.9%），target 400 不变；下一步把首页非首屏内容与导航数据拆块后再收紧。
     ceiling: 305,
@@ -413,7 +414,7 @@ function main() {
           + '\n   这不是回归（回归线未破），是已知的未完成项。剩下的底都是**库侧**的：'
           + '\n   es-plus-docs 的大头是 element-plus 288.8（`@es-plus/*` 内部直接 import 的组件）；'
           + '\n   es-pc 是 antd 331.5（adapter-antdv 自己 import 的）+ 图标 181.4（它 `import * as`）。'
-          + '\n   es-eui 已经达标（297.2 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
+          + '\n   es-eui 已经达标（298.5 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
           + '\n   它现在的大头是 Element UI 的按需部分 + `@es-plus/vue2` 本体（vxe 跟路由懒加载）。',
       )
     }

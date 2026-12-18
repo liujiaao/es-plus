@@ -226,7 +226,10 @@ async function buildExpected() {
             vue: compat.esEui.vue,
             compositionApi: compat.esEui.compositionApi,
             verdict: compat.esEui.verdict,
-            note: 'Vue 2.6.14 + @vue/composition-api：es-eui 上 not-runnable-as-is（生成片段按 Vue 2.7 形状从 vue 导入 defineComponent/ref）；vue2 形状产物过 vue@2.7 compiler-sfc。',
+            blockers: compat.esEui.blockers ?? [],
+            generatedVue2PageRegistersComponents: compat.esEui.generatedVue2PageRegistersComponents === true,
+            withMapping: compat.esEui.withMapping ?? null,
+            note: 'Vue 2.6.14 + @vue/composition-api：as-is not-runnable（片段默认 TS、2.6 的 vue 不导出 defineComponent/ref；手写 useComposition 需 isRef/plain handle）。P0 已修 @4 Page components；C 方案（vue$→@es-plus/vue2/vue26 + typescript:false）已在 es-eui /demos/composition 真实运行（见 withMapping）；Vue 2.7 原生且同样需处理 TS。',
           }
         : null,
       esPc: compat.esPc ?? null,
@@ -236,7 +239,7 @@ async function buildExpected() {
       generatedDir: `${WORKBENCH_REL}/generated`,
       sourceIntent: rel(intentAbs),
       e2e: 'composition-demo.spec.ts',
-      claim: '主站真实运行 + e2e；es-pc 同 plan 的 antdv 生成页真实运行（子站 claim 按守则封顶 compile）；es-eui 实测 not-runnable-as-is。',
+      claim: '主站真实运行 + e2e；es-pc 同 plan 的 antdv 生成页真实运行（子站 claim 按守则封顶 compile）；es-eui（Vue 2.6）as-is not-runnable，经 @es-plus/vue2/vue26 映射 + typescript:false 的 /demos/composition 真实运行（withMapping e2e）；2.7 原生。',
     },
     evidence: {
       verify: rel(evidence.verify),

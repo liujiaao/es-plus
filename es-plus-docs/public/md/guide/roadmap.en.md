@@ -12,8 +12,8 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 ## Three Working Principles
 
 1. **Verifiability first.** If no script can tell when a feature is "broken," nobody will know the next time it breaks. The guard list is longer than the feature list on purpose.
-2. **Numbers carry their method.** Every public figure needs a source file, a measurement method, and a date. Site numbers are reconciled against source by `npm run check:site-claims`; divergence fails. Current first-screen sizes follow the dated re-measurement in [Benchmark](/guide/benchmark) (2026-12-18 fresh-HEAD rebuild: main 493.2 / es-pc 638.2 / es-eui 297.2 KB; targets 300 / 400 / 400; regression lines raised to 500 / 650 / 305 after review).
-3. **Write down what is unfinished.** "Main first screen is 493.2 KB against a 300 KB target, and the largest block is still the renderer; es-pc's 638.2 KB floor is mostly library-side icons and antd" is more useful than "performance is excellent."
+2. **Numbers carry their method.** Every public figure needs a source file, a measurement method, and a date. Site numbers are reconciled against source by `npm run check:site-claims`; divergence fails. Current first-screen sizes follow the dated re-measurement in [Benchmark](/guide/benchmark) (2026-12-18 fresh-HEAD rebuild: main 493.4 / es-pc 638.2 / es-eui 298.5 KB; targets 300 / 400 / 400; regression lines raised to 500 / 650 / 305 after review).
+3. **Write down what is unfinished.** "Main first screen is 493.4 KB against a 300 KB target, and the largest block is still the renderer; es-pc's 638.2 KB floor is mostly library-side icons and antd" is more useful than "performance is excellent."
 
 ## What Has Shipped (individually verifiable)
 
@@ -36,7 +36,7 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 | Capability map and status | `check:guide-pages`, `check:site-data` | 37 capabilities = verified 25 / partial 4 / roadmap 1 / not-supported 7; single source `docs/product/capability-map.json` |
 | AI cases and evidence | `check:ai-cases`, `check:ai-evidence`, `check:ai-workflows`, `check:composition` | AI gallery 10 cases (origin=ai 2 / config 6 / handcrafted 2); per-site claim and replay; workflow records 15 real tool calls; `ai-gallery.spec.ts` executes per claim |
 | Eval metrics and baseline | `check:ratchet`, `check:eval-freshness`, `check:rescore-parity`, `check:eval-freshness-leg` | 2026-12-16 full run (deepseek-flash, baseline v9, corpusHash `98ead2e9d6c56485`, artifact commit `6bf0912a`): 239 cases / 215 heldout; four metrics and current readings are in [Benchmark](/guide/benchmark) and `__tests__/golden/last-accuracy.json`; **not a business usable rate** |
-| First-screen budget and on-demand loading | `check:bundle-budget`, `check:bundle-sources` | 2026-12-18 fresh-HEAD rebuild: main 493.2 (target 300), es-pc 638.2 (target 400), es-eui 297.2 (target 400, within target); regression lines raised to 500 / 650 / 305 after review; vxe / Element Plus / AntDV / Element UI on demand, docs body and search on demand; what remains is mostly library-side floor |
+| First-screen budget and on-demand loading | `check:bundle-budget`, `check:bundle-sources` | 2026-12-18 fresh-HEAD rebuild: main 493.4 (target 300), es-pc 638.2 (target 400), es-eui 298.5 (target 400, within target); regression lines raised to 500 / 650 / 305 after review; vxe / Element Plus / AntDV / Element UI on demand, docs body and search on demand; what remains is mostly library-side floor |
 | On-demand guides and search | `check:bundle-sources`, `check:search-index` | Body loaded lazily by slug (`docs/doc-content.ts`); search index loads on first search; doc-meta / doc-registry / disk slug lists agree; components, advanced pages, cases, and AI cases are individually searchable |
 | Three-site single source, SEO, AI-readable | `check:site-seo`, `check:page-meta`, `check:llms`, `check:subsite-docs`, `check:subsite-facts` | Per-page static shells and canonical, sitemap, JSON-LD, `llms.txt` + `.md` mirrors; comparison / benchmark / roadmap / Vue2 EOL / FAQ / recipes / go-live checklist are generated from main markdown into both subsites |
 | Consistent baseline UX | `check:site-nav`, `check:nav-coverage`, `check:a11y`, `check:motion`, `check:dark-mode` | Every nav item resolves to a real route and every route has an entry; skip link / focus rings / contrast / reduced motion; 120 / 180 / 240 ms motion tokens; two-way search closure |
@@ -51,15 +51,15 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 1. **Docs (why / comparison / roadmap + English core pages)**: rewrite `why-es-plus` against current facts (two tracks, composition@4 / useComposition, artifact@3 / patch@1 / host-protocol@1 / verify, handoff for full-page CRUD only, four eval metrics, release state, tool surface 23/17 vs published 19/15, Vue2 composition boundary, migration boundary); refine `comparison` and `roadmap`; add `comparison.en.md` and `roadmap.en.md` and sync `why-es-plus.en.md` (language switch, search, llms mirrors).
 2. **Migration case + benchmark refresh**: add a reproducible real migration case (Vue 2 / Element UI page → ES-Plus config / fragment or full-page CRUD, with before/after, evidence, steps, and rollback boundary); reconcile benchmark dates, metrics, figures, and links (eval baseline v9, 2026-12-16, corpusHash `98ead2e9d6c56485`); fix stale pointers such as "live accuracy on the fragment dashboard."
 3. **AI composition origin case**: `composition-ai` is currently partial — the AI gallery has no frozen `origin=ai` composition case. The goal is to generate one with the real toolchain and keep the intent / calls / artifacts / runtime evidence, registering it honestly on the origin/claim ladder; if no genuine AI intent can be obtained, mark it config / handcrafted rather than fake AI provenance.
-4. **Vue2 composition compatibility review and rework**: es-eui (Vue 2.6.14 + `@vue/composition-api` 1.7.2) measures `not-runnable-as-is` for composition pages; Vue 2 generated pages are Vue 2.7-shaped Options API pages. We are reviewing options, cost, and risk (upgrade to Vue 2.7 / build-time import mapping / keep an honest "not supported"); **until a decision lands, the capability map, comparison, and guides keep marking it `partial` / "Vue2 composition needs rework."**
-5. **First-screen budget (remaining work is library-side)**: the site has moved vxe, full Element Plus / AntDV / Element UI, and guide bodies + search index out of the first screen; 2026-12-18 fresh-HEAD rebuild: 493.2 / 638.2 / 297.2 KB. The remainder is mostly library-side floor (main element-plus; es-pc antd + icons; es-eui's on-demand Element UI + library core); site-side squeezing has little left. Metrics and reproduction: [Benchmark](/guide/benchmark).
+4. **Vue2 composition: P0+C implemented (2026-12-18)**: P0 fixed the missing @4 Vue2 Page `components`, `generate_composition` target inheritance, `useComposition.isRef`/plain handle, and the Vue2 warning; option C provides `@es-plus/vue2/vue26` (host mapping) and runs `/demos/composition` on es-eui with Vue 2.6 (`typescript:false` + `vue$`→shim, e2e `subsites.spec.ts`); Vue 2.7 generated-page mount e2e `vue2-order-ops.spec.ts` 6 passed. The capability map keeps `composition-three-end` as `partial` (both versions need TS handling; 2.6 also needs mapping; not out-of-the-box); the Vue 2.7 upgrade (A) was not done.
+5. **First-screen budget (remaining work is library-side)**: the site has moved vxe, full Element Plus / AntDV / Element UI, and guide bodies + search index out of the first screen; 2026-12-18 fresh-HEAD rebuild: 493.4 / 638.2 / 298.5 KB. The remainder is mostly library-side floor (main element-plus; es-pc antd + icons; es-eui's on-demand Element UI + library core); site-side squeezing has little left. Metrics and reproduction: [Benchmark](/guide/benchmark).
 6. **Render-performance harness**: does not exist yet. A real benchmark needs fixed hardware, fixed browser, and fixed data sizes (first-frame timing, scroll FPS on a thousand-row table). Until that harness exists, this item has no numbers; the capability map marks `perf-benchmark` as roadmap.
 
 ## Pending and External Items
 
 ### Requires people / accounts / environments (not executed in this repo environment)
 
-1. **Consume changesets and publish**: **`main` is not released** (single source `docs/product/release-state.json`, `checkedAt: 2026-12-17`). npm latest: `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1; **116 pending changesets**; published mcp has only **19 tools / 15 front-door**, and published shared 2.0.0 is still composition@3 / artifact@2. After release, sync `GENERATOR_VERSION`, READMEs, install pages, `server.json`, version footnotes, and this page, then remove the "main not released" notice; verify on npm / unpkg that `useComposition`, `patch@1`, `artifact@3`, `composition@4`, and 23 tools shipped.
+1. **Consume changesets and publish**: **`main` is not released** (single source `docs/product/release-state.json`, `checkedAt: 2026-12-18`). npm latest: `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1; **116 pending changesets**; published mcp has only **19 tools / 15 front-door**, and published shared 2.0.0 is still composition@3 / artifact@2. After release, sync `GENERATOR_VERSION`, READMEs, install pages, `server.json`, version footnotes, and this page, then remove the "main not released" notice; verify on npm / unpkg that `useComposition`, `patch@1`, `artifact@3`, `composition@4`, and 23 tools shipped.
 2. **Remote CI**: workflows exist (`e2e.yml`, `eval-llm.yml`, etc.), but no remote pipeline was triggered or verified from this environment.
 3. **ai-relay deployment**: `infra/ai-relay` is not deployed (needs target environment and keys).
 4. **Site deployment**: only local `dist` builds exist; the three sites are not published to public domains yet. Before publishing: build, run prerender / site shells / sitemap / llms, and reconcile online versions.
@@ -68,7 +68,7 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 ### Product / engineering items not yet done
 
 - **AI composition origin case**: `composition-ai` = partial (see "In Progress" #3).
-- **Vue2 composition rework**: `composition-three-end` = partial; es-eui 2.6 `not-runnable-as-is`; Vue 2 generated pages have no `useComposition` / debug.
+- **Vue2 composition (P0+C implemented)**: `composition-three-end` = partial (2.6 needs mapping + `typescript:false`; 2.7 native also needs TS handling); es-eui as-is `not-runnable-as-is`, C-mapped `/demos/composition` runs for real; generated pages have no `useComposition` / debug; the 2.7 upgrade (A) was not done.
 - **Real-backend demo**: `crud-backend` = partial; all site demos use local mocks; `defineCrudService` + recipe 10 show the wiring, but there is no runnable real-backend demo.
 - **Migration case and broader migration**: `migration-vue2` = partial; only package rename, vanilla Element → ES-Plus, and Vue2 EOL; no auto-migration of other CRUD frameworks or existing SFCs; P2 adds one reproducible case.
 - **Render-performance baseline**: `perf-benchmark` = roadmap; no harness, no numbers.
@@ -92,14 +92,14 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 Versions and releases are managed by [changesets](https://github.com/changesets/changesets); rules live in `RELEASE.md`.
 
-### Current release state (single source: `docs/product/release-state.json`, checked 2026-12-17)
+### Current release state (single source: `docs/product/release-state.json`, checked 2026-12-18)
 
 | Item | Fact |
 |---|---|
 | Channel | `main`; npm latest lags behind main |
 | Published versions | `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1 |
 | main / published tool surface | **23 / 17** (main) · **19 / 15** (published) |
-| Pending changesets | **116** |
+| Pending changesets | **117** |
 | Not on npm yet | two-track demos, `useComposition` / `composition@4`, `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1`, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner |
 
 **Pre-release order**: consume changesets and bump → sync `GENERATOR_VERSION`, version footnotes, `server.json`, READMEs / install pages / this page → verify new capabilities and 23 tools on npm / unpkg → remove the "main not released" notice and update the deployed sites. Until every step is done, do not describe `main` capabilities as "published."

@@ -106,15 +106,13 @@
     <div class="v2-note">
       <div class="container">
         <p>
-          <strong>Vue 2.6 与生成产物：</strong>本站在 2.6 上运行的是 <code>@es-plus/vue2</code> 运行时与手写 Options API 页；
-          生成器产物（整页 CRUD / 片段 / 组合页）为 Vue 2.7 形状（片段默认 <code>&lt;script lang="ts"&gt;</code>），
-          在 Vue 2.6.14 + @vue/composition-api 1.7.2 下实测<strong>不可原样运行</strong>（先缺 TS loader，其次 <code>vue</code> 不导出
-          <code>defineComponent</code>/<code>ref</code>；@4 Page 还缺 <code>components</code> 注册，2.7 也需先修）。
-          组合工作台请到 <a href="https://main.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">主站运行实例</a> 查看；
-          2.6 需构建期映射 + <code>typescript:false</code>，或升级 Vue 2.7。评审见
-          <a href="https://github.com/liujiaao/es-plus/blob/main/ES-PLUS-VUE2-COMPOSITION-REVIEW.md" target="_blank" rel="noopener">Vue2 组合评审</a>；
-          两条主线总览见 <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。
-        </p>
+          <strong>Vue 2.6 与生成产物：</strong>本站在 2.6 上运行 <code>@es-plus/vue2</code> 运行时与手写 Options API 页；
+          生成器产物（整页 CRUD / 片段 / 组合）为 Vue 2.7 形状（片段默认 <code>&lt;script lang="ts"&gt;</code>），无映射时 as-is 不可原样运行。
+          <strong>本站 <router-link to="/demos/composition">/demos/composition</router-link> 即 C 映射实例</strong>：构建期
+          <code>vue$</code>→<code>@es-plus/vue2/vue26</code> + 生成时 <code>typescript:false</code>，已在 Vue 2.6.14 + @vue/composition-api 1.7.2 上真实运行；
+          Vue 2.7 原生（同样需处理 TS）；手写 <code>useComposition</code> 在 2.6 需传 <code>isRef</code> 或 plain handle。
+          评审见 <a href="https://github.com/liujiaao/es-plus/blob/main/ES-PLUS-VUE2-COMPOSITION-REVIEW.md" target="_blank" rel="noopener">Vue2 组合评审</a>；
+          两条主线总览见 <a href="https://main.esplus-ai.com/#/two-routes" target="_blank" rel="noopener">/two-routes</a>。        </p>
       </div>
     </div>
 

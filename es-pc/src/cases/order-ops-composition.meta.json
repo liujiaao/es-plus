@@ -60,14 +60,65 @@
       {
         "target": "vue2",
         "compiled": true,
-        "pageLines": 187
+        "pageLines": 188
       }
     ],
     "esEui": {
       "vue": "2.6.14",
       "compositionApi": "1.7.2",
       "verdict": "not-runnable-as-is",
-      "note": "Vue 2.6.14 + @vue/composition-api：es-eui 上 not-runnable-as-is（生成片段按 Vue 2.7 形状从 vue 导入 defineComponent/ref）；vue2 形状产物过 vue@2.7 compiler-sfc。"
+      "blockers": [
+        "typescript-default",
+        "vue-imports",
+        "ref-unwrap"
+      ],
+      "generatedVue2PageRegistersComponents": true,
+      "withMapping": {
+        "status": "verified",
+        "verifiedAt": "2026-12-18",
+        "site": "es-eui",
+        "route": "/demos/composition",
+        "runtime": {
+          "vue": "2.6.14",
+          "compositionApi": "1.7.2",
+          "elementUi": "2.15.14",
+          "hostShim": "@es-plus/vue2/vue26"
+        },
+        "mapping": {
+          "alias": "vue$ -> @es-plus/vue2/vue26 (packages/vue2/dist/vue26.js)",
+          "vueRuntimePin": "vue/dist/vue.runtime.esm.js -> es-eui/node_modules/vue (2.6.14)",
+          "typescript": false,
+          "generatedWith": "generate_composition({ target: 'vue2' }) + all fragment intents target:'vue2' + typescript:false",
+          "fingerprint": "13497b511fa8439d",
+          "componentsRegistered": true,
+          "components": [
+            "Filters",
+            "Orders",
+            "Edit",
+            "HostChart"
+          ],
+          "generator": "scripts/gen-eui-composition-demo.mjs",
+          "artifactsDir": "es-eui/src/components/composition/generated-vue2"
+        },
+        "e2e": {
+          "project": "subsite-eui",
+          "spec": "__tests__/e2e-runtime/tests/subsites.spec.ts",
+          "describe": "es-eui 组合工作台（Vue 2.6 映射实例）",
+          "command": "npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subsite-eui subsites.spec.ts",
+          "passed": 5,
+          "failed": 0,
+          "runAt": "2026-12-18"
+        },
+        "interactions": [
+          "生成页真实挂载：6 行数据 + slot 页头 + canonical 指回主站 + 左栏当前项 + as-is/映射边界文案",
+          "查询 → reload；重置回 6 行；请求经宿主 mock httpRequest",
+          "guard 拦截 processing 行；pending 行编辑 → 弹窗 → 确定 → PUT → 关闭 → 表格刷新",
+          "行「刷新图表」→ HostChart.refresh 计数 +1；图表 emit → 页面事件 chart-point-click",
+          "代码 tabs / verify 证据 / 映射证据；离开页面恢复全局 httpRequest（不泄漏 OrderOps mock）"
+        ],
+        "note": "as-is（未启用构建期映射）仍 not-runnable-as-is；本证据只证明 C 映射路径（Vue 2.6 + @es-plus/vue2/vue26 + typescript:false）。Vue 2.7 原生且同样需处理 TS；映射版生成页无 useComposition/debug。"
+      },
+      "note": "Vue 2.6.14 + @vue/composition-api：as-is not-runnable（片段默认 TS、2.6 的 vue 不导出 defineComponent/ref；手写 useComposition 需 isRef/plain handle）。P0 已修 @4 Page components；C 方案（vue$→@es-plus/vue2/vue26 + typescript:false）已在 es-eui /demos/composition 真实运行（见 withMapping）；Vue 2.7 原生且同样需处理 TS。"
     },
     "esPc": {
       "status": "running",
@@ -79,7 +130,7 @@
     "generatedDir": "docs/demos/composition/generated",
     "sourceIntent": "docs/demos/composition/intent.json",
     "e2e": "composition-demo.spec.ts",
-    "claim": "主站真实运行 + e2e；es-pc 同 plan 的 antdv 生成页真实运行（子站 claim 按守则封顶 compile）；es-eui 实测 not-runnable-as-is。"
+    "claim": "主站真实运行 + e2e；es-pc 同 plan 的 antdv 生成页真实运行（子站 claim 按守则封顶 compile）；es-eui（Vue 2.6）as-is not-runnable，经 @es-plus/vue2/vue26 映射 + typescript:false 的 /demos/composition 真实运行（withMapping e2e）；2.7 原生。"
   },
   "evidence": {
     "verify": "docs/demos/composition/verify.json",

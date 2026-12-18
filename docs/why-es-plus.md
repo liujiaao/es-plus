@@ -341,7 +341,7 @@ ES-Plus 不是「另一个组件库」，它是**一层声明式 DSL**。这层 
 - **能力有硬差异**：`virtual` 仅 Vue 3；`editConfig` 等行内编辑仅 vxe；AntDV / Vue2 没有虚拟滚动；复杂表格能力（树、展开、合并、导出）主要走 `engine: 'vxe'`；
 - **视觉随组件库**：Element Plus、Ant Design Vue、Element UI 的视觉规范不同，不做像素级对齐。
 
-Vue 2 的具体边界见 [§5.5](#5-5-自由组合-composition-4-usecomposition) 与 [Vue 2 指南](/guide/vue2)：**@es-plus/vue2` 运行时与手写 Options API 兼容 Vue 2.6；**生成器产物（整页 CRUD / 片段 / 组合）是 Vue 2.7 形状**（`defineComponent`/`ref` 来自 `'vue'`，片段默认 `<script lang="ts">`），2.6 上运行需构建期映射 + `typescript:false`/TS loader；组合页另有 @4 `Page.vue` 缺 `components` 的待修缺陷（升级 2.7 也需修）。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。**
+Vue 2 的具体边界见 [§5.5](#5-5-自由组合-composition-4-usecomposition) 与 [Vue 2 指南](/guide/vue2)：**`@es-plus/vue2` 运行时与手写 Options API 兼容 Vue 2.6/2.7**；**生成器产物（整页 CRUD / 片段 / 组合）是 Vue 2.7 形状**（`defineComponent`/`ref` 来自 `'vue'`，片段默认 `<script lang="ts">`）：Vue 2.7 原生（需 `typescript:false` 或 TS loader）；Vue 2.6 需构建期 `vue$`→`@es-plus/vue2/vue26` 映射 + `typescript:false`（C 方案，es-eui `/demos/composition` 已实测运行）；无映射时 as-is 不可运行。@4 Page 缺 `components` 已修（P0）；手写 `useComposition` 在 2.6 需传 `isRef` 或 plain handle。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。
 
 ### 4.4 AI 原生：协议级标准化
 
@@ -554,8 +554,8 @@ const page = useComposition({
 |---|---|---|
 | 主站（Vue 3 + Element Plus） | 真实运行 | 生成式组合 + 手写 `useComposition` 等价页均有 e2e |
 | es-pc（Vue 3 + Ant Design Vue） | 真实运行 | 同一 OrderOps 生成页运行；`pc-composition.spec.ts` 有 e2e |
-| Vue 2 生成物 | 仅编译 | Vue 2 生成页是 **Vue 2.7 形状的 Options API 内联页**（无 `useComposition` / debug），过编译，未在 es-eui 浏览器运行 |
-| es-eui（Vue 2.6.14 + `@vue/composition-api` 1.7.2） | **not-runnable-as-is** | 实测阻塞按顺序：① 片段默认 `<script lang="ts">` 而 es-eui 无 TS 管线；② 片段从 `'vue'` 导入 `defineComponent`/`ref`（Vue 2.7 形状），2.6 的 `vue` 不导出；③ @4 `Page.vue` 缺 `components` 注册（升级 2.7 也坏）；④ composition-api ref 无 `__v_isRef`（sealed，补不上），手写 `useComposition` 不解包。**2.6 需构建期映射 + `typescript:false`；升级 2.7 也需先修 ③；生成器当前没有映射选项**。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` |
+| Vue 2 生成物 | 已运行（2.7 原生 / 2.6 映射） | Vue 2 生成页是 **Vue 2.7 形状的 Options API 内联页 + composition-api 片段**（无 `useComposition` / debug）；P0 修 `components` 后：Vue 2.7 原生可运行（需 `typescript:false` 或 TS loader）；Vue 2.6 经 `vue$`→`@es-plus/vue2/vue26` + `typescript:false` 在 es-eui `/demos/composition` 真实运行（C） |
+| es-eui（Vue 2.6.14 + `@vue/composition-api` 1.7.2） | **as-is not-runnable；C 映射已运行** | 实测：① 片段默认 `<script lang="ts">` 而 es-eui 无 TS 管线；② 片段从 `'vue'` 导入 `defineComponent`/`ref`，2.6 的 `vue` 不导出；③ composition-api ref 无 `__v_isRef`（`isRef()=true`、sealed），手写 `useComposition` 默认不解包（传 `isRef` / plain handle 后 `refreshCalls=1`）；④ @4 `Page.vue` 缺 `components` **已修（P0）**。生成页 as-is 阻塞：`typescript-default` / `vue-imports`；C：`vue$`→`@es-plus/vue2/vue26` + `typescript:false` → `/demos/composition` 真实运行（withMapping verified，`subsites.spec.ts`）；2.7 原生但同样需处理 TS。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` |
 
 **边界**：不是任意画布 / BI 大屏 / 拖拽编排；不做多页壳 / 路由 / 登录；多表主从有契约与单测、配方 5 有示例，组合工作台示例以单表 + component + slot 为主；`composition-ai` 仍是 partial（AI 画廊暂无 `origin=ai` 的冻结组合案例）。
 
@@ -696,7 +696,7 @@ matrix:
 
 它证明的是：**这 6 种组合下，生成器发出的代码能通过 `vite build`**。它**不**证明运行时行为、后端联调或业务正确——那些由浏览器 e2e、单测、eval 与人工 review 分别覆盖。第一次跑这个矩阵时，vue2 sfc 模式确实挂过（暴露了一个 import 提取 bug），修完后保持通过。
 
-**浏览器 e2e（示例与交互真的跑）**：主站有 `crud-demo.spec.ts`（整页 CRUD 完整故事）、`composition-demo.spec.ts`（组合工作台 + 手写等价页 + debug）、`guide-pages.spec.ts`（`/two-routes`、`/capabilities`、组合指南、AI 交付页）、`ai-gallery.spec.ts`（按案例 claim 执行）、`subsites.spec.ts` 等；es-pc 有 `pc-composition.spec.ts`（AntDV 组合生成页真实运行）。**es-eui 没有组合页运行 e2e**——因为 Vue 2.6 下不可直接运行，这一点在能力地图 `composition-three-end` 里标为 `partial`，不拿主站结果冒充三端都跑过。
+**浏览器 e2e（示例与交互真的跑）**：主站有 `crud-demo.spec.ts`（整页 CRUD 完整故事）、`composition-demo.spec.ts`（组合工作台 + 手写等价页 + debug + mock 泄漏回归）、`guide-pages.spec.ts`（`/two-routes`、`/capabilities`、组合指南、AI 交付页）、`ai-gallery.spec.ts`（按案例 claim 执行）、`subsites.spec.ts` 等；es-pc 有 `pc-composition.spec.ts`（AntDV 组合生成页真实运行）；es-eui 有映射版组合页真实交互 e2e（`subsites.spec.ts`，Vue 2.6 + `@es-plus/vue2/vue26` + `typescript:false`）；Vue 2.7 生成页有真挂载 e2e（`vue2-order-ops.spec.ts`，6 passed；vue2 project 46 passed）。能力地图 `composition-three-end` 仍标 `partial`（2.6/2.7 都需 TS 设置，2.6 还需映射；不是 as-is 开箱即用），不把主站结果冒充「无需配置三端都跑」。
 
 ### 7.5 评测：四口径、日期与语料身份
 
@@ -733,7 +733,7 @@ matrix:
 
 ### 7.7 发布态：main 未发布
 
-**当前 `main` 未发布**，这是理解本文所有能力的前提（单源：`docs/product/release-state.json`，`checkedAt: 2026-12-17`）：
+**当前 `main` 未发布**，这是理解本文所有能力的前提（单源：`docs/product/release-state.json`，`checkedAt: 2026-12-18`）：
 
 | 项 | 当前事实 |
 |---|---|
@@ -741,7 +741,7 @@ matrix:
 | published 版本 | `@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1 |
 | published 工具面 | **19 个工具 / 15 个前门**（`npx @es-plus/mcp-server` 装到的是这一版） |
 | main 工具面 | **23 个工具 / 17 个前门** |
-| 未消费 changesets | **116 份**（截至 2026-12-17 核对） |
+| 未消费 changesets | **117 份**（截至 2026-12-18 核对） |
 | 尚未随 npm 发布的能力 | 两条主线演示（`/two-routes`、`/demos/crud`、`/demos/composition`）、`useComposition` / `composition@4`、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1`、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅等 |
 
 **这意味着**：
@@ -811,7 +811,7 @@ matrix:
 - ✅ **中后台 / 管理系统 / 数据中台 / 内部工具** —— 这是它的本命场景
 - ✅ **CRUD 页面多（经验值 ≥ 10 个）** —— 配置层的摊薄开始明显（经验判断，不是实测拐点）
 - ✅ **标准 CRUD 页 + 少量非标多区块页** —— 标准页走整页 CRUD，非标页走自由组合（stack/grid/tabs + component/slot + useComposition），不必在低代码平台与手写之间二选一
-- ✅ **同时维护 Vue 2 / Vue 3 或多 UI 栈** —— 同一份配置 / pageSchema 复用，按端适配；注意 @es-plus/vue2` 运行时与手写 Options API 兼容 Vue 2.6；**生成器产物（整页 CRUD / 片段 / 组合）是 Vue 2.7 形状**（`defineComponent`/`ref` 来自 `'vue'`，片段默认 `<script lang="ts">`），2.6 上运行需构建期映射 + `typescript:false`/TS loader；组合页另有 @4 `Page.vue` 缺 `components` 的待修缺陷（升级 2.7 也需修）。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。
+- ✅ **同时维护 Vue 2 / Vue 3 或多 UI 栈** —— 同一份配置 / pageSchema 复用，按端适配；注意 **`@es-plus/vue2` 运行时与手写 Options API 兼容 Vue 2.6/2.7**；**生成器产物（整页 CRUD / 片段 / 组合）是 Vue 2.7 形状**（`defineComponent`/`ref` 来自 `'vue'`，片段默认 `<script lang="ts">`）：Vue 2.7 原生（需 `typescript:false` 或 TS loader）；Vue 2.6 需构建期 `vue$`→`@es-plus/vue2/vue26` 映射 + `typescript:false`（C 方案，es-eui `/demos/composition` 已实测运行）；无映射时 as-is 不可运行。@4 Page 缺 `components` 已修（P0）；手写 `useComposition` 在 2.6 需传 `isRef` 或 plain handle。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。
 - ✅ **团队规模 3+ 人，需要统一 CRUD 规范** —— 配置驱动天然收敛
 - ✅ **用 Claude Code / Cursor / Cline 等 AI 编程工具，且要求可审可改** —— MCP + 契约 + verify + eval；注意 main 未发布与 published 工具面差异
 - ✅ **后端协议多样、字段不统一** —— `configTableOut` + `defineCrudService`
@@ -828,7 +828,7 @@ matrix:
 - ❌ **需要移动端卡片模式 / 严格键盘网格 / 像素级三端一致** —— 不在当前能力内
 - ❌ **想要 AI 自由生成任意界面 / 全栈应用 / 营销页** —— 用 AI 页面生成器或 coding agent 更合适
 - ❌ **需要完整后台外壳**（登录 / 菜单 / 路由守卫 / 多页壳）—— ES-Plus 是库，不生成后台（可用 Admin 模板做壳）
-- ❌ **Vue 2.6 项目且现在就要运行生成产物/组合页** —— es-eui 实测 `not-runnable-as-is`；生成产物为 2.7 形状 + TS，需构建期映射 + `typescript:false` 或升级 Vue 2.7（升级也要先修 @4 Page 的 `components` 注册）
+- ❌ **Vue 2.6 项目且既不愿升级 2.7、也不愿在构建期把 `vue$` 映射到 `@es-plus/vue2/vue26`** —— 生成产物 as-is 不可运行；愿意做映射 + `typescript:false` 则走 C（es-eui `/demos/composition` 已实测）；纯手写 Options API / 运行时不受影响
 - ❌ **不接受配置驱动 / 不愿意做 review 与验证** —— 配置文件成为评审对象，这个习惯要么建立，要么别引入
 
 ### 9.3 中性场景（看具体情况）

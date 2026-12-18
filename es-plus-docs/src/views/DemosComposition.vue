@@ -485,20 +485,29 @@
             <code>wires</code> 逐字相同，产物包名与 UI 组件按端适配。
           </p>
           <p class="dc-p dc-p--tight">
-            <strong>es-eui（Vue 2）结论：当前不能原样运行</strong>（<span class="dc-bad">not-runnable-as-is</span>）。
-            实测：es-eui 是 <code>vue {{ artifacts.compat.esEui.vue }}</code> +
+            <strong>es-eui（Vue 2.6）结论：as-is 不能原样运行</strong>（<span class="dc-bad">not-runnable-as-is</span>）；
+            <strong>C 方案（host 映射）已真实运行</strong>。实测：es-eui 是 <code>vue {{ artifacts.compat.esEui.vue }}</code> +
             <code>@vue/composition-api {{ artifacts.compat.esEui.compositionApi }}</code>；
             <code>vue.defineComponent = {{ artifacts.compat.esEui.vueExports.defineComponent }}</code>、
             <code>vue.ref = {{ artifacts.compat.esEui.vueExports.ref }}</code>；
-            composition-api 的 ref 没有 <code>__v_isRef</code>，把这种 ref 交给真实
+            composition-api ref 没有 <code>__v_isRef</code>（<code>isRef()=true</code>）：交给真实
             <code>useComposition</code> 时 <code>refresh()</code> 调用次数为
-            <code>{{ artifacts.compat.esEui.useCompositionRefProbe.withoutVIsRef.refreshCalls }}</code>（带
-            <code>__v_isRef</code> 的 Vue 2.7 形状 ref 为
-            <code>{{ artifacts.compat.esEui.useCompositionRefProbe.withVIsRef.refreshCalls }}</code>）。
+            <code>{{ artifacts.compat.esEui.useCompositionRefProbe.compApiRef.refreshCalls }}</code>，传
+            <code>isRef</code> 后为 <code>{{ artifacts.compat.esEui.useCompositionRefProbe.compApiRefWithIsRef.refreshCalls }}</code>，
+            plain handle 为 <code>{{ artifacts.compat.esEui.useCompositionRefProbe.plainHandle.refreshCalls }}</code>。
             同 plan 生成的 vue2 片段从 <code>'vue'</code> 导入
-            <code>{{ artifacts.compat.esEui.generatedVue2FragmentImports.join(' / ') }}</code>（Vue 2.7 形状），
-            es-eui 的 Vue 2.6 解析不到；vue2 组合页本身是 Options API 内联接线（不用 useComposition，guard 用
-            <code>@es-plus/vue2</code> 的 <code>evalExpr</code>），阻塞点在片段导入。
+            <code>{{ artifacts.compat.esEui.generatedVue2FragmentImports.join(' / ') }}</code>（Vue 2.7 形状）；
+            @4 <code>Page.vue</code> 缺 <code>components</code> 已由 P0 修复（当前注册
+            <code>{{ artifacts.compat.esEui.generatedVue2PageComponents.join(' / ') }}</code>，未注册
+            <code>{{ artifacts.compat.esEui.generatedVue2UnregisteredComponents.length }}</code> 个）。
+            生成页 as-is 阻塞：<code>{{ artifacts.compat.esEui.pageBlockers.join(' / ') }}</code>；手写 useComposition 另需 isRef / plain handle（<code>{{ artifacts.compat.esEui.handwrittenBlockers.join(' / ') }}</code>）。
+          </p>
+          <p v-if="artifacts.compat.esEui.withMapping" class="dc-p dc-p--tight">
+            <strong>映射版实测（C）</strong>：es-eui 保持 Vue 2.6，构建期把 <code>vue$</code> 映射到
+            <code>@es-plus/vue2/vue26</code>、生成时 <code>typescript:false</code>；
+            <a href="https://esui.esplus-ai.com/#/demos/composition" target="_blank" rel="noopener">es-eui /demos/composition</a>
+            真实运行（{{ artifacts.compat.esEui.withMapping.status }} · {{ artifacts.compat.esEui.withMapping.e2e?.test || 'e2e' }} ·
+            {{ artifacts.compat.esEui.withMapping.verifiedAt }}）。as-is 仍不可运行；Vue 2.7 原生且同样需处理 TS。
           </p>
           <ul class="dc-list">
             <li v-for="(r, i) in artifacts.compat.esEui.requirements" :key="i">{{ r }}</li>

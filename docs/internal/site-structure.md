@@ -13,9 +13,9 @@
 | # | 骨架 | 内容 | 三站现状 |
 | --- | --- | --- | --- |
 | 1 | 首页 | 双主线定位（一份配置，两条主路）+ 首屏证据 + 渲染端身份 + 4 承诺卡（整页 CRUD / 自由组合 / 三端按端适配 / AI 可验证交付） | ✅ 三站（子站 H1 保留品牌定位句） |
-| 2 | 两条主线 | `/two-routes` 决策表；`/demos/crud` 整页 CRUD 完整故事；`/demos/composition` 自由组合工作台；`/guide/composition`、`/advanced/use-composition` | ✅ 主站；es-pc 组合工作台链主站/本端示例；es-eui 组合以本地高级联动 + 片段拼装 + 画廊为主（Vue2 组合工作台未上线，如实标注） |
+| 2 | 两条主线 | `/two-routes` 决策表；`/demos/crud` 整页 CRUD 完整故事；`/demos/composition` 自由组合工作台；`/guide/composition`、`/advanced/use-composition` | ✅ 主站；es-pc 组合工作台链主站/本端示例；es-eui 本地 `/demos/composition` 为 Vue 2.6 映射运行实例（`@es-plus/vue2/vue26` + `typescript:false`）；as-is 不可运行仍如实标注 |
 | 3 | 整页 CRUD | 完整指南 / 完整示例 / 旗舰案例 / AI 一句话成页；es-pc 完整示例 = EsCrudPage、es-eui = EsCrudPage | ✅ 三站 |
-| 4 | 自由组合 | 组合指南 / 组合工作台 / useComposition / 片段拼装 / 组合画廊（18 例仅事实检视） | ✅ 主站；es-pc 链主站；es-eui 本地组合/片段/画廊 |
+| 4 | 自由组合 | 组合指南 / 组合工作台 / useComposition / 片段拼装 / 组合画廊（18 例仅事实检视） | ✅ 主站；es-pc 链主站；es-eui 本地映射运行实例（/demos/composition）+ 片段/画廊 |
 | 5 | AI 原生 | AI 工坊 / 可验证交付 / MCP / CLI / 案例画廊（origin·本端 claim）/ 工具工作流 / 评测 / 三栏对照 | ✅ 三站（主站最全；子站链主站 canonical） |
 | 6 | 组件 | 组件总览 / EsForm / EsTable / EsDialog / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
 | 7 | 迁移与上线 / 对比与关于 | Vue2 指南 / AntDV 适配 / 迁移 / 权限 i18n / Schema 接入 / Vue2 EOL / 上线检查 / 版本矩阵；对比（含护城河）/ 路线图 / FAQ / 变更 / 贡献 | ✅ 主站；子站按端裁剪并链主站 |
@@ -44,7 +44,7 @@
 
 ### `es-eui`（Vue 2 + Element UI）
 
-- **路由**：hash 路由；38 个静态页（`/component/installation`、`/component/quickstart` 改为重定向，不再作为页面）
+- **路由**：hash 路由；39 个静态页（`/component/installation`、`/component/quickstart` 改为重定向，不再作为页面）；`/demos/composition` 为 Vue 2.6 映射运行实例（`duplicate:true`，canonical 指回主站）
 - **导航**：顶栏 7 项（首页 / 两条主线(主站) / 快速开始 / 组件 / AI 原生 / 对比 / Playground）+ 左栏 **7 组**（`utils/nav-groups.js`，与主站同名同序）+ 右栏 TOC
 - **左栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于
 - **H1 口径**：品牌定位句（`brand.positioning` 单源）
@@ -73,7 +73,7 @@ main.staticPages = 21
 main.navTargets = 46
 main.i18nKeys = 1
 es-pc.staticPages = 30
-es-eui.staticPages = 38
+es-eui.staticPages = 39
 <!-- structure-facts:end -->
 ```
 

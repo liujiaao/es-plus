@@ -287,17 +287,21 @@
       "domain": "composition",
       "capability": "组合页三端运行（Vue3 EP / Vue3 AntDV / Vue2）",
       "status": "partial",
-      "summary": "主站（Vue 3 + Element Plus）已运行生成式组合与手写 useComposition；es-pc（Ant Design Vue）已真实运行同一 OrderOps 生成页；Vue2 生成页为 Vue 2.7 形状的 Options API 内联页并过编译；es-eui（Vue 2.6.14 + @vue/composition-api 1.7.2）实测 not-runnable-as-is：片段从 'vue' 导入 defineComponent / ref（Vue 2.7 形状），且 composition-api 的 ref 无 __v_isRef，手写 useComposition 不会解包。",
+      "summary": "主站（Vue 3 + Element Plus）与 es-pc（Ant Design Vue）真实运行生成式组合/手写 useComposition；Vue2 生成页是 Vue 2.7 形状的 Options API 内联页（片段为 composition-api，from 'vue'）；P0 已修 @4 Page 缺 components 与 target 继承。es-eui（Vue 2.6.14 + @vue/composition-api 1.7.2）保持 Vue 2.6，经构建期 vue$→@es-plus/vue2/vue26 映射 + typescript:false 已在 /demos/composition 真实运行（C，e2e）；无映射时 as-is 仍 not-runnable-as-is（片段默认 TS、2.6 的 vue 不导出 defineComponent/ref、手写 useComposition 需 isRef/plain handle）。",
       "demo": "/demos/composition",
       "docs": "/guide/composition",
       "evidence": [
-        "e2e: __tests__/e2e-runtime/tests/composition-demo.spec.ts (主站运行 + compat 断言)",
-        "data: docs/demos/composition/compat.json",
-        "test: packages/shared/__tests__/composition-v4-emit.spec.ts",
-        "test: packages/adapter-antdv/__tests__/composition-runtime.spec.ts",
-        "e2e: __tests__/e2e-runtime/tests/pc-composition.spec.ts（es-pc AntDV 生成页真实运行）"
+        "e2e: __tests__/e2e-runtime/tests/composition-demo.spec.ts (主站运行 + mock 泄漏 + compat 断言)",
+        "e2e: __tests__/e2e-runtime/tests/pc-composition.spec.ts（es-pc AntDV 生成页真实运行）",
+        "e2e: __tests__/e2e-runtime/tests/subsites.spec.ts（es-eui Vue 2.6 映射版 /demos/composition 真实交互）",
+        "e2e: __tests__/e2e-runtime/tests/vue2-order-ops.spec.ts（Vue 2.7 生成页真挂载）",
+        "data: docs/demos/composition/compat.json（as-is 阻塞 + withMapping 证据）",
+        "test: packages/shared/__tests__/composition-v4-emit.spec.ts（components 注册/唯一名）",
+        "test: packages/core/__tests__/composition-runtime.spec.ts（isRef / plain handle）",
+        "test: packages/mcp-server/__tests__/generate-composition.spec.ts（target 继承）",
+        "test: packages/adapter-antdv/__tests__/composition-runtime.spec.ts"
       ],
-      "boundary": "状态为部分：Vue2 端在 es-eui 不可直接运行，需要升级到 Vue 2.7，或由宿主构建期把片段导入映射到 @vue/composition-api / 解包 ref（生成器目前没有该选项）；Vue2 生成页是 Options API 内联页（无 useComposition / debug），vue2 页面弹窗只支持 mode: 'component'；三端是同一契约可编译运行，不是视觉一致；Vue2 已 EOL。"
+      "boundary": "状态保持 partial：2.6 不是 as-is 开箱即用 —— 需 host 映射（vue$→@es-plus/vue2/vue26）+ typescript:false（或 TS loader）；2.7 原生但也需 typescript:false 或 TS loader；手写 useComposition 在 2.6 需传 isRef 或 plain handle（composition-api ref 被 Object.seal、补不了 __v_isRef）；生成页是 Options API 内联页（无 useComposition / debug），片段是 composition-api；vue2 弹窗只支持 mode:'component'；三端是同一契约可编译运行，不是视觉一致；Vue2 已 EOL。"
     },
     {
       "id": "composition-ai",

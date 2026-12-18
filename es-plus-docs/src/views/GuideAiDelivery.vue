@@ -666,7 +666,7 @@ const moats = [
   {
     title: '两条主线 + 逃生舱',
     evidence: '整页 CRUD 不锁死：非标页面可走自由组合（stack / grid / tabs + component / slot / wires / guard），可手写 useComposition，也可 render / 原生 / 片段拼装。',
-    risk: '组合只到受限布局，不是任意画布；组合工作台主站与 es-pc（AntDV）已运行，但 es-eui（Vue 2.6 + composition-api）实测 not-runnable-as-is（Vue 2.7 形状的片段与 ref 解包差异）；handoff / claim / eject 仅整页 CRUD；不能把它说成「任意布局编排」。',
+    risk: '组合只到受限布局，不是任意画布；组合工作台主站与 es-pc（AntDV）已运行；es-eui 保持 Vue 2.6，经 @es-plus/vue2/vue26 映射 + typescript:false 的 /demos/composition 已真实运行，但无映射时 as-is 仍 not-runnable-as-is（片段默认 TS、2.6 的 vue 不导出 Composition API；手写 useComposition 需 isRef/plain handle）；handoff / claim / eject 仅整页 CRUD；不能把它说成「任意布局编排」。',
   },
   {
     title: '迁移与离线路径',

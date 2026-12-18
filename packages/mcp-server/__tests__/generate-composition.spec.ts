@@ -368,3 +368,139 @@ describe("P1-4b-2c — generate_composition @4（component/slot/layout/guard）"
     expect((res.structuredContent as any).contract).toBe("es-plus.composition@3");
   });
 });
+
+/**
+ * P0 — 页面 `target` 向下继承（Vue2 组合）：
+ * 片段场景 schema 的 `target` 带 `.default('vue3')`，先 parse 会把「没写 target」变成显式 vue3。
+ * handler 必须在 parse **之前**判断原始 intent 是否带 target；未带且页面声明了 target 时注入。
+ * 显式不同 target 仍由 planComposition / normalizeCompositionPlanV4 报原混装错误；standalone
+ * `generate_table/form/dialog` 的 schema 默认值不变。
+ */
+describe("P0 — generate_composition target 继承（vue2 页面一改全改）", () => {
+  const tool = capture();
+
+  it("页面 target=vue2 + 节点 intent 不写 target：@4 继承成功（components 注册 + 2.7 形状 warning + 回放一致）", async () => {
+    const res = await call(tool, {
+      name: "Vue2Ops",
+      target: "vue2",
+      nodes: [
+        { id: "filters", kind: "fragment", scene: "form", intent: { fields: [field("keyword", "关键字")], context: "query", buttons: "query" } },
+        {
+          id: "orders",
+          kind: "fragment",
+          scene: "table",
+          intent: { fields: [field("name", "姓名"), field("status", "状态", "Select")], rowButtons: [{ key: "edit", name: "编辑" }] },
+        },
+        { id: "edit", kind: "fragment", scene: "dialog", intent: { fields: [field("name", "姓名")], mode: "component" } },
+        {
+          id: "chart",
+          kind: "component",
+          component: "HostChart",
+          importFrom: "@/components/HostChart",
+          manifest: { exposes: ["refresh"], emits: ["point-click"] },
+        },
+      ],
+      layout: { type: "stack", regions: [{ id: "main", children: ["filters", "orders", "edit", "chart"] }] },
+    });
+    expect(res.isError, res.content[0].text).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.contract).toBe("es-plus.composition@4");
+    expect(env.target).toBe("vue2");
+    const page = env.page.code as string;
+    // vue2 Options API 页：片段 + 宿主组件全部注册（继承后节点 target=vue2，片段/页面来自同一目标）。
+    expect(page).toContain("components: { Filters, Orders, Edit, HostChart },");
+    expect(page).toContain("<script>");
+    expect(page).not.toContain("<script setup");
+    // 节点原始 intent 没写 target ⇒ 继承页面 vue2：片段仍是 2.7 形状（从 'vue' 导入）且默认 TS。
+    const fragments = (env.nodes as any[]).map((n) => n.files[0].code as string);
+    expect(fragments).toHaveLength(3);
+    expect(fragments.every((code) => code.includes("from 'vue'"))).toBe(true);
+    expect(fragments.some((code) => code.includes('lang="ts"'))).toBe(true);
+    // 契约 warning 进入结构化信封与文本。
+    const warnings = (env.warnings as string[]).join("\n");
+    expect(warnings).toContain("Vue 2.7 形状");
+    expect(warnings).toContain("typescript:false");
+    expect(warnings).toContain("@es-plus/vue2/vue26");
+    expect(warnings).toContain("vue$");
+    expect(res.content[0].text).toContain("⚠️ Warnings:");
+    // read_page 来源回读 → 重放：继承后的 target 已落进计划，Page.vue 逐字节相同。
+    const read = buildReadPageResult({ code: page, label: "Page.vue" });
+    expect(read.kind).toBe("composition");
+    const replay = await call(tool, read.compositionPlan);
+    expect(replay.isError, replay.content[0].text).toBeFalsy();
+    expect((replay.structuredContent as any).page.code).toBe(page);
+  });
+
+  it("页面 target=vue2 + 节点 intent 不写 target：@3 legacy 也继承成功（不再误报 vue3 混装）", async () => {
+    const res = await call(tool, {
+      name: "Vue2Legacy",
+      target: "vue2",
+      nodes: [
+        { id: "orders", scene: "table", intent: { fields: [field("name", "姓名")], rowButtons: [{ key: "edit", name: "编辑" }] } },
+        { id: "edit", scene: "dialog", intent: { fields: [field("name", "姓名")], mode: "component" } },
+      ],
+    });
+    expect(res.isError, res.content[0].text).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.contract).toBe("es-plus.composition@3");
+    expect(env.target).toBe("vue2");
+    const page = env.page.code as string;
+    expect(page).toContain("components: { Orders, Edit },");
+    // @3 的 vue2 页沿用原 TS 语句：默认 <script lang="ts">（片段默认 typescript:true）。
+    expect(page).toContain('<script lang="ts">');
+    expect(page).not.toContain("<script setup");
+  });
+
+  it("节点显式写了不同 target：继承不覆盖，仍报原有混装错误（@4 与 @3）", async () => {
+    const v4 = await call(tool, {
+      target: "vue2",
+      nodes: [
+        { id: "orders", kind: "fragment", scene: "table", intent: { fields: [field("name", "姓名")], target: "vue2" } },
+        { id: "edit", kind: "fragment", scene: "dialog", intent: { fields: [field("name", "姓名")], mode: "component", target: "vue3" } },
+      ],
+      layout: { type: "stack", regions: [{ id: "main", children: ["orders", "edit"] }] },
+    });
+    expect(v4.isError).toBe(true);
+    expect(v4.content[0].text).toContain("target=vue3 与页面 target=vue2 不一致");
+
+    const legacy = await call(tool, {
+      target: "vue2",
+      nodes: [{ id: "orders", scene: "table", intent: { fields: [field("name", "姓名")], target: "vue3" } }],
+    });
+    expect(legacy.isError).toBe(true);
+    expect(legacy.content[0].text).toContain("target=vue3 与页面 target=vue2 不一致");
+  });
+
+  it("typescript:false 放片段 intent：继承 page target=vue2 后全 JS；standalone schema 默认仍是 vue3/TS", async () => {
+    const res = await call(tool, {
+      target: "vue2",
+      nodes: [{ id: "orders", kind: "fragment", scene: "table", intent: { fields: [field("name", "姓名")], typescript: false } }],
+      layout: { type: "stack", regions: [{ id: "main", children: ["orders"] }] },
+    });
+    expect(res.isError, res.content[0].text).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.target).toBe("vue2");
+    expect(env.page.code).toContain("components: { Orders },");
+    // 片段按 typescript:false 输出 JS（页面本身是 <script>）—— 断言产物代码而不是文本：
+    // 文本里的 Vue2 warning 会提到「默认 <script lang="ts">」。
+    const fragmentCode = (env.nodes as any[])[0].files[0].code as string;
+    expect(fragmentCode).toContain("<script>");
+    expect(fragmentCode).not.toContain('lang="ts"');
+    expect(fragmentCode).not.toContain("interface ");
+    // 页面 target 继承逻辑不改 standalone 场景 schema 的默认值（generate_table/form/dialog 行为不变）。
+    const standalone = SCENE_INTENT_SCHEMAS.table.parse({ fields: [field("name", "姓名")] });
+    expect(standalone.target).toBe("vue3");
+    expect(standalone.typescript).toBe(true);
+  });
+
+  it("页面不写 target：仍从首个节点显式 target 推断（vue2）；旧推断语义不变", async () => {
+    const res = await call(tool, {
+      nodes: [{ id: "orders", kind: "fragment", scene: "table", intent: { fields: [field("name", "姓名")], target: "vue2" } }],
+      layout: { type: "stack", regions: [{ id: "main", children: ["orders"] }] },
+    });
+    expect(res.isError, res.content[0].text).toBeFalsy();
+    const env = res.structuredContent as any;
+    expect(env.target).toBe("vue2");
+    expect(env.page.code).toContain("components: { Orders },");
+  });
+});

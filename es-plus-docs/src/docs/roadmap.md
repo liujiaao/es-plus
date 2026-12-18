@@ -44,7 +44,7 @@
 1. **文档线（why / comparison / roadmap + 英文核心页）**：中文 `why-es-plus` 按当前事实重写（两条主线、composition@4 / useComposition、artifact@3 / patch@1 / host-protocol@1 / verify、handoff 仅整页 CRUD、eval 四口径、发布态、工具面 23/17 vs published 19/15、Vue2 组合边界、迁移边界）；`comparison`、`roadmap` 精修；英文侧新增 `comparison.en.md`、`roadmap.en.md` 并同步 `why-es-plus.en.md`（语言切换、搜索、llms 镜像）。**本批已完成（2026-12-18）**；外部竞品定位的核对日期仍为 2026-12-17，发布前按官方文档复核。
 2. **迁移案例 + benchmark 刷新**：已补可复核的真实迁移案例 —— 「Vue 2 + Element UI 老 ERP 商品页 → es-plus 配置」（[迁移指南](/guide/migration)），基于真实资产 `legacy-erp-api`（`origin=config`，非 AI），含旧契约 / 旧写法、Before/After、证据边界（旧页原始源码不在仓库）、可运行 e2e 与回退步骤；benchmark 已按 2026-12-18 fresh HEAD `8446b745` 复测刷新首屏口径（eval 仍沿用 2026-12-16 产物、未复跑，已如实标注），并修掉「实时准确率看片段看板」类错指。
 3. **AI 组合案例**：已补 `order-ops-composition`（composition@4，`origin=config`：手写 intent → 真实 `generate_composition` → 与工作台运行页逐字节一致的产物，可机械重放），AI 画廊现有 11 例（ai 2 / config 7 / handcrafted 2）；没有取得真实模型意图，故**不冒充 `origin=ai`**，`composition-ai` 保持 partial。
-4. **Vue2 组合兼容评审与改造**：es-eui（Vue 2.6.14 + `@vue/composition-api` 1.7.2）实测组合页 `not-runnable-as-is`；Vue 2 生成页是 Vue 2.7 形状的 Options API 页。正在评审「升级 Vue 2.7 / 构建期导入映射 / 保持如实不支持」的选项、成本与风险；**在决定落地前，能力地图、对比页与指南都按 `partial` / 「Vue2 组合待改造」如实标注**，不把主站 / es-pc 的运行结果说成三端都跑过。
+4. **Vue2 组合：P0+C 已落地（2026-12-18）**：P0 修 @4 Vue2 Page 缺 `components`、`generate_composition` target 继承、`useComposition.isRef`/plain handle、Vue2 warning；C 方案提供 `@es-plus/vue2/vue26`（host 映射）并在 es-eui 保持 Vue 2.6 真实运行 `/demos/composition`（`typescript:false` + `vue$`→shim，e2e `subsites.spec.ts`）；Vue 2.7 生成页真挂载 e2e `vue2-order-ops.spec.ts` 6 passed。能力地图 `composition-three-end` 仍为 `partial`（2.6/2.7 均需 TS 设置、2.6 还需映射；不是 as-is 开箱即用）；升级 2.7（A）未做。
 5. **首屏预算（剩余部分在库侧）**：站点侧已把 vxe、全量 Element Plus / AntDV / Element UI、指南正文与搜索索引移出首屏；2026-12-18 对 fresh HEAD `8446b745` 复测（读数、目标与回归线见 [基准页](/guide/benchmark)）。剩余大头是库侧底（主站 element-plus、es-pc 的 antd 与 icons、es-eui 的 Element UI 按需部分与库本体），站点侧再挤空间有限；es-eui 已进目标线，主站与 es-pc 未进线。
 6. **渲染性能测量装置**：目前没有。要落到「基准」两个字上，先要有固定设备、固定浏览器、固定数据规模的装置（首帧耗时、千行表格滚动帧率）。在装置存在之前，这一项不会有数字；能力地图 `perf-benchmark` 标为 roadmap。
 
@@ -52,7 +52,7 @@
 
 ### 需要人工 / 账号 / 环境（不在本仓库当前环境执行）
 
-1. **消费 changesets 并发版**：当前 **main 未发布**（单源 `docs/product/release-state.json`，`checkedAt: 2026-12-17`）。npm latest：`@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1；**116 份未消费 changeset**；published mcp 只有 **19 工具 / 15 前门**，published shared 2.0.0 仍是 composition@3 / artifact@2。发版后须同步 `GENERATOR_VERSION`、README、安装页、`server.json`、版本脚注与本页，再撤下「main 未发布」提示；并在 npm / unpkg 核对 `useComposition`、`patch@1`、`artifact@3`、`composition@4` 与 23 工具是否随包发布。
+1. **消费 changesets 并发版**：当前 **main 未发布**（单源 `docs/product/release-state.json`，`checkedAt: 2026-12-18`）。npm latest：`@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1；**116 份未消费 changeset**；published mcp 只有 **19 工具 / 15 前门**，published shared 2.0.0 仍是 composition@3 / artifact@2。发版后须同步 `GENERATOR_VERSION`、README、安装页、`server.json`、版本脚注与本页，再撤下「main 未发布」提示；并在 npm / unpkg 核对 `useComposition`、`patch@1`、`artifact@3`、`composition@4` 与 23 工具是否随包发布。
 2. **CI 远端**：workflow 文件已就绪（`e2e.yml`、`eval-llm.yml`、`deploy-docs.yml` 等），但本环境未触发或核对远端流水线运行；本批校验均为本地守卫 / 构建 / e2e，未验证 GitHub Actions 上的实际执行。
 3. **ai-relay 部署**：`infra/ai-relay` 尚未部署（需要目标环境与密钥）。
 4. **三站发布（线上仍是旧构建）**：三站已托管在 `main` / `antdv` / `esui.esplus-ai.com`（GitHub Pages，`deploy-docs.yml`），但 **2026-12-18 核对**线上仍是 P1 之前的旧构建：sitemap 无 `/two-routes`、`/demos/crud`、`/demos/composition`、`/capabilities`、`/guide/ai-delivery`，AI 画廊为 10 例、无 `order-ops-composition`。本批 P0/P1/P2 的站点内容与 dist 尚未发布上线；发布前需按顺序构建、跑 prerender / site shells / sitemap / llms，并核对线上版本与 sitemap。
@@ -61,7 +61,7 @@
 ### 尚未完成的产品 / 工程项
 
 - **AI 组合 origin 案例**：已有 `origin=config` 的 `order-ops-composition`；仍缺 `origin=ai` 的冻结组合案例，`composition-ai` = partial。
-- **Vue2 组合改造**：`composition-three-end` = partial；es-eui 2.6 `not-runnable-as-is`；Vue 2 生成页无 `useComposition` / debug。
+- **Vue2 组合（P0+C 已落地）**：`composition-three-end` = partial（2.6 需映射 + `typescript:false`，2.7 原生也需 TS 设置）；es-eui as-is `not-runnable-as-is`，C 映射版 `/demos/composition` 真实运行；生成页无 `useComposition` / debug；升级 2.7（A）未做。
 - **真实后端联调 demo**：`crud-backend` = partial；站点示例全部使用本地 mock；`defineCrudService` + 配方 10 给了接法，但没有可运行的真实后端演示。
 - **迁移案例与更广的迁移**：P2 已补一个可复核案例（`legacy-erp-api`，见 [迁移指南](/guide/migration)）；`migration-vue2` 仍为 partial —— 只覆盖包重命名、原生 Element → es-plus、Vue2 EOL；无其它 CRUD 框架 / 存量 SFC 自动迁移。
 - **渲染性能基准**：`perf-benchmark` = roadmap，没有装置与数字。
@@ -92,7 +92,7 @@
 | 通道 | `main`；npm latest 落后于 main |
 | published 版本 | `@es-plus/shared` 2.0.0、`@es-plus/mcp-server` 2.0.0、`@es-plus/vue3` 1.9.0、`@es-plus/core` 1.5.1 |
 | main / published 工具面 | **23 / 17**（main）· **19 / 15**（published） |
-| 未消费 changesets | **116** |
+| 未消费 changesets | **117** |
 | 未发布能力 | 两条主线演示、`useComposition` / `composition@4`、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1`、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅等 |
 
 **发布前顺序**：消费 changesets 并升版 → 同步 `GENERATOR_VERSION`、版本脚注、`server.json`、README / 安装页 / 本页 → 在 npm / unpkg 核对新能力与 23 工具 → 撤下「main 未发布」提示并更新线上站点版本。任一环节未做都不得把 main 能力说成「已发布」。

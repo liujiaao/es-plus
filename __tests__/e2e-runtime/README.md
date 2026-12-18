@@ -22,15 +22,20 @@ element-ui 的编译期 CJS `_interopRequireDefault(require('vue'))` 在 vitest 
 
 ```
 __tests__/e2e-runtime/
-  playwright.config.ts     # webServer 先 gen-fragments 再起 vue2/ 的 vite dev；单 chromium project
+  playwright.config.ts     # webServer 先 gen-fragments + gen-composition-page 再起 vue2/ 的 vite dev；单 chromium project
   vue2/                    # 真实 vite vue2 应用（fixture）
-    vite.config.ts         # 关键：alias vue→Vue 2.7（根 node_modules/vue 是 Vue 3！）+ 显式 Vue2 compiler-sfc + @vitejs/plugin-vue2-jsx
+    vite.config.ts         # 关键：alias vue→Vue 2.7（根 node_modules/vue 是 Vue 3！）+ 显式 Vue2 compiler-sfc + @vitejs/plugin-vue2-jsx + @ 别名
     fragments.html         # 片段 fixture 入口（CRUD 走 index.html）
+    order-ops.html         # Vue 2.7 生成组合页 fixture 入口（OrderOps / composition@4）
     scripts/gen-fragments.mjs  # 从 golden 语料现生成六份 vue2 片段到 src/fragments/（gitignore）
+    scripts/gen-composition-page.mjs  # 真实 generate_composition → Page.vue+3 片段+manifest 到 src/generated-composition/（gitignore）
     src/{main.ts,App.vue,schema.ts,backend.ts}          # CRUD fixture
     src/{fragments-main.ts,FragmentsApp.vue,fragments-backend.ts}  # 片段 fixture
+    src/{order-ops-main.ts,OrderOpsApp.vue,OrderOpsHost.vue,order-ops-backend.ts}  # 组合页宿主 + 请求栈
+    src/components/composition/HostChart.vue           # 组合页的宿主图表组件（refresh / point-click）
   tests/vue2-crud.spec.ts  # 列表加载 → 新增 → 编辑 → 删除
   tests/vue2-fragments.spec.ts  # 6 份生成片段：表格拉数/映射/formatter、表单、两种弹窗形态
+  tests/vue2-order-ops.spec.ts  # Vue 2.7 生成组合页：components 注册/6 行 GET/查询/guard/编辑 PUT/图表 refresh+emit/请求栈恢复
   table/                   # 表格交互 fixture（W4）：一台 dev server 服务两条腿
     vite.config.ts         # 默认解析（根 node_modules 的 vue 本来就是 Vue 3）
     src/main.ts            # ?lib=vue3|antdv 动态换库；?rows / ?local=0 / ?vxe=1
@@ -48,6 +53,17 @@ __tests__/e2e-runtime/
   ——生成出来的片段自身没有 `:http-request` prop，因此这同时是全局 `httpRequest` 兜底（AI-43）的运行时见证。
   六份片段由 `scripts/gen-fragments.mjs` 在 dev server 启动前现生成（build 缺失 / 语料非法 / fence 不符 → 逐条报错并 exit 1，
   不做兜底）；产物目录 `src/fragments/` 已进 `.gitignore`；`fragments-backend.ts` 按 URL 分流，未知 URL **抛错**。
+- **生成组合页 fixture（Vue 2.7，`vue2-order-ops.spec.ts`）**：在同一个 Vue 2.7.16 + Element UI + 真实 `@es-plus/vue2`
+  dist 夹具上挂载真实 `generate_composition({ target:'vue2', 所有 fragment intent target:'vue2', typescript:false })`
+  生成的 OrderOps 页（Page.vue + filters/orders/edit + HostChart）。`scripts/gen-composition-page.mjs` 在 dev server
+  启动前用**真实工具 handler**（`scripts/lib/front-door.mjs` 从 src 现打包、入参过工具自己的 zod shape）生成并落盘到
+  `src/generated-composition/`（gitignore；`--check` 可逐字节重放校验）；**不手抄、不手改生成物**。脚本同时断言
+  Page.vue 的 `components:` 注册覆盖全部 import 的组件（`Filters/Orders/Edit/HostChart`）——缺它 Vue 2 会把
+  片段/宿主组件当未知标签（生产构建静默空壳）。宿主 `OrderOpsApp` / `OrderOpsHost` 接住 `chart-point-click` / `save`
+  页面事件并显示计数；`order-ops-backend.ts` 提供内存后端（GET 筛选分页 / PUT 编辑）与**全局 `httpRequest` 请求栈**
+  （宿主 `created` 压栈、`destroyed` 出栈；栈空回落基线并拒绝，e2e 断言卸载后恢复）。命名避开 `vue2` project
+  的 `testIgnore` 子串，无需放宽忽略规则；`playwright.config.ts` 只做了 vue2 webServer 生成步骤 + 精确化 `testIgnore`
+  （把文档站 / es-pc 专属 spec 从 vue2 project 排除，见该文件注释）。
 - **Vue 2 JSX**：dialog composable 片段是 `.tsx`，由 `@vitejs/plugin-vue2-jsx` 编译。该插件 peer 依赖 Vue **2**，
   放进根 devDependencies 会因根 hoist 的 Vue 3 触发 ERESOLVE，故声明在 `packages/vue2/package.json`，
   `vite.config.ts` 用 `createRequire(packages/vue2/package.json)` 解析。

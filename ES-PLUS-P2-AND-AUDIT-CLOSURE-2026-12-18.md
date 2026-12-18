@@ -45,7 +45,7 @@
 ## 5. 未完成 / 外部 / 下一步
 
 1. **Vue2 改造**：等待 §3 决策；P0 修复（`components`/TS/target 继承）可立即排期；A/C 需拍板。
-2. **发布/部署**：主站 v2 未上线（子站 8 个外链实网 404）；三站线上仍旧构建；GitHub blob 404 待 push；`audit-external-live.mjs` 可作发布 gate。changesets 仍 116 未消费；**未发布**。
+2. **发布/部署**：主站 v2 未上线（子站 8 个外链实网 404）；三站线上仍旧构建；GitHub blob 404 待 push；`audit-external-live.mjs` 可作发布 gate。changesets 116 → 117（本批新增 Vue2 组合 P0+C changeset）；未发布；**未发布**。
 3. **AI 组合真实 origin=ai**：仍缺；需凭据/修复中继（`origin_not_allowed` 403）后真实模型写 composition intent → 冻结 → 登记；当前 `order-ops-composition` 诚实标 `origin=config`。
 4. **P2 余项**：英文 54 页未译（核心 3 篇已完成）、es-eui `/components` chrome、es-pc markdown 复制、画廊回放入口、`/ai-crud` 预设切预览、a11y 残余（库内小目标/标签对比度/重复 id/aria-current 等）、CLS、Firefox/Safari。
 5. **benchmark**：eval 未复跑（需 LLM key/中继）；快照已与 `last-accuracy.json` 对账；下次评测换读数时 `check:doc-numbers` 会要求同步更新 benchmark。

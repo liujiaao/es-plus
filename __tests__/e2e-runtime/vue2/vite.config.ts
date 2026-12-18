@@ -36,10 +36,15 @@ const vue2Compiler = vue2PkgRequire('vue/compiler-sfc')
 const vueJsxMod = vue2PkgRequire('@vitejs/plugin-vue2-jsx')
 const vueJsx = vueJsxMod.default || vueJsxMod
 
+// OrderOps 生成组合页（Vue 2.7 e2e）的 `@` 别名：生成的 Page.vue 用
+// `import HostChart from '@/components/composition/HostChart.vue'`（与站点/演示同一套
+// importFrom 约定）。只匹配 `@/...`，不会命中 `@es-plus/*` 等作用域包。
+const vue2Src = fileURLToPath(new URL('./src', import.meta.url)).replace(/\\/g, '/')
+
 export default defineConfig({
   plugins: [vue({ compiler: vue2Compiler as any }), vueJsx()],
   resolve: {
-    alias: [{ find: /^vue$/, replacement: vue2Runtime }],
+    alias: [{ find: /^vue$/, replacement: vue2Runtime }, { find: '@', replacement: vue2Src }],
     // 去重，确保整个依赖图只有一份 Vue 2.7 实例
     dedupe: ['vue'],
   },

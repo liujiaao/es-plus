@@ -68,6 +68,7 @@ npm i @es-plus/vue2 element-ui
 - [30 秒上手](https://esui.esplus-ai.com/quickstart/)
 - [核心案例](https://esui.esplus-ai.com/cases/)
 - [旗舰案例 · 合同审批工作台](https://esui.esplus-ai.com/flagship-approval/)
+- [组合工作台 · Vue 2 映射](https://esui.esplus-ai.com/demos/composition/)
 - [片段拼装仪表盘](https://esui.esplus-ai.com/fragment-dashboard/)
 - [原生 · 手写 · AI 三栏对照](https://esui.esplus-ai.com/native-vs-ai/)
 - [AI 工具链](https://esui.esplus-ai.com/theme/)

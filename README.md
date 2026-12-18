@@ -58,7 +58,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **LLM 产出配置，不产出代码** —— 通过 MCP 把 Schema/约定交给宿主 LLM（Claude Code / Cursor），它只输出一份 JSON
 - **库做校验** —— zod + JSON Schema 在编译前拦下非法配置，坏配置到不了产物
 - **确定性编译** —— 同一份配置永远编译出确定性产物；schema 模式 `pageSchema` 逐字节相同，wrapper/事件/组件按端适配（不是「三端字节级相同」）；golden 语料 × 确定性不变量 + esbuild 真语法解析在 CI 守着
-- **三端可运行** —— 同一份配置/同一 pageSchema 在 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue 运行；能力差异见三端矩阵，视觉随组件库，Vue2 存量示例仍在补齐
+- **三端可运行** —— 同一份配置/同一 pageSchema 在 Vue 3 + Element Plus、Vue 2 + Element UI、Vue 3 + Ant Design Vue 运行；能力差异见三端矩阵，视觉随组件库，Vue2 存量示例仍在补齐。**Vue 2 生成产物口径**：运行时 + 手写 Options API 直接支持 2.6/2.7；生成器产物是 Vue 2.7 形状 + 片段默认 TS —— 2.7 原生（设 `typescript:false` 或 TS loader），2.6 需构建期 `vue$`→`@es-plus/vue2/vue26` 映射 + `typescript:false`（C，es-eui `/demos/composition` 已实测；P0 已修 @4 Page `components` / target 继承 / `useComposition.isRef`）
 - **自由组合** —— `useComposition` 运行时 + `composition@4`（`Page.vue`：layout stack/grid/tabs + component/slot + wires/guard）；整页 CRUD 装不下的非标页面不被 DSL 锁死
 - **可验证交付** —— `artifact@3`（SHA-256/regionHashes/generator）、`patch@1`（`$id`/diff/nextHash）、`host-protocol@1`、`verify_artifact`、handoff/eject、eval/claim 阶梯（多数能力尚未发布，见上方发布态）
 
@@ -134,8 +134,9 @@ app.mount('#app')
 ### Vue 2 项目？
 
 ```bash
-npm install @es-plus/vue2 element-ui
-# Vue 2.6 还需要 @vue/composition-api
+npm install @es-plus/vue2 element-ui @vue/composition-api
+# Vue 2.6 必须装 @vue/composition-api；Vue 2.7 不需要 Vue.use，但当前 dist 仍静态 import，依赖树里需可解析
+# Vue 2.6 跑生成组合页：构建期 vue$ → @es-plus/vue2/vue26 + 生成时 typescript:false（见 packages/vue2/README.md）
 ```
 
 参见 [`@es-plus/vue2` README](./packages/vue2/README.md)，配置 API 与 Vue 3 版本完全一致。

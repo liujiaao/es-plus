@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import vue2 from '@vitejs/plugin-vue2'
 import dts from 'vite-plugin-dts'
+import { buildSync } from 'esbuild'
 import { resolve } from 'path'
 import { copyFileSync } from 'fs'
 import pkg from './package.json'
@@ -19,6 +20,46 @@ function copyVxeTypesAugment() {
         resolve(__dirname, 'src/vxe-types-augment.ts'),
         resolve(__dirname, 'dist/vxe-types-augment.d.ts')
       )
+    },
+  }
+}
+
+/**
+ * `@es-plus/vue2/vue26` —— Vue 2.6 宿主映射子路径（C 方案）的第二入口构建。
+ *
+ * 为什么不用 Vite lib 多入口：主入口是 `es + umd` 双格式，而 UMD 不支持多入口
+ * （Rollup 会报 "UMD and IIFE output formats are not supported for code-splitting builds"）。
+ * 这里沿用 packages/vue3 `buildResolver` 的做法：主构建结束后用 esbuild 单独产出
+ * 子路径的等价 ESM/CJS 两份产物，主入口的 es-plus-vue2.js / umd / style.css 完全不变。
+ *
+ * 产物：
+ *   dist/vue26.js   —— ESM（exports['./vue26'].import）
+ *   dist/vue26.cjs  —— CJS（exports['./vue26'].require）
+ *   dist/vue26.d.ts —— 由上面的 vite-plugin-dts 按 src/vue26.ts 生成（include 覆盖 src 下所有 .ts）
+ *   dist/vue26.*.map
+ *
+ * external：宿主必须共用同一份真实 Vue 与 @vue/composition-api（与主入口的 external 语义一致）。
+ * 特别是 `vue/dist/vue.runtime.esm.js` 必须保持为外部 ESM 导入（绕过宿主的 `vue$` 别名），
+ * 打包器会把它解析到宿主项目的 vue。
+ */
+function buildVue26HostShim() {
+  const shared = {
+    entryPoints: [resolve(__dirname, 'src/vue26.ts')],
+    bundle: true,
+    // 纯 ESM 互操作模块，无 Node 内建依赖；不注入 platform 特有代码
+    platform: 'neutral' as const,
+    target: 'es2018',
+    // 不内联：内联会产生独立 Vue / 独立 composition-api 注册表（同主入口 external 注释）
+    external: ['vue/dist/vue.runtime.esm.js', '@vue/composition-api'],
+    sourcemap: true,
+    logLevel: 'warning' as const,
+  }
+  return {
+    name: 'build-vue26-host-shim',
+    apply: 'build' as const,
+    closeBundle() {
+      buildSync({ ...shared, format: 'esm', outfile: resolve(__dirname, 'dist/vue26.js') })
+      buildSync({ ...shared, format: 'cjs', outfile: resolve(__dirname, 'dist/vue26.cjs') })
     },
   }
 }
@@ -47,6 +88,7 @@ export default defineConfig({
       noEmitOnError: false,
     }),
     copyVxeTypesAugment(),
+    buildVue26HostShim(),
   ],
   build: {
     target: 'es2018',

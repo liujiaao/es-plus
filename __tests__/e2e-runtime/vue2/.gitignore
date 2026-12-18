@@ -1,0 +1,3 @@
+# OrderOps 生成组合页（Vue 2.7 e2e）：由 scripts/gen-composition-page.mjs 在 dev server
+# 启动前从真实 generate_composition 输出落盘，不手抄、不提交（与 src/fragments/ 同模式）。
+src/generated-composition/

@@ -37,6 +37,11 @@
  *      （vue3/antdv：`@vue/compiler-sfc` 的 parse + compileScript + compileTemplate；
  *      vue2：`vue@2.7/compiler-sfc` 的 parse + compileTemplate）。只跑生成器不编译
  *      会漏掉「重复 `const` 声明」这类只差一个 id 就触发的产物错误。
+ *   ⑧ **vue2 页面必须注册全部子组件**（P0）：vue2 是 Options API，模板里的片段 / 宿主组件
+ *      不会自动注册 —— 漏 `components` 时子组件退化为未知标签（生产构建静默无警告）。
+ *      断言：`Page.vue` 里每个**默认导入**的本地名（片段 `./<id>.vue` 与宿主组件 importFrom）
+ *      都出现在 `components: { ... }` 里；具名导入（`evalExpr` 等）不参与，vue3/antdv 走
+ *      `<script setup>` 自动注册、不套这条。
  *
  * ## 驱动方式
  *
@@ -77,9 +82,44 @@ function fail(message) {
  */
 let vue3Compiler
 let vue2Compiler
+
+/**
+ * vue2 组合页的 `components` 注册断言（P0）—— 从生成文本里取默认导入的本地组件名与
+ * `components:` 键，逐个核对。默认导入即片段（`import Filters from './filters.vue'`）与
+ * 宿主组件（`import HostChart from '@/components/HostChart'`）；具名导入（`evalExpr`）不是
+ * 组件，不参与。vue3 / antdv 走 `<script setup>` 自动注册，本断言只在 target=vue2 时调用。
+ */
+function checkVue2ComponentsRegistered(code, label) {
+  const imports = []
+  const importRe = /^\s*import\s+([A-Za-z_$][\w$]*)\s+from\s+['"]([^'"]+)['"]/gm
+  let m
+  while ((m = importRe.exec(code))) imports.push({ local: m[1], from: m[2] })
+  if (imports.length === 0) return
+  const block = /\bcomponents\s*:\s*\{([^}]*)\}/.exec(code)
+  if (!block) {
+    fail(
+      `${label}: vue2 页面缺少 components 注册（默认导入了 ${imports.map((i) => i.local).join(' / ')}）` +
+        ' —— Options API 不会自动注册子组件，模板会退化为未知标签',
+    )
+    return
+  }
+  const registered = new Set(
+    block[1]
+      .split(',')
+      .map((part) => part.trim().split(':')[0].trim())
+      .filter(Boolean),
+  )
+  for (const { local, from } of imports) {
+    if (!registered.has(local)) {
+      fail(`${label}: vue2 页面默认导入了 ${local}（${from}），但 components 未注册它 —— 子组件会退化为未知标签`)
+    }
+  }
+}
+
 async function compilePage(target, code, label) {
   try {
     if (target === 'vue2') {
+      checkVue2ComponentsRegistered(code, label)
       if (!vue2Compiler) {
         vue2Compiler = createRequire(join(ROOT, 'packages', 'vue2', 'package.json'))('vue/compiler-sfc')
       }

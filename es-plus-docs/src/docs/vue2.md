@@ -450,3 +450,26 @@ export default {
 - [EsForm 文档](/components/es-form) — 表单 API
 - [EsTable 文档](/components/es-table) — 表格 API
 - [useDialog 文档](/advanced/use-dialog) — 弹窗 API
+
+## 生成产物在 Vue 2.6 上运行（C 映射）
+
+`@es-plus/vue2` **运行时 + 手写 Options API** 直接支持 Vue 2.6/2.7；**生成器产物**（整页 CRUD / 片段 / 组合页）是 Vue 2.7 形状（片段 `import { defineComponent, ref } from 'vue'`、默认 `<script lang="ts">`），Vue 2.6 上需要构建期映射：
+
+1. **构建期把 `vue$` 映射到 `@es-plus/vue2/vue26`**（默认导出真实 Vue 运行时；命名导出 `defineComponent/ref/reactive/computed/...` 取自 `@vue/composition-api`，2.6 下自动安装 polyfill）。es-eui 的可用配置（webpack 5 / vue-cli 5，`symlinks:false`）：
+
+   ```js
+   // vue.config.js → configureWebpack.resolve.alias
+   alias: {
+     vue$: path.resolve(__dirname, '../packages/vue2/dist/vue26.js'), // 发布包可写 '@es-plus/vue2/vue26'
+     // 必须 pin：shim 内部 import 'vue/dist/vue.runtime.esm.js'，monorepo 下否则会解析到 packages/vue2 的 vue@2.7 devDependency
+     'vue/dist/vue.runtime.esm.js$': path.resolve(__dirname, 'node_modules/vue/dist/vue.runtime.esm.js'),
+   }
+   ```
+
+   - 已发布安装可写 `vue$: '@es-plus/vue2/vue26'`；CJS 里不要 `require.resolve('@es-plus/vue2/vue26')`（会拿到 `.cjs`）。
+   - 不需要手动 `Vue.use(VueCompositionAPI)`。
+2. **生成时设 `typescript:false`**（片段 intent 字段；或给宿主配 TS loader）。2.6 没有 TS 管线时默认 TS 产物会先在构建期失败；JS 化时不要只粗暴删 `lang="ts"`（`ref<any>` 会变比较表达式）。
+3. **手写 `useComposition`**：传 `isRef`（`import { isRef } from '@vue/composition-api'`）或直接传 plain handle（`{ refresh() {} }`）。composition-api 的 ref 是 `Object.seal` 的 RefImpl、没有 `__v_isRef`（`isRef()` 为 true），补不了 marker。
+4. **Vue 2.7**：不需要 shim（原生 Composition API）；同样要处理 TS（`typescript:false` 或 TS loader）；生成页仍需 P0 修复后的 `components` 注册。
+
+真实运行实例：**es-eui `/demos/composition`**（保持 Vue 2.6.14 + Element UI 2.15.14 + `@vue/composition-api` 1.7.2；`withMapping` 证据见 `docs/demos/composition/es-eui-with-mapping.json`，e2e `__tests__/e2e-runtime/tests/subsites.spec.ts` 5 passed）；Vue 2.7 真挂载 e2e 见 `__tests__/e2e-runtime/tests/vue2-order-ops.spec.ts`（6 passed）。无映射时 es-eui 的 as-is 仍 `not-runnable-as-is`；P0 已修 @4 Page 缺 `components`、`generate_composition` target 继承、`useComposition.isRef`。完整评审见根目录 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。

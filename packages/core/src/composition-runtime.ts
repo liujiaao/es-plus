@@ -28,8 +28,11 @@
  *   open，否则升级为页面事件 `row-action`。默认表格 = `role: 'master'` 或唯一表。
  * - **两个面**：返回值里的 `expose` 就是页面应 `defineExpose` 的名字（与生成器 faces 同源）；
  *   页面事件通过传入的 `emit` 派发（不传且会产生页面事件时 setup 期报错）。
- * - **无 Vue 依赖**：refs 由调用方传入（模板 ref 或普通句柄），运行时按 `__v_isRef` 解包，
- *   因此 core / vue3 / antdv 可共用。
+ * - **无 Vue 依赖**：refs 由调用方传入（模板 ref 或普通句柄）。运行时默认按 `__v_isRef`
+ *   解包（Vue 3 / Vue 2.7 原生 ref）；Vue 2.6 + `@vue/composition-api` 的 RefImpl 是
+ *   `Object.seal` 的 `value` 容器、没有 `__v_isRef`，此时由宿主传 `isRef` 选项（见
+ *   `UseCompositionOptions.isRef`），或直接传 plain handle（`{ refresh() {} }`）。core /
+ *   vue3 / vue2 / antdv 可共用。
  */
 
 import { ARTIFACT_RUNTIME, type RuntimeArtifactKind } from './artifact-runtime.js'
@@ -46,7 +49,12 @@ import {
   type CompositionWire,
 } from './composition-wiring.js'
 
-/** 模板 ref 的最小形状（Vue 3 / Vue 2.7 的 ref 都带 `__v_isRef`）。 */
+/**
+ * 模板 ref 的最小形状。
+ *
+ * Vue 3 / Vue 2.7 的原生 ref 带 `__v_isRef`；`@vue/composition-api`（Vue 2.6）的 RefImpl
+ * 是 sealed 对象（只有 `value`，没有 `__v_isRef`）—— 由 `UseCompositionOptions.isRef` 识别。
+ */
 export type CompositionRefLike = { value: unknown; __v_isRef?: boolean }
 
 export interface CompositionTableNode {
@@ -168,6 +176,24 @@ export interface UseCompositionOptions {
   /** 页面事件派发器（`defineEmits` 返回的 emit）。接线产生 page emit 时必须提供。 */
   emit?: (event: string, ...args: unknown[]) => void
   /**
+   * 可选：宿主提供的 ref 判定（Vue 2.6 + `@vue/composition-api` 的 `isRef`）。
+   *
+   * 默认只认 `__v_isRef === true`（Vue 3 / Vue 2.7 原生 ref）；Vue 2.6 的 composition-api
+   * ref 是 `Object.seal` 的 RefImpl（没有 `__v_isRef`），只传 `ref` 时不会被解包。2.6 手写页
+   * 两种写法任选其一：
+   *
+   * ```ts
+   * import { isRef } from '@vue/composition-api'
+   * const page = useComposition({ isRef, nodes: { orders: { artifact: 'table', ref: ordersRef } } })
+   * // 或者不包 ref，直接传 plain handle：{ artifact: 'table', ref: { refresh, reload } }
+   * ```
+   *
+   * 规则：`__v_isRef === true` **始终**被识别（可与原生 ref 混用）；自定义 `isRef` 返回 true
+   * 的对象也按其 `value` 解包。plain handle（普通对象 / 实例）原样作为句柄使用，不受影响。
+   * 不要用结构猜测（`'value' in v`）替代它 —— plain handle 也可能有 `value` 字段。
+   */
+  isRef?: (v: unknown) => boolean
+  /**
    * P2-3 调试开关（默认 false）：开启后在返回值上多一个 `debug` 快照（解析结果/接线/请求派发三视图）。
    * 关闭时行为与返回形状**完全不变**（零回归）。
    */
@@ -207,12 +233,22 @@ function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v)
 }
 
-function isRefLike(v: unknown): v is CompositionRefLike {
-  return !!v && typeof v === 'object' && (v as { __v_isRef?: unknown }).__v_isRef === true
+function isRefLike(v: unknown, customIsRef?: (v: unknown) => boolean): v is CompositionRefLike {
+  if (!v || typeof v !== 'object') return false
+  // 原生 marker 始终认（Vue 3 / Vue 2.7），即使宿主另传了 isRef —— 允许原生 ref 与
+  // composition-api ref 混用。
+  if ((v as { __v_isRef?: unknown }).__v_isRef === true) return true
+  if (!customIsRef) return false
+  try {
+    return customIsRef(v) === true
+  } catch {
+    // 宿主判定函数抛错时按「不是 ref」处理：退回 plain handle 路径，不让 setup 崩溃。
+    return false
+  }
 }
 
-function unwrapRef<T = unknown>(v: unknown): T {
-  return (isRefLike(v) ? v.value : v) as T
+function unwrapRef<T = unknown>(v: unknown, customIsRef?: (v: unknown) => boolean): T {
+  return (isRefLike(v, customIsRef) ? (v as CompositionRefLike).value : v) as T
 }
 
 function parseFrom(raw: unknown): { node: string; channel: string } {
@@ -434,11 +470,13 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
   )
   const form = forms[0]
   const multiTable = tables.length > 1
+  // Vue 2.6 宿主可传 `@vue/composition-api` 的 `isRef`；默认不传，只认 `__v_isRef`。
+  const customIsRef = typeof options.isRef === 'function' ? options.isRef : undefined
 
   const handleOf = (id: string): unknown => {
     const node = nodes[id]
     if (!node || node.artifact === 'dialog-composable') return undefined
-    return unwrapRef((node as { ref?: unknown }).ref)
+    return unwrapRef((node as { ref?: unknown }).ref, customIsRef)
   }
 
   /** 调用节点暴露的方法；未挂载 / 方法不存在时按生成页口径静默（可选链）。 */
@@ -491,7 +529,7 @@ export function useComposition(options: UseCompositionOptions): CompositionRunti
       if (success) node.open(title, opts.row, success)
       else node.open(title, opts.row)
     } else {
-      const handle = unwrapRef<Record<string, unknown> | null | undefined>(node.ref)
+      const handle = unwrapRef<Record<string, unknown> | null | undefined>(node.ref, customIsRef)
       const openFn = handle?.open
       if (typeof openFn === 'function') {
         if (success) openFn.call(handle, title, opts.row, success)

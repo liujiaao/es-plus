@@ -13,8 +13,21 @@
       "types": "./dist/index.d.ts"
     },
     "./dist/style.css": "./dist/style.css",
+    "./vue26": {
+      "types": "./dist/vue26.d.ts",
+      "import": "./dist/vue26.js",
+      "require": "./dist/vue26.cjs",
+      "default": "./dist/vue26.js"
+    },
     "./vxe-types-augment": {
       "types": "./dist/vxe-types-augment.d.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "vue26": [
+        "dist/vue26.d.ts"
+      ]
     }
   },
   "files": [

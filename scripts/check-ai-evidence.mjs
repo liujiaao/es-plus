@@ -79,7 +79,12 @@ if (comp) {
     check(/LLM|非模型|手写/.test(meta.originNote ?? ''), 'composition 案例 meta.originNote 未说明「手写 intent、非模型」')
     check(/不冒充|尚无|待/.test(meta.nonAiBoundary ?? ''), 'composition 案例 meta.nonAiBoundary 未写清「AI 组合尚无真实取证、不冒充」')
     check(meta.verify?.passed === true, 'composition 案例 meta.verify 未记录 verify_artifact 通过')
-    check(meta.compat?.esEui?.verdict === 'not-runnable-as-is', 'composition 案例 meta.compat.esEui 未如实记录 Vue 2.6 not-runnable-as-is')
+    check(meta.compat?.esEui?.verdict === 'not-runnable-as-is', 'composition 案例 meta.compat.esEui 未如实记录 Vue 2.6 as-is not-runnable-as-is')
+    check(meta.compat?.esEui?.generatedVue2PageRegistersComponents === true, 'composition 案例 meta.compat.esEui 未记录 @4 Page components 已注册（P0）')
+    check(
+      meta.compat?.esEui?.withMapping?.status === 'verified' && /subsite-eui|demos\/composition/.test(JSON.stringify(meta.compat.esEui.withMapping)),
+      'composition 案例 meta.compat.esEui 未记录 C 方案映射版 es-eui 运行证据（withMapping verified + e2e）',
+    )
     check(meta.readPageReplay?.pageIdentical === true, 'composition 案例 meta.readPageReplay 未记录回读重放逐字节一致')
     check(meta.workbench?.generatedDir === 'docs/demos/composition/generated', 'composition 案例 meta.workbench.generatedDir 应指向正在运行的工作台生成目录')
   }
@@ -140,7 +145,8 @@ for (const [file, site] of [
     `${file} 未提供搜索 / 出处 / 能力簇筛选（新增案例需可被筛到）`
   )
   if (site === 'es-eui') {
-    check(/not-runnable-as-is|Vue 2\.6/.test(s), `${file} 未说明 es-eui（Vue 2.6）上组合生成物不可直接运行`)
+    check(/not-runnable-as-is/.test(s), `${file} 未说明 es-eui（Vue 2.6）上组合生成物 as-is 不可直接运行`)
+    check(/\/demos\/composition|映射|vue26|withMapping/.test(s), `${file} 未说明 es-eui 的映射版组合页（C）与 as-is 的边界`)
   } else {
     check(
       s.includes('run-route="/demos/composition"') && s.includes('to="/demos/composition"'),

@@ -156,7 +156,9 @@ const compositionShape = {
   target: z
     .enum(["vue3", "vue2", "antdv"])
     .optional()
-    .describe("Page target. Defaults to the first node's explicit target, then vue3. All nodes must share one target."),
+    .describe(
+      "Page target. When set, every fragment node whose intent omits `target` inherits it; a node declaring a different target is rejected (no mixed frameworks). When omitted, falls back to the first node's explicit target, then vue3 — set this field (or repeat `target` per fragment) to switch the whole page."
+    ),
   behavior: z
     .enum(["data-wiring", "ui-only"])
     .optional()
@@ -273,8 +275,8 @@ export function registerGenerateComposition(server: McpServer, profile: ToolProf
           };
         }
         const schema = SCENE_INTENT_SCHEMAS[scene as "table" | "form" | "dialog"];
-        const intent = node?.intent ?? {};
-        const unknown = collectUnknownKeys(schema, intent);
+        const rawIntent = node?.intent ?? {};
+        const unknown = collectUnknownKeys(schema, rawIntent);
         if (unknown.length > 0) {
           return {
             content: [
@@ -289,7 +291,19 @@ export function registerGenerateComposition(server: McpServer, profile: ToolProf
             isError: true,
           };
         }
-        const parsed = schema.safeParse(intent);
+        // P0：页面 target 向下继承。片段场景 schema 的 `target` 带 `.default('vue3')`：一旦先
+        // safeParse，原始 intent 里「没写 target」就变成显式 `vue3`，页面 target=vue2 会被
+        // planComposition 判成混装。故必须在 parse **之前**看原始 intent 是否显式带 target；
+        // 未带且页面声明了 target 时先注入页面 target，再 parse（不要依赖 parse 后的默认值）。
+        // 显式写了不同 target 的节点仍原样进入 planComposition，由它报原来的混装错误。
+        const rawIntentObj =
+          rawIntent !== null && typeof rawIntent === "object" && !Array.isArray(rawIntent)
+            ? (rawIntent as Record<string, unknown>)
+            : undefined;
+        const inheritPageTarget =
+          args.target !== undefined && rawIntentObj !== undefined && rawIntentObj.target === undefined;
+        const intentToParse = inheritPageTarget ? { ...rawIntentObj, target: args.target } : rawIntent;
+        const parsed = schema.safeParse(intentToParse);
         if (!parsed.success) {
           return {
             content: [

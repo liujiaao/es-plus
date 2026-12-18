@@ -250,6 +250,20 @@ const routes = [
     component: () => import('../views/ai-generated.vue')
   },
 
+  // C 方案（Vue 2.6 映射版组合工作台）：es-eui 保持 Vue 2.6.14，不升级 2.7；构建期把
+  // `vue$` 映射到 `@es-plus/vue2/vue26`（默认导出真实 Vue 2.6 + defineComponent/ref 等取自
+  // @vue/composition-api），并把生成片段设 `typescript:false`，让真实 generate_composition
+  // 产出的 Page.vue + 3 片段在本站原字节 import 即运行。
+  // 与主站 / es-pc 同路径、同一份意图 → 声明 duplicate（canonical 指回主站，见 utils/site-seo.js）。
+  // 注：meta.title 不写「2.6」这类小数 —— check:subpage-title 禁止标题含统计口径数字；
+  // 页面正文与左栏入口会写明 Vue 2.6 映射，版本事实以页面证据为准。
+  {
+    path: '/demos/composition',
+    name: 'DemosComposition',
+    meta: { title: '组合工作台 · Vue 2 映射', duplicate: true },
+    component: () => import('../views/demos-composition.vue')
+  },
+
   // A8 片段拼装：三个片段工具 → 一个非 CRUD 分析页。es-eui 只做编译验证与源码展示
   // （vue2 目标的片段面向 Vue 2.7 的 defineComponent，本站是 Vue 2.6 + composition-api）。
   {

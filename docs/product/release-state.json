@@ -1,6 +1,6 @@
 {
   "channel": "main",
-  "checkedAt": "2026-12-17",
+  "checkedAt": "2026-12-18",
   "published": {
     "@es-plus/shared": "2.0.0",
     "@es-plus/mcp-server": "2.0.0",
@@ -11,8 +11,9 @@
     "full": 19,
     "frontDoor": 15
   },
-  "pendingChangesets": 116,
+  "pendingChangesets": 117,
   "unreleased": [
+    "Vue2 组合：@es-plus/vue2/vue26 宿主映射（Vue 2.6 真实运行）+ @4 Vue2 Page components / generate_composition target 继承 / useComposition.isRef 修复（Vue 2.7 原生）",
     "两条主线演示（/two-routes、/demos/crud、/demos/composition）、组合指南/useComposition、AI 可验证交付、能力地图、7 组导航与发布态横幅",
     "自由组合（composition@4 / useComposition 运行时 / 组合工作台）",
     "patch@1 / patch_config / fields[].$id",

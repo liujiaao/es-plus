@@ -217,29 +217,33 @@ npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-g
 
 **回退边界**：配置与产物独立于旧页，回退只需切回旧路由；冻结配置可重新生成产物做 diff。**不要**把「配置复用」说成「0 成本迁移」：本案例只覆盖一个 6 字段 + 2 弹窗的列表页，壳 / 路由 / 状态 / 构建 / 设计系统，以及权限 / i18n / 自定义动作都没有替你做。
 
-## Vue 2 端的两条边界：组合页与升级路径
+## Vue 2 端边界：生成产物、C 映射与升级路径
 
-存量项目还在 Vue 2 + Element UI 上时，先分清三件事：**整页 CRUD 的配置 / schema 可以复用**；**`@es-plus/vue2` 运行时 + 手写 Options API 支持 Vue 2.6**；**生成器产物（整页 CRUD / 片段 / 组合）为 Vue 2.7 形状 + 片段默认 TS，在 Vue 2.6 上不能原样运行**（需构建期映射 + `typescript:false` 或升级 2.7；@4 组合页还缺 `components` 注册，升级 2.7 也要先修）。
+存量项目还在 Vue 2 + Element UI 上时，先分清三件事：**整页 CRUD 的配置 / schema 可以复用**；**`@es-plus/vue2` 运行时 + 手写 Options API 支持 Vue 2.6/2.7**；**生成器产物（整页 CRUD / 片段 / 组合）是 Vue 2.7 形状 + 片段默认 TS** —— Vue 2.7 原生（设 `typescript:false` 或 TS loader）；Vue 2.6 需构建期 `vue$`→`@es-plus/vue2/vue26` 映射 + `typescript:false`（C 方案，es-eui `/demos/composition` 已实测运行）；无映射时 as-is 不可运行。@4 Page 缺 `components` 与 target 继承已由 P0 修复。
 
 ### 1）整页 CRUD：同一份 schema 可以复用
 
 - `@es-plus/vue2` 是 Vue 2 + Element UI 渲染器；同一份配置 / pageSchema 可在三端加载（能力地图 `docs/product/capability-map.json` 的 `three-renderers` 为 verified；es-eui 是真实的 Vue 2 站点）。
-- 本页案例 `legacy-erp-api` 在 es-eui 侧复用同一份产物（四份副本逐字节一致，`check:ai-cases` 断言）；其 claim 停在 **compile**，因为子站没有该案例的 e2e。
+- 本页案例 `legacy-erp-api` 在 es-eui 侧复用同一份产物（四份副本逐字节一致，`check:ai-cases` 断言）；其 claim 停在 **compile**（子站 claim 守则），因为 es-eui 没有该案例的 e2e。
 - 仍需自己迁移：壳、路由、状态、构建链，以及 Element UI 的版本 / 按需注册。硬差异也在：`virtual`（虚拟滚动）仅 Vue 3、`editConfig` 仅 vxe 引擎等 —— 完整清单见 [能力地图](/capabilities) 与 [与其它方案对比](/guide/comparison)。
 
-### 2）组合页：Vue 2.6 实测 not-runnable-as-is
+### 2）生成产物：Vue 2.6 as-is 不可运行；C 映射已实测
 
 `docs/demos/composition/compat.json` 是实测记录（不是推测）：
 
-- es-eui 是 **Vue 2.6.14 + `@vue/composition-api` 1.7.2**；`vue` 包不导出 `defineComponent` / `ref` / `reactive`（`vueExports` 均为 `undefined`），composition-api 的 `ref` 没有 `__v_isRef`（`hasVIsRef: false`）；
-- 手写 `useComposition` 在 Vue 2.6 上不解包 composition-api ref（`useCompositionRefProbe.withoutVIsRef.refreshCalls = 0`）；
-- 同 plan 生成的 vue2 片段从 `'vue'` 导入 `defineComponent` / `ref`（**Vue 2.7 形状**），es-eui 解析不到 → `verdict: "not-runnable-as-is"`。
-- 生成物本身是 Vue 2.7 形状的 Options API 内联页 + 片段，过 `vue@2.7` 的 compiler-sfc；`packages/vue2` 的测试在 Vue 2.7 下跑。能力地图 `composition-three-end` 为 **partial**。
+- es-eui 是 **Vue 2.6.14 + `@vue/composition-api` 1.7.2**；`vue` 包不导出 `defineComponent` / `ref` / `reactive`（`vueExports` 均为 `undefined`），composition-api 的 `ref` 没有 `__v_isRef`（`hasVIsRef: false`，`isRef()=true`）；
+- 手写 `useComposition` 在 Vue 2.6 上默认不解包 composition-api ref（`compApiRef.refreshCalls = 0`）；传 `isRef` 后 `1`，plain handle 也 `1`；
+- 同 plan 生成的 vue2 片段从 `'vue'` 导入 `defineComponent` / `ref`（**Vue 2.7 形状**）且默认 `<script lang="ts">` → 生成页 as-is 阻塞为 `typescript-default` / `vue-imports`，`verdict: "not-runnable-as-is"`。
+- P0 已修：@4 `Page.vue` 注册 `components`（`Filters / Orders / Edit / HostChart`）、`generate_composition` 页面 target 向下继承、`useComposition.isRef`、Vue2 产物 warning（2.7 形状 + TS + 2.6 映射提示）。
+- **C 映射实测**：es-eui 保持 Vue 2.6，构建期 `vue$`→`@es-plus/vue2/vue26`（默认导出真 Vue + 命名导出取自 `@vue/composition-api`）、生成时 `typescript:false`；`/demos/composition` 真实运行（6 行/查询/编辑 guard/保存/PUT/图表 refresh/emit/代码 tabs/离开恢复请求；e2e `subsites.spec.ts` 5 passed），`compat.esEui.withMapping` 为 `verified`。
+- **Vue 2.7 原生**：生成页在 Vue 2.7.16 夹具上真挂载并交互（`vue2-order-ops.spec.ts` 6 passed；vue2 project 46 passed），同样需 `typescript:false` 或 TS loader（不需要 shim）。
+- 能力地图 `composition-three-end` 保持 **partial**：2.6/2.7 均需 TS 设置、2.6 还需映射；不是 as-is 开箱即用。生成页是 Options API 内联 + composition-api 片段（无 `useComposition` / debug）。
 
-升级路径（`compat.json` 的 `requirements`）：
+### 3）路径选择
 
-- **方案 A（推荐）**：宿主升级到 **Vue 2.7** —— 生成物已按 Vue 2.7 形状产出，`vue` 自带 Composition API，`@vue/composition-api` 可移除。
-- **方案 B（构建期映射）**：Vue 2.6 宿主在构建期把 `vue$` 映射到 shim（默认导出真 Vue + 命名导出取自 `@vue/composition-api`），生成时 `typescript:false`，并先修好 @4 Page 的 `components` 注册。注意 composition-api 的 ref 是 `Object.seal` 的 RefImpl，**补不了 `__v_isRef`**；手写页需 plain handle / wrapper 或给 `useComposition` 传 `isRef`（评审建议）。生成器目前**没有**该选项；详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`。
+- **C（已落地，推荐）**：保留 Vue 2.6，构建期 `vue$`→`@es-plus/vue2/vue26` + `typescript:false`；手写 `useComposition` 传 `isRef`（`@vue/composition-api` 的 `isRef`）或 plain handle。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` 与 `packages/vue2/README.md`「Vue 2.6 宿主映射（C）」。
+- **A（未做）**：es-eui 升级 Vue 2.7（4.5–9 人日；不解决 2.6；44 个 examples 与 TS 管线需回归）。
+- **B（不推荐）**：生成器双形状（3.5–7 人日 + 长期双份维护）。
 - Vue 2 已 EOL（2023-12-31）；新项目不应从 Vue 2 起步。Vue 2 → Vue 3 的迁移成本在**壳 / 路由 / 组件库 / 构建**，业务配置与 schema 可复用 —— 不是「换一行 import」。见 [Vue 2 支持周期](/guide/vue2-eol) 与 [Vue 2 指南](/guide/vue2)。
 
 ---

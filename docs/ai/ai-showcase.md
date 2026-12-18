@@ -33,7 +33,7 @@ ES-Plus 的 AI 原生能力可以压缩成一句话：**模型只写一份配置
 - **来路**：intent 是仓库手写的 `docs/demos/composition/intent.json`（与 `/demos/composition` 工作台同一份），生成过程 **0 次 LLM 调用**；
 - **生成**：冻结 intent 经真 `generate_composition` handler（`es-plus.composition@4`，指纹 `e64b821cbf52c9c0`）确定性产出 `Page.vue` + 3 个片段；产物与工作台正在运行的文件**逐字节相同**；
 - **重放**：`replay.kind = composition-plan` —— 守卫用同一真 handler 重放冻结 intent，逐文件比对产物包（`order-ops-composition.generated.json`）；同时重放 `read_page` 回读的 plan，断言逐字节相同；
-- **claim**：主站 `execute`（工作台真实运行 + `composition-demo.spec.ts`，画廊卡片/详情 + `ai-gallery.spec.ts`）；es-pc `compile`（子站封顶，antdv 生成页实际在 es-pc `/demos/composition` 运行）；es-eui `compile`（vue2 形状产物过 Vue 2.7 编译；es-eui 是 Vue 2.6.14，实测 `not-runnable-as-is`）；
+- **claim**：主站 `execute`（工作台真实运行 + `composition-demo.spec.ts`，画廊卡片/详情 + `ai-gallery.spec.ts`）；es-pc `compile`（子站封顶，antdv 生成页实际在 es-pc `/demos/composition` 运行）；es-eui `compile`（子站封顶；as-is `not-runnable-as-is`，C 映射版 `/demos/composition` 已真实运行，见 `withMapping` / `subsites.spec.ts`）；
 - **与另外两页的区别**：`/#/ai-gallery/composition` 是 18 例 CRUD 多面归并的组合事实检视（`composeCrudConfig`，不是 composition@4）；`/#/demos/composition` 是运行中的工作台（生成页 + 手写 `useComposition` + debug + 改一次/回放/verify）；画廊详情只展示来源/取证/产物并指向运行页，不另跑一份宿主。
 
 **AI 组合 origin 仍缺真实取证**：仓库里没有可回放的 origin=ai 组合产物（组合 eval 的 24 条计划是手写冻结语料，明确不调 LLM）。因此本画廊**不把非 AI 来路标成 origin=ai**；要补「AI 组合」真实案例，需在具备模型凭据的环境真实调用模型写 composition intent → 冻结 → 按同一重放判据登记 `origin:"ai"` 并保留模型名/日期/调用记录。在此之前，能力地图的 `composition-ai` 行保持 `partial`。
@@ -103,4 +103,4 @@ npm run drift:ai-cases
   偏差方向对 AI 不利，所以保留；
 - **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南 `/guide/composition`、`/demos/composition` 与 `/advanced/use-composition`）——「没有编排契约」不再是事实。
 - **AI 组合（模型写 composition intent）仍无真实取证**：画廊现有 composition@4 案例是 `origin=config`（手写 intent）；组合 eval 24 条计划是手写冻结语料。不要把它当「模型能写组合 intent」的证据；该结论需要真实模型会话 + 冻结记录。
-- **es-eui 的 composition 案例只展示不运行**：Vue 2.6.14 + `@vue/composition-api` 对 Vue 2.7 形状生成物 `not-runnable-as-is`，故 es-eui 画廊只给来源/产物与「到主站或 es-pc 看运行页」的说明，不提供运行入口。
+- **es-eui 的 composition 案例**：Vue 2.6.14 + `@vue/composition-api` 下 as-is `not-runnable-as-is`；但 C 映射版（`vue$`→`@es-plus/vue2/vue26` + `typescript:false`）已在 es-eui `/demos/composition` 真实运行（withMapping verified，`subsites.spec.ts`）。画廊 claim 按子站守则仍标 `compile`，不冒充主站 `execute`；详情/边界指向映射页与主站运行页。

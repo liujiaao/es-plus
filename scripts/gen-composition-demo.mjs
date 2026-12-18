@@ -382,6 +382,7 @@ function probeEsEui(useComposition, vue2Files) {
   const caInstaller = caMod.default ?? caMod
   const ca = typeof caMod.ref === 'function' ? caMod : caMod.default ?? caMod
   let refProbe = { ok: false }
+  let compApiIsRef = false
   try {
     if (typeof vue.use === 'function' && !vue.__esCompatRegistered) {
       vue.use(caInstaller)
@@ -389,22 +390,46 @@ function probeEsEui(useComposition, vue2Files) {
     }
     const r = ca.ref(null)
     refProbe = { ok: true, hasValue: 'value' in r, hasVIsRef: r.__v_isRef === true }
+    compApiIsRef = typeof ca.isRef === 'function' ? ca.isRef(r) === true : false
   } catch (err) {
     refProbe = { ok: false, error: err instanceof Error ? err.message : String(err) }
   }
 
-  const callProbe = (makeRef) => {
+  // 真实 ref / plain handle / isRef 三组对照（audit：此前用 {value,__v_isRef} 假对象模拟，不能作假证据）
+  const callProbe = (kind) => {
     let called = 0
-    const page = useComposition({
-      nodes: { orders: { artifact: 'table', ref: makeRef(() => called++), role: 'master' } },
-      emit: () => {},
-      debug: true,
-    })
-    page.refresh?.()
-    return called
+    const refresh = () => { called++ }
+    const realRef = ca.ref({ refresh })
+    let node
+    let isRef
+    if (kind === 'compapi-ref') {
+      node = { artifact: 'table', ref: realRef, role: 'master' }
+    } else if (kind === 'compapi-ref+isRef') {
+      node = { artifact: 'table', ref: realRef, role: 'master' }
+      if (typeof ca.isRef === 'function') isRef = ca.isRef
+    } else if (kind === 'plain-handle') {
+      node = { artifact: 'table', ref: { refresh }, role: 'master' }
+    } else {
+      // Vue 2.7 原生 ref 形状（__v_isRef=true）——仅作形状对照，不作为 2.6 真实 ref 证据
+      node = { artifact: 'table', ref: { value: { refresh }, __v_isRef: true }, role: 'master' }
+    }
+    try {
+      const page = useComposition({
+        nodes: { orders: node },
+        emit: () => {},
+        debug: true,
+        ...(isRef ? { isRef } : {}),
+      })
+      page.refresh?.()
+    } catch (err) {
+      return { refreshCalls: called, error: err instanceof Error ? err.message : String(err) }
+    }
+    return { refreshCalls: called }
   }
-  const withoutVIsRef = callProbe((refresh) => ({ value: { refresh } }))
-  const withVIsRef = callProbe((refresh) => ({ value: { refresh }, __v_isRef: true }))
+  const compApiRef = callProbe('compapi-ref')
+  const compApiRefWithIsRef = callProbe('compapi-ref+isRef')
+  const plainHandle = callProbe('plain-handle')
+  const v27LikeRef = callProbe('v27-like')
 
   const vue2FragmentImports = [...new Set(
     vue2Files
@@ -414,7 +439,35 @@ function probeEsEui(useComposition, vue2Files) {
         return m ? m[1].split(',').map((s) => s.trim()).filter(Boolean) : []
       }),
   )]
-  const generatedVue2PageUsesCompositionRuntime = vue2Files.some((f) => f.path === 'Page.vue' && f.code.includes('useComposition'))
+  const pageFile = vue2Files.find((f) => f.path === 'Page.vue')
+  const generatedVue2PageUsesCompositionRuntime = Boolean(pageFile && pageFile.code.includes('useComposition'))
+  const generatedVue2HasTs = vue2Files.some((f) => f.code.includes('<script lang="ts"'))
+  // Page.vue 的组件注册：所有 import 的本地 .vue 组件都必须在 components 里（P0 修复前 @4 缺失 → 子组件退化为未知标签）
+  const importedComponents = []
+  if (pageFile) {
+    for (const m of pageFile.code.matchAll(/^import\s+([A-Z][A-Za-z0-9_]*)\s+from\s+['"]([^'"]+\.vue)['"]/gm)) importedComponents.push({ name: m[1], from: m[2] })
+    if (pageFile.code.includes('import HostChart')) importedComponents.push({ name: 'HostChart', from: '@/components/composition/HostChart.vue' })
+  }
+  const uniqImports = [...new Map(importedComponents.map((c) => [c.name, c])).values()]
+  const componentsBlock = pageFile ? (/components:\s*\{([^}]*)\}/.exec(pageFile.code)?.[1] ?? '') : ''
+  const unregisteredComponents = uniqImports.filter((c) => !new RegExp(`\\b${c.name}\\b`).test(componentsBlock)).map((c) => c.name)
+  const generatedVue2PageRegistersComponents = Boolean(pageFile && /components:\s*\{/.test(pageFile.code) && unregisteredComponents.length === 0)
+
+  // 生成页 as-is 阻塞（2.6 未映射）：TS 默认 + 2.6 的 vue 不导出 Composition API（components 由 P0 修复后不再阻塞）。
+  // 手写 useComposition 是另一条独立问题（composition-api ref 不解包 → 需 isRef/plain handle），不阻塞生成页。
+  const pageBlockers = []
+  if (generatedVue2HasTs) pageBlockers.push('typescript-default')
+  if (vue2FragmentImports.length) pageBlockers.push('vue-imports')
+  if (uniqImports.length && !generatedVue2PageRegistersComponents) pageBlockers.push('missing-components')
+  const handwrittenBlockers = compApiRef.refreshCalls === 0 ? ['ref-unwrap'] : []
+  const blockers = [...pageBlockers, ...handwrittenBlockers]
+
+  // C 方案实测证据（es-eui /demos/composition，由独立 e2e 实跑；文件由构建期证据生成，缺失时诚实为 null）
+  let withMapping = null
+  const evidencePath = join(ROOT, 'docs', 'demos', 'composition', 'es-eui-with-mapping.json')
+  if (existsSync(evidencePath)) {
+    try { withMapping = JSON.parse(readFileSync(evidencePath, 'utf8')) } catch { withMapping = null }
+  }
 
   return {
     site: 'es-eui',
@@ -425,23 +478,37 @@ function probeEsEui(useComposition, vue2Files) {
       ref: typeof vue.ref,
       reactive: typeof vue.reactive,
     },
-    compositionApiRef: refProbe,
+    compositionApiRef: { ...refProbe, isRef: compApiIsRef },
     useCompositionRefProbe: {
-      withoutVIsRef: { refreshCalls: withoutVIsRef },
-      withVIsRef: { refreshCalls: withVIsRef },
+      // 真实 composition-api ref：默认不解包；传 isRef 后可解包；plain handle 始终可用
+      compApiRef,
+      compApiRefWithIsRef,
+      plainHandle,
+      v27LikeRef,
     },
     generatedVue2FragmentImports: vue2FragmentImports,
     generatedVue2PageUsesCompositionRuntime,
+    generatedVue2HasTs,
+    generatedVue2PageRegistersComponents,
+    generatedVue2PageComponents: uniqImports.map((c) => c.name),
+    generatedVue2UnregisteredComponents: unregisteredComponents,
+    blockers,
+    pageBlockers,
+    handwrittenBlockers,
     verdict: 'not-runnable-as-is',
     summary:
-      'es-eui 是 Vue 2.6.14 + @vue/composition-api：vue 包不导出 defineComponent/ref，且 composition-api 的 ref 没有 __v_isRef。' +
-      '同 plan 生成的 vue2 片段从 \'vue\' 导入 defineComponent/ref（Vue 2.7 形状），在 es-eui 里解析不到；' +
-      '手写 useComposition 在 Vue 2.6 上也不会解包 composition-api ref（实测 refreshCalls=0）。',
+      'es-eui 是 Vue 2.6.14 + @vue/composition-api 1.7.2：生成页为 Vue 2.7 形状 + 片段默认 TS，as-is 阻塞为 ' +
+      (pageBlockers.length ? pageBlockers.join(' / ') : '无') +
+      '；P0 已修 @4 Page 缺 components，并补 target 继承与 warning。C 方案（构建期 vue$→@es-plus/vue2/vue26 映射 + typescript:false）已在 es-eui /demos/composition 真实运行；手写 useComposition 在 2.6 需传 isRef 或 plain handle（' +
+      (handwrittenBlockers.join(' / ') || '已可解包') +
+      '）。',
     requirements: [
-      '方案 A（推荐）：es-eui 升级到 Vue 2.7（生成物已按 Vue 2.7 形状产出，测试也在 packages/vue2 的 Vue 2.7 下跑）。',
-      '方案 B：Vue 2.6 宿主构建期为生成片段把 `from \'vue\'` 的 Composition API 导入映射到 `@vue/composition-api`（generator 目前没有该选项），并在手写页把 ref 解包成普通句柄或补 `__v_isRef`。',
-      '生成的 vue2 组合页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr），阻塞点在片段对 `vue` 的 Composition API 导入。',
+      'C（推荐且已实测）：Vue 2.6 宿主保持 2.6，构建期把 vue$ 映射到 @es-plus/vue2/vue26（默认导出真 Vue + 命名导出取自 @vue/composition-api），生成时 typescript:false；es-eui /demos/composition 即此路径的真实运行实例。',
+      'Vue 2.7：原生 Composition API；生成物同样需 typescript:false 或 TS loader，并注册 components（P0 已修）。',
+      'as-is 不可运行：es-eui（2.6）未启用映射时，TS 默认先挂、2.6 的 vue 不导出 defineComponent/ref；手写 useComposition 需 isRef 或 plain handle（comp-api ref 被 Object.seal，补不了 __v_isRef）。',
+      '生成页本身是 Options API 内联接线（不用 useComposition；guard 用 @es-plus/vue2 的 evalExpr）；片段是 composition-api（from vue），因此 2.6 需要 host 映射。',
     ],
+    withMapping,
   }
 }
 
@@ -633,7 +700,7 @@ async function buildArtifacts() {
           pageLines: files.find((f) => f.path === 'Page.vue')?.code.split('\n').length ?? 0,
           fingerprint: res.structuredContent?.fingerprint,
           compiled: true,
-          note: target === 'antdv' ? 'Ant Design Vue 适配器；同 plan 生成、SFC 编译通过，并已在 es-pc /demos/composition 真实运行' : 'Vue 2.7 形状的 Options API 内联页 + 片段；过 vue@2.7 compiler-sfc（es-eui 2.6 见 compat）',
+          note: target === 'antdv' ? 'Ant Design Vue 适配器；同 plan 生成、SFC 编译通过，并已在 es-pc /demos/composition 真实运行' : 'Vue 2.7 形状的 Options API 内联页 + 片段；P0 后已注册 components；2.7 原生（需 TS 设置/loader）、2.6 经 vue26 映射（es-eui /demos/composition 实测，见 compat）',
         })
       } catch (err) {
         failBuild(`${target} 编译见证失败：${err instanceof Error ? err.message : String(err)}`)
@@ -857,7 +924,7 @@ async function main() {
   console.log(`   claim/eject: ${built.summary ? 'real no-handoff-meta' : ''}`)
   console.log(`   targets: ${s.targets.map((t) => `${t.target}:${t.compiled ? 'compiled' : 'FAILED'}`).join(' · ')}`)
   console.log(`   es-pc: ${s.antdv ? `antdv 产物已落盘（${s.antdv.files.map((f) => f.path).join(', ')}；fingerprint ${s.antdv.envelope.fingerprint}；verify passed=${s.antdv.verify.passed}）` : '未生成'}`)
-  console.log(`   es-eui: vue ${s.esEui.vue} · defineComponent=${s.esEui.vueExports.defineComponent} · ref.__v_isRef=${s.esEui.compositionApiRef.hasVIsRef} · useComposition refreshCalls=${s.esEui.useCompositionRefProbe.withoutVIsRef.refreshCalls}/${s.esEui.useCompositionRefProbe.withVIsRef.refreshCalls}`)
+  console.log(`   es-eui: vue ${s.esEui.vue} · ref.__v_isRef=${s.esEui.compositionApiRef.hasVIsRef} · useComposition: compApi=${s.esEui.useCompositionRefProbe.compApiRef.refreshCalls} / +isRef=${s.esEui.useCompositionRefProbe.compApiRefWithIsRef.refreshCalls} / plain=${s.esEui.useCompositionRefProbe.plainHandle.refreshCalls} · blockers=${s.esEui.blockers.join(',')} · withMapping=${s.esEui.withMapping?.status ?? 'none'}`)
 }
 
 main().catch((err) => {

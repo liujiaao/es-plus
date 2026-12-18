@@ -50,6 +50,7 @@ export const NAV_GROUPS = [
     title: '自由组合',
     items: [
       ...fromDocNav(['/component/combination']),
+      { key: '/demos/composition', title: '组合工作台 · Vue 2.6 映射' },
       { key: '/fragment-dashboard', title: '片段拼装看板' },
       { key: '/ai-gallery/composition', title: '组合画廊 · 18 例' },
     ],

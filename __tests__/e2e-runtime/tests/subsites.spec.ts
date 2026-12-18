@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 /**
  * S28：两个子站的浏览器级覆盖。
@@ -128,8 +128,10 @@ test.describe('子站可达性（构建产物）', () => {
 
     await page.goto('/#/quickstart', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.qs-vue2-note')).toBeVisible({ timeout: 20_000 })
-    const compLink = page.locator('.case-link[href*="main.esplus-ai.com"]').first()
-    await expect(compLink).toHaveAttribute('href', /main\.esplus-ai\.com\/#\/demos\/composition/)
+    // ③ 生成式组合 → 本站映射页；④ 手写 useComposition → 主站（2.6 需 isRef/plain handle）
+    await expect(page.locator('.case-link[href="#/demos/composition"]')).toHaveCount(1)
+    const handLink = page.locator('.case-link[href*="main.esplus-ai.com"]').first()
+    await expect(handLink).toHaveAttribute('href', /main\.esplus-ai\.com\/#\/advanced\/use-composition/)
   })
 
   // audit-sub P1 回归：es-pc 横幅安装链 404、片段「查看」无反应、/demos/composition 菜单高亮。
@@ -150,5 +152,251 @@ test.describe('子站可达性（构建产物）', () => {
 
     await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.ant-menu-item-selected').first()).toContainText('组合工作台', { timeout: 20_000 })
+  })
+})
+
+// ── C 方案（Vue 2.6 映射版组合工作台）：es-eui /demos/composition ──────────────
+//
+// 页面：真实 generate_composition({target:'vue2', typescript:false}) 生成的 Page.vue + 3 片段，
+// 在 es-eui（Vue 2.6.14）里经构建期 vue$ → @es-plus/vue2/vue26 映射真实运行（保持 2.6，不升级 2.7）。
+// 生成物契约（Page 含 components / 无 TS / verify 通过 / 回放一致）由
+// scripts/gen-eui-composition-demo.mjs --check 在构建前静态断言；这里只证明「真实浏览器里发生了」。
+// 运行：npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=subsite-eui subsites.spec.ts
+
+const EUI_COMP = '[data-testid="demos-composition-eui"]'
+const EUI_STAGE = '[data-testid="eui-comp-generated-page"]'
+/** 主体行（只含业务列）；Element UI 的 fixed-right 副本另算。 */
+const euiRows = (page: Page) => page.locator(`${EUI_STAGE} .el-table__body-wrapper tbody tr.el-table__row`)
+/** 操作列默认 fixed:'right'，按钮只在固定层可见；行序与主体层一致（主体行 i ↔ 固定行 i）。 */
+const euiFixedRows = (page: Page) => page.locator(`${EUI_STAGE} .el-table__fixed-right tbody tr.el-table__row`)
+const euiDialog = (page: Page) => page.getByRole('dialog')
+const euiObservedRows = (page: Page) => page.locator('[data-testid="eui-comp-observed-row"]')
+
+function collectEuiErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('console', (m) => {
+    // 外部统计 / 长连接超时不是页面缺陷（与 pc-composition.spec.ts 同口径）。
+    if (m.type() === 'error' && !/ERR_|zgo\.at|GoatCounter|Failed to load resource/i.test(m.text())) errors.push(m.text())
+  })
+  return errors
+}
+
+async function openEuiComposition(page: Page) {
+  await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator(EUI_COMP)).toBeVisible({ timeout: 30_000 })
+  await expect(euiRows(page).first()).toBeVisible({ timeout: 30_000 })
+  await expect(euiRows(page)).toHaveCount(6)
+}
+
+test.describe('es-eui 组合工作台（Vue 2.6 映射实例）', () => {
+  test('生成页真实挂载：6 行、slot 页头、canonical/导航、边界文案', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 的组合工作台')
+    const errors = collectEuiErrors(page)
+    await openEuiComposition(page)
+
+    // 路由 meta.title → document.title（标题不含小数：check:subpage-title 禁止统计口径数字；
+    // 左栏入口与页面正文仍写明 Vue 2.6 映射）
+    await expect(page).toHaveTitle(/组合工作台 · Vue 2 映射/)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Vue 2.6')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('真实运行')
+
+    // 真实生成页 → EsTable → 全局 httpRequest → 宿主 mock：6 条种子订单
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1001' })).toContainText('杭州云启科技')
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1002' })).toContainText('处理中')
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1003' })).toContainText('已完成')
+
+    // #header slot 由宿主注入生成页的 slot 节点
+    const slotHeader = page.locator('[data-testid="eui-comp-slot-header"]')
+    await expect(slotHeader).toBeVisible()
+    await expect(slotHeader).toContainText('运营工作台 · OrderOps')
+    await expect(slotHeader).toContainText('slot · header')
+
+    // 宿主观测：初始请求确实走宿主 mock（表格取数 + HostChart 取数）
+    const observed = page.locator('[data-testid="eui-comp-observed"]')
+    await expect(observed).toContainText('GET /api/demo/ops-orders?pageIndex=1&pageSize=10')
+    await expect(observed).toContainText('GET /api/demo/ops-orders?pageIndex=1&pageSize=100')
+
+    // canonical 指回主站（同路径同一份意图 → duplicate: true；与 check:site-seo 口径一致）
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://main.esplus-ai.com/#/demos/composition')
+
+    // 左栏「自由组合」组有本地入口，且当前页高亮
+    const navItem = page.locator('.side-nav a', { hasText: '组合工作台 · Vue 2.6 映射' })
+    await expect(navItem).toBeVisible()
+    await expect(navItem).toHaveClass(/router-link-active/)
+
+    // 边界文案：as-is 不可运行 / 映射后运行 / 2.7 无需 shim / 三条件
+    const asIs = page.locator('[data-testid="eui-comp-boundary-as-is"]')
+    await expect(asIs).toContainText('as-is 不可运行')
+    await expect(asIs).toContainText('Vue 2.7 形状')
+    const mapped = page.locator('[data-testid="eui-comp-boundary-mapped"]')
+    await expect(mapped).toContainText('映射后运行')
+    await expect(mapped).toContainText('Vue 2.7 无需 shim')
+    await expect(mapped).toContainText('typescript: false')
+    await expect(page.locator('a[href="https://main.esplus-ai.com/#/demos/composition"]').first()).toBeVisible()
+    await expect(page.locator('a[href="https://antdv.esplus-ai.com/#/demos/composition"]').first()).toBeVisible()
+
+    expect(errors, errors.slice(0, 3).join(' | ')).toEqual([])
+  })
+
+  test('查询 → reload、重置回 6 行；请求经宿主 mock', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 的组合工作台')
+    const errors = collectEuiErrors(page)
+    await openEuiComposition(page)
+    const stage = page.locator(EUI_STAGE)
+
+    // 查询「云启」→ 2 行（1001 / 1004）
+    await stage.locator('.el-form-item').filter({ hasText: '关键词' }).locator('input').first().fill('云启')
+    await stage.getByRole('button', { name: '查询', exact: true }).click()
+    await expect(euiRows(page)).toHaveCount(2)
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1001' })).toBeVisible()
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1004' })).toBeVisible()
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1002' })).toHaveCount(0)
+
+    // 查询确实经宿主 mock（宿主观测里出现 keyword=云启）
+    await expect(page.locator('[data-testid="eui-comp-observed"]')).toContainText('keyword=云启')
+
+    // 重置 → 回 6 行
+    await stage.getByRole('button', { name: '重置', exact: true }).click()
+    await expect(euiRows(page)).toHaveCount(6)
+    expect(errors, errors.slice(0, 3).join(' | ')).toEqual([])
+  })
+
+  test('guard 拦截 processing 行；pending 行编辑 → 弹窗 → 确定 → PUT 后刷新', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 的组合工作台')
+    const errors = collectEuiErrors(page)
+    await openEuiComposition(page)
+    const observed = page.locator('[data-testid="eui-comp-observed"]')
+    const dialog = euiDialog(page)
+
+    // 非待处理行（SO-2026-1002 processing）：guard 拦截 → 不弹窗、无 PUT
+    await euiFixedRows(page).nth(1).getByRole('button', { name: '编辑', exact: true }).click()
+    await page.waitForTimeout(600)
+    await expect(dialog, 'guard 应拦截 processing 行：弹窗不得打开').toHaveCount(0)
+    await expect(observed).not.toContainText('PUT ')
+
+    // 待处理行（SO-2026-1001 pending）：guard 放行 → 弹窗带当前行 → 改客户 → 确定
+    await euiFixedRows(page).nth(0).getByRole('button', { name: '编辑', exact: true }).click()
+    await expect(dialog).toBeVisible({ timeout: 10_000 })
+    await expect(dialog).toContainText('编辑订单')
+    await expect(dialog.locator('input').nth(0)).toHaveValue('SO-2026-1001')
+    await expect(dialog.locator('input').nth(1)).toHaveValue('杭州云启科技')
+    await dialog.locator('input').nth(1).fill('杭州云启科技（e2e 已改）')
+    await dialog.getByRole('button', { name: '确定', exact: true }).click()
+
+    // PUT → 关闭 → onSuccess → orders.refresh（GET）→ 行显示新值
+    await expect(dialog, '保存后弹窗应关闭').toHaveCount(0, { timeout: 10_000 })
+    await expect(euiRows(page).filter({ hasText: 'SO-2026-1001' })).toContainText('杭州云启科技（e2e 已改）')
+    await expect(observed).toContainText('PUT /api/demo/ops-orders/1')
+    await expect(observed).toContainText('杭州云启科技（e2e 已改）')
+
+    // 保存后确实又 GET 了一次列表（onSuccess → refresh），且顺序在 PUT 之后
+    await expect
+      .poll(
+        async () =>
+          (await euiObservedRows(page).allInnerTexts()).filter((t) => t.includes('GET /api/demo/ops-orders?pageIndex=1&pageSize=10')).length,
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThanOrEqual(2)
+    const texts = await euiObservedRows(page).allInnerTexts()
+    const putAt = texts.findIndex((t) => t.includes('PUT /api/demo/ops-orders/1'))
+    expect(putAt, '宿主观测里应有 PUT /api/demo/ops-orders/1').toBeGreaterThanOrEqual(0)
+    expect(
+      texts.slice(putAt + 1).some((t) => t.includes('GET /api/demo/ops-orders?pageIndex=1&pageSize=10')),
+      'PUT 之后应有一次列表 GET（弹窗 onSuccess → orders.refresh）',
+    ).toBe(true)
+    expect(errors, errors.slice(0, 3).join(' | ')).toEqual([])
+  })
+
+  test('行「刷新图表」→ chart.refresh 计数 +1；图表 emit → 页面事件 chart-point-click', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 的组合工作台')
+    const errors = collectEuiErrors(page)
+    await openEuiComposition(page)
+    const stage = page.locator(EUI_STAGE)
+    const count = page.locator('[data-testid="chart-refresh-count"]')
+    await expect(count).toHaveText('refresh 计数：0')
+
+    // 行按钮 sync-chart → wire → HostChart.refresh()（manifest.exposes）→ 计数 +1
+    await euiFixedRows(page).nth(0).getByRole('button', { name: '刷新图表', exact: true }).click()
+    await expect(count).toHaveText('refresh 计数：1', { timeout: 10_000 })
+
+    // 切 insight → 点 emit 按钮 → HostChart emits point-click → 生成页 emit chart-point-click
+    await stage.getByRole('tab', { name: 'insight', exact: true }).click()
+    await expect(page.locator('[data-testid="host-chart"]')).toBeVisible()
+    await page.locator('[data-testid="chart-emit"]').click()
+    const lastEvent = page.locator('[data-testid="eui-comp-last-event"]')
+    await expect(lastEvent).toContainText('chart-point-click')
+    await expect(lastEvent).toContainText('"status":"pending"')
+    await expect(page.locator('[data-testid="eui-comp-observed"]')).toContainText('chart-point-click')
+
+    // 切回 orders 再点一次行按钮 → 计数继续 +1（不是首次挂载的伪计数）
+    await stage.getByRole('tab', { name: 'orders', exact: true }).click()
+    await euiFixedRows(page).nth(0).getByRole('button', { name: '刷新图表', exact: true }).click()
+    await expect(count).toHaveText('refresh 计数：2', { timeout: 10_000 })
+    expect(errors, errors.slice(0, 3).join(' | ')).toEqual([])
+  })
+
+  test('代码 tabs / verify / 映射证据；离开页面恢复全局 httpRequest', async ({ page }, testInfo) => {
+    const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
+    test.skip(site !== 'es-eui', '仅 es-eui 的组合工作台')
+    const errors = collectEuiErrors(page)
+    await openEuiComposition(page)
+
+    // Page.vue：components 由生成器产出（不是手改生成物补齐）
+    const pageSource = page.locator('[data-testid="eui-comp-page-source"]')
+    await expect(pageSource).toBeVisible()
+    await expect(pageSource).toContainText('components: { Filters, Orders, Edit, HostChart }')
+    await expect(pageSource).toContainText("import HostChart from '@/components/composition/HostChart.vue'")
+
+    // 片段：JS（无 lang="ts"），但仍 `from 'vue'` 的 2.7 形状 —— 映射正是为它而设
+    await page.locator('[data-testid="eui-comp-tab-fragments"]').click()
+    const fragSource = page.locator('[data-testid="eui-comp-frag-source"]')
+    await expect(fragSource).toContainText("from 'vue'")
+    await expect(fragSource).not.toContainText('lang="ts"')
+    await page.locator('[data-testid="eui-comp-frag-tab-orders"]').click()
+    await expect(fragSource).toContainText("import { defineComponent, ref } from 'vue'")
+    await page.locator('[data-testid="eui-comp-frag-tab-edit"]').click()
+    await expect(fragSource).toContainText("import { httpRequest } from '@es-plus/vue2'")
+
+    // 意图：显式 target=vue2 + typescript:false
+    await page.locator('[data-testid="eui-comp-tab-intent"]').click()
+    const intent = page.locator('[data-testid="eui-comp-intent"]')
+    await expect(intent).toContainText('"target": "vue2"')
+    await expect(intent).toContainText('"typescript": false')
+
+    // verify：真实通过（只判结构，不代表可运行；运行证据在本文件）
+    await page.locator('[data-testid="eui-comp-tab-verify"]').click()
+    await expect(page.locator('[data-testid="eui-comp-verify-passed"]')).toHaveText('passed: true')
+    await expect(page.locator('[data-testid="eui-comp-verify"]')).toContainText('"passed": true')
+
+    // 映射与证据：正式 @es-plus/vue2/vue26 子路径 + 真实 Vue 2.6.14 + components + 回放一致 + 同源快照
+    await page.locator('[data-testid="eui-comp-tab-mapping"]').click()
+    const evidence = page.locator('[data-testid="eui-comp-mapping-evidence"]')
+    await expect(evidence).toContainText('2.6.14')
+    await expect(evidence).toContainText('@es-plus/vue2/vue26')
+    await expect(evidence).toContainText('Filters / Orders / Edit / HostChart')
+    await expect(evidence).toContainText('mappingConfigured')
+    await expect(evidence).toContainText('shimBuilt')
+    await expect(page.locator('[data-testid="eui-comp-runtime-debug"]')).toContainText('chart-point-click')
+
+    // 离开路由：mock 请求栈恢复站点基线 —— 其它页仍走入口配置的 demoHttpRequest（不是 OrderOps mock）。
+    // /component/combination 的「全局请求」示例与入口同一个 demo-http 函数：它拿到 GET /api/demo/orders
+    // 并更新 demoRequestLog（返回 8 行 / 共 37 行）。若 mock 泄漏，这里会是 0 次 / 报 OrderOps mock 错。
+    await page.goto('/#/component/combination', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator(EUI_COMP)).toHaveCount(0)
+    const requestLog = page.locator('.request-log').first()
+    await expect(requestLog).toContainText('全局函数已接管', { timeout: 20_000 })
+    await expect(requestLog).toContainText('GET /api/demo/orders')
+    await expect(requestLog).toContainText('返回 8 行 / 共 37 行')
+    await expect(page.locator('.global-request-demo')).toContainText('杭州云启科技')
+    await expect(page.locator('body')).not.toContainText('OrderOps mock')
+
+    // 再回来仍能挂载（重新装 mock，而不是依赖泄漏的旧状态）
+    await openEuiComposition(page)
+    expect(errors, errors.slice(0, 3).join(' | ')).toEqual([])
   })
 })

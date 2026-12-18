@@ -45,12 +45,19 @@ export default defineConfig({
       name: 'vue2',
       // 窄屏腿（mobile.spec.ts）打的是主站，不属于 vue2 fixture —— 两个都要排除，
       // 否则 vue2 那条 dev server 会去跑一个它根本不服务的站点。
-      testIgnore: /(ai-gallery|ai-crud|composition|mobile|layout|contrast|table-vue3|table-antdv|flagship-dialogs|dialog-cache|selection-d7|a11y|stage4-sites|subsites)\.spec\.ts/,
+      //
+      // 同样排除**文档站 / es-pc 专属**的 spec：composition-demo / crud-demo / guide-pages
+      // 由 ai-gallery-docs project 在 es-plus-docs 上跑，pc-composition 由 subsite-pc 在
+      // es-pc 上跑。此前正则只写了 `composition\.spec\.ts`，`composition-demo`、`crud-demo`、
+      // `guide-pages`、`pc-composition` 因后缀不匹配而漏进 vue2 project（`--project=vue2`
+      // 全量时它们会在只服务 vue2 fixture 的 51730 上等不到主站 h1 而超时）。这里逐一列出，
+      // 只收紧 vue2 project 的范围，不扩大任何 project 的匹配面。
+      testIgnore: /(ai-gallery|ai-crud|composition|composition-demo|crud-demo|guide-pages|mobile|layout|contrast|table-vue3|table-antdv|flagship-dialogs|dialog-cache|selection-d7|a11y|stage4-sites|subsites|pc-composition)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
     },
     {
       name: 'ai-gallery-docs',
-      testMatch: /(ai-gallery|ai-crud|composition|composition-demo|crud-demo|two-routes|capabilities|guide-pages|layout|contrast|flagship-dialogs|dialog-cache|stage4-sites)\.spec\.ts/,
+      testMatch: /(ai-gallery|ai-crud|composition-demo|crud-demo|two-routes|capabilities|guide-pages|layout|contrast|flagship-dialogs|dialog-cache|stage4-sites)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${DOCS_PORT}` },
     },
     {
@@ -107,7 +114,13 @@ export default defineConfig({
       // AI-44：先把 golden 语料生成为 vue2 片段落到 fixture 的 src/fragments/，
       // 再起 dev server。生成失败必须阻断启动（否则页面会以「模块不存在」的方式
       // 报一个与真正原因无关的错）。
-      command: 'node ./scripts/gen-fragments.mjs && npx --no-install vite --port 51730 --strictPort',
+      //
+      // Vue 2.7 组合页 e2e（vue2-order-ops.spec.ts）：再把真实 generate_composition
+      // （target=vue2 / 所有 intent target=vue2 / typescript:false）的输出落到
+      // src/generated-composition/（含 Page.vue 的 components 注册断言）；同样生成失败
+      // 即阻断启动。两处产物目录均已 gitignore，源码是「意图 + 生成脚本」而不是手抄产物。
+      command:
+        'node ./scripts/gen-fragments.mjs && node ./scripts/gen-composition-page.mjs && npx --no-install vite --port 51730 --strictPort',
       cwd: './vue2',
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,

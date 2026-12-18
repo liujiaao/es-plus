@@ -10,7 +10,9 @@
  * ## 边界（本批）
  *
  * - **vue3 / antdv**：运行时组合页（`useComposition`）；**vue2**：Options API 内联页面（`$refs` + 内联
- *   `__dispatch`，guard 用 `evalExpr` 现场求值）—— 三端均可生成与编译。
+ *   `__dispatch`，guard 用 `evalExpr` 现场求值；`components` 显式注册全部片段与宿主组件），三端均可
+ *   生成与编译。片段 `pascalOf(id)` 与宿主组件 `component` 的 PascalCase 注册名必须唯一，重名在
+ *   `planV4` 结构化拒绝（否则 vue2 的 `components` / vue3 的默认 import 会撞名）。
  * - 旧 @3 计划仍走 `emitComposition`（`es-plus.composition@3`，逐字节不变）；本函数是新增的 @4 入口，
  *   也接受旧 `{ id, plan }` 片段节点（归一为 fragment + warning）。
  * - 片段文件字节与单独 `emitSceneArtifact` 相同（只重命名 `<id>.<ext>`）；片段/组件不带任何业务逻辑生成。
@@ -74,6 +76,19 @@ const EXT: Record<string, string> = { vue: 'vue', typescript: 'ts', javascript: 
 const q = (text: string): string => JSON.stringify(text)
 /** 模板属性内的 JS 单引号字面量（避免双引号提前结束 HTML 属性）。 */
 const sq = (text: string): string => "'" + text.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'"
+
+/**
+ * `target: 'vue2'` 的兼容契约说明（P0）—— 只挂在 vue2 产物的 warnings 上，随文本 /
+ * 信封 / 指纹一起产出（vue3 / antdv 不受影响）。
+ *
+ * 为什么是 warning 而不是错误：Vue2 产物本身是合法可运行的 Vue 2.7 形状（`defineComponent` /
+ * `ref` 等从 `'vue'` 导入）；2.6 宿主通过构建期 `vue$` → `@es-plus/vue2/vue26` 映射也能运行。
+ * 但这两条都不是「复制走就能跑」的默认前提，所以必须在生成结果里明说。
+ */
+export const VUE2_TARGET_WARNING =
+  "Vue2 产物是 Vue 2.7 形状：片段从 'vue' 导入 defineComponent/ref 等 Composition API，且默认 <script lang=\"ts\">。" +
+  'Vue 2.7 宿主不需要 vue$ 映射，但仍需处理 TS（生成时在片段 intent 设 typescript:false，或配 TS loader）；' +
+  'Vue 2.6 宿主还需在构建期把 vue$ 映射到 @es-plus/vue2/vue26（@vue/composition-api），并设 typescript:false 或配 TS loader。'
 
 interface EmittedFragment {
   node: CompositionFragmentNodeV4
@@ -144,9 +159,49 @@ interface V4Plan {
   defaultTableId?: string
 }
 
+/**
+ * vue2 内联页在模块顶层声明的常量名 —— 片段/组件的 PascalCase 注册名（也就是默认 import
+ * 的本地名）若与它们同名，会在 `<script>` 顶层重复声明（SyntaxError）。典型的 `REFS` /
+ * `WIRES` 只能来自 component 名或 `r-e-f-s` 这类片段 id；这里显式拒绝而不是产出坏页面。
+ */
+const VUE2_PAGE_LOCAL_NAMES = new Set(['REFS', 'DIALOG_TITLES', 'COMPONENT_IDS', 'MULTI_TABLE', 'WIRES'])
+
+/**
+ * 页面里「按 PascalCase 组件名绑定」的登记项（片段 `pascalOf(id)` + component 的 `component`）。
+ * vue2 的 `components: { ... }`、vue3 的默认 `import` 都按它绑定；重名会生成重复
+ * `import` / 重复 `components` 键，必须结构化拒绝而不是产出半坏页面。
+ */
+function assertUniqueRegistrationNames(emitted: EmittedFragment[], v4: NormalizedCompositionV4): void {
+  const sources = new Map<string, string[]>()
+  const add = (name: string, source: string): void => {
+    const list = sources.get(name)
+    if (list) list.push(source)
+    else sources.set(name, [source])
+  }
+  for (const e of emitted) {
+    // composable 弹窗按具名导入 `useXxxDialog`，不占 PascalCase 组件登记位。
+    if (!e.composableName) add(e.componentName, `片段 "${e.node.id}"`)
+  }
+  for (const c of v4.components) add(c.component, `组件 "${c.id}"`)
+  for (const [name, list] of sources) {
+    if (v4.target === 'vue2' && VUE2_PAGE_LOCAL_NAMES.has(name)) {
+      throw new Error(
+        `组合注册名冲突：${name}（${list.join('、')}）与 vue2 页面内联常量同名 —— Options API 页在顶层声明了 ${name}，` +
+          '同名 import / components 会造成重复声明。请改节点 id 或 component 名。',
+      )
+    }
+    if (list.length < 2) continue
+    throw new Error(
+      `组合注册名冲突：${name} 同时来自 ${list.join(' 与 ')} —— 片段组件名（节点 id 的 PascalCase）与 component 名必须唯一；` +
+        `vue2 的 components 注册与 vue3/antdv 的默认 import 都按它绑定。请改节点 id 或 component 名。`,
+    )
+  }
+}
+
 function planV4(plan: CompositionPlanV4): V4Plan {
   const v4 = normalizeCompositionPlanV4(plan)
   const emitted = emitFragments(v4)
+  assertUniqueRegistrationNames(emitted, v4)
   const roles: Record<string, string> = {}
   for (const n of v4.nodes) if (n.role) roles[n.id] = n.role
   const descriptors: CompositionNodeDescriptor[] = [
@@ -170,6 +225,8 @@ function planV4(plan: CompositionPlanV4): V4Plan {
     validateNodes: false,
   })
   const warnings: string[] = [...v4.warnings]
+  // P0：Vue2 产物是 2.7 形状 + 片段默认 TS；2.6 宿主需构建期映射。契约说明随 warnings 进文本/信封/指纹。
+  if (v4.target === 'vue2') warnings.push(VUE2_TARGET_WARNING)
   for (const e of emitted) for (const w of e.envelope.warnings) warnings.push(`[${e.node.id}] ${w}`)
   // 多表无 master：与 @3 同一条告警（派生接线升级为页面事件）
   const tables = emitted.filter((e) => e.node.scene === 'table')
@@ -363,6 +420,12 @@ function v4Vue2PageCode(p: V4Plan): string {
   const componentIds = v4.components.map((c) => c.id)
   const tables = emitted.filter((e) => e.node.scene === 'table')
   const multi = tables.length > 1
+  // Options API 不会自动注册子组件：模板里的片段 / 宿主组件必须逐个进 `components`，
+  // 否则 Vue 2 把 `<filters>` / `<hostchart>` 当未知标签（生产构建静默无警告，整页只剩壳）。
+  // 注册名必须与 import 本地名一致（片段 pascalOf(id)、组件 component 名；重名由 planV4 拒绝）。
+  const registrationNames: string[] = []
+  for (const e of emitted) if (!e.composableName) registrationNames.push(e.componentName)
+  for (const c of v4.components) registrationNames.push(c.component)
   lines.push(`const REFS = ${JSON.stringify(refs)}`)
   lines.push(`const DIALOG_TITLES = ${JSON.stringify(dialogTitles)}`)
   lines.push(`const COMPONENT_IDS = ${JSON.stringify(componentIds)}`)
@@ -371,6 +434,7 @@ function v4Vue2PageCode(p: V4Plan): string {
   lines.push('')
   lines.push('export default {')
   lines.push("  name: 'ComposedPage',")
+  if (registrationNames.length > 0) lines.push(`  components: { ${registrationNames.join(', ')} },`)
   if (v4.layout.type === 'tabs') {
     lines.push('  data() {')
     lines.push(`    return { activeTab: ${q(v4.layout.regions[0].id)} }`)

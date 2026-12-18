@@ -442,3 +442,124 @@ describe('P2-3 — useComposition debug 三视图（解析 / 接线 / 请求派�
     expect(dbg.wiring.wires.length).toBeGreaterThan(0)
   })
 })
+
+/**
+ * P0 — Vue 2.6 + `@vue/composition-api`：真实 ref 是 `Object.seal` 的 RefImpl（只有 `value`、
+ * 没有 `__v_isRef`，`isRef` 靠 `instanceof`）。`useComposition` 默认仍只认 `__v_isRef`；宿主
+ * 传 `isRef` 后按 `value` 解包；plain handle 始终可用，不依赖该选项。
+ */
+describe('useComposition — Vue 2.6 composition-api ref（isRef 选项 / plain handle）', () => {
+  /** 形状对齐 @vue/composition-api 的 RefImpl：sealed、只有 value、无 __v_isRef。 */
+  class CompositionApiRef<T> {
+    private _value: T
+    constructor(value: T) {
+      this._value = value
+      Object.seal(this)
+    }
+    get value(): T {
+      return this._value
+    }
+  }
+  const isRef = (v: unknown): boolean => v instanceof CompositionApiRef
+
+  it('默认（不传 isRef）：sealed ref 不解包；plain handle 与 __v_isRef 原生 ref 仍工作', () => {
+    const sealedRefresh = vi.fn()
+    const sealed = new CompositionApiRef({ refresh: sealedRefresh })
+    expect(Object.isSealed(sealed)).toBe(true)
+    expect('__v_isRef' in sealed).toBe(false)
+    const page = useComposition({
+      nodes: { orders: { artifact: 'table', ref: sealed, role: 'master' } },
+    })
+    page.refresh!()
+    expect(sealedRefresh).not.toHaveBeenCalled()
+
+    // plain handle 不依赖 marker
+    const plainRefresh = vi.fn()
+    const page2 = useComposition({
+      nodes: { orders: { artifact: 'table', ref: { refresh: plainRefresh }, role: 'master' } },
+    })
+    page2.refresh!()
+    expect(plainRefresh).toHaveBeenCalledTimes(1)
+
+    // Vue 3 / Vue 2.7 原生 ref（__v_isRef）仍被解包
+    const nativeRefresh = vi.fn()
+    const page3 = useComposition({
+      nodes: { orders: { artifact: 'table', ref: { __v_isRef: true, value: { refresh: nativeRefresh } }, role: 'master' } },
+    })
+    page3.refresh!()
+    expect(nativeRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('传 isRef：sealed composition-api ref 被解包 —— 表单通道 / expose / 行按钮开窗 / 弹窗成功全部可达', () => {
+    const emit = vi.fn()
+    const usersHandle = { refresh: vi.fn(), reload: vi.fn() }
+    const editHandle = { open: vi.fn() }
+    const page = useComposition({
+      isRef,
+      nodes: {
+        filter: { artifact: 'form', ref: new CompositionApiRef(formHandle()) },
+        users: { artifact: 'table', ref: new CompositionApiRef(usersHandle), role: 'master', rowActions: ['edit', 'view'] },
+        edit: { artifact: 'dialog-component', ref: new CompositionApiRef(editHandle), title: '编辑' },
+      },
+      emit,
+    })
+    // 表单 query → 表格 reload（sealed ref 解包后调用到 handle 方法）
+    page.onQuery!({ keyword: 'abc' })
+    expect(usersHandle.reload).toHaveBeenCalledWith({ keyword: 'abc' })
+    // expose refresh
+    page.refresh!({ pageIndex: 2 })
+    expect(usersHandle.refresh).toHaveBeenCalledWith({ pageIndex: 2 })
+    // 行按钮 → 弹窗 open（openDialog 也走同一套 isRef 解包）
+    page.rowActionHandlers.users({ key: 'edit', row: { id: 7 } })
+    expect(editHandle.open).toHaveBeenCalledTimes(1)
+    expect(editHandle.open.mock.calls[0][0]).toBe('编辑')
+    // 弹窗成功 → 默认表格 refresh
+    usersHandle.refresh.mockClear()
+    ;(editHandle.open.mock.calls[0][2] as (data?: unknown) => void)({ ok: true })
+    expect(usersHandle.refresh).toHaveBeenCalledTimes(1)
+    // 未命中弹窗的行按钮仍升级为页面事件
+    page.rowActionHandlers.users({ key: 'view', row: { id: 8 } })
+    expect(emit).toHaveBeenCalledWith('row-action', { key: 'view', row: { id: 8 } })
+  })
+
+  it('传 isRef：plain handle 仍当句柄用（不被误判为 ref）；原生 __v_isRef ref 可与 composition-api ref 混用', () => {
+    const emit = vi.fn()
+    const users = tableHandle()
+    const edit = dialogHandle()
+    const page = useComposition({
+      isRef,
+      nodes: {
+        filter: { artifact: 'form', ref: formHandle() },
+        users: { artifact: 'table', ref: users, role: 'master', rowActions: ['edit'] },
+        edit: { artifact: 'dialog-component', ref: edit, title: '编辑' },
+      },
+      wires: [{ from: 'filter:query', to: 'users:reload' }],
+      emit,
+    })
+    page.onQuery!({ keyword: 'x' })
+    expect(users.reload).toHaveBeenCalledWith({ keyword: 'x' })
+    page.rowActionHandlers.users({ key: 'edit', row: { id: 1 } })
+    expect(edit.open).toHaveBeenCalledTimes(1)
+
+    // 混用：原生 __v_isRef ref 仍被识别（isRef 对它返回 false）
+    const nativeRefresh = vi.fn()
+    const page2 = useComposition({
+      isRef,
+      nodes: { orders: { artifact: 'table', ref: { __v_isRef: true, value: { refresh: nativeRefresh } }, role: 'master' } },
+    })
+    page2.refresh!()
+    expect(nativeRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('isRef 抛错不拖垮 setup：按「不是 ref」处理，plain handle 路径照常工作', () => {
+    const refresh = vi.fn()
+    const page = useComposition({
+      isRef: () => {
+        throw new Error('bad predicate')
+      },
+      nodes: { orders: { artifact: 'table', ref: { refresh }, role: 'master' } },
+    })
+    page.refresh!()
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+})

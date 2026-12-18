@@ -16,7 +16,7 @@
         本端 <strong>claim: compile</strong> —— 这一页不运行片段：vue2 目标的片段从 <code>vue</code> 导入
         <code>defineComponent</code> / <code>reactive</code>（Vue 2.7 语义），而本站是 Vue 2.6 +
         composition-api 插件。故这里展示三端产物原文，并由 <code>npm run check:fragment-dashboard</code>
-        对 9 个片段逐个做语法解析。真跑的是主文档站与 es-pc。
+        对 9 个片段逐个做语法解析。真跑的是主文档站、es-pc 与本站的映射版 /demos/composition（Vue 2.6 映射）。
       </p>
     </header>
 

@@ -321,7 +321,7 @@ What **is** true:
 - **Capabilities have hard differences**: `virtual` is Vue 3 only; `editConfig` (inline editing) is vxe only; AntDV and Vue2 have no virtual scrolling; rich table features (tree, expand, merge, export) mostly go through `engine: 'vxe'`.
 - **Visuals follow the component library**: Element Plus, Ant Design Vue, and Element UI have different design languages; no pixel-level alignment is promised.
 
-Vue 2 has a specific boundary (see [§5.5](#5-5-free-composition-composition-4-usecomposition) and the [Vue 2 guide](/guide/vue2)): `@es-plus/vue2` targets the Vue 2.7 shape; the es-eui site runs Vue 2.6.14 + `@vue/composition-api`, where **composition pages cannot run as-is** (they need a Vue 2.7 upgrade or a build-time import mapping; no such option is provided yet).
+Vue 2 has a specific boundary (see [§5.5](#5-5-free-composition-composition-4-usecomposition) and the [Vue 2 guide](/guide/vue2)): **`@es-plus/vue2` runtime and hand-written Options API work on Vue 2.6/2.7**; **generator output (full-page CRUD / fragments / composition) is Vue 2.7-shaped** (`defineComponent`/`ref` from `'vue'`; fragments default to `<script lang="ts">`): native on Vue 2.7 (set `typescript:false` or a TS loader); on Vue 2.6 map `vue$` → `@es-plus/vue2/vue26` plus `typescript:false` (option C, verified at es-eui `/demos/composition`); as-is it does not run without the mapping. The @4 `Page.vue` missing `components` is fixed (P0); hand-written `useComposition` on 2.6 needs `isRef` or a plain handle. See `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`.
 
 ### 4.4 AI-Native: Protocol-Level Standardization
 
@@ -515,8 +515,8 @@ const page = useComposition({
 |---|---|---|
 | Main site (Vue 3 + Element Plus) | Running | Generated composition + hand-written `useComposition` equivalent both have e2e |
 | es-pc (Vue 3 + Ant Design Vue) | Running | The same OrderOps generated page runs; `pc-composition.spec.ts` has e2e |
-| Vue 2 output | Compile only | Vue 2 generated page is a **Vue 2.7-shaped Options API page** (no `useComposition` / debug); compiles, not run in es-eui browser |
-| es-eui (Vue 2.6.14 + `@vue/composition-api` 1.7.2) | **not-runnable-as-is** | Fragments import `defineComponent` / `ref` from `'vue'` (Vue 2.7 shape), and composition-api refs lack `__v_isRef`, so hand-written `useComposition` doesn't unwrap. **Needs Vue 2.7 or a build-time import mapping**; the generator has no such option today |
+| Vue 2 output | Runs (2.7 native / 2.6 mapped) | Vue 2 generated page is a **Vue 2.7-shaped Options API page + composition-api fragments** (no `useComposition` / debug); after P0 `components`: native on Vue 2.7 (`typescript:false` or TS loader); Vue 2.6 via `vue$`→`@es-plus/vue2/vue26` + `typescript:false` runs at es-eui `/demos/composition` (option C) |
+| es-eui (Vue 2.6.14 + `@vue/composition-api` 1.7.2) | **as-is not-runnable; C mapping runs** | Measured: ① fragments default to `<script lang="ts">` (no TS pipeline in es-eui); ② fragments import `defineComponent`/`ref` from `'vue'`, absent in 2.6; ③ composition-api refs are sealed and lack `__v_isRef` (`isRef()=true`), so hand-written `useComposition` does not unwrap by default (pass `isRef` / plain handle → `refreshCalls=1`); ④ @4 `Page.vue` missing `components` is **fixed (P0)**. Generated-page as-is blockers: `typescript-default` / `vue-imports`; C maps `vue$`→`@es-plus/vue2/vue26` + `typescript:false` and runs at `/demos/composition` (withMapping verified, `subsites.spec.ts`); 2.7 native still needs TS handling. See `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` |
 
 **Boundaries**: not a free canvas / BI dashboard / drag-and-drop builder; no multi-page shell, router, or login; multi-table master-detail has contract tests and recipe 5, while the workbench demo uses one table + component + slot; `composition-ai` is still partial (no frozen `origin=ai` composition case in the gallery yet).
 
@@ -543,7 +543,7 @@ This layer is where ES-Plus differs from "AI writes code." The full loop and liv
 
 ## 6. Compared to Other Tools
 
-> Stance: we are not here to declare a winner. We compare structures, verifiable numbers, and boundaries; **each category states where it is stronger, where we differ, and when to choose it**. The full comparison (with external links and verification dates) is on [Compare & Moat](/guide/comparison). External positioning was checked 2026-12-17 (not re-checked online for this revision; re-verify before release). We do not cite competitor versions, performance numbers, or stars.
+> Stance: we are not here to declare a winner. We compare structures, verifiable numbers, and boundaries; **each category states where it is stronger, where we differ, and when to choose it**. The full comparison (with external links and verification dates) is on [Compare & Moat](/guide/comparison). External positioning was checked 2026-12-18 (not re-checked online for this revision; re-verify before release). We do not cite competitor versions, performance numbers, or stars.
 
 | Category | Examples | Where it is stronger | How ES-Plus differs / when to choose it |
 |---|---|---|---|
@@ -657,7 +657,7 @@ Every push and PR runs **6 combinations** (3 renderers × 2 modes): `npm pack` t
 
 What it proves: **for these 6 combinations, generator output passes `vite build`**. It does **not** prove runtime behavior, backend integration, or business correctness — those are covered separately by browser e2e, unit tests, eval, and human review. The first run did fail on vue2 sfc mode (exposing an import-extraction bug); it has been green since the fix.
 
-**Browser e2e (demos actually run)**: the main site has `crud-demo.spec.ts` (full-page CRUD story), `composition-demo.spec.ts` (composition workbench + hand-written equivalent + debug), `guide-pages.spec.ts` (`/two-routes`, `/capabilities`, composition guide, AI delivery page), `ai-gallery.spec.ts` (per-case claim execution), `subsites.spec.ts`, etc.; es-pc has `pc-composition.spec.ts` (AntDV composition page actually runs). **es-eui has no composition-running e2e** — composition pages do not run on Vue 2.6 as-is. The capability map marks `composition-three-end` as `partial`; we do not pass off main-site results as "all three ends verified."
+**Browser e2e (demos actually run)**: the main site has `crud-demo.spec.ts` (full-page CRUD story), `composition-demo.spec.ts` (composition workbench + hand-written equivalent + debug + mock-leak regression), `guide-pages.spec.ts` (`/two-routes`, `/capabilities`, composition guide, AI delivery page), `ai-gallery.spec.ts` (per-case claim execution), `subsites.spec.ts`, etc.; es-pc has `pc-composition.spec.ts` (AntDV composition page actually runs); es-eui has real interaction e2e for the mapped composition page (`subsites.spec.ts`, Vue 2.6 + `@es-plus/vue2/vue26` + `typescript:false`); Vue 2.7 generated pages have a real-mount e2e (`vue2-order-ops.spec.ts`, 6 passed; vue2 project 46 passed). The capability map keeps `composition-three-end` as `partial` (both 2.6 and 2.7 need TS handling; 2.6 also needs mapping; not out-of-the-box), and we do not claim "all three run without configuration."
 
 ### 7.5 Eval: Four Metrics, Date, and Corpus Identity
 
@@ -694,7 +694,7 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 
 ### 7.7 Release State: `main` Not Released
 
-**`main` is not released**, and everything above depends on that context (single source: `docs/product/release-state.json`, `checkedAt: 2026-12-17`):
+**`main` is not released**, and everything above depends on that context (single source: `docs/product/release-state.json`, `checkedAt: 2026-12-18`):
 
 | Item | Current fact |
 |---|---|
@@ -702,7 +702,7 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 | Published versions | `@es-plus/shared` 2.0.0, `@es-plus/mcp-server` 2.0.0, `@es-plus/vue3` 1.9.0, `@es-plus/core` 1.5.1 |
 | Published tool surface | **19 tools / 15 front-door** (`npx @es-plus/mcp-server` installs this) |
 | `main` tool surface | **23 tools / 17 front-door** |
-| Pending changesets | **116** (checked 2026-12-17) |
+| Pending changesets | **117** (checked 2026-12-18) |
 | Not on npm yet | Two-track demos (`/two-routes`, `/demos/crud`, `/demos/composition`), `useComposition` / `composition@4`, `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1`, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner |
 
 **What this means**:
@@ -772,7 +772,7 @@ Post-launch is the real cost center. For an admin app with a **5-year lifespan**
 - ✅ **Admin panels / management systems / data platforms / internal tools** — home turf.
 - ✅ **Many CRUD pages (rule of thumb: 10+)** — amortization becomes visible (a heuristic, not a measured inflection point).
 - ✅ **Standard CRUD pages + a few non-standard multi-block pages** — CRUD for standard pages, free composition (stack/grid/tabs + component/slot + useComposition) for the rest; no need to choose between low-code and hand-writing.
-- ✅ **Maintaining Vue 2 / Vue 3 or multiple UI stacks** — reuse the same config / pageSchema with per-end adapters; mind the Vue 2.6 composition boundary.
+- ✅ **Maintaining Vue 2 / Vue 3 or multiple UI stacks** — reuse the same config / pageSchema with per-end adapters; mind **`@es-plus/vue2` runtime and hand-written Options API work on Vue 2.6/2.7**; **generator output (full-page CRUD / fragments / composition) is Vue 2.7-shaped** (`defineComponent`/`ref` from `'vue'`; fragments default to `<script lang="ts">`): native on Vue 2.7 (set `typescript:false` or a TS loader); on Vue 2.6 map `vue$` → `@es-plus/vue2/vue26` plus `typescript:false` (option C, verified at es-eui `/demos/composition`); as-is it does not run without the mapping. The @4 `Page.vue` missing `components` is fixed (P0); hand-written `useComposition` on 2.6 needs `isRef` or a plain handle. See `ES-PLUS-VUE2-COMPOSITION-REVIEW.md`.
 - ✅ **Teams of 3+ that need one CRUD convention** — config naturally converges style.
 - ✅ **Using Claude Code / Cursor / Cline and needing reviewable output** — MCP + contracts + verify + eval; mind the `main` vs. published gap.
 - ✅ **Diverse backend envelopes** — `configTableOut` + `defineCrudService`.
@@ -789,7 +789,7 @@ Post-launch is the real cost center. For an admin app with a **5-year lifespan**
 - ❌ **Mobile-first card layout / strict keyboard grid / pixel-identical three-end visuals** — not in current scope.
 - ❌ **AI free-form generation of arbitrary UI / full-stack apps / marketing pages** — use an AI page generator or coding agent.
 - ❌ **A complete admin shell** (login / menu / route guards / multi-page shell) — ES-Plus is a library; use an admin template for the shell.
-- ❌ **A Vue 2.6 project that needs composition pages now** — es-eui is `not-runnable-as-is`; upgrade to Vue 2.7 or wait for a build-time mapping option.
+- ❌ **A Vue 2.6 project that will neither upgrade to 2.7 nor map `vue$` → `@es-plus/vue2/vue26` at build time** — generated pages do not run as-is; with the mapping + `typescript:false` use option C (verified at es-eui `/demos/composition`); runtime/hand-written Options API is unaffected.
 - ❌ **Teams unwilling to adopt config-driven code or review/verification** — config files become review objects; either build that habit or skip it.
 
 ### 9.3 Mixed Cases

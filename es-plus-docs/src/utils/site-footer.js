@@ -84,6 +84,7 @@ export const SITE_ROUTES = {
     cases: '/cases',
     ai: '/ai-tools',
     aiCrud: '/ai-tools',
+    compositionDemo: '/demos/composition',
     benchmark: '/guide/benchmark',
     recipes: '/guide/recipes',
     goLive: '/guide/go-live-checklist',

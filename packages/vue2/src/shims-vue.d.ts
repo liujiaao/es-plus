@@ -19,3 +19,17 @@ declare module '*.vue' {
   const component: any
   export default component
 }
+
+/**
+ * `vue/dist/vue.runtime.esm.js` 的模块声明（仅类型）。
+ *
+ * `src/vue26.ts`（`@es-plus/vue2/vue26` 宿主 shim）运行时从 Vue 的 runtime 构建导入
+ * 真实 Vue —— 用子路径绕过宿主 `vue$` 别名，避免自引用；`vue` 包的类型没有声明这个
+ * 子路径（只有 `types/index.d.ts` 的包入口），这里补上默认导出类型。
+ * 仅本包内部使用，不会出现在 dist 的类型声明里。
+ */
+declare module 'vue/dist/vue.runtime.esm.js' {
+  import type { VueConstructor } from 'vue'
+  const Vue: VueConstructor
+  export default Vue
+}

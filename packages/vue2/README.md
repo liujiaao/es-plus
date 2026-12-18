@@ -54,6 +54,8 @@ onMounted(() => {
 | Element UI | `^2.15.0` |
 | `@es-plus/core` | `^1.0.0` |
 
+> **Runtime vs generated artifacts**: `@es-plus/vue2` itself runs on Vue 2.6 and 2.7. Generated Vue 2 artifacts (fragments / whole-page CRUD / composition pages) are emitted in **Vue 2.7 shape** (`import { defineComponent, ref } from 'vue'`) and default to `<script lang="ts">`; running them on Vue 2.6 needs the host mapping in [Vue 2.6 宿主映射（C）](#vue-26-宿主映射c) plus `typescript:false`. See that section for the supported 2.6 path and its boundaries.
+
 ## Install
 
 ```bash
@@ -102,6 +104,73 @@ configureEsPlus({
   permission: (code) => store.state.permissions.includes(code),
 })
 ```
+
+## Vue 2.6 宿主映射（C）
+
+> 一句话：`@es-plus/vue2/vue26` 是 **Vue 2.6 的构建期宿主映射（host shim）**，不是新的渲染层。生成器产物/组合页按 **Vue 2.7 形状**发出（`import { defineComponent, ref } from 'vue'`）；在 Vue 2.6 宿主把 `vue$` 映射到本子路径即可运行。**Vue 2.7 宿主不要配这个 shim**（原生 `vue` 已有命名导出；误配也安全，shim 会按 `Vue.version` 走原生分支、不安装 polyfill）。
+
+### 何时需要
+
+| 场景 | 需要 shim？ | 说明 |
+| --- | --- | --- |
+| 只用 `@es-plus/vue2` 运行时 + 手写 Options API/配置 | ❌ | 2.6/2.7 都直接可用（这是 `@es-plus/vue2` 的既有能力，不依赖本 shim） |
+| 生成器产物（整页 CRUD / 片段）或组合页在 **Vue 2.6** 宿主运行 | ✅ | `vue$` 映射 + `typescript:false`（或宿主自带 TS 管线）；生成页须注册 `components` |
+| 生成器产物/组合页在 **Vue 2.7** 宿主运行 | ❌ | 生成物就是 2.7 形状；直接用 `vue` |
+| es-eui（本仓 Vue 2.6.14 文档站）或其它 2.6 宿主 | ✅ | 见下方 alias；本仓集成示例会切到本子路径 |
+
+### shim 提供什么
+
+- **default**：真实 Vue 运行时构造器（`vue/dist/vue.runtime.esm.js`，runtime-only，**不含模板编译器**；保持宿主现有 `vue$` 行为），可用于 `Vue.use(...)` / `new Vue(...)`。不是 `@vue/composition-api` 的 `{ install }` 插件。
+- **命名导出**（跨版本兼容面）：
+  `defineComponent, ref, shallowRef, reactive, shallowReactive, shallowReadonly, readonly, computed, customRef, triggerRef, watch, watchEffect, watchPostEffect, watchSyncEffect, onMounted, onUnmounted, onBeforeUnmount, onBeforeMount, onUpdated, onBeforeUpdate, onActivated, onDeactivated, onErrorCaptured, onServerPrefetch, provide, inject, h, getCurrentInstance, nextTick, toRefs, toRef, unref, isRef, isReactive, isReadonly, toRaw, markRaw, set, del, effectScope, getCurrentScope, onScopeDispose, defineAsyncComponent`。
+  - **Vue 2.6**：取自 `@vue/composition-api`（peer；不内联，与 `@es-plus/vue2` 根入口共用宿主的那一份实例）；shim 在模块求值阶段**幂等**安装 polyfill（检查 `__composition_api_installed__`），**不需要**再手动 `Vue.use(VueCompositionAPI)`。
+  - **Vue 2.7+**：取自 Vue 运行时原生导出；不安装 polyfill。
+  - 不包含 Vue 2.7 独有导出（`isProxy`、`mergeDefaults` 等）——2.7 直接用 `vue` 即可。
+  - 另有排障/测试用导出 `isVue27Plus: boolean`（当前运行时是否走原生分支）。
+
+### webpack 5 / vue-cli 5 配置
+
+```js
+// vue.config.js
+const path = require('path')
+
+module.exports = {
+  configureWebpack: {
+    resolve: {
+      // 软链 / workspace 场景：避免把 @es-plus/vue2 的真实路径当作解析基准
+      symlinks: false,
+      alias: {
+        // 生成片段/页面里的 `import { ... } from 'vue'` → shim
+        vue$: '@es-plus/vue2/vue26',
+
+        // 仅 monorepo / 软链 / @es-plus/vue2 自带另一份 vue 时需要（普通安装通常可不写）：
+        // 把 shim 内部对真实 Vue 运行时的导入 pin 到宿主自己的 vue。
+        'vue/dist/vue.runtime.esm.js$': require.resolve('vue/dist/vue.runtime.esm.js'),
+      },
+    },
+  },
+}
+```
+
+- **`symlinks: false`**：monorepo / npm workspace 里 `@es-plus/vue2` 常是软链，且 `packages/vue2/node_modules` 可能带着构建用的另一份 Vue；关闭 symlinks（并把 `vue`/运行时显式 pin 到宿主，如本仓 es-eui 的 `vue$` 原先那样）可避免 `setup()`/`inject()` 跑在两个 Vue 实例上。
+- **为什么要 pin `vue/dist/vue.runtime.esm.js$`**：shim 内部从 `vue/dist/vue.runtime.esm.js` 导入真实 Vue（用子路径绕过 `vue$` 精确别名，否则会自引用）。在 monorepo 中，从 `@es-plus/vue2` 的解析基准出发可能命中它自己的 devDependency（本仓是 `vue@2.7.16`）；**实测**只写 `vue$` 时整个应用会解析成 Vue 2.7.16，加上 pin 后才是宿主的 2.6.14。正常 npm/pnpm 安装（`vue` 被 hoist 到应用 `node_modules`）通常不需要这一行。
+- **es-eui 等本仓集成推荐写法**：`vue$` 直接指到 ESM 产物 `path.resolve(__dirname, '../packages/vue2/dist/vue26.js')`（与现有 `@es-plus/vue2$` 别名风格一致；ESM import 与 Element UI 的 CJS `require('vue')` 共用同一 shim 实例）。`vue$: '@es-plus/vue2/vue26'` 也实测可用：走 package `exports`，ESM→`dist/vue26.js`、CJS `require`→`dist/vue26.cjs`。
+- **裸 webpack 5（非 vue-cli）**：若同时使用 `@es-plus/vue2` 主入口，`dist` 里有 `element-ui/lib/message-box` 无扩展名导入，需要 `module.rules` 对 `.m?jsx?$` 设 `resolve: { fullySpecified: false }`（vue-cli 5 已内置）；shim 自身的导入都带扩展名/包名，不依赖该项。
+- **Vite + Vue 2.6：未验证，不在本次支持范围**。`@vitejs/plugin-vue2@2.3` 需要 Vue 2.7 的 `vue/compiler-sfc`；2.6 用户请走 webpack / vue-cli（或旧 `vite-plugin-vue2` 自行验证）。
+- `@vue/composition-api` 仍是 peer，需在依赖树中可解析（shim 静态 import 它；2.6 使用、2.7 不调用）。
+
+### 生成器 / 运行时约定
+
+- **`typescript:false`**：Vue 2.6 宿主（如 es-eui，没有 TS loader）生成片段/页时必须设 `typescript:false`，否则 `<script lang="ts">` 在构建期直接失败（2.6/2.7 都一样）。有 TS 管线的宿主可保持默认 TS。
+- **`components` 注册**：生成页必须注册其 import 的片段/组件（P0 修复）；shim 不改变生成物形状，也不会自动注册组件。
+- **`useComposition` 与 ref 解包**：Vue 2.6 的 composition-api ref 是 `Object.seal` 的 `RefImpl`（没有 `__v_isRef`，也补不上，`isRef` 靠 `instanceof`），传给 `useComposition` 的 handles 不会被自动解包。请传 `isRef` 选项（`useComposition({ nodes, isRef: (v) => ... })`）或 plain handle（`{ refresh() {} }` / 组件实例）；生成页不走 `useComposition`（Options API 内联接线）。Vue 2.7 原生 ref 可直接用，默认行为不变。
+- **2.7 不需要 shim**：2.7 宿主直接用 `vue`；`useComposition` 默认行为不变（生成页/手写页按 2.7 形状使用 `.value`）。
+
+### 诚实边界
+
+- shim 是**兼容路径（host mapping）**，不是生成物原生 2.6 形状：生成器仍按 Vue 2.7 形状 + 默认 TS 发出，2.6 可运行依赖「宿主 `vue$` 映射 + `typescript:false` + 生成页 `components` 注册」。**不推荐**做生成器双形状（B 方案：长期双份维护）。
+- 只承诺上列跨版本 Composition API 兼容面；不改变 `vue$` 的 runtime-only 行为；不内联 Vue / `@vue/composition-api`。
+- 实测覆盖：真实 Vue 2.6.14 + `@vue/composition-api` 1.7.2 + Element UI 2.15.14 + 真实 `@es-plus/vue2` dist，webpack 5 构建 + 挂载/交互（本仓本地验证记录见 `.tmp-eval/vue2-p0/report-shim.md`，不随包发布）；单元测试见 `__tests__/vue26-shim.spec.ts`（Vue 2.7 真实上下文）与 `__tests__/vue26-shim-26-branch.spec.ts`（2.6 分支）。**未验证**：es-eui 全站、Vite 2.6、Vue 2.6 + TS loader、2.6.14 之外的其他 2.6.x 补丁版本。
 
 ## Quick example
 
