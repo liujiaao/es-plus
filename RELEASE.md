@@ -450,6 +450,7 @@ curl -sI https://unpkg.com/@es-plus/mcp-server@2.1.0/build/tools/verify-artifact
   mcp-publisher publish  packages/mcp-server/server.json
   ```
   两个坑：`login` 后立刻 `publish`（Registry JWT 很短，插几分钟就 `401 token is expired`）；`$schema` 用 registry 当前 schema 版本（旧版会 `Deprecated schema detected`）。`mcp-publisher` 不是 npm 包：装 GitHub releases 二进制或 `brew install mcp-publisher`。
+  **本次（2026-12-18）已执行**：`mcp-publisher login github`（本机 `github.com` 直连受限，经临时本地 CONNECT 代理；device flow 授权）→ `validate` → `publish`；结果 `io.github.liujiaao/es-plus@2.1.0` 已发布并核对（Registry 现存 1.5.0 / 2.0.0 / 2.1.0；2.1.0 的 npm 包、website、schema、server.json 均正确）。本机 `gh` 的 `gho_` OAuth token **不能**用于 `/v0/auth/github-at`（仅接受 `ghp_`/`github_pat_`）；无浏览器/设备页异常时可用 classic PAT（`read:user read:org`）走 `mcp-publisher login github --token <PAT>` 或 `MCP_GITHUB_TOKEN`。证据：`mcp-publisher publish` 输出（`✓ Successfully published` / `Server io.github.liujiaao/es-plus version 2.1.0`）、Registry `/v0/servers?search=io.github.liujiaao%2Fes-plus`。
 - **GitHub Social preview**：仓库 Settings → Social preview 上传 `docs/brand/social-preview.png`（`npm run og:gen` 生成，1280×640）。
 - **GitHub Discussions**：仓库设置里开启；页脚/README 入口已就位。
 - **分析统计（GoatCounter）**：端点在 `docs/analytics/analytics.json`（默认 `es-plus.goatcounter.com`）；到 goatcounter.com 注册 code 后数据才进后台；换 code 只改该 JSON 的 `endpoint`，`npm run check:analytics` 拉齐三站。未注册时站点照常运行（`count.js` 拉不到只是不计数）。
@@ -904,7 +905,7 @@ git push origin '@es-plus/vue3@1.10.0'
 | 实网 gate | `node scripts/release-live-gate.mjs --retries=3 --wait=20000` → **61/61 通过**；首次 16:23 为 4 警告，最终 16:41 复跑为 7 警告（Pages 子路径根绝对资源 404/preload、Pages vs 自定义域 base 指纹差异、GitHub 直连回退；均非硬）；基线 54/7/5（部署前） | `.tmp-eval/release/live-gate.json`、`report-live-gate.md`、`live-gate-baseline.json` |
 | 收尾 commit | `3ce8999a`（release-state released / 文档 / 横幅 / 生成物 / 守卫 / RELEASE / 发布说明 / live gate 脚本）；`0022e4cf`（core coverage/shared cwd 测试/C1 修复）；本文件所在 C2 提交（发布记录与收尾） | `git log` / GitHub API |
 | 发布说明 | `RELEASE-NOTES-2.1.0.md`（根目录，已记录发布/部署/live gate 状态） | — |
-| 外部登记 | MCP 官方 Registry：**未执行** `mcp-publisher publish 2.1.0`（需独立 GitHub 登录）；GitHub Release：**未建**（本次以 8 个 per-package tag 为准）；均不影响 npm 与站点 | `server.json`、Registry / Releases 页面 |
+| 外部登记 | MCP 官方 Registry：**已发布 2.1.0**（2026-12-18，`mcp-publisher publish` 成功；Registry 现存 1.5.0 / 2.0.0 / 2.1.0；2.1.0 的 npm 包/website/schema 已核对）；GitHub Release：**未建**（本次以 8 个 per-package tag 为准）；Social preview/Discussions/GoatCounter 未做；不影响 npm 与站点 | `server.json`、Registry `/v0/servers?search=io.github.liujiaao%2Fes-plus` |
 | CI 现状 | C1 后 `tools/list` 跨平台哈希、shared→core 构建顺序、Typecheck(core)、core/shared 单测已修；**剩余红仅因远端旧 workflow**：Consistency `check:guard-wiring`（`check:site-shells` 未接线）、E2E runtime（未构建子站 dist）；补推 `backup/pre-release-workflows` 的 4 个 workflow 后重跑 | `ci-typecheck-failed.log`、`ci-e2e-failed.log`、`.tmp-eval/release/ci-e2e-B-failed.log` |
 | 三站 URL | main https://main.esplus-ai.com/ · es-pc https://antdv.esplus-ai.com/ · es-eui https://esui.esplus-ai.com/ · Pages https://liujiaao.github.io/es-plus/ | — |
 
@@ -914,7 +915,7 @@ git push origin '@es-plus/vue3@1.10.0'
 2. **已清零**：`capability-map.json`（releaseNote / release-state / ai-mcp-tools / ai-crud / ai-origin-claim / ai-artifact）、`guide-pages.spec.ts`（2.1.0/1.10.0/1.6.0/23-17）、`check-guide-pages.mjs:75`（按 released 分支）、benchmark（493.3/638.4/298.1）、`installation.md` 重复/截断与 `vue2-eol.md` 重复章节（按 `d285f6db` 干净基线重建）、`es-eui` 首页 `blob/main`→`blob/master`、`site-structure` 发布态。
 3. **实网 gate / 部署**：已完成（见 §10.1）。Pages 直连仍有 2 类非硬警告：① `/es-plus/` 下根绝对路径图片 404（源码 `/product/...`，自定义域不受影响）；② Pages（base `/es-plus/`）与自定义域（base `/`）的入口指纹差异，属构建 base 差异而非旧构建；后续可让资源路径感知 `BASE_URL`。GitHub 直连时通时断，gate 已用 `api.github.com` 回退。
 4. **未随本次发布完成的能力/边界**：Vue2 方案 A（es-eui 升 2.7）未做；AI 组合 `origin=ai` 仍缺（`order-ops-composition` 是 `origin=config`，不冒充 AI）；英文 54 页未译；a11y 残余（库内小目标/对比度/重复 id 等）；主站性能优化（Element Plus 288.8 KB、AntDV 图标等）；`composition-three-end` 保持 **partial**（2.6 需映射、2.7 需 TS 设置；as-is 仍 `not-runnable-as-is`）；Vue2 已 EOL；eval 读数沿用 2026-12-16（未复跑）；core composition-wiring branches 覆盖 68.75%（阈值已校准，待补测试回 86）。
-5. **外部登记（可选、未做）**：MCP 官方 Registry `mcp-publisher publish 2.1.0`（需独立 GitHub 登录）；GitHub Release（当前仅 per-package tag）；Social preview / Discussions / GoatCounter 人工配置。
+5. **外部登记**：MCP 官方 Registry **已完成**（2.1.0，2026-12-18）；仍未做：GitHub Release（当前仅 per-package tag）、Social preview / Discussions / GoatCounter（一次性人工配置，不影响 npm 与站点）。
 6. **环境清理**：停止本地 CONNECT 代理（`.tmp-eval/release/gh-proxy.mjs`，地址/凭据不入库）；`npm pack` 产生的 tgz 仅在 `.tmp-eval/`（未跟踪）；`git status --porcelain` 仅剩 4 个 workflow 文件（待 scope）；本地 `master` 仍是旧 `ebe5f4db`，`release-live` 为本批发布分支（`backup/pre-release-workflows` 保留含 workflow 改进的版本）。
 
 ---
