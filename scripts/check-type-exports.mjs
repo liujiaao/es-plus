@@ -66,10 +66,14 @@ const RENDERERS = [
 const CORE_TYPES = 'packages/core/src/types.ts'
 
 /**
- * 允许「只有某一端导出」的端特化类型登记表。
- * key = `渲染器包名.类型名`，value = 原因。新增条目请写明为什么它不该三端共有。
+ * 允许「只有某一端导出」的端特化导出登记表（契约类型，或渲染器专属的运行时 API）。
+ * key = `渲染器包名.导出名`，value = 原因。新增条目请写明为什么它不该三端共有。
  */
 const RENDERER_SPECIFIC = new Map([
+  [
+    '@es-plus/adapter-antdv.registerAntdIcons',
+    'antdv 专属运行时 API（value export，非跨端契约类型）：P1-7 图标按需注册；vue3/vue2 不存在 AntDV 图标注册问题，无需同名导出',
+  ],
   [
     '@es-plus/adapter-antdv.CrudPageProps',
     'antdv 的 es-crud-page 以独立 types 文件声明 Props/Emits/Expose 并对外导出；vue3/vue2 的对应组件未导出这三个类型',

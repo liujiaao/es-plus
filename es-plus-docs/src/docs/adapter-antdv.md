@@ -152,6 +152,23 @@ v-model 字段名差异由适配器内部的 composables 自动映射，**配置
 为保证配置在三端间无缝迁移，**请始终为 `httpRequest`/`actionUrl` 模式的 `EsTable` 绑定 `v-model:data-source`**（文档中所有远程数据示例均已如此）。这样无论切换到哪个渲染器，行为都一致。
 :::
 
+## 图标解析与按需注册（下一版本）
+
+- 适配器内部的 `icon` 解析（表格操作/按钮/列图标等 `icon: 'UserOutlined'` 这种字符串）不再全量 `import * as Icons`：默认同步注册仓库真实用到的 **73 个** ADV 图标（`ICON_NAME_MAP` 映射值 + 官方站/适配器示例在用），首屏只为它们买单。
+- **合法但未预注册的 ADV 图标名**：首次渲染时通过动态 `import('@ant-design/icons-vue')` 异步加载完整图标包（独立 chunk，之后缓存复用）；**不会丢图标**，但会多一次请求。
+- **未知图标名**：仍然渲染为空（`null` / `undefined`），与旧行为一致。
+- 想避免首次异步加载，可把自定义图标放进同步注册表（`@es-plus/adapter-antdv` 导出）：
+
+```ts
+import ESPlus, { registerAntdIcons } from '@es-plus/adapter-antdv'
+import { UserOutlined, SmileOutlined } from '@ant-design/icons-vue'
+
+// 在 app.use(ESPlus) 之前调用；可多次调用
+registerAntdIcons({ UserOutlined, SmileOutlined })
+```
+
+- **发布口径**：本优化已进入源码与本站构建（es-pc 首屏 638.5 → 479.5 KB gz，见「性能与准确率基准」）；**npm 2.1.0 尚未包含** `registerAntdIcons` 与图标按需行为，将在下一版本发布。未升级前请继续使用 2.1.0 的既有行为（配置层无需改动）。
+
 ## 常见问题
 
 ### DatePicker 报错 `isDayjs is not a function` 或语言包失效？

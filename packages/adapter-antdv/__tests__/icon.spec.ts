@@ -2,7 +2,7 @@
  * 图标适配测试
  */
 import { describe, it, expect } from 'vitest'
-import { getAdvIcon, getAdvIconComponent } from '../src/utils/icon'
+import { getAdvIcon, getAdvIconComponent, registerAntdIcons } from '../src/utils/icon'
 
 describe('图标解析', () => {
   it('getAdvIcon — 有效名称返回 VNode', () => {
@@ -62,6 +62,27 @@ describe('getAdvIconComponent', () => {
 
   it('未知图标名 → undefined', () => {
     expect(getAdvIconComponent('NonExistentIconXYZ123')).toBeUndefined()
+  })
+
+  it('runtime 注册表：registerAntdIcons 后同步解析（P1-7 图标按需注册）', () => {
+    // Smile 默认不在注册表（未在仓库使用）；注册后应同步拿到组件，不再走惰性
+    const before = getAdvIconComponent('Smile')
+    expect(before).toBeDefined()
+    const fake = { name: 'RegisteredSmile', render: () => null }
+    registerAntdIcons({ Smile: fake as never })
+    expect(getAdvIconComponent('Smile')).toBe(fake)
+    expect(getAdvIcon('Smile')).not.toBeNull()
+    // 注册相似名不应影响未知名字的 null/undefined 契约
+    expect(getAdvIcon('NonExistentIconXYZ')).toBeNull()
+    expect(getAdvIconComponent('NonExistentIconXYZ')).toBeUndefined()
+  })
+
+  it('未注册但合法的 ADV 名 → 惰性异步组件；未知名字 → 空（P1-7 兜底契约）', () => {
+    const lazy = getAdvIconComponent('SmileOutlined')
+    expect(lazy).toBeDefined()
+    // defineAsyncComponent 返回对象；真正未知名仍为 undefined
+    expect(typeof lazy === 'object' || typeof lazy === 'function').toBe(true)
+    expect(getAdvIconComponent('TotallyUnknownIcon')).toBeUndefined()
   })
 
   it('与 getAdvIcon 返回同一组件类型', () => {
