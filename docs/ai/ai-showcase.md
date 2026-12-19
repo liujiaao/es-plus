@@ -106,3 +106,6 @@ npm run drift:ai-cases
 - **片段单独拼装 vs 组合**：`fragment-dashboard` 的片段之间靠既有组件属性接线（宿主自取数/排版）；需要跨片段自动接线时用 `useComposition` / `generate_composition`（composition@4，见组合指南 `/guide/composition`、`/demos/composition` 与 `/advanced/use-composition`）——「没有编排契约」不再是事实。
 - **AI 组合（模型写 composition intent）仍无真实取证**：画廊现有 composition@4 案例是 `origin=config`（手写 intent）；组合 eval 24 条计划是手写冻结语料。不要把它当「模型能写组合 intent」的证据；该结论需要真实模型会话 + 冻结记录。
 - **es-eui 的 composition 案例**：Vue 2.6.14 + `@vue/composition-api` 下 as-is `not-runnable-as-is`；但 C 映射版（`vue$`→`@es-plus/vue2/vue26` + `typescript:false`）已在 es-eui `/demos/composition` 真实运行（withMapping verified，`subsites.spec.ts`）。画廊 claim 按子站守则仍标 `compile`，不冒充主站 `execute`；详情/边界指向映射页与主站运行页。
+- **`verify_artifact` 只判结构、不判语义**：`esplus.verify@1` 校验文件形状、唯一/安全相对路径、`target`/`mode`、`.vue` 的 `<template>/<script>` 结构与宿主提供的 `compileLog` 错误签名；它**不**证明配置语义正确、**不**渲染页面、**不**调用模型，也不写盘。语义/运行正确性由 e2e + 人工/宿主验证负责（`compile` → `execute` 抬级必须在 manifest 登记 e2e）。
+- **组合信封指纹仍是 FNV，不是 SHA-256**：`artifact@3` 的节点信封指纹已换 64 位 SHA-256；**组合自身 @3/@4 的 `fingerprint` 仍是 16 位 FNV**（契约未升版），只作「同产物是否变化」的检测，不能当内容寻址/防篡改哈希；要换 SHA-256 需 composition 契约升版。
+- **`patch@1` / `esplus-handoff@1` 只覆盖 CRUD**：`patch@1` 作用于 `StructuredCrudConfig`，`handoff` 面向 CRUD 场景；不要据此推断任意 composition / 任意 schema 的 patch 或 handoff 能力。
