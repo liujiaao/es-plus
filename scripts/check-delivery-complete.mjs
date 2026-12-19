@@ -50,19 +50,19 @@ for (const f of csFiles) {
   }
 }
 
-// 2. 交付文档
+// 2. 交付文档（2026-12-19 P2 清理：审计/执行记录已归档到 docs/internal/history/；根目录只留入口文档）
 const DOCS = [
-  'ES-PLUS-FULL-AUDIT-REPORT.md',
-  'ES-PLUS-DEFECTS.xlsx',
-  'ES-PLUS-EXECUTION-PLAN.md',
-  'ES-PLUS-EXECUTION-LOG.md',
-  'ES-PLUS-CLOSURE-STATUS.md',
-  'ES-PLUS-FINAL-VERIFICATION.md',
-  'ES-PLUS-COMMIT-CHECKLIST.md',
+  'docs/internal/history/ES-PLUS-FULL-AUDIT-REPORT.md',
+  'docs/internal/history/ES-PLUS-DEFECTS.xlsx',
+  'docs/internal/history/ES-PLUS-EXECUTION-PLAN.md',
+  'docs/internal/history/ES-PLUS-EXECUTION-LOG.md',
+  'docs/internal/history/ES-PLUS-CLOSURE-STATUS.md',
+  'docs/internal/history/ES-PLUS-FINAL-VERIFICATION.md',
+  'docs/internal/history/ES-PLUS-COMMIT-CHECKLIST.md',
   // 交接必备：127 项逐条状态台账 + 剩余 4 项的决策建议。
   // 缺了这两个，接手的人只能看到"改了很多"，看不到"哪些还没做、为什么"。
-  'ES-PLUS-DEFECT-STATUS.md',
-  'ES-PLUS-REMAINING-DECISIONS.md',
+  'docs/internal/history/ES-PLUS-DEFECT-STATUS.md',
+  'docs/internal/history/ES-PLUS-REMAINING-DECISIONS.md',
   'docs/internal/GUARDS-INDEX.md',
 ]
 for (const d of DOCS) {
