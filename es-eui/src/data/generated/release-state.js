@@ -25,7 +25,7 @@ export default {
     "eval 读数刷新：last-accuracy.json 仍是 2026-12-16 本地跑批（artifactSource=local / runId=null）；夜间 eval-llm.yml 最近运行未成功，待恢复后刷新（发版前 npm run release:preflight 会以 --release 强校验）",
     "外部登记：GitHub Social preview 仍需人工上传 docs/brand/social-preview.png（GitHub 无公开设置 API）",
     "实网收尾：EdgeOne 控制台配置未知路径 404 响应（当前规范域对不存在路径返回 200 首页，paths.soft404 记警告；不影响内容页/壳页）",
-    "下一次发布：新增 changeset → npx changeset version → npm run release:preflight → Publish（OIDC）→ Deploy Docs → npm / 实网核对 → 切 released（热修记录：2026-12-19 P0 热修；npm 包仍 2.1.0）"
+    "下一次发布：新增 changeset → npx changeset version → npm run release:preflight → Publish（OIDC）→ Deploy Docs → npm / 实网核对 → 切 released（热修记录：2026-12-19 发布后热修；npm 包仍 2.1.0）"
   ],
   "status": "released",
   "releaseVersions": {
