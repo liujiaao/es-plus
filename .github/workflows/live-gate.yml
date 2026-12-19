@@ -43,6 +43,12 @@ jobs:
       - name: Install monorepo deps
         run: npm ci --legacy-peer-deps
 
+      # 实网 gate 的 npm 核对会离线实测已发布 MCP tarball 的工具面，需要 workspace 的
+      # @es-plus/shared/build（CI 干净检出不会替你构建）。不构建时该子项只能降级为警告；
+      # 构建后 66 项里只剩 Pages/自定义域 base 指纹与 EdgeOne 软 404 这类环境事实。
+      - name: Build shared (for offline MCP tool-surface measurement)
+        run: npm run build --workspace @es-plus/shared
+
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
