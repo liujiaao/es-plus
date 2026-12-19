@@ -4,6 +4,8 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import { resolve } from 'path'
 // 文档「最后更新」：从 git 取每个文档页源文件的最后提交日期，构建期注入成编译常量
 import { docMeta } from '../scripts/doc-meta.mjs'
+// 构建后自动生成文章预渲染页 + noindex 跳转壳（规范域与 Pages 共用同一产物）
+import { siteStaticPlugin } from '../scripts/lib/site-static-plugin.mjs'
 
 // 站点规范域名：三站切换器（scripts/check-site-nav.mjs）与 sitemap 生成
 // （scripts/gen-sitemap.mjs）都以它为「本站地址」的单一来源 —— 换域名只改这一处。
@@ -33,6 +35,9 @@ export default defineConfig(({ mode }) => {
     plugins: [
       vue(),
       vueJsx(),
+      // 构建结束自动跑 gen-prerender + gen-site-shells --site=es-plus-docs：
+      // 不再依赖平台是否执行 npm run build 的 post 步骤（EdgeOne 只跑 vite build 时也生效）。
+      siteStaticPlugin('es-plus-docs'),
       // sitemap 由 `npm run sitemap:gen` 从路由表与各注册表生成到 public/sitemap.xml
       // （Vite 会把 public/ 原样拷到 dist）。此前的 vite-plugin-sitemap 只能产出路径式
       // URL，而本站是 hash 路由 —— 19 条 URL 在 GitHub Pages 上全是 404。

@@ -87,7 +87,7 @@
                图由 scripts/gen-product-shots.mjs 现拍，三站同一份字节，check:product-assets 守卫。 -->
           <figure class="hero-shot">
             <img
-              src="/product/eui-flagship-approval-light.png"
+              :src="assetBase + 'product/eui-flagship-approval-light.png'"
               alt="Vue 2 + Element UI 渲染端实拍：合同审批工作台的查询区、数据表格与行内审批按钮"
               width="1600"
               height="1000"
@@ -415,6 +415,8 @@ export default {
   components: { CodeDiff, TriRenderTabs },
   data() {
     return {
+      // Pages 镜像在 /es-plus/es-eui/ 下；自定义域 base 为 /。图片必须 base 感知。
+      assetBase: (process.env.BASE_URL || '/').replace(/\/?$/, '/'),
       fitGuide,
       brand,
       activeStep: 0,

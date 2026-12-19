@@ -9,6 +9,7 @@ import {
   DAY_MS,
   MAX_STALE_DAYS,
   detectBranch,
+  detectReleaseMode,
   evaluateFailedSidecar,
   evaluateFreshness,
   evaluateMissesSidecar,
@@ -58,8 +59,13 @@ const failed = (over = {}) => ({
   const rLegacy = evaluateFreshness({ artifact: legacy, branch: 'master', corpusHash: 'hash-current', now: NOW })
   check(!clean(rLegacy) && has(rLegacy.failures, '不是一次完整测量'), 'master 上无 measurement 的 legacy 产物必须判红')
 
+  // P0-3：master 上过期只警告 —— 外部模型/中继故障不该阻断文档部署；发布前由 --release 强制刷新。
   const rStale = evaluateFreshness({ artifact: complete({ measuredAt: stale }), branch: 'master', corpusHash: 'hash-current', now: NOW })
-  check(!clean(rStale) && has(rStale.failures, '天未刷新'), 'master 上超过上限必须判红')
+  check(clean(rStale) && has(rStale.warnings, '天未刷新'), 'master 上超过上限只警告（不判红，避免外部故障阻断部署）')
+  check(
+    has(rStale.warnings, 'issue') && has(rStale.warnings, '--release'),
+    'master 过期警告必须提示开 issue / 刷新，并说明发布前用 --release 强校验'
+  )
 
   const rCorpus = evaluateFreshness({ artifact: complete(), branch: 'master', corpusHash: 'hash-new', now: NOW })
   check(!clean(rCorpus) && has(rCorpus.failures, 'corpusHash'), 'master 上语料指纹不一致必须判红')
@@ -168,6 +174,93 @@ const failed = (over = {}) => ({
 
   const detached = evaluateFreshness({ artifact: failed(), branch: null, corpusHash: 'hash-current', now: NOW })
   check(clean(detached), 'detached HEAD 不得当成发布分支')
+}
+
+// ─── --release：发版前强校验，过期/不完整/指纹问题全部硬失败（与分支无关）────
+{
+  // 干净、完整、语料与 prompt 一致、未过期 → 通过。
+  const fp = (over = {}) => ({
+    version: 1,
+    crud: 'a'.repeat(16),
+    prd: 'b'.repeat(16),
+    fragments: { table: 'c'.repeat(16), form: 'd'.repeat(16), dialog: 'e'.repeat(16) },
+    ...over,
+  })
+  const ok = evaluateFreshness({
+    artifact: complete({ promptFingerprint: fp() }),
+    branch: 'release-live',
+    corpusHash: 'hash-current',
+    promptFingerprint: fp(),
+    now: NOW,
+    release: true,
+  })
+  check(clean(ok), '--release：完整、当前、新鲜的测量（任意分支）必须通过')
+
+  const rStale = evaluateFreshness({
+    artifact: complete({ measuredAt: stale }),
+    branch: 'master',
+    corpusHash: 'hash-current',
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rStale) && has(rStale.failures, '天未刷新'), '--release：master 上过期必须硬失败')
+  check(!clean(rStale) && has(rStale.failures, '--release'), '--release 失败消息应说明是发布强校验')
+
+  const rStaleOther = evaluateFreshness({
+    artifact: complete({ measuredAt: stale }),
+    branch: 'release-live',
+    corpusHash: 'hash-current',
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rStaleOther), '--release：非 master 分支上的过期也必须硬失败（发布前不看分支）')
+
+  const rFailed = evaluateFreshness({
+    artifact: failed(),
+    branch: 'master',
+    corpusHash: 'hash-current',
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rFailed) && has(rFailed.failures, '不是一次完整测量'), '--release：measurement 不完整必须硬失败')
+
+  const rCorpus = evaluateFreshness({
+    artifact: complete(),
+    branch: 'master',
+    corpusHash: 'hash-new',
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rCorpus) && has(rCorpus.failures, 'corpusHash'), '--release：语料指纹不符必须硬失败')
+
+  const rPrompt = evaluateFreshness({
+    artifact: complete({ promptFingerprint: fp() }),
+    branch: 'master',
+    corpusHash: 'hash-current',
+    promptFingerprint: fp({ crud: 'f'.repeat(16) }),
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rPrompt) && has(rPrompt.failures, 'promptFingerprint'), '--release：prompt 指纹不符必须硬失败')
+
+  const rNoPrompt = evaluateFreshness({
+    artifact: complete(),
+    branch: 'master',
+    corpusHash: 'hash-current',
+    promptFingerprint: fp(),
+    now: NOW,
+    release: true,
+  })
+  check(!clean(rNoPrompt) && has(rNoPrompt.failures, 'promptFingerprint'), '--release：缺 promptFingerprint 必须硬失败（无法证明是当前教法测的）')
+}
+
+// ─── --release / ESPLUS_EVAL_RELEASE 入口检测 ───────────────────────────────
+{
+  check(detectReleaseMode({ argv: ['--release'] }) === true, '命令行 --release 进入发布强校验')
+  check(detectReleaseMode({ argv: [], env: { ESPLUS_EVAL_RELEASE: '1' } }) === true, 'ESPLUS_EVAL_RELEASE=1 进入发布强校验')
+  check(detectReleaseMode({ argv: [], env: { ESPLUS_EVAL_RELEASE: 'true' } }) === true, 'ESPLUS_EVAL_RELEASE=true 进入发布强校验')
+  check(detectReleaseMode({ argv: [], env: {} }) === false, '默认不是发布强校验（master 过期只警告）')
+  check(detectReleaseMode({ argv: [], env: { ESPLUS_EVAL_RELEASE: '0' } }) === false, 'ESPLUS_EVAL_RELEASE=0 不启用强校验')
 }
 
 // ─── 未来时间：语义上不可能，但只提示（时钟偏差不是产物缺陷） ──────────────

@@ -251,7 +251,8 @@ check('截图路由在对应站点的路由表里真实存在（页面改名/删
 
 // ── 4. 页面引用 ────────────────────────────────────────────────────────────
 const sources = SITES.flatMap((site) => listSources(`${site}/src`))
-const refRe = /(?:docs)?\/product\/([A-Za-z0-9._-]+\.png)/g
+// 兼容 `/product/x.png`、`docs/product/x.png` 与 base 感知的 `assetUrl('product/x.png')` / `'product/x.png'`
+const refRe = /(?:docs\/|\/)?product\/([A-Za-z0-9._-]+\.png)/g
 
 check('源码里出现的每个 /product/*.png 都是清单条目', () => {
   const known = new Set(shots.map((s) => basename(fileOf(s))))
@@ -291,7 +292,7 @@ check('每个引用 /product/ 的 <img> 都有非空 alt，且写死的宽高等
     const text = read(rel)
     for (const m of text.matchAll(/<img\b[^>]*>/g)) {
       const tag = m[0]
-      const ref = tag.match(/(?:docs)?\/product\/([A-Za-z0-9._-]+\.png)/)
+      const ref = tag.match(/(?:docs\/|\/)?product\/([A-Za-z0-9._-]+\.png)/)
       if (!ref) continue
       const where = `${rel}:${lineOf(text, m.index)}`
       const alt = tag.match(/\b:?alt="([^"]*)"/)
@@ -331,7 +332,7 @@ check('三站首屏都出现产品实拍（T1：首屏内要看到产品）', ()
     }
     assert.match(
       text,
-      /\/product\/[A-Za-z0-9._-]+\.png|currentShotSrc|currentShot\.(file|value\.file)/,
+      /\/product\/[A-Za-z0-9._-]+\.png|assetUrl\(['"]product\/|assetBase \+ ['"]product\/|currentShotSrc|currentShot\.(file|value\.file)/,
       `${landing.file} 首屏没有产品实拍`,
     )
     assert.match(text, /hero-shot|shots-figure/, `${landing.file} 首屏的截图没有承载元素（hero-shot / shots-figure）`)

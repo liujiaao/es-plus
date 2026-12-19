@@ -152,7 +152,7 @@
         <router-link to="/ai-gallery" class="ad-live-card">
           <span class="ad-live-tag">出处</span>
           <strong>origin / 本端 claim / replay</strong>
-          <span>10 个案例逐条标注来源与证据等级；只有 origin=ai 的条目由模型生成。</span>
+          <span>11 个案例逐条标注来源与证据等级；只有 origin=ai 的条目由模型生成。</span>
         </router-link>
       </div>
 
@@ -648,7 +648,7 @@ const weakDims = [
 
 const entrances = [
   { label: 'AI 工坊', to: '/ai-crud', text: '自然语言 / 本地规则 → 配置 → 预览 / code / trace；可接 OpenAI 兼容接口。' },
-  { label: 'AI 与配置案例画廊', to: '/ai-gallery', text: '10 个案例：origin（ai / config / handcrafted）、本端 claim、replay 与可下载产物。' },
+  { label: 'AI 与配置案例画廊', to: '/ai-gallery', text: '11 个案例：origin（ai / config / handcrafted）、本端 claim、replay 与可下载产物。' },
   { label: '工具工作流', to: '/ai-gallery/workflows', text: '15 个工具 / 15 次真实 handler 调用，含 handoff / claim / eject。' },
   { label: '整页 CRUD 完整示例', to: '/demos/crud', text: '真实 patch（$id / stale-base）、verify、host、artifact 与三端链接。' },
   { label: '组合工作台', to: '/demos/composition', text: 'composition@4 生成页、手写 useComposition、debug 三视图与 verify。' },

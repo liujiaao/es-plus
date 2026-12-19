@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { sameText } from './lib/text-sync.mjs'
 import { PAGES_ORIGIN, PAGES_BASE, mirrorSubSites } from './lib/pages-mirror.mjs'
+import { readContract } from './lib/route-contract.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -41,7 +42,11 @@ const VITE_CONFIG = join(SITE, 'vite.config.ts')
  * 与 site-seo.js 的 ARTICLE_PREFIXES、json-ld.ts 的同名常量必须一致：
  * 这里放宽了 sitemap 的地址形式，写错前缀等于给一条打不开的地址开绿灯。
  */
-const ARTICLE_PATHS = ['guide/', 'components/', 'advanced/']
+/**
+ * 有预渲染产物的文章页（精确集合，2026-12-19 起来自 route-contract，不再按前缀猜）。
+ * `/guide/composition` 这类静态 Vue 页不在集合里，sitemap 必须是 hash。
+ */
+const ARTICLE_SET = new Set(readContract().articlePaths)
 let failed = false
 const fail = (msg) => {
   failed = true
@@ -87,12 +92,12 @@ if (!hostMatch) {
       // 首页的规范地址就是站点根本身（`…/es-plus/`），不参与下面两种形式的判定
       if (!rest) continue
       // 两种合法形式：文章页的路径式地址（有静态 HTML），其余页面的 hash 形式。
-      // 路径式只允许出现在有预渲染产物的前缀下 —— 否则那条地址在 Pages 上是 404。
+      // 路径式必须是 route-contract 里的文章页（精确匹配），否则那条地址在 Pages 上是 404。
       if (!rest.startsWith('#')) {
-        if (!ARTICLE_PATHS.some((prefix) => rest.startsWith(prefix))) {
-          fail(`sitemap 条目既不是 hash 形式，也不在预渲染的内容页前缀下：${loc}`)
-        } else if (!rest.endsWith('/')) {
+        if (!rest.endsWith('/')) {
           fail(`sitemap 的路径式条目没有以 / 结尾（Pages 会先 301 再给页，规范地址应带斜杠）：${loc}`)
+        } else if (!ARTICLE_SET.has(`/${rest.replace(/\/$/, '')}`)) {
+          fail(`sitemap 路径式条目不是 route-contract 的文章页（没有预渲染 HTML）：${loc}`)
         }
       } else if (!rest.startsWith('#/')) {
         fail(`sitemap 条目的 hash 不是以 #/ 开头：${loc}`)

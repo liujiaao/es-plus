@@ -151,7 +151,8 @@ function buildSite(site) {
     lines.push(`## ${g}`)
     lines.push('')
     for (const it of items) {
-      lines.push(`- [${it.title || it.path}](${site.origin}${it.path}/)`)
+      // 与主站/route-contract 同口径：非文章页是 hash 地址；壳页只是 noindex 跳转落地页。
+      lines.push(`- [${it.title || it.path}](${site.origin}/#${it.path})`)
     }
     lines.push('')
   }

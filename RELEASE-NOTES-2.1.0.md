@@ -18,7 +18,7 @@
 | 包 | 旧版本 | **新版本** | 级别 | 本次内容概要 |
 |---|---|---|---|---|
 | `@es-plus/shared` | 2.0.0 | **2.1.0** | minor | `composition@4`、`patch@1`、`artifact@3`、`host-protocol@1`、`handoff@1`、Vue2 组合 P0+C 等 |
-| `@es-plus/mcp-server` | 2.0.0 | **2.1.0** | minor | 工具面 19→**23**（前门 15→**17**）；@4 / patch_config / verify_artifact / claim / eject 等 |
+| `@es-plus/mcp-server` | 2.0.0 | **2.1.0** | minor | 工具面 19→**23**（前门 13→**17**）；@4 / patch_config / verify_artifact / claim / eject 等 |
 | `@es-plus/cli` | 2.0.0 | **2.1.0** | minor | `es-plus ir`（输出 `CrudPageIR`）、`es-plus patch`（`patch@1` 配置补丁）等 |
 | `@es-plus/core` | 1.5.1 | **1.6.0** | minor | 运行时组合支持不透明 `component` 节点；`useComposition.isRef`；组合运行时/派发增强 |
 | `@es-plus/vue3` | 1.9.0 | **1.10.0** | minor | 组合契约与类型化句柄、组件契约补齐、整页 CRUD / 组合运行与演示支持 |
@@ -27,6 +27,7 @@
 | `create-es-plus` | 0.1.2 | **0.2.0** | minor | 脚手架补齐单测与 CLI 边界、修复循环边界文档 |
 
 - `es-plus-ui`（`packages/es-plus-legacy`）仍冻结在 **1.4.0**（stub，已 `npm deprecate`），不随本次发布。
+- **勘误（2026-12-19）**：2.0.0 已发布工具面为 full **19** / front-door **13**（`@es-plus/mcp-server@2.0.0` tag 的 `tools-list.snapshot.json` 实测；`migration.md` 同口径）；旧稿写的「19/15」是笔误，已改正。
 - 本次**没有 major**；已有 v1.4+ 迁移路径不变（见 [迁移指南](https://main.esplus-ai.com/guide/migration/)）。
 
 ## 升级命令
@@ -71,7 +72,7 @@ npm install @es-plus/core@1.6.0 @es-plus/shared@2.1.0
 - **自由组合**：`composition@4`（`Page.vue`：layout `stack/grid/tabs` + `component`/`slot` + `wires`/`guard`）；`useComposition` 运行时与 `debug` 三视图（resolution / wiring / dispatches）；`/demos/composition`、`/guide/composition`、`/advanced/use-composition`。
 - **三站**：主站（Vue 3 + Element Plus）与 es-pc（Vue 3 + Ant Design Vue）真实运行生成式组合页；es-eui（Vue 2.6）提供映射组合工作台；三站均有「两条主线」入口、7 组导航与发布态横幅。
 - **文档**：`/two-routes`、能力地图 `/capabilities`、`/guide/ai-delivery`、迁移案例 `legacy-erp-api`（config；旧 ERP 契约 `{list,totalCount}` + 独立 `/api/suppliers` 的真实迁移示范）、`/guide/composition`、AI 画廊第 11 例；why / comparison / roadmap 重写（含边界与诚实口径），英文核心 3 篇（why / comparison / roadmap）同步。
-- **工具与 CLI**：`@es-plus/mcp-server` 23 工具 / 17 前门（旧 19/15）；`@es-plus/cli` 新增 `es-plus ir`（`es-plus.crud@4` IR 输出）与 `es-plus patch`；`es-plus validate` 等既有命令保持。
+- **工具与 CLI**：`@es-plus/mcp-server` 23 工具 / 17 前门（旧 19/13）；`@es-plus/cli` 新增 `es-plus ir`（`es-plus.crud@4` IR 输出）与 `es-plus patch`；`es-plus validate` 等既有命令保持。
 
 ### 3. AI 可验证交付闭环随 2.1.0 发布
 
@@ -80,7 +81,7 @@ npm install @es-plus/core@1.6.0 @es-plus/shared@2.1.0
 - **`host-protocol@1`**：`draft → validated → generated → read/patched → verified` 状态机；`verify_artifact` 只判不改（文件形状、唯一且安全的相对路径、target/mode、`<template>`/`<script>`、compileLog 特征）；`handoff@1` 把文件拆成 managed / host 区，宿主改 host 区在重生成时逐字节保留；`esplus_claim` 认领、`esplus_eject` 接管；`region-modified` / `ejected` / `region-claimed` 等冲突拒绝覆盖。
 - **`order-ops-composition`（AI 画廊第 11 例）**：`composition@4` 真实运行；`composition-plan` 可重放（产物包 == 重放 == 工作台运行文件，逐字节）；claim 主站 `execute` / es-pc `compile` / es-eui `compile`；verify 7 项；`read_page` 重放；handoff 如实 `no-handoff-meta`。
   - **诚实边界**：该案例 **`origin=config`** —— intent 是手写冻结输入，生成过程 **0 次 LLM 调用**，不冒充 `origin=ai`；真实 `origin=ai` 的冻结组合案例仍缺（需凭据/中继修复，当前 `origin_not_allowed`）。
-- **23 tools / 17 front-door**：`verify_artifact`、`patch_config`、`generate_composition`（@4）、`esplus_claim`、`esplus_eject`、`generate_scene`（handoff/base）等随 2.1.0 一起发布；旧发布 2.0.0 只有 19 工具 / 15 前门。
+- **23 tools / 17 front-door**：`verify_artifact`、`patch_config`、`generate_composition`（@4）、`esplus_claim`、`esplus_eject`、`generate_scene`（handoff/base）等随 2.1.0 一起发布；旧发布 2.0.0 只有 19 工具 / 13 前门（2.0.0 tag 的 `tools-list.snapshot.json` 实测）。
 
 ### 4. 三站、文档、可访问性与审计修复
 
@@ -103,10 +104,10 @@ npm install @es-plus/core@1.6.0 @es-plus/shared@2.1.0
 3. **`@es-plus/vue2` 新增子路径 `./vue26` 不破坏现有入口**：主入口字节不变；已有 import、`vxe-types-augment` 等入口不变；`@vue/composition-api` 仍是 peer（2.6 需要；2.7 不需要）。
 4. **Vue 2 已 EOL（2023-12-31）**：2.6/2.7 支持面向存量项目；新项目请用 Vue 3。仓库仍保持 Vue 2.6 兼容（C 方案），但这是「映射后支持」，不是「复制即跑」；Vue 2 的方案 A（es-eui 升级到 2.7）本次未做。
 5. **`composition-three-end` 仍为 `partial`**：三端是同一契约可编译/运行 + 行为结构契约一致，不是视觉一致、不是字节级相同、不是「只差一行 import」；Vue2 弹窗只支持 `mode:'component'`；@3 legacy Vue2 暂无 warning。
-6. **工具面从 19/15 扩到 23/17**：旧工具名与旧形状（如 `generate_composition` 的 `{id, role?, scene, intent}`）继续接受；新能力/新工具见 `/guide/mcp-server` 与 `packages/mcp-server/tools-list.snapshot.json`；`@es-plus/mcp-server` 2.1.0 起 `npx @es-plus/mcp-server` 才拿得到组合/patch/verify/handoff 等能力。
+6. **工具面从 19/13 扩到 23/17**：旧工具名与旧形状（如 `generate_composition` 的 `{id, role?, scene, intent}`）继续接受；新能力/新工具见 `/guide/mcp-server` 与 `packages/mcp-server/tools-list.snapshot.json`；`@es-plus/mcp-server` 2.1.0 起 `npx @es-plus/mcp-server` 才拿得到组合/patch/verify/handoff 等能力。
 7. **`GENERATOR_VERSION` 升到 2.1.0**：新生成产物的 `generator` 与指纹随版本变化；旧产物不会自动迁移（重新生成即可）；`artifact@3` 的指纹是内容身份，不是防篡改签名。
 8. **`es-plus-ui` 不随本次发布**：仍为 1.4.0 stub（已 deprecate）；继续使用旧包名的项目请按迁移指南改到 `@es-plus/vue3` 或 `@es-plus/vue2`。
-9. **AI 评测读数未重跑**：`definition95` 等读数仍是 2026-12-16 的 `deepseek-flash` 产物；不要把 2.1.0 的文档口径当成「重新测过」；复跑需 LLM key / 中继与费用。
+9. **AI 评测读数未重跑**：`definition95` 等读数仍是 2026-12-16 的 `deepseek-flash` 产物（`artifactSource=local` / `runId=null` 的本地跑批，非 nightly 产出）；不要把 2.1.0 的文档口径当成「重新测过」；复跑需 LLM key / 中继与费用。夜间 `eval-llm.yml` 最近运行失败，待恢复或手动 `npm run eval:llm` 刷新；发版前 `npm run release:preflight` 会以 `--release` 强校验新鲜度（过期 / 不完整 / 指纹不符会硬失败）。
 
 ---
 
@@ -151,7 +152,7 @@ npm install @es-plus/core@1.6.0 @es-plus/shared@2.1.0
 
 ### 生成准确率（沿用 2026-12-16，未复跑）
 
-- 数据源：`__tests__/golden/last-accuracy.json`；`measuredAt 2026-12-16T14:46:37.615Z`；`deepseek-flash`；baseline v9；`corpusHash 98ead2e9d6c56485`；commit `6bf0912a`；239 例（留出 215）；scoredRows 453；erroredRows 0。
+- 数据源：`__tests__/golden/last-accuracy.json`；`measuredAt 2026-12-16T14:46:37.615Z`；`deepseek-flash`；baseline v9；`corpusHash 98ead2e9d6c56485`；commit `6bf0912a`；`artifactSource=local` / `runId=null`（本地跑批，非 nightly）；239 例（留出 215）；scoredRows 453；erroredRows 0。
 - 主要读数：`definition95` **95.35%**（205/215；含 3 轮内脚本化收敛 23）；首轮零编辑 **84.65%**；`compile` **100%**（453/453）；`typecheck` **99.58%**（238/239）；`vxe` 3/3。四口径（definition95 / scoped zero-edit / core zh·en / en 腿）与弱项见 `/guide/benchmark` 与 `/guide/ai-delivery`。
 - **本次未复跑 `eval:llm`**（需 LLM key/中继与费用）；该读数不是业务正确率/可用率保证，也不能换算成工时节省。
 

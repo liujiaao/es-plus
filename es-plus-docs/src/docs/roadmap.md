@@ -41,7 +41,7 @@
 
 ## P2 收尾进展（2026-12-17 起；发布后的剩余项见下）
 
-1. **文档线（why / comparison / roadmap + 英文核心页）**：中文 `why-es-plus` 按当前事实重写（两条主线、composition@4 / useComposition、artifact@3 / patch@1 / host-protocol@1 / verify、handoff 仅整页 CRUD、eval 四口径、发布态（2026-12-18 已发布 2.1.0）、工具面 23/17、Vue2 组合边界、迁移边界）；`comparison`、`roadmap` 精修；英文侧新增 `comparison.en.md`、`roadmap.en.md` 并同步 `why-es-plus.en.md`（语言切换、搜索、llms 镜像）。**本批已完成（2026-12-18）**；外部竞品定位的核对日期仍为 2026-12-17，发布前按官方文档复核。
+1. **文档线（why / comparison / roadmap + 英文核心页）**：中文 `why-es-plus` 按当前事实重写（两条主线、composition@4 / useComposition、artifact@3 / patch@1 / host-protocol@1 / verify、handoff 仅整页 CRUD、eval 四口径、发布态（2026-12-18 已发布 2.1.0）、工具面 23/17、Vue2 组合边界、迁移边界）；`comparison`、`roadmap` 精修；英文侧新增 `comparison.en.md`、`roadmap.en.md` 并同步 `why-es-plus.en.md`（语言切换、搜索、llms 镜像）。**本批已完成（2026-12-18）**；外部竞品定位的核对日期仍为 2026-12-17，本次发布未再复核，后续更新以官方文档为准。
 2. **迁移案例 + benchmark 刷新**：已补可复核的真实迁移案例 —— 「Vue 2 + Element UI 老 ERP 商品页 → es-plus 配置」（[迁移指南](/guide/migration)），基于真实资产 `legacy-erp-api`（`origin=config`，非 AI），含旧契约 / 旧写法、Before/After、证据边界（旧页原始源码不在仓库）、可运行 e2e 与回退步骤；benchmark 已按 2026-12-18 fresh HEAD `8446b745` 复测刷新首屏口径（eval 仍沿用 2026-12-16 产物、未复跑，已如实标注），并修掉「实时准确率看片段看板」类错指。
 3. **AI 组合案例**：已补 `order-ops-composition`（composition@4，`origin=config`：手写 intent → 真实 `generate_composition` → 与工作台运行页逐字节一致的产物，可机械重放），AI 画廊现有 11 例（ai 2 / config 7 / handcrafted 2）；没有取得真实模型意图，故**不冒充 `origin=ai`**，`composition-ai` 保持 partial。
 4. **Vue2 组合：P0+C 已落地（2026-12-18）**：P0 修 @4 Vue2 Page 缺 `components`、`generate_composition` target 继承、`useComposition.isRef`/plain handle、Vue2 warning；C 方案提供 `@es-plus/vue2/vue26`（host 映射）并在 es-eui 保持 Vue 2.6 真实运行 `/demos/composition`（`typescript:false` + `vue$`→shim，e2e `subsites.spec.ts`）；Vue 2.7 生成页真挂载 e2e `vue2-order-ops.spec.ts` 6 passed。能力地图 `composition-three-end` 仍为 `partial`（2.6/2.7 均需 TS 设置、2.6 还需映射；不是 as-is 开箱即用）；升级 2.7（A）未做。
@@ -52,10 +52,10 @@
 
 ### 需要人工 / 账号 / 环境（不在本仓库当前环境执行）
 
-1. **消费 changesets 并发版（已完成 2026-12-18）**：`main` 已发布 2.1.0（单源 `docs/product/release-state.json`，`checkedAt: 2026-12-18`，`status: released`）：`@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0（linked）、`@es-plus/core` 1.6.0、`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`create-es-plus` 0.2.0；pending changesets 0；published mcp 为 **23 工具 / 17 前门**，`useComposition` / `patch@1` / `artifact@3` / `composition@4` 等已随包发布。发布后仍需在 npm / unpkg 复核版本与新能力，并核对三站部署与实网 gate。
-2. **CI 远端**：workflow 文件已就绪（`e2e.yml`、`eval-llm.yml`、`deploy-docs.yml` 等），但本环境未触发或核对远端流水线运行；本批校验均为本地守卫 / 构建 / e2e，未验证 GitHub Actions 上的实际执行。
+1. **消费 changesets 并发版（已完成 2026-12-18）**：`main` 已发布 2.1.0（单源 `docs/product/release-state.json`，`checkedAt: 2026-12-18`，`status: released`）：`@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0（linked）、`@es-plus/core` 1.6.0、`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`create-es-plus` 0.2.0；pending changesets 0；published mcp 为 **23 工具 / 17 前门**，`useComposition` / `patch@1` / `artifact@3` / `composition@4` 等已随包发布。**发布后核对已完成**：npm 8 包 / unpkg / tarball / 23·17 / 8 个 per-package tag、三站部署与实网 gate（61/61）均已核对，证据见 [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md) §10 与 `.tmp-eval/release/`。
+2. **CI 远端（已核对）**：workflow 文件已就绪并已实际运行 —— Typecheck `50274992006` success、E2E `50274991849` success；Typecheck 绿后自动 Deploy Docs `50276347883` success。此前首跑暴露的 5 项（core typecheck import、`tools/list` CRLF 哈希、docs-build 预算、site-artifacts 顺序、create-es-plus workspace 名）已在 `14fedf93` 修复；详见 RELEASE.md §10。
 3. **ai-relay 部署**：`infra/ai-relay` 尚未部署（需要目标环境与密钥）。
-4. **三站部署与线上核对（发布后收尾）**：三站将部署同一构建（主站 v2 上线；es-pc / es-eui 更新；es-eui 新增 Vue2.6 映射版 `/demos/composition`）；2026-12-18 发布前核对线上仍是 P1 之前的旧构建：sitemap 无 `/two-routes`、`/demos/crud`、`/demos/composition`、`/capabilities`、`/guide/ai-delivery`，AI 画廊为 10 例、无 `order-ops-composition`。部署后需跑 prerender / site shells / sitemap / llms，并核对线上版本、sitemap 与实网 gate。
+4. **三站部署与线上核对（已完成 2026-12-18）**：自定义域（EdgeOne Pages）随 master 推送自动重建并切到 2.1.0；GitHub Pages 由 Deploy Docs run `50254848117` 与自动 Deploy `50276347883` 更新；`node scripts/release-live-gate.mjs --retries=3 --wait=20000` → **61/61 通过**（4–7 条非硬警告：Pages 子路径根绝对资源 404/preload、Pages 与自定义域 base 不同的资源指纹差异、GitHub 直连回退）。剩余非硬项：GitHub Settings → Social preview 需人工上传 `docs/brand/social-preview.png`；Pages 子路径根绝对资源路径可继续收敛（不影响自定义域）。
 5. **vue2 host locale**：属外部宿主 / 下游事项，本仓未改。
 
 ### 尚未完成的产品 / 工程项
@@ -68,7 +68,7 @@
 - **评测的边界**：单模型（deepseek-flash）、固定 golden 语料（239 / 留出 215）、gold 由人撰写；弱维（permissions 40%、tableBtns 48%、operationColumn 60%、membership 64.65%、dataOptions 52.94%，分母为全部 heldout 行；corpusHash `98ead2e9d6c56485`）与 en 腿仍需补强；`host.budget` 的实测成本尚未记录进 eval 产物。
 - **英文覆盖**：核心决策页（why / getting-started / mcp-server / vue2 / migration + 本批 comparison / roadmap）有英文正文；其余指南在英文站显示「本文暂无译文」并回退中文——不是全量翻译。
 - **页面壳 / 多页路由生成**：明确不做；`create-es-plus` 是示例脚手架。
-- **工程尾巴**：`a19-a20-capability-ledger.spec.ts` cwd 敏感（单测口径排除该文件）；`check:prerender` 不在一致性链（发布前先构建再跑）；`docs/ai/feature-coverage.json` 随新视图维护；`check:eval-freshness` 提示 artifact commit 落后 HEAD（预期，属快照口径）。
+- **工程尾巴**：`a19-a20-capability-ledger.spec.ts` cwd 敏感（单测口径排除该文件）；`check:prerender` 不在一致性链（发布前先构建再跑）；`docs/ai/feature-coverage.json` 随新视图维护；`check:eval-freshness` 默认对「产物过期 / commit 落后 HEAD」只警告（master 上也不阻断文档部署），发版前由 `npm run release:preflight` 以 `--release` 强校验（过期 / 不完整 / 指纹不符会硬失败）；当前读数仍为 2026-12-16 本地跑批（`artifactSource=local` / `runId=null`），待夜间 eval 恢复或手动刷新。
 
 ## 明确不做的事
 
@@ -94,9 +94,9 @@
 | 工具面 | **23 / 17**（full / front-door；main 与 published 一致） |
 | pending changesets | **0** |
 | 本次发布（2.1.0 + 三站同构建） | 自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 等已随 npm 发布；两条主线演示、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅随三站部署上线 |
-| 发布后仍需做 | 在 npm / unpkg 核对版本与 23 工具 / 17 前门；核对三站部署后的线上版本 / sitemap / 实网 gate；Vue2 组合 A（升级 2.7）未做、`origin=ai` 组合案例仍缺、`composition-three-end` 仍为 partial |
+| 后续（未完成） | 发布后核对（npm 8 包 / unpkg / tarball / 23·17 / tags、三站部署、实网 gate 61/61）**已完成**（RELEASE.md §10）；仍未完成：Vue2 组合 A（升级 2.7）未做、`origin=ai` 组合案例仍缺、`composition-three-end` 仍为 partial；英文 54 页未译、a11y 残余、主站与 es-pc 首屏未达目标线、渲染性能测量装置未做；eval 读数沿用 2026-12-16 本地跑批（`artifactSource=local` / `runId=null`），待恢复夜间 eval 或手动刷新（发版前 `release:preflight` 会强校验） |
 
-**发布收尾（已完成 / 后续）**：消费 changesets 并升版（已完成 2026-12-18）→ 同步 `GENERATOR_VERSION`、版本脚注、`server.json`、README / 安装页 / 本页（已完成）→ 在 npm / unpkg 核对新能力与 23 工具（发布后核对）→ 撤下发布前提示并更新线上站点版本（三站部署后核对）。发布后不得把尚未核对的线上构建说成已更新；未完成项（A、`origin=ai`、渲染性能等）仍以能力地图为准。
+**发布收尾（已完成 / 后续）**：消费 changesets 并升版（已完成 2026-12-18）→ 同步 `GENERATOR_VERSION`、版本脚注、`server.json`、README / 安装页 / 本页（已完成）→ 在 npm / unpkg 核对新能力与 23 工具（已完成）→ 撤下发布前提示并更新线上站点版本（三站部署已完成）→ 三站部署 + 实网 gate（已完成，见 RELEASE.md §10）。发版前先跑 `npm run release:preflight`（发布态 + facts + eval 强校验 + changeset 清零）；未完成项（A、`origin=ai`、渲染性能等）仍以能力地图与上表为准。
 
 ### 谁和谁一起走
 

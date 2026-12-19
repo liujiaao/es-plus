@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "note": "发布历史单源（P0-4）。releases 按时间倒序：releases[0] 是当前 npm 已发布的最新一版。每条 versions 是该次发布结束时 8 个包的 npm latest；tools 是该次发布的 @es-plus/mcp-server 工具面（full / frontDoor）；previous 是发布前的上一版读数。2.1.0 的上一版是 2.0.0/1.9.0/1.5.1，上一版工具面为 full 19 / front door 13（依据 @es-plus/mcp-server@2.0.0 tag 的 tools-list.snapshot.json 实测与 migration.md；旧稿写的 19/15 是笔误，已勘误）。本文件由 scripts/gen-release-facts.mjs 派生 docs/product/facts.json；npm run check:release-state 校验它与 release-state / package.json / tools-list.snapshot.json 一致。",
+  "releases": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-18",
+      "releasedAt": "2026-12-18",
+      "status": "released",
+      "versions": {
+        "@es-plus/shared": "2.1.0",
+        "@es-plus/mcp-server": "2.1.0",
+        "@es-plus/cli": "2.1.0",
+        "@es-plus/core": "1.6.0",
+        "@es-plus/vue3": "1.10.0",
+        "@es-plus/vue2": "1.7.0",
+        "@es-plus/adapter-antdv": "1.6.0",
+        "create-es-plus": "0.2.0"
+      },
+      "tools": {
+        "full": 23,
+        "frontDoor": 17
+      },
+      "previous": {
+        "version": "2.0.0",
+        "date": "2026-11-12",
+        "versions": {
+          "@es-plus/shared": "2.0.0",
+          "@es-plus/mcp-server": "2.0.0",
+          "@es-plus/cli": "2.0.0",
+          "@es-plus/core": "1.5.1",
+          "@es-plus/vue3": "1.9.0",
+          "@es-plus/vue2": "1.6.1",
+          "@es-plus/adapter-antdv": "1.5.0",
+          "create-es-plus": "0.1.2"
+        },
+        "tools": {
+          "full": 19,
+          "frontDoor": 13
+        }
+      },
+      "evidence": [
+        "RELEASE.md §10（2026-12-18 发布记录）：Publish run 50249062022、npm 8 包、8 个 per-package tag",
+        "RELEASE-NOTES-2.1.0.md 版本表",
+        "docs/product/release-state.json（status=released, releasedAt=2026-12-18）"
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-11-12",
+      "releasedAt": "2026-11-12",
+      "status": "released",
+      "versions": {
+        "@es-plus/shared": "2.0.0",
+        "@es-plus/mcp-server": "2.0.0",
+        "@es-plus/cli": "2.0.0",
+        "@es-plus/core": "1.5.1",
+        "@es-plus/vue3": "1.9.0",
+        "@es-plus/vue2": "1.6.1",
+        "@es-plus/adapter-antdv": "1.5.0",
+        "create-es-plus": "0.1.2"
+      },
+      "tools": {
+        "full": 19,
+        "frontDoor": 13
+      },
+      "previous": {
+        "version": "1.5.0",
+        "date": "2026-11-06",
+        "versions": {
+          "@es-plus/shared": "1.5.0",
+          "@es-plus/mcp-server": "1.5.0",
+          "@es-plus/cli": "1.5.0",
+          "@es-plus/core": "1.4.0",
+          "@es-plus/vue3": "1.8.0",
+          "@es-plus/vue2": "1.5.0",
+          "@es-plus/adapter-antdv": "1.4.0",
+          "create-es-plus": "0.1.1"
+        }
+      },
+      "evidence": [
+        "git tag @es-plus/mcp-server@2.0.0（2026-11-12）的 packages/mcp-server/tools-list.snapshot.json：profiles.full=19 / profiles.front-door=13",
+        "git tags 2026-11-12：@es-plus/shared@2.0.0、@es-plus/mcp-server@2.0.0、@es-plus/cli@2.0.0、@es-plus/core@1.5.1、@es-plus/vue3@1.9.0、@es-plus/vue2@1.6.1、@es-plus/adapter-antdv@1.5.0、create-es-plus@0.1.2",
+        "es-plus-docs/src/docs/migration.md：v2.0.0 发布时 full 19 / front-door 13"
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "date": "2026-11-06",
+      "releasedAt": "2026-11-06",
+      "status": "released",
+      "versions": {
+        "@es-plus/shared": "1.5.0",
+        "@es-plus/mcp-server": "1.5.0",
+        "@es-plus/cli": "1.5.0",
+        "@es-plus/core": "1.4.0",
+        "@es-plus/vue3": "1.8.0",
+        "@es-plus/vue2": "1.5.0",
+        "@es-plus/adapter-antdv": "1.4.0",
+        "create-es-plus": "0.1.1"
+      },
+      "evidence": [
+        "git tags 2026-11-06：@es-plus/shared@1.5.0、@es-plus/mcp-server@1.5.0、@es-plus/cli@1.5.0、@es-plus/core@1.4.0、@es-plus/vue3@1.8.0、@es-plus/vue2@1.5.0、@es-plus/adapter-antdv@1.4.0、create-es-plus@0.1.1（该次工具面未留快照，故不记 tools）"
+      ]
+    }
+  ]
+}

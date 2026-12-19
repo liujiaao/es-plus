@@ -29,7 +29,7 @@
 | `create-es-plus` | 0.1.2 | **0.2.0** | 独立 |
 
 - 消费 changeset：**117 份**；无 major，全部 minor。
-- 工具面：**23 tools / 17 front-door**（旧发布 19 / 15）。
+- 工具面：**23 tools / 17 front-door**（旧发布 **19 / 13**；`@es-plus/mcp-server@2.0.0` tag 的 `tools-list.snapshot.json` 实测 full 19 / front-door 13，`migration.md` 同口径；旧稿写的 19/15 是笔误，已勘误，见 §10.2）。
 - `GENERATOR_VERSION`：2.0.0 → **2.1.0**；`packages/mcp-server/server.json` 同步 2.1.0。
 - 发布日：**2026-12-18**；Publish run：**50249062022**（success）。
 - `es-plus-ui`（`packages/es-plus-legacy`）被 changesets `ignore` 冻结在 1.4.0，**不参与发布**，已 `npm deprecate`。
@@ -112,7 +112,7 @@ preflight（§2）
 
 | 状态 | 何时 | 关键约束（守卫会查） |
 |---|---|---|
-| `unreleased` | 还有未消费 changeset | `pendingChangesets` = 实际 changeset 数（> 0）；`published` 为旧读数；`publishedTools` 旧值（19/15）；README / 入门页 / 三站横幅写「main 未发布 / 尚未随 npm 发布」；`unreleased` 非空 |
+| `unreleased` | 还有未消费 changeset | `pendingChangesets` = 实际 changeset 数（> 0）；`published` 为旧读数；`publishedTools` 为上一版已发布读数（旧发布为 19/13，按 `release-history` 最新条目的 `tools` 派生）；README / 入门页 / 三站横幅写「main 未发布 / 尚未随 npm 发布」；`unreleased` 非空 |
 | `publishing` | `changeset version` 已消费、版本已 bump、尚未发到 npm | `.changeset/*.md` 为 0；`pendingChangesets: 0`；`published` 仍是旧读数 + 旧工具面；`releaseVersions` 必须与 8 个 `package.json` 一致；README / 横幅仍可写「未发布」 |
 | `released` | npm 已发布并核对 | `published` = 8 个 `package.json` 当前版本；`publishedTools` = 23/17；`notice` 含 `main`、`已发布`、新 mcp-server 版本，且不含「尚未随 npm 发布」；`unreleased: []`；`releaseVersions` 与包一致；README / 入门页 / 三站横幅切到已发布（横幅**保留**，不得删除） |
 
@@ -160,6 +160,7 @@ git tag pre-release-2.1.0-$(date +%Y%m%d) HEAD   # 或直接记录 SHA；不要�
 | 13 | workflow 触发权限 | 见 §2.6 | `gh workflow run` 或 GitHub UI 可触发；推 workflow 文件需 `workflow` scope |
 | 14 | 生成物新鲜度 | `npm run check:composition-demo`、`npm run check:crud-demo`、`node scripts/gen-eui-composition-demo.mjs --check`、`node scripts/gen-ai-composition-case.mjs --check` | 全绿；不绿先重生成（§3.4） |
 | 15 | 文档 / 站点声明 | `npm run check:site-claims`、`npm run check:doc-numbers`、`npm run check:guide-pages`、`npm run check:llms` | 发布前按「未发布」口径通过；收尾时改完再跑 |
+| 16 | 发布前强预检 | `npm run release:preflight` | 发布态 + `release-history` + `facts.json` 新鲜度 + eval 强校验（`--release`：过期 / 不完整 / 指纹不符全红）+ changeset 清零；三项全过才发版 |
 
 ### 2.3 三站构建、预算、prerender
 
@@ -618,7 +619,7 @@ npm run release:live-gate -- --json --out=.tmp-eval/release/live-gate-prod.json
 | 对比 / 路线图 | `comparison(.en).md`、`roadmap(.en).md` | 发布态段落；P0/P1 已完成与 P2 待办；不再写「main 未发布 / 117 changesets 未消费」 |
 | AI 交付 / 案例 | `docs/ai/ai-showcase.md`、`es-plus-docs/src/views/GuideAiDelivery.vue` | 发布态提示切已发布；`order-ops-composition` 的 `origin=config` 边界保持诚实；eval 读数日期 2026-12-16 不复跑 |
 | 演示页 | `es-plus-docs/src/views/DemosCrud.vue`、`DemosComposition.vue`、`docs/demos/crud/README.md` | 去掉「main 分支的新能力尚未随 npm 发布」；改为已随 2.1.0 发布 |
-| 能力地图 | `docs/product/capability-map.json` | `meta.releaseNote`、`release-state` 行（标题/摘要/边界改「已发布」）、`ai-mcp-tools` 边界（旧写 19 工具/main 未发布 → 23/17）、`ai-crud` 案例数（10→11、config 6→7、2 ai/7 config/2 handcrafted）、`composition-three-end` 保持 **partial**、`updatedAt` |
+| 能力地图 | `docs/product/capability-map.json` | `meta.releaseNote`、`release-state` 行（标题/摘要/边界改「已发布」）、`ai-mcp-tools` 边界（旧写 19 工具/main 未发布 → 23/17；2.0.0 tag 实测旧发布为 19/13，旧稿 19/15 为笔误）、`ai-crud` 案例数（10→11、config 6→7、2 ai/7 config/2 handcrafted）、`composition-three-end` 保持 **partial**、`updatedAt` |
 | 三站横幅 | `es-plus-docs/src/components/layout/ReleaseBanner.vue`、`es-pc/src/components/ReleaseBanner.vue`、`es-eui/src/components/ReleaseBanner.vue` | **保留横幅**；文案切「main 已发布（checkedAt）· npm latest：… · … 已随 npm 发布（23 tools / 17 front-door）」；不得含「main 未发布 / 尚未随 npm 发布」；版本行由 `release-state` 数据推导 |
 | 版本脚注 | `docs/why-es-plus*.md`、README、`es-eui/src/views/guide/introduction.vue` 等 | 与 8 包一致；本次 es-eui 时间线加 v1.7.0；`check:doc-numbers` / `check:site-claims` 校验 |
 | 变更日志 | `es-plus-docs/src/docs/changelog.md`、`public/md/guide/changelog.md` | 只由 `changelog:gen` 生成，勿手改 |
@@ -648,7 +649,7 @@ npm run changelog:gen        # 各包 CHANGELOG → 站点 changelog + 镜像
 |---|---|---|
 | `scripts/check-guide-pages.mjs:75` | 要求 `GuideAiDelivery.vue` 含「main 未发布」或「尚未随 npm 发布」 | released 后断言已发布 / 不再要求未发布；否则 `check:consistency` 必红 |
 | `__tests__/e2e-runtime/tests/guide-pages.spec.ts:538` | 断言 release state 含 `"version": "2.0.0"` | 新版本（2.1.0） |
-| 同文件 `:614` / `:617` | 断言 `2.0.0`、`full 19 个 / front-door 15 个` | `23` / `17` 与 2.1.0 |
+| 同文件 `:614` / `:617` | 断言 `2.0.0`、`full 19 个 / front-door 15 个`（旧测试数字；`@es-plus/mcp-server@2.0.0` tag snapshot 实测 full 19 / front-door 13，旧稿的 15 为笔误） | 改为从 `docs/product/facts.json` 读取（`release.versions` / `tools`）与 2.1.0 / 23 / 17（P0-4） |
 | `scripts/check-release-state.mjs` | 已支持三态；released 分支要求 23/17、8 包、notice | 一般无需改；若改发布口径同步这里 |
 | `docs/product/capability-map.json` | release-state 行、ai-mcp-tools 边界、ai-crud 案例数、meta.releaseNote | 见 §7.3；`check:ai-cases --strict-coverage` / `check:capability-ledger` 会咬 |
 | benchmark 页 | `493.3 / 638.4 / 298.1`（与发布构建一致；±0.2 KB 构建波动） | 发布构建同组读数；`check:bundle-budget` 容差 1 KB |
@@ -914,9 +915,11 @@ git push origin '@es-plus/vue3@1.10.0'
 1. **CI 收尾（已完成）**：workflow scope 已取得（`gh auth refresh -h github.com -s workflow`），4 个 workflow 改进已推（remote `6a709f25`）；新 workflow 首跑（`50269669700` / `50269669578`）暴露 5 项并已在 C5 修复（core typecheck 改相对导入；`tools/list` sourceHash CRLF→LF；docs-build 去掉全站 budget；site-artifacts 先 budget/prerender 后 shells；`create-es-plus` workspace 名无 `@es-plus/` 前缀）。复跑 **Typecheck `50274992006` / E2E `50274991849` 全绿**，Typecheck 成功后 **自动 Deploy Docs `50276347883` success**。后续仅改 RELEASE 文档会再触发一轮 CI/Deploy（预期绿）；不再需要 workflow scope。
 2. **已清零**：`capability-map.json`（releaseNote / release-state / ai-mcp-tools / ai-crud / ai-origin-claim / ai-artifact）、`guide-pages.spec.ts`（2.1.0/1.10.0/1.6.0/23-17）、`check-guide-pages.mjs:75`（按 released 分支）、benchmark（493.3/638.4/298.1）、`installation.md` 重复/截断与 `vue2-eol.md` 重复章节（按 `d285f6db` 干净基线重建）、`es-eui` 首页 `blob/main`→`blob/master`、`site-structure` 发布态。
 3. **实网 gate / 部署**：已完成（见 §10.1）。Pages 直连仍有 2 类非硬警告：① `/es-plus/` 下根绝对路径图片 404（源码 `/product/...`，自定义域不受影响）；② Pages（base `/es-plus/`）与自定义域（base `/`）的入口指纹差异，属构建 base 差异而非旧构建；后续可让资源路径感知 `BASE_URL`。GitHub 直连时通时断，gate 已用 `api.github.com` 回退。
-4. **未随本次发布完成的能力/边界**：Vue2 方案 A（es-eui 升 2.7）未做；AI 组合 `origin=ai` 仍缺（`order-ops-composition` 是 `origin=config`，不冒充 AI）；英文 54 页未译；a11y 残余（库内小目标/对比度/重复 id 等）；主站性能优化（Element Plus 288.8 KB、AntDV 图标等）；`composition-three-end` 保持 **partial**（2.6 需映射、2.7 需 TS 设置；as-is 仍 `not-runnable-as-is`）；Vue2 已 EOL；eval 读数沿用 2026-12-16（未复跑）；core composition-wiring branches 覆盖 68.75%（阈值已校准，待补测试回 86）。
+4. **未随本次发布完成的能力/边界**：Vue2 方案 A（es-eui 升 2.7）未做；AI 组合 `origin=ai` 仍缺（`order-ops-composition` 是 `origin=config`，不冒充 AI）；英文 54 页未译；a11y 残余（库内小目标/对比度/重复 id 等）；主站性能优化（Element Plus 288.8 KB、AntDV 图标等）；`composition-three-end` 保持 **partial**（2.6 需映射、2.7 需 TS 设置；as-is 仍 `not-runnable-as-is`）；Vue2 已 EOL；eval 读数沿用 2026-12-16（未复跑；`last-accuracy.json` 仍为 `artifactSource=local` / `runId=null`，夜间 `eval-llm.yml` 最近运行失败，待恢复/手动刷新）；core composition-wiring branches 覆盖 68.75%（阈值已校准，待补测试回 86）。
 5. **外部登记（基本完成）**：MCP 官方 Registry ✅（2.1.0）；GitHub Release ✅（`v2.1.0`，target `6a709f25`，latest）；仓库 homepage/description ✅；GitHub Discussions ✅（已开启）；GoatCounter ✅（`es-plus.goatcounter.com` 可访问）；**仅 Social preview 仍待人工**：GitHub 无公开设置 API，需在仓库 Settings → Social preview 上传 `docs/brand/social-preview.png`（1280×640，已生成）。
 6. **环境清理**：临时 CONNECT 代理已停止（`.tmp-eval/release/gh-proxy.mjs`，地址/凭据不入库）；`npm pack` 产生的 tgz 仅在 `.tmp-eval/`（未跟踪）；`git status --porcelain` 干净；本地 `master` 仍停在旧 `ebe5f4db`，`release-live` 为本批发布分支（含 workflow 修复与 C6）；`workflow-fixes` 为历史备份分支；远端 `master` 与 `v2.1.0` tag 见 §10.1；**唯一待人工项**：GitHub Settings → Social preview 上传 `docs/brand/social-preview.png`（无公开 API）。
+7. **勘误（2026-12-19）：2.0.0 工具面为 19/13，不是 19/15**。`@es-plus/mcp-server@2.0.0` tag 的 `packages/mcp-server/tools-list.snapshot.json` 实测 `profiles.full=19` / `profiles.front-door=13`，`es-plus-docs/src/docs/migration.md` 同口径；旧稿 / 旧 release-state 写的 19/15 是笔误。`docs/product/release-history.json` 与 `docs/product/facts.json` 的 `previousTools` 采用 **19/13**；`RELEASE.md`（§0 / §1.5 / §7.3 / §7.5）与 `RELEASE-NOTES-2.1.0.md` 已同步改正。
+8. **审计 P0-3 / P0-4 收尾（2026-12-19，未发版、未触发 eval）**：① eval 新鲜度语义：默认一致性链对 `measuredAt > 7 天` 只警告（master 上也不阻断文档部署），`measurement` 不完整 / `corpusHash` / `promptFingerprint` 不符仍按原规则；`--release` / `ESPLUS_EVAL_RELEASE=1`（`npm run release:preflight` 调用）对过期 / 不完整 / 指纹缺失或不符全部硬失败；② `eval-llm.yml` 失败 / 缺 key 时自动创建或更新 issue（`issues: write`；不动 badge/commit 逻辑）；③ 发布事实单源：`docs/product/release-history.json` → `scripts/gen-release-facts.mjs` → `docs/product/facts.json`（可重现；`check:release-state` 逐字节校验）；④ `release:preflight` = release-state（含 facts）+ strict eval freshness + changeset 清零；⑤ README / 发布说明的 eval 徽章来源改为实话：当前读数仍为 2026-12-16 本地跑批（`artifactSource=local` / `runId=null`），夜间 `eval-llm.yml` 最近运行失败（如手动 dispatch `42239673277` 的 `401 failed to authenticate API key`），未伪造 nightly；⑥ 公开残留清理：release-state `next`、roadmap（中 / 英）、能力地图 `release-state` 行、Cases「10 例→11 例」。
 
 ---
 

@@ -92,7 +92,7 @@
         <div class="hero-shot-body" :class="{ 'is-comp': heroShot === 'comp' }">
           <img
             v-if="heroShot === 'crud'"
-            src="/product/docs-flagship-approval-light.png"
+            :src="assetUrl('product/docs-flagship-approval-light.png')"
             :alt="t('home.heroShotAlt')"
             width="1600"
             height="1000"
@@ -100,7 +100,7 @@
           />
           <img
             v-else
-            src="/product/docs-composition-lab-light.png"
+            :src="assetUrl('product/docs-composition-lab-light.png')"
             :alt="t('home.heroCompAlt')"
             width="1600"
             height="1000"
@@ -358,6 +358,7 @@ import CodeDiff from '@/components/doc/CodeDiff.vue'
 // 首屏「改配置 → 三端变」小部件：真跑生成器，不是截图（路线图 2.3）
 // 产品实拍清单：由 scripts/sync-product.mjs 从 docs/product/shots.json 分发，禁止手改
 import shotsManifest from '@/product/shots.json'
+import { assetUrl } from '@/utils/asset-url.js'
 
 const { t, locale } = useI18n()
 
@@ -387,7 +388,7 @@ onBeforeUnmount(() => observer?.disconnect())
 // ── 产品实拍：首页只取三端旗舰页（完整图廊是 /cases 的 ProductShots）──
 // 清单里的 file 是可选的（默认 docs/product/<id>.png），页面不能假设它存在；
 // 分发到站点后路径前缀换成 public 的 /product/
-const shotUrl = (shot) => `/${(shot.file || `docs/product/${shot.id}.png`).replace(/^docs\//, '')}`
+const shotUrl = (shot) => assetUrl((shot.file || `docs/product/${shot.id}.png`).replace(/^docs\//, ''))
 
 // 三端对照用的三张实拍：同一份 schema、同一个路由，在三个渲染包下的真实产物。
 // 只取做进清单的那三张（缺一张就少一格，不拿设计稿补位）。

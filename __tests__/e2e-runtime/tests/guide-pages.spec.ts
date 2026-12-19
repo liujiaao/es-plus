@@ -38,6 +38,16 @@ const CAPABILITY_MAP = JSON.parse(readFileSync(join(ROOT, 'docs/product/capabili
   }>
 }
 
+/**
+ * 发布事实单源（P0-4）：版本 / 工具面 / eval 日期与基线从 `docs/product/facts.json` 读，
+ * 不在这里写死 —— 否则每次发版都要改 e2e，而「改了没改对」没有守卫能发现。
+ */
+const FACTS = JSON.parse(readFileSync(join(ROOT, 'docs/product/facts.json'), 'utf8')) as {
+  release: { version: string; date: string; versions: Record<string, string> }
+  tools: { full: number; frontDoor: number }
+  eval: { measuredAt: string; measuredDate: string; baseline: string; corpusHash: string; commit: string }
+}
+
 // ── 站内链接存在性：路由 + 动态文档 / 组件 / 案例清单 ──────────────────
 const routerSrc = readFileSync(join(DOCS_ROOT, 'src/router/index.ts'), 'utf8')
 const STATIC_ROUTES = new Set(
@@ -535,7 +545,7 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
     await expect(evidence.locator(`a[href="#${to}"]`)).not.toHaveCount(0)
   }
   await expect(evidence).toContainText('"contract": "es-plus.artifact@3"')
-  await expect(evidence).toContainText('"version": "2.1.0"')
+  await expect(evidence).toContainText(`"version": "${FACTS.release.version}"`)
   await expect(evidence).toContainText('"contract": "es-plus.patch@1"')
   await expect(evidence).toContainText('"contract": "esplus.host@1"')
   await expect(evidence).toContainText('"contract": "esplus.verify@1"')
@@ -544,12 +554,12 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
 
   // 评测：日期/模型/基线/语料哈希/commit + 四口径 + 工程口径 + 弱维 + 不保证
   const evalSection = page.locator('[data-testid="ad-eval"]')
-  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('2026-12-16')
+  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText(FACTS.eval.measuredDate)
   await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('deepseek-flash')
-  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('v9')
+  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText(FACTS.eval.baseline)
   await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('239 例（留出 215）')
-  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('98ead2e9d6c56485')
-  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText('6bf0912a')
+  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText(FACTS.eval.corpusHash)
+  await expect(page.locator('[data-testid="ad-eval-meta"]')).toContainText(FACTS.eval.commit)
 
   await expect(page.locator('[data-testid="ad-metric-definition95"]')).toContainText('95.35%')
   await expect(page.locator('[data-testid="ad-metric-definition95"]')).toContainText('205 / 215')
@@ -608,14 +618,14 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
   await expect(moat).toContainText('「唯一」')
   await expect(moat).toContainText('替代后台模板')
 
-  // 发布态：真实版本、工具数、已发布项、提示（2026-12-18 2.1.0 发布）
+  // 发布态：真实版本、工具数、已发布项、提示（版本/工具面从 facts.json 读取，不写死）
   const release = page.locator('[data-testid="ad-release"]')
   await expect(release).toContainText('@es-plus/mcp-server')
-  await expect(release).toContainText('2.1.0')
-  await expect(release).toContainText('1.10.0')
-  await expect(release).toContainText('1.6.0')
-  await expect(release).toContainText('1.7.0')
-  await expect(release).toContainText('full 23 个 / front-door 17 个')
+  await expect(release).toContainText(FACTS.release.versions['@es-plus/mcp-server'])
+  await expect(release).toContainText(FACTS.release.versions['@es-plus/vue3'])
+  await expect(release).toContainText(FACTS.release.versions['@es-plus/core'])
+  await expect(release).toContainText(FACTS.release.versions['@es-plus/vue2'])
+  await expect(release).toContainText(`full ${FACTS.tools.full} 个 / front-door ${FACTS.tools.frontDoor} 个`)
   await expect(release).toContainText('已发布')
   await expect(release).toContainText('自由组合')
   await expect(release).toContainText('patch@1')

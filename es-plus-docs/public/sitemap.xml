@@ -22,6 +22,15 @@
   <url><loc>https://main.esplus-ai.com/#/quickstart</loc></url>
   <url><loc>https://main.esplus-ai.com/#/two-routes</loc></url>
   <url><loc>https://main.esplus-ai.com/#/version-matrix</loc></url>
+  <url><loc>https://main.esplus-ai.com/advanced/linkage/</loc></url>
+  <url><loc>https://main.esplus-ai.com/advanced/use-dialog/</loc></url>
+  <url><loc>https://main.esplus-ai.com/advanced/vxe-table/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/es-crud-page/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/es-dialog/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/es-error-boundary/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/es-form/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/es-table/</loc></url>
+  <url><loc>https://main.esplus-ai.com/components/svg-icon/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/adapter-antdv/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/benchmark/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/changelog/</loc></url>
@@ -43,15 +52,6 @@
   <url><loc>https://main.esplus-ai.com/guide/vue2/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/vue2-eol/</loc></url>
   <url><loc>https://main.esplus-ai.com/guide/why-es-plus/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/es-crud-page/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/es-dialog/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/es-error-boundary/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/es-form/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/es-table/</loc></url>
-  <url><loc>https://main.esplus-ai.com/components/svg-icon/</loc></url>
-  <url><loc>https://main.esplus-ai.com/advanced/linkage/</loc></url>
-  <url><loc>https://main.esplus-ai.com/advanced/use-dialog/</loc></url>
-  <url><loc>https://main.esplus-ai.com/advanced/vxe-table/</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery/employee-roster</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery/engine-lab</loc></url>
   <url><loc>https://main.esplus-ai.com/#/ai-gallery/expand-row</loc></url>

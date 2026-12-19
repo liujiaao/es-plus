@@ -7,7 +7,7 @@
  * 本模块回答另一个问题：**这个分支允许发布什么样的数字，以及它还能算数多久**。
  * 两者都必需：产物可以完全自洽却已经三周没刷新；也可以很新却是 `measurement: failed`。
  *
- * ## 当前的三类失效（本模块逐条封死）
+ * ## 当前的四类失效（本模块逐条封死）
  *
  * 1. **失败覆盖成功**：一次中继全灭把 407 行全部记成「未测到」，失败分支直接覆盖
  *    `last-accuracy.json` 与徽章，于是一份真实的 88.14% 被一份「没测到」抹掉。
@@ -15,11 +15,21 @@
  *    存在时它**确实**是失败记录，且主产物仍是完整测量。
  * 2. **发布分支上长期没有完整测量**：master 的徽章是公开面，`failed`/legacy 产物
  *    不该被当作「可以算数的数字」。master 上判红；其它分支只警告（本地快照天然落后）。
- * 3. **数字描述的是旧语料 / 太旧**：`corpusHash` 与当前语料不符，或 `measuredAt`
- *    超过上限（默认 7 天）。master 上判红；其它分支警告。
+ * 3. **数字描述的是旧语料 / 旧 prompt**：`corpusHash` 与当前语料不符，或
+ *    `promptFingerprint` 与当前源码不符。master 上判红；其它分支警告。
+ * 4. **数字太旧**：`measuredAt` 超过上限（默认 7 天）。**默认只警告**（master 上也只警告）：
+ *    外部模型 / 中继故障会让 nightly 断更，不该因此阻断文档部署；警告会提示开 issue / 刷新。
+ *    发版前由 `release:preflight` 调用 `--release`（或 `ESPLUS_EVAL_RELEASE=1`）把过期、
+ *    不完整、指纹不符**全部升级为硬失败**（与分支无关），避免把旧数字当发布事实。
  *
  * `commit` 漂移**永远只警告**：nightly 是「先测量、后提交产物」，所以 master 上产物的
  * `commit` 天然是提交它的那次 commit 的父提交 —— 把它判红会让 master 每次全绿变红。
+ *
+ * ## 两种模式
+ *
+ *   · 默认（一致性 / 文档部署）：第 2/3 类在 master 上红、其它分支警告；第 4 类**只警告**。
+ *   · `--release` / `ESPLUS_EVAL_RELEASE=1`：第 2/3/4 类一律硬失败（不看分支），供
+ *     `release:preflight` 在发版前强制要求「完整、当前、且足够新」的测量。
  *
  * ## 为什么分支语义不能塞进 `verifyArtifact`
  *
@@ -33,6 +43,18 @@ import { diffPromptFingerprint, isPromptFingerprint } from './prompt-fingerprint
 export const PUBLISHED_BRANCH = 'master'
 export const MAX_STALE_DAYS = 7
 export const DAY_MS = 86_400_000
+/** `--release` 的等价环境变量；`release:preflight` 在子进程里也可用它。 */
+export const RELEASE_ENV = 'ESPLUS_EVAL_RELEASE'
+export const RELEASE_FLAG = '--release'
+
+/**
+ * 是否进入「发布强校验」模式：CLI 传 `--release` 或环境变量 `ESPLUS_EVAL_RELEASE=1/true`。
+ * 两种入口都保留，方便 CI / 本地 / 预检脚本以各自顺手的方式调用同一套判据。
+ */
+export function detectReleaseMode({ argv = [], env = process.env } = {}) {
+  if (argv.includes(RELEASE_FLAG)) return true
+  return /^(?:1|true|yes)$/i.test(String(env[RELEASE_ENV] ?? '').trim())
+}
 
 /** 环境变量优先（可测），其次 GitHub 的 ref（PR 是 `123/merge`，天然不是 master），最后问 git。 */
 export function detectBranch(env = process.env, gitBranch = null) {
@@ -65,6 +87,7 @@ export const isCompleteMeasurement = (m) => m === 'complete' || m === 'complete-
  * @param {number} [ctx.now]           ms（默认 Date.now()，测试可注入）
  * @param {number} [ctx.maxDays]       新鲜度上限
  * @param {string} [ctx.publishedBranch]
+ * @param {boolean} [ctx.release]      `--release` 强校验：过期 / 不完整 / 指纹缺失或不符全部硬失败
  * @returns {{failures: string[], warnings: string[]}}
  */
 export function evaluateFreshness({
@@ -76,6 +99,7 @@ export function evaluateFreshness({
   now = Date.now(),
   maxDays = MAX_STALE_DAYS,
   publishedBranch = PUBLISHED_BRANCH,
+  release = false,
 } = {}) {
   const failures = []
   const warnings = []
@@ -86,9 +110,11 @@ export function evaluateFreshness({
 
   const onPublishedBranch = branch === publishedBranch
   // 同一条判据在发布分支上是红、在其它分支上是警告，但消息必须说明「这里为什么只警告」，
-  // 否则本地看到一行警告会以为 master 上也是同样的宽松。
+  // 否则本地看到一行警告会以为 master 上也是同样的宽松。`--release` 下不看分支：发布前
+  // 无论从哪个分支跑，都必须是完整、当前、足够新的测量。
   const publish = (msg) => {
-    if (onPublishedBranch) failures.push(msg)
+    if (release) failures.push(`${msg}（--release 模式：发布前必须满足）`)
+    else if (onPublishedBranch) failures.push(msg)
     else warnings.push(`${msg}（分支 ${branch ?? '(detached)'} 只警告；${publishedBranch} 上判红）`)
   }
 
@@ -105,10 +131,18 @@ export function evaluateFreshness({
   } else {
     const ageDays = (now - Date.parse(artifact.measuredAt)) / DAY_MS
     if (ageDays > maxDays) {
-      publish(
+      const staleMsg =
         `产物已 ${ageDays.toFixed(1)} 天未刷新（上限 ${maxDays} 天）—— ` +
-          `徽章/门禁读到的数字已经过期，nightly 可能断了`
-      )
+        `徽章/门禁读到的数字已经过期，nightly 可能断了`
+      // 默认不判红：外部模型 / 中继故障不该阻断文档部署；发版前由 --release 强制刷新。
+      if (release) {
+        failures.push(`${staleMsg}（--release 模式：发布前必须刷新，不能带过期读数发版）`)
+      } else {
+        warnings.push(
+          `${staleMsg}（只警告：master 上也不判红，避免外部模型/中继故障阻断文档部署；` +
+            `请开 issue 并刷新，发布前用 --release / npm run release:preflight 强校验）`
+        )
+      }
     } else if (ageDays < -0.5) {
       warnings.push(`产物 measuredAt 在未来 ${(-ageDays).toFixed(1)} 天（时钟偏差？）`)
     }
@@ -131,10 +165,12 @@ export function evaluateFreshness({
   // prompt 改了而没重测，徽章上的数字就属于另一版教法，读者却会当成当前成绩。
   if (promptFingerprint) {
     if (artifact.promptFingerprint == null) {
-      warnings.push(
+      const msg =
         '产物无 `promptFingerprint`（模型输入指纹）—— 下一次全量跑批会补齐；' +
-          '在补齐前，无法证明这份数字对应的 system prompt 仍是当前源码'
-      )
+        '在补齐前，无法证明这份数字对应的 system prompt 仍是当前源码'
+      // 默认只警告（不能红到下一次全量跑批为止，恒红 = 红盲）；发版前 --release 必须能证明。
+      if (release) failures.push(`${msg}（--release 模式：发布前必须补齐指纹）`)
+      else warnings.push(msg)
     } else if (isPromptFingerprint(artifact.promptFingerprint)) {
       const diffs = diffPromptFingerprint(artifact.promptFingerprint, promptFingerprint)
       if (diffs.length) {

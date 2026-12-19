@@ -1,0 +1,42 @@
+{
+  "$comment": "由 scripts/gen-route-contract.mjs 从注册表派生；仅真正有预渲染 HTML 的文章页是路径式 canonical，其余为 hash。",
+  "version": 1,
+  "mainOrigin": "https://main.esplus-ai.com",
+  "articlePaths": [
+    "/advanced/linkage",
+    "/advanced/use-dialog",
+    "/advanced/vxe-table",
+    "/components/es-crud-page",
+    "/components/es-dialog",
+    "/components/es-error-boundary",
+    "/components/es-form",
+    "/components/es-table",
+    "/components/svg-icon",
+    "/guide/adapter-antdv",
+    "/guide/benchmark",
+    "/guide/changelog",
+    "/guide/cli",
+    "/guide/comparison",
+    "/guide/contributing",
+    "/guide/crud-page",
+    "/guide/faq",
+    "/guide/getting-started",
+    "/guide/go-live-checklist",
+    "/guide/installation",
+    "/guide/mcp-server",
+    "/guide/migration",
+    "/guide/permission-i18n",
+    "/guide/recipes",
+    "/guide/roadmap",
+    "/guide/schema-setup",
+    "/guide/usage",
+    "/guide/vue2",
+    "/guide/vue2-eol",
+    "/guide/why-es-plus"
+  ],
+  "articlePrefixes": [
+    "/guide/",
+    "/components/",
+    "/advanced/"
+  ]
+}

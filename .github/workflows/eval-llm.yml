@@ -12,6 +12,11 @@ name: LLM Accuracy Eval (nightly)
 # `--require-key`，描述与行为相反，读者会以为夜间任务一直在跑。
 # 同理 ESPLUS_EVAL_MODEL 必须由仓库变量提供：脚本已不再内置默认模型 id
 # （旧的默认值 'claude-opus-5' 并不存在，缺变量时读数会被归到从未运行的模型上）。
+#
+# P0-3（失败可见）：失败 / 缺 key 时由最后一步自动创建或更新 issue（同标题 open issue 则追加
+# 本次失败记录），让夜间断更有人看见。issue 步骤只做通知，不改测量、不碰徽章/产物提交逻辑；
+# 权限因此增加 issues: write。默认一致性链对「eval 过期」只警告（避免外部故障阻断文档部署），
+# 发版前 `npm run release:preflight` 用 `--release` 强校验，届时过期会是硬失败。
 
 on:
   schedule:
@@ -37,9 +42,11 @@ jobs:
     # 全量约 3h（中继 27–60 s/行 × 372 行）。上限 5h 只用来**兜住挂死**的中继：
     # 没有它，一次卡住的请求会占满 GitHub 的 6h 默认上限，白烧 runner 且挡住后续夜间跑批。
     timeout-minutes: 300
-    # Needed only for the badge commit-back below; everything else is read-only.
+    # contents: write for the badge commit-back below; issues: write for the failure
+    # issue step at the end. Everything else is read-only.
     permissions:
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -109,6 +116,58 @@ jobs:
             git push
           else
             echo "No accuracy change to commit."
+          fi
+
+      # P0-3: make a failed / key-less nightly visible — open an issue on the first
+      # failure and append to it on subsequent ones. Notification only: it does not
+      # modify the measurement, badge, or commit-back logic above. `if: failure()`
+      # covers a missing ANTHROPIC_API_KEY too, because the eval step runs with
+      # `--require-key` and therefore fails instead of silently no-op'ing.
+      - name: Open / update eval failure issue
+        if: failure() && github.repository_owner == 'liujiaao' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ESPLUS_EVAL_MODEL: ${{ vars.ESPLUS_EVAL_MODEL }}
+          EVAL_STEP_OUTCOME: ${{ steps.eval.outcome }}
+        run: |
+          set -euo pipefail
+          ISSUE_TITLE="LLM accuracy eval (nightly) failing"
+          RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          KEY_STATE="present"; [ -n "${ANTHROPIC_API_KEY:-}" ] || KEY_STATE="MISSING"
+          MODEL_STATE="present"; [ -n "${ESPLUS_EVAL_MODEL:-}" ] || MODEL_STATE="MISSING"
+          EVENT_LINE="event: \`${GITHUB_EVENT_NAME}\` · ref: \`${GITHUB_REF_NAME}\` · commit: \`${GITHUB_SHA}\`"
+          STEP_LINE="eval step outcome: \`${EVAL_STEP_OUTCOME}\` · ANTHROPIC_API_KEY: \`${KEY_STATE}\` · ESPLUS_EVAL_MODEL: \`${MODEL_STATE}\`"
+          if [ "$KEY_STATE" = "MISSING" ]; then
+            HINT='**缺 key**：仓库 secret `ANTHROPIC_API_KEY` 为空或未配置，`--require-key` 让本次 eval 直接失败。请配置 secret（或中继 key）后手动重跑 `gh workflow run eval-llm.yml`。'
+          elif [ "$MODEL_STATE" = "MISSING" ]; then
+            HINT='**缺模型变量**：仓库 variable `ESPLUS_EVAL_MODEL` 为空或未配置。请填端点实际提供的模型 id 后重跑；不要再内置默认模型 id。'
+          elif [ "$EVAL_STEP_OUTCOME" = "skipped" ]; then
+            HINT='**前置步骤失败**：eval 步骤没有执行（outcome=skipped）；请先看 run 日志定位 install / build 等前置步骤。'
+          elif [ "$EVAL_STEP_OUTCOME" = "success" ]; then
+            HINT='**后续步骤失败**：eval 本身成功，失败来自 rescore parity / 产物提交 / 上传等后续步骤。看 run 日志定位；读数是否已刷新以 `last-accuracy.json` 为准。'
+          else
+            HINT='**评测失败**：先看 `gh run view ${GITHUB_RUN_ID} --log-failed`；外部模型 / 中继故障时先恢复中继，再手动 `gh workflow run eval-llm.yml` 刷新。'
+          fi
+          {
+            printf '%s\n' '### 本次失败'
+            printf '%s\n' "- run: ${RUN_URL}"
+            printf '%s\n' "- ${EVENT_LINE}"
+            printf '%s\n' "- ${STEP_LINE}"
+            printf '\n%s\n\n' "${HINT}"
+            printf '%s\n' '### 纪律（不要破坏）'
+            printf '%s\n' '- 失败不会覆盖 `__tests__/golden/last-accuracy.json`：失败记录写旁路 `last-accuracy.failed.json`，徽章/主产物保留上一次完整测量。'
+            printf '%s\n' '- 只有测量成功时才会提交刷新后的徽章/产物；本 issue 步骤只做通知，不触碰产物。'
+            printf '%s\n' '- 当前公开读数仍是上一次完整测量；刷新路径 = 恢复 `eval-llm.yml` 或手动 `npm run eval:llm`。'
+            printf '%s\n' '- 发版前 `npm run release:preflight` 会以 `--release` 强校验 eval 新鲜度；读数过期/不完整/指纹不符会硬失败。'
+          } > /tmp/eval-failure-issue.md
+          EXISTING="$(gh issue list --state open --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"' | awk -F '\t' -v t="$ISSUE_TITLE" '$2 == t { print $1; exit }')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file /tmp/eval-failure-issue.md
+            echo "已更新 issue #$EXISTING（追加本次失败记录）"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file /tmp/eval-failure-issue.md
           fi
 
   # NOTE: 整个 golden 语料的真实编译（golden:e2e）已移到 typecheck.yml 的

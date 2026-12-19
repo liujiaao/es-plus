@@ -36,7 +36,7 @@
            三站同一份字节（npm run product:sync），check:product-assets 守住尺寸与引用。 -->
       <figure class="hero-shot">
         <img
-          src="/product/pc-flagship-approval-light.png"
+          :src="assetUrl('product/pc-flagship-approval-light.png')"
           alt="Ant Design Vue 渲染端实拍：合同审批工作台的查询区、数据表格与行内审批按钮"
           width="1800"
           height="1125"
@@ -269,6 +269,7 @@ import {
 } from '@ant-design/icons-vue'
 // 品牌文案单一真源：由 scripts/sync-brand.mjs 从 docs/brand/slogan.json 分发，禁止手改本文件
 import brand from '@/brand/slogan.json'
+import { assetUrl } from '@/utils/asset-url.js'
 import { ADAPTER_ANTDV_VERSION, CORE_VERSION } from '@/utils/versions'
 import CodeDiff from '@/components/CodeDiff.vue'
 // 「一份配置」对比的实测数据（单源 docs/brand/one-config-diff.json，由 gen-one-config-diff.mjs 生成）

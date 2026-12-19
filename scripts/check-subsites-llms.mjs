@@ -113,7 +113,7 @@ for (const site of SITES) {
     }
   }
 
-  // C. 站点页链接指向本站 origin 且路径在路由表里
+  // C. 站点页链接指向本站 origin，且 hash 路由在路由表里（2026-12-19 与主站契约统一）
   const paths = staticPaths(site.router)
   const siteLinks = [...text.matchAll(new RegExp(`\\]\\((${site.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^)]*)\\)`, 'g'))].map(
     (m) => m[1],
@@ -122,12 +122,17 @@ for (const site of SITES) {
     fail(`${rel}: 只列出 ${siteLinks.length} 个本站页面 —— 索引太薄，AI 工具看不出站点结构`)
   }
   for (const url of siteLinks) {
-    const p = url.replace(site.origin, '').replace(/\/$/, '') || '/'
+    const raw = url.replace(site.origin, '').replace(/\/$/, '') || '/'
     // 资源文件（llms.txt 自身、图片、schema）不是页面，不该出现在路由表里
-    if (/.[a-z0-9]+$/i.test(p)) continue
-    if (p !== '/' && !paths.has(p)) {
-      fail(`${rel}: 链接 ${url} 指向路由表里没有的路径（点开是 404）`)
+    if (/.[a-z0-9]+$/i.test(raw)) continue
+    if (raw === '/') continue
+    if (raw.startsWith('/#')) {
+      const route = raw.slice(2) // '/#/quickstart' → '/quickstart'
+      if (!paths.has(route)) fail(`${rel}: hash 链接 ${url} 指向路由表里没有的路径（点开是 404）`)
+      continue
     }
+    // 路径式非资源链接只可能是文章；子站没有预渲染，因此一律应为 hash。
+    fail(`${rel}: 站点页 ${url} 应使用 #/route（壳页只是 noindex 跳转落地页，不是正文页）`)
   }
   // 反向：站内链接不该串到别站 origin（除了明确的三站互链与主站镜像）
   const otherOriginLinks = [...text.matchAll(/\]\((https:\/\/(?!main\.esplus-ai\.com)[a-z0-9.-]+esplus-ai\.com[^)]*)\)/g)]
