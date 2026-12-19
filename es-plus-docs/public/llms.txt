@@ -12,6 +12,7 @@
 - [快速开始](https://main.esplus-ai.com/md/guide/getting-started.md): ES-Plus 是中后台 CRUD 的配置层：一份 JSON 配置描述查询、表格、表单与弹窗，由渲染器生成页面，常见 CRUD 页面的模板与事件胶水代码因此减少 76.5%。提供三个渲染端：@es-plus/vue3 — Vue 3 + Element Plus（活跃开发）；@es-plus/vue2 — Vue 2…
 - [Getting Started (English)](https://main.esplus-ai.com/md/guide/getting-started.en.md): ES-Plus is the configuration layer for admin CRUD: one JSON config describes the query form, table, form and dialogs, and a renderer produces the page — which …
 - [安装](https://main.esplus-ai.com/md/guide/installation.md): ES-Plus 在 npm 上以多包形式发布。根据使用的 Vue 版本选择对应渲染层：
+- [Installation (English)](https://main.esplus-ai.com/md/guide/installation.en.md): ES-Plus is published on npm as multiple packages. Pick the render target that matches your Vue version:
 - [使用](https://main.esplus-ai.com/md/guide/usage.md): ES-Plus 提供两种写法，它们写的是同一份配置：
 - [整页 CRUD（EsCrudPage）](https://main.esplus-ai.com/md/guide/crud-page.md): EsCrudPage 是基于 EsTable + EsForm + useDialog 封装的高级组件，通过一份 JSON Schema 即可生成完整的查询表单 + 数据表格 + 多弹窗交互页面。
 - [Vue 2 指南](https://main.esplus-ai.com/md/guide/vue2.md): @es-plus/vue2 是 ES-Plus 的 Vue 2 + Element UI 渲染层，与 Vue 3 版（@es-plus/vue3）共用同一份 JSON 配置 schema。本文聚焦 Vue 2 特有的安装、用法、差异与限制。
@@ -26,15 +27,18 @@
 - [Migration Guide (English)](https://main.esplus-ai.com/md/guide/migration.en.md): This guide covers toolchain breaking changes and package renames.
 - [更新日志](https://main.esplus-ai.com/md/guide/changelog.md): 本页由 npm run changelog:gen 从各包的 CHANGELOG.md 生成，请勿手改；完整历史见 GitHub Releases。
 - [常见问题](https://main.esplus-ai.com/md/guide/faq.md): 按主题分组的实际提问，答案都指向仓库里可验证的地方：出问题的源码、跑得起来的命令、写死在代码里的边界。每一条都写明「为什么会这样」，而不是只给一个能糊过去的办法。
+- [FAQ (English)](https://main.esplus-ai.com/md/guide/faq.en.md): Real questions grouped by topic. Every answer points to something verifiable in the repository: the source where the problem lives, a command that actually run…
 - [与其它方案对比](https://main.esplus-ai.com/md/guide/comparison.md): 选型问题从来不是「谁更强」，而是「谁的边界落在你的工程里」。这一页只对比结构差异、可验证的数字与诚实边界，不裁断谁更好；每个对比对象都写清「它在哪比我们强」，因为不写那一段的对比文章不值得读。
 - [Compare & Moat (English)](https://main.esplus-ai.com/md/guide/comparison.en.md): Choosing a tool is never "which one is better" — it is "whose boundaries fit your project." This page compares structures, verifiable numbers, and honest bound…
 - [性能与准确率基准](https://main.esplus-ai.com/md/guide/benchmark.md): 这一页只放能被复现的数字：每个数字后面都写口径、写命令、写日期。没有测过的项目单独列出来说「没测」——把「没测」写成「很快」是这个行业最常见的假话。
 - [路线图与版本策略](https://main.esplus-ai.com/md/guide/roadmap.md): 这一页回答三个问题：「已经落地了什么」「接下来做什么」「版本号怎么走」。原则只有一条 —— 写在这里的事要么有守卫脚本，要么有明确的验收口径；没有验收口径的想法不进路线图，因为它无法被完成，只能被遗忘。
 - [Roadmap & Versioning (English)](https://main.esplus-ai.com/md/guide/roadmap.en.md): This page answers three questions: "what has shipped," "what comes next," and "how versions move." One rule: anything listed here must have a guard script or a…
 - [Vue 2 支持周期](https://main.esplus-ai.com/md/guide/vue2-eol.md): Vue 2 已于 2023-12-31 停止官方维护。这是一个既定事实，它决定的是「新项目该不该从 Vue 2 起步」，不决定「存量项目能不能继续用 ES-Plus 的 Vue 2 渲染端」。这一页把两件事分开说清：仓库现在实际支持什么（可验证），以及为什么仍然这么做（代价也写出来）。
+- [Vue 2 Support Window (English)](https://main.esplus-ai.com/md/guide/vue2-eol.en.md): Vue 2 reached the end of official maintenance on 2023-12-31. That is a settled fact. It determines whether new projects should start on Vue 2 — not whether exi…
 - [贡献指南](https://main.esplus-ai.com/md/guide/contributing.md): 这份页面是 CONTRIBUTING.md 的站点版：本地开发、提交前必须跑什么、加一篇文档要改哪几处。仓库根目录那份是权威版本，两者冲突时以它为准。
 - [实战配方](https://main.esplus-ai.com/md/guide/recipes.md): 十个可以直接抄的配方：每个都给出什么时候用、最小可用配置、常见错误、上线前要改什么。 配方里的配置都是 StructuredCrudConfig（或组合/补丁 API）的真实形状 —— 可直接喂 generateFromConfig / generate_scene，也可作为 es-plus patch 的基底。
 - [上线检查清单](https://main.esplus-ai.com/md/guide/go-live-checklist.md): 这份清单回答一个问题：我们的项目用 ES-Plus 写完、准备上线了，有没有漏配的东西？ 每一项都写明「不配会怎样」，以及「怎么自查」。全部配完，再上线。
+- [Go-Live Checklist (English)](https://main.esplus-ai.com/md/guide/go-live-checklist.en.md): This checklist answers one question: we've finished building our project with ES-Plus and are about to go live — did we miss any configuration? Every item stat…
 
 ## 组件
 

@@ -44,6 +44,10 @@ import vue2EnMd from '@/docs/vue2.en.md?raw'
 import whyEsPlusEnMd from '@/docs/why-es-plus.en.md?raw'
 import comparisonEnMd from '@/docs/comparison.en.md?raw'
 import roadmapEnMd from '@/docs/roadmap.en.md?raw'
+import installationEnMd from '@/docs/installation.en.md?raw'
+import faqEnMd from '@/docs/faq.en.md?raw'
+import vue2EolEnMd from '@/docs/vue2-eol.en.md?raw'
+import goLiveChecklistEnMd from '@/docs/go-live-checklist.en.md?raw'
 // 英文迁移指南：单源是根 docs/migrate-v1.4.md（由 sync-docs.mjs 镜像）。
 // 文件名保持历史命名，但它是 migration 的英文正文，不是独立页面。
 import migrationEnMd from '@/docs/migrate-v1.4.md?raw'
@@ -82,6 +86,10 @@ const CONTENT_EN: Record<string, string> = {
   'migration': migrationEnMd,
   'comparison': comparisonEnMd,
   'roadmap': roadmapEnMd,
+  'installation': installationEnMd,
+  'faq': faqEnMd,
+  'vue2-eol': vue2EolEnMd,
+  'go-live-checklist': goLiveChecklistEnMd,
 }
 
 export type DocEntry = { title: string; content: string; titleEn?: string; contentEn?: string }

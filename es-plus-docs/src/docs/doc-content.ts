@@ -45,7 +45,7 @@ export type GuideContent = { content: string; contentEn?: string }
  * 在 `DOC_META` 里却没有对应 .md 属于注册表漂移 —— 直接抛错，别静默渲染空页。
  *
  * `wantEn` 只在英文站为真：中文站不该为了「可能有用」把英文正文也拉下来
- * （4 篇译文里 why-es-plus 一篇就 48 KB）。语言切换时按同一 slug 重取即可命中缓存。
+ * （why-es-plus 一篇就 48 KB）。语言切换时按同一 slug 重取即可命中缓存。
  */
 export async function loadGuide(slug: string, opts: { wantEn?: boolean } = {}): Promise<GuideContent | null> {
   const meta = DOC_META[slug]
