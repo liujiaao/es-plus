@@ -159,10 +159,30 @@ export function createDocMarkdown() {
  */
 export function renderDocMarkdown(markdown) {
   const md = createDocMarkdown()
-  // <demo name="x" /> 先替换成占位 div，挂载时机由视图层决定
-  const preprocessed = String(markdown || '')
-    .replace(/<demo\s+name="([^"]+)"\s*\/>/g, '\n<div class="demo-block-placeholder" data-demo-name="$1"></div>\n')
-    .replace(/<demo\s+name="([^"]+)"\s*>\s*<\/demo>/g, '\n<div class="demo-block-placeholder" data-demo-name="$1"></div>\n')
+  // <demo name="x" /> 先替换成占位 div，挂载时机由视图层决定。
+  // 2026-12-19：支持可选 title / description 属性（DemoBlock 本就支持），透传给占位 div；
+  // 属性值做 HTML 转义，避免正文引号破坏属性或注入。没有 name 的 <demo> 原样保留（如正文里
+  // 用反引号提到的 `<demo>`）。
+  const escAttr = (s) =>
+    String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const demoAttr = (attrs, name) => {
+    const m = attrs.match(new RegExp(`\\b${name}="([^"]*)"`))
+    return m ? m[1] : ''
+  }
+  // 属性值允许包含 `>`（如 title="A > B"）：用「引号内任意 / 引号外非 >」的片段拼 attrs。
+  const preprocessed = String(markdown || '').replace(
+    /<demo\b((?:[^>"']|"[^"]*"|'[^']*')*)\/?>(?:\s*<\/demo>)?/g,
+    (whole, attrs) => {
+      const name = demoAttr(attrs, 'name')
+      if (!name) return whole
+      const title = demoAttr(attrs, 'title')
+      const description = demoAttr(attrs, 'description')
+      const extra =
+        (title ? ` data-demo-title="${escAttr(title)}"` : '') +
+        (description ? ` data-demo-desc="${escAttr(description)}"` : '')
+      return `\n<div class="demo-block-placeholder" data-demo-name="${escAttr(name)}"${extra}></div>\n`
+    },
+  )
 
   const withContainers = expandContainers(md, preprocessed)
   const html = md.render(withContainers)

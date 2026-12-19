@@ -179,6 +179,24 @@ function checkFixtures() {
   }
 }
 
+function checkDemoPlaceholders() {
+  // 2026-12-19：permission-i18n 的 <demo name title description /> 曾被旧正则漏掉，
+  // 渲染成原始 <demo> 标签、示例不挂载。这里锁住「带属性也能识别 + 属性透传 + 转义」。
+  const html = renderDocMarkdown(
+    '# Demo\n\n<demo name="table-locale-hot-switch" title="标题 & <演示>" description="说明文字" />\n\n<demo name="plain"></demo>\n',
+  )
+  const checks = [
+    ['带 title/description 的 demo 生成占位', /class="demo-block-placeholder" data-demo-name="table-locale-hot-switch"/.test(html)],
+    ['title 透传并转义', html.includes('data-demo-title="标题 &amp; &lt;演示&gt;"')],
+    ['description 透传', html.includes('data-demo-desc="说明文字"')],
+    ['成对 <demo></demo> 仍可识别', /class="demo-block-placeholder" data-demo-name="plain"/.test(html)],
+    ['不再输出原始 <demo name=', !/<demo\s+name=/.test(html)],
+  ]
+  const bad = checks.filter(([, ok]) => !ok).map(([label]) => label)
+  if (bad.length) fail(`<demo> 占位处理回归：${bad.join('；')}\n${html}`)
+  else ok('fixture：<demo> 可选 title/description 属性 + 转义 + 成对写法')
+}
+
 function checkCorpus() {
   const docsDir = join(ROOT, 'es-plus-docs', 'src', 'docs')
   if (!existsSync(docsDir)) {
@@ -250,6 +268,7 @@ function checkSources() {
 
 console.log('检查代码块渲染…\n')
 checkFixtures()
+checkDemoPlaceholders()
 checkCorpus()
 checkSources()
 
