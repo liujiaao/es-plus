@@ -175,7 +175,7 @@ function createSelectionColumn(options: ColumnAdapterOptions, col?: TableColumn)
       const checked = options.selectedKeys.value.has(rowKey)
       return h(ElCheckbox, {
         modelValue: checked,
-        'onUpdate:modelValue': (val: boolean) => options.onSelectRow(rowKey, val),
+        'onUpdate:modelValue': (val: unknown) => options.onSelectRow(rowKey, Boolean(val)),
         onClick: (e: Event) => e.stopPropagation(),
       })
     },
@@ -183,7 +183,7 @@ function createSelectionColumn(options: ColumnAdapterOptions, col?: TableColumn)
       return h(ElCheckbox, {
         modelValue: options.allSelected.value,
         indeterminate: options.indeterminate.value,
-        'onUpdate:modelValue': (val: boolean) => options.onSelectAll(val),
+        'onUpdate:modelValue': (val: unknown) => options.onSelectAll(Boolean(val)),
       })
     },
   }

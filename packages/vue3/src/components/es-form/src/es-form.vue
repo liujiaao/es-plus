@@ -348,7 +348,9 @@ const formInstance = ref<Record<string, unknown>>({})
  * 容器内部单独计算，因此嵌套块的列宽不会被顶层字段的 auto-span 拉平。
  */
 const flattenRows = (items: FormItemOption[]): FormItemOption[] =>
-  flattenFormItems(items || [], calculateAutoSpan) as unknown as FormItemOption[]
+  // 类型层：vue3 的 FormItemOption 与 core 的 FormItemOption 在 isHidden 上历史漂移
+  //（运行时结构一致；P2 strict 收口记录在 docs/internal/ts-strictness-2026-12-19.md）
+  flattenFormItems((items || []) as any, calculateAutoSpan) as unknown as FormItemOption[]
 
 const formItemRowsList = ref<FormItemOption[]>(flattenRows(props.formItemList))
 
@@ -485,7 +487,7 @@ const formItemListFilter = computed(() => {
   // auto-span 算法统一走 core 单源（见 core/src/field-resolver.ts calculateAutoSpan）。
   // 标题行（整行）与子字段（span 已由容器内部算好）不参与顶层的 auto-span。
   const autoSpan = calculateAutoSpan(
-    pruned.filter((it) => !isNestedFormHead(it) && !isNestedFormChild(it))
+    pruned.filter((it) => !isNestedFormHead(it) && !isNestedFormChild(it)) as any
   )
 
   return pruned.map((it) => ({ ...it, span: it.span || autoSpan })) as (FormItemOption & { span: number; dataOptions: Array<{ label: string; value: unknown }> })[]
@@ -927,8 +929,10 @@ const FormGroupShell = defineComponent({
             {
               class: 'es-form-groups es-form-groups--collapse',
               modelValue: expanded,
-              'onUpdate:modelValue': (v: string | string[]) => {
-                const next = Array.isArray(v) ? v : [v]
+              'onUpdate:modelValue': (v: unknown) => {
+                // ElCollapse 的 modelValue 形参在 Element Plus 类型里更宽（string | string[] | ...）；
+                // 运行时仍是字符串/数组，这里按既有分支收窄，不改行为。
+                const next = (Array.isArray(v) ? v : [v]) as string[]
                 collapsedKeys.value = names.filter((n) => !next.includes(n))
               }
             },
