@@ -286,7 +286,9 @@
     "check:crud-demo-contract": "node scripts/check-crud-demo-contract.mjs",
     "gen:release-facts": "node scripts/gen-release-facts.mjs",
     "release:preflight": "node scripts/release-preflight.mjs",
-    "release:live-gate": "node scripts/release-live-gate.mjs"
+    "release:live-gate": "node scripts/release-live-gate.mjs",
+    "antdv-icons:gen": "node scripts/gen-antdv-icon-registry.mjs",
+    "antdv-icons:check": "node scripts/gen-antdv-icon-registry.mjs --check"
   },
   "devDependencies": {
     "@changesets/changelog-github": "^0.7.0",

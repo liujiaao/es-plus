@@ -62,8 +62,9 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             'vendor-vue': ['vue', 'vue-router'],
-            'vendor-antd': ['ant-design-vue'],
-            'vendor-antd-icons': ['@ant-design/icons-vue'],
+            // 2026-12-19 P1-7：antd / icons 都不再写 manualChunks 入口 —— 入口会连同
+            // barrel 的依赖图（789 个图标）一起静态打包。icons 改 runtime 注册 + 惰性
+            // import；antd 由实际 named import 决定。见 adapter-antdv utils/icon.ts。
             'vendor-vxe': ['vxe-table', 'vxe-pc-ui', '@vxe-ui/core', 'xe-utils'],
           },
         },

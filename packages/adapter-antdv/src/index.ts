@@ -85,6 +85,8 @@ export { useDialogOrig as useDialog }
 export { EsCrudPageComp as EsCrudPage }
 export { EsErrorBoundaryComp as EsErrorBoundary }
 export { SvgIconComp as SvgIcon }
+// P1-7：把自定义 ADV 图标放进同步注册表；未注册的合法图标名走惰性兜底（不影响首屏）。
+export { registerAntdIcons } from './utils/icon'
 export { configureEsPlusCore as configureEsPlus }
 export { httpRequest }
 export { install }
