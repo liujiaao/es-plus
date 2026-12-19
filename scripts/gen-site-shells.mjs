@@ -1,188 +1,133 @@
 #!/usr/bin/env node
 /**
- * 三站**静态页外壳**生成（阶段 4 / WP-S2 · S18）。
+ * 三站**静态壳页**生成（2026-12-19 修订；原 S18 实现见 git 历史）。
  *
- * ## 缺陷
+ * ## 壳页现在是什么
  *
- * 三站都是 hash 路由：`https://antdv.esplus-ai.com/#/es-form` 这种地址在静态托管上
- * **没有对应文件** —— 抓取器/AI 工具/聊天软件预览拿到的都是同一个 `index.html`（或 404）。
- * 主站此前已为**内容页**（guide / components / advanced）做了 `gen-prerender`，
- * 但两件事没做：
- *   1. **站点级页面**（`/quickstart`、`/cases`、`/components` …）没有任何静态文件；
- *   2. **两个子站一个都没有** —— `llms.txt` 只存在于主站。
+ * 站点是 hash 路由：`/quickstart/` 这类路径在静态托管上没有真实文件。文章页由
+ * `gen-prerender` 生成真实正文；**其余交互页**没有预渲染正文，因此壳页的职责只有：
+ *   1. 被抓取器/聊天预览拿到该页的 title / description / og:*；
+ *   2. 人点进来时立刻跳到交互版 `origin/#/route`（hash 是交互页的规范地址）；
+ *   3. 明确 `noindex,follow` —— 它没有正文，不该和文章页抢索引。
  *
- * 本轮补的是「每个站点页面都有一份能被抓到的 HTML」。做法：
- *
- *   · 以该站**构建出的 `dist/index.html` 为模板**（样式、脚本、防闪白内联脚本都现成）；
- *   · 按该站路由表枚举静态页（跳过参数路由与通配），为每页写 `<path>/index.html`；
- *   · 替换 `title` / `description` / `canonical` / `og:url`，并把**应用入口指向带 hash 的
- *     地址**（`/#/path`）—— 静态壳只是被抓取的落地页，交互仍由 SPA 承担。
- *
- * ## 为什么不复刻「完整正文预渲染」
- *
- * 内容页的正文需要 markdown 渲染（只有主站有那份内容）。站点页是**交互页**
- * （画廊、Playground、CRUD 演示），把它们的正文静态化没有意义；外壳的职责是：
- * 有正确的 title/description/canonical + 一个能进应用的链接。这足以让抓取器拿到
- * 正确元信息，而不是「整个站只有一个首页」。
+ * 早期 S18 版本把壳页 canonical 写成路径、并复制 SPA 入口，导致访问 `/quickstart/`
+ * 时 hash 为空 → 实际渲染首页、canonical 被运行时覆盖；同时与 site-seo/sitemap 的
+ * “非文章 → hash canonical” 契约冲突。现统一以 `scripts/lib/route-contract.mjs` 为准：
+ *   · 文章页（ARTICLE_PATHS）→ 路径 canonical、不生成壳（由 gen-prerender 负责）；
+ *   · 其余静态路由 → hash canonical（子站 duplicate 指回主站 hash）、noindex 跳转壳。
  *
  * 用法：
- *   node scripts/gen-site-shells.mjs           # 构建之后运行
- *   node scripts/gen-site-shells.mjs --check   # 只校验产物是否最新
+ *   node scripts/gen-site-shells.mjs                  # 三站（需三站 dist 都已构建）
+ *   node scripts/gen-site-shells.mjs --site=es-pc     # 单站（Vite/webpack 构建钩子用）
+ *   node scripts/gen-site-shells.mjs --check          # 只校验
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ROOT, SITES, assertContract, readContract } from './lib/route-contract.mjs'
+import { defaultDescriptionOf, shellRoutesOf, siteByKey } from './lib/site-routes.mjs'
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const isCheck = process.argv.includes('--check')
+const argSite = process.argv.find((a) => a.startsWith('--site='))?.slice('--site='.length) ??
+  (process.argv.includes('--site') ? process.argv[process.argv.indexOf('--site') + 1] : null)
 
-/** 每站：dist 目录、源站地址、路由文件、站点语言 */
-const SITES = [
-  {
-    site: 'es-plus-docs',
-    dist: 'es-plus-docs/dist',
-    router: 'es-plus-docs/src/router/index.ts',
-    origin: 'https://main.esplus-ai.com',
-    lang: 'zh-CN',
-  },
-  {
-    site: 'es-pc',
-    dist: 'es-pc/dist',
-    router: 'es-pc/src/router/index.js',
-    origin: 'https://antdv.esplus-ai.com',
-    lang: 'zh-CN',
-  },
-  {
-    site: 'es-eui',
-    dist: 'es-eui/dist',
-    router: 'es-eui/src/router/index.js',
-    origin: 'https://esui.esplus-ai.com',
-    lang: 'zh-CN',
-  },
-]
-
-/**
- * 主站的逐页标题不在 router meta 里，而在 `src/utils/page-meta.ts` 的 PAGE_META 表。
- * 外壳页要用**页面自己的**标题（而不是站点默认标题），否则 13 个静态页的 <title>
- * 全都一样，抓取器看到的是 13 份重复页。
- */
-function pageMetaTitles() {
-  const file = join(ROOT, 'es-plus-docs/src/utils/page-meta.ts')
-  if (!existsSync(file)) return {}
-  const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  const out = {}
-  // 形状：'key': { title: '...', ... }  或  key: { title: '...' }
-  const re = /^ {2}'?([A-Za-z0-9-]+)'?: \{\n {4}title: '([^']*)'/gm
-  let m
-  while ((m = re.exec(src))) out[m[1]] = m[2]
-  return out
+function escapeAttr(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
-/** 解析路由表 → 静态页 [{ path, title, description }]（跳过参数/通配/首页） */
-function routesOf(site) {
-  const src = readFileSync(join(ROOT, site.router), 'utf8').replace(/\r\n/g, '\n')
-  const out = []
-  const events = []
-  let depth = 0
-  for (let i = 0; i < src.length; i++) {
-    if (src[i] === '{') depth++
-    else if (src[i] === '}') depth--
-    else if (src[i] === 'p' && src.startsWith('path:', i)) events.push({ depth, index: i })
-  }
-  const stack = []
-  for (const ev of events) {
-    const rest = src.slice(ev.index, ev.index + 400)
-    const pm = /^path:\s*['"`]([^'"`]*)['"`]/.exec(rest)
-    if (!pm) continue
-    const value = pm[1]
-    // 该块里的 title（meta: { title: '...' }）
-    const tm = /meta:\s*\{[^}]*title:\s*['"`]([^'"`]+)['"`]/.exec(rest)
-
-    while (stack.length && stack[stack.length - 1].depth >= ev.depth) stack.pop()
-    const parent = stack.length ? stack[stack.length - 1].path : ''
-    let full
-    if (value.startsWith('/')) full = value
-    else if (value === '') full = parent || '/'
-    else full = `${parent === '/' ? '' : parent}/${value}`
-    if (!full.startsWith('/')) full = '/' + full
-    full = full.replace(/\/$/, '') || '/'
-    stack.push({ depth: ev.depth, path: full })
-
-    // 跳过：首页、参数路由、通配
-    if (full === '/' || full.includes(':') || full.includes('*')) continue
-    const metaTitles = pageMetaTitles()
-    const key = full.replace(/^\//, '').replace(/\//g, '-')
-    out.push({ path: full, title: tm ? tm[1] : (metaTitles[key] || '') })
-  }
-  return out
-}
-
-/** 用 dist/index.html 作模板，替换元信息 */
-function shellFor(template, site, route) {
+/** 用 dist/index.html 作模板，生成 noindex 跳转壳 */
+export function shellFor(template, site, route, fallbackDescription = '') {
   const title = route.title ? `${route.title} · ES-Plus` : null
-  const canonical = `${site.origin}${route.path}/`
+  const description = route.description || fallbackDescription
+  const canonical = route.canonical
+  const appUrl = route.appUrl
   let html = template
 
   if (title) {
-    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttr(title)}</title>`)
+    html = html.replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/i, `$1${escapeAttr(title)}$2`)
+  }
+  if (description) {
+    if (/<meta\s+name="description"\s+content="[^"]*"/i.test(html)) {
+      html = html.replace(/(<meta\s+name="description"\s+content=")[^"]*(")/i, `$1${escapeAttr(description)}$2`)
+    } else {
+      html = html.replace(/<\/title>/i, `$& \n    <meta name="description" content="${escapeAttr(description)}" />`)
+    }
     html = html.replace(
-      /(<meta\s+property="og:title"\s+content=")[^"]*(")/i,
-      `$1${title}$2`,
+      /(<meta\s+property="og:description"\s+content=")[^"]*(")/i,
+      `$1${escapeAttr(description)}$2`,
     )
   }
-  html = html.replace(
-    /(<link\s+rel="canonical"\s+href=")[^"]*(")/i,
-    `$1${canonical}$2`,
-  )
+  html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/i, `$1${canonical}$2`)
   html = html.replace(/(<meta\s+property="og:url"\s+content=")[^"]*(")/i, `$1${canonical}$2`)
 
-  // 应用入口指向带 hash 的地址：静态壳只是落地页，交互仍由 SPA 承担
-  if (!html.includes('data-shell-hint')) {
+  // 旧版可能残留 data-shell-hint；统一移除，改用明确的跳转 + noindex。
+  html = html.replace(/\sdata-shell-hint="[^"]*"/g, '')
+
+  const headExtras = [
+    '<!-- es-plus-shell：noindex 跳转落地页；正文由文章预渲染或交互应用承担 -->',
+    '<meta name="robots" content="noindex,follow" />',
+    `<meta http-equiv="refresh" content="0;url=${escapeAttr(appUrl)}" />`,
+    `<script>location.replace(${JSON.stringify(appUrl)})</script>`,
+  ]
+  html = html.replace(/<\/head>/i, `    ${headExtras.join('\n    ')}\n  </head>`)
+
+  if (!/<noscript>/i.test(html)) {
     html = html.replace(
-      '<div id="app"></div>',
-      `<div id="app" data-shell-hint="${route.path}"></div>\n    <!-- 静态外壳页（S18）：抓取器拿到的是这一页；交互版在 ${site.origin}/#${route.path} -->`,
+      /<\/body>/i,
+      `    <noscript><p>正在跳转到交互版：<a href="${escapeAttr(appUrl)}">${escapeAttr(appUrl)}</a></p></noscript>\n  </body>`,
     )
   }
   return html
 }
 
-let changed = 0
-const report = []
+function main() {
+  let changed = 0
+  const report = []
+  const sites = argSite ? [siteByKey(argSite)] : SITES
 
-for (const site of SITES) {
-  const distDir = join(ROOT, site.dist)
-  const indexFile = join(distDir, 'index.html')
-  if (!existsSync(indexFile)) {
-    console.error(`✗ ${site.site}: ${site.dist}/index.html 不存在 —— 先构建该站`)
-    changed++
-    continue
-  }
-  const template = readFileSync(indexFile, 'utf8').replace(/\r\n/g, '\n')
-  const routes = routesOf(site)
-  report.push([site.site, routes.length])
+  assertContract()
+  const articleSet = readContract().articleSet
 
-  for (const route of routes) {
-    const target = join(distDir, route.path.replace(/^\//, ''), 'index.html')
-    const expected = shellFor(template, site, route)
-    const current = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : null
-    if (current === expected) continue
-    changed++
-    if (isCheck) {
-      console.error(`✗ 外壳页过期：${site.site}${route.path}/index.html（运行 npm run shells:gen）`)
+  for (const site of sites) {
+    const distDir = join(ROOT, site.dist)
+    const indexFile = join(distDir, 'index.html')
+    if (!existsSync(indexFile)) {
+      console.error(`✗ ${site.key}: ${site.dist}/index.html 不存在 —— 先构建该站`)
+      changed++
       continue
     }
-    mkdirSync(dirname(target), { recursive: true })
-    writeFileSync(target, expected)
+    const template = readFileSync(indexFile, 'utf8').replace(/\r\n?/g, '\n')
+    const fallbackDescription = defaultDescriptionOf(site)
+    const routes = shellRoutesOf(site, { articleSet })
+    report.push([site.key, routes.length])
+
+    for (const route of routes) {
+      const target = join(distDir, route.path.replace(/^\//, ''), 'index.html')
+      const expected = shellFor(template, site, route, fallbackDescription)
+      const current = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n?/g, '\n') : null
+      if (current === expected) continue
+      changed++
+      if (isCheck) {
+        console.error(`✗ 外壳页过期：${site.key}${route.path}/index.html（运行 npm run shells:gen）`)
+        continue
+      }
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, expected)
+    }
+  }
+
+  if (isCheck) {
+    if (changed) process.exit(1)
+    console.log(`✅ 三站静态外壳页齐全且最新（${report.map(([s, n]) => `${s} ${n}`).join(' / ')} 页；noindex 跳转壳）`)
+  } else {
+    console.log(
+      changed
+        ? `✅ 已生成/更新静态外壳页（${report.map(([s, n]) => `${s} ${n}`).join(' / ')} 页；noindex 跳转）`
+        : '✅ 静态外壳页已是最新',
+    )
   }
 }
 
-if (isCheck) {
-  if (changed) process.exit(1)
-  console.log(`✅ 三站静态外壳页齐全且最新（${report.map(([s, n]) => `${s} ${n}`).join(' / ')} 页）`)
-} else {
-  console.log(
-    changed
-      ? `✅ 已生成/更新静态外壳页：${report.map(([s, n]) => `${s} ${n}`).join(' / ')}`
-      : '✅ 静态外壳页已是最新',
-  )
-}
+// main-guard：被测试/调试脚本 import 时不得执行 CLI（也不得写产物）
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main()

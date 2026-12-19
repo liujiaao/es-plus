@@ -241,7 +241,12 @@ function existingPages() {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name)
       if (entry.isDirectory()) walk(full)
-      else if (entry.name === 'index.html') found.push(relative(DIST, full).replace(/\\/g, '/'))
+      else if (entry.name === 'index.html') {
+        // 静态壳（noindex 跳转落地页）可能落在文章前缀下（如 /guide/composition/）；
+        // 它不是预渲染文章，不能当成“文章已删除但产物还在”的证据。
+        if (readFileSync(full, 'utf8').includes('es-plus-shell')) continue
+        found.push(relative(DIST, full).replace(/\\/g, '/'))
+      }
     }
   }
   for (const article of ARTICLES) {

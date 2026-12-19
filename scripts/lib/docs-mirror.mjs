@@ -73,10 +73,18 @@ export function docSummary(markdown, max = 160) {
     return truncate(plain(quote.join(' ')), max)
   }
 
-  // 跳过代码块 / 表格 / 制表符块，直到第一段正文
+  // 跳过代码块 / 表格 / 制表符块 / ::: admonition 容器，直到第一段正文。
+  // 发布态 `:::warning` 常放在文章最前面；不跳过会把“:::warning 发布态（…）…”当成
+  // meta description / llms 摘要（2026-12-19 实测 getting-started、installation 两页）。
   let fenced = false
   while (i < lines.length) {
     const line = lines[i].trim()
+    if (line.startsWith(':::')) {
+      i++
+      while (i < lines.length && lines[i].trim() !== ':::') i++
+      if (i < lines.length) i++ // 跳过闭合 :::
+      continue
+    }
     if (line.startsWith('```') || line.startsWith('~~~')) {
       fenced = !fenced
       i++

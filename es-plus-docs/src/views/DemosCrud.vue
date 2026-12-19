@@ -959,6 +959,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { EsCrudPage } from '@es-plus/vue3'
 import { crossSiteUrl } from '@/utils/sites'
+import { assetUrl } from '@/utils/asset-url.js'
 import { usePageMeta } from '@/utils/page-meta'
 
 // ── 构建期产物（docs/demos/crud/ 为单源；页面只读，不手写数字）────────────────
@@ -1098,7 +1099,7 @@ const shots = [
   {
     key: 'vue3',
     label: '主站 · Vue 3 + Element Plus',
-    src: '/product/docs-flagship-approval-light.png',
+    src: assetUrl('product/docs-flagship-approval-light.png'),
     href: crossSiteUrl('vue3', '/flagship-approval'),
     alt: '合同审批工作台在三站实拍的对照图：主站 Vue 3 + Element Plus',
     caption: '合同审批工作台（docs/cases/flagship-approval.json）',
@@ -1106,7 +1107,7 @@ const shots = [
   {
     key: 'antdv',
     label: 'es-pc · Vue 3 + Ant Design Vue',
-    src: '/product/pc-flagship-approval-light.png',
+    src: assetUrl('product/pc-flagship-approval-light.png'),
     href: crossSiteUrl('antdv', '/flagship-approval'),
     alt: '合同审批工作台在三站实拍的对照图：es-pc Vue 3 + Ant Design Vue',
     caption: '同一份 schema 换 Ant Design Vue 渲染',
@@ -1114,7 +1115,7 @@ const shots = [
   {
     key: 'vue2',
     label: 'es-eui · Vue 2 + Element UI',
-    src: '/product/eui-flagship-approval-light.png',
+    src: assetUrl('product/eui-flagship-approval-light.png'),
     href: crossSiteUrl('vue2', '/flagship-approval'),
     alt: '合同审批工作台在三站实拍的对照图：es-eui Vue 2 + Element UI',
     caption: '同一份 schema 在 Vue 2.6 + Element UI 渲染',

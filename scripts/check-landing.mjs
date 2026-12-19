@@ -88,7 +88,9 @@ if (hero) {
  * ------------------------------------------------------------------ */
 const CASES = 'es-plus-docs/src/views/Cases.vue'
 if (home) {
-  const shot = hero.match(/<img\s[^>]*src="\/product\/[^"]+"[^>]*width="(\d+)"/)
+  // 2026-12-19：资源路径改为 base 感知的 assetUrl('product/…')（Pages 子路径不再 404）；
+// 旧写法 src="/product/…" 仍兼容。
+const shot = hero.match(/<img\s[^>]*(?:src="\/product\/[^"]+"|:src="assetUrl\('product\/[^']+'\)")[^>]*width="(\d+)"/)
   if (!shot) {
     fail(`${HOME}：首屏没有产品实拍（<img src="/product/…">）—— 路线图 2.1 要求 1 屏内出现产品证据`)
   } else if (Number(shot[1]) < 800) {

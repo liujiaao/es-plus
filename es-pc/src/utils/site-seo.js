@@ -30,6 +30,7 @@
  * 地方」）应该继续被跟随。
  */
 import { SITES, SITE_KEY, siteOf, crossSiteUrl } from './sites'
+import { ARTICLE_PATHS } from '../data/generated/article-routes.js'
 
 /** 主站 key：canonical 的终点。三站清单里部署在站点根的那个文档站就是它 */
 const MAIN_SITE_KEY = 'vue3'
@@ -38,12 +39,15 @@ const MAIN_SITE_KEY = 'vue3'
 const NOT_FOUND_NAME = /not-?found/i
 
 /**
- * 文章类路径前缀。构建期会为这些路径生成静态 HTML（`scripts/gen-prerender.mjs`），
- * 于是它们的规范地址是路径式而不是 hash 式。改这里必须同步改
- * `es-plus-docs/src/utils/json-ld.ts` 的同名常量与 `scripts/gen-sitemap.mjs` 的条目形式
- * —— 三处不一致时，sitemap、canonical、结构化数据会各说各的地址。
+ * 文章类路径（2026-12-19 起不再按前缀猜）：真正有预渲染 HTML 的 30 篇文章页，
+ * 由 `scripts/lib/route-contract.mjs` 从注册表派生，写入 `src/data/generated/article-routes.js`。
+ * 改这里必须同步 route-contract；`/guide/composition` 这类静态 Vue 页**不在**集合里，
+ * 它们是 hash canonical（sitemap 里也是 hash）。
+ *
+ * 三处消费者（site-seo / json-ld / gen-sitemap / shells）现在共用这一份契约；
+ * 契约由 `npm run route-contract:gen` 生成，`gen-sitemap --check` 会校验新鲜度。
  */
-const ARTICLE_PREFIXES = ['/guide/', '/components/', '/advanced/']
+const ARTICLE_PATH_SET = new Set(ARTICLE_PATHS)
 
 /** 本站基准地址（含结尾斜杠）；站点未登记时退回三站清单第一项，避免读 undefined */
 const SELF = siteOf(SITE_KEY) || SITES[0]
@@ -54,14 +58,14 @@ const HAS_PRERENDER = SELF.key === 'vue3'
 /**
  * 站内路径 → 本站的绝对地址。
  *
- * 文章类路径（`/guide/`、`/components/`、`/advanced/`）在构建期会生成一份静态 HTML
- * （`scripts/gen-prerender.mjs`），地址是 `…/es-plus/guide/x/` —— 那才是这一页的规范
- * 地址。其余路由只有 hash 形式可打开（`…/es-plus/#/quickstart`），静止页不存在。
+ * 文章类路径（`/guide/<slug>` 等，见 ARTICLE_PATHS）在构建期会生成一份静态 HTML
+ * （`scripts/gen-prerender.mjs`），地址是 `…/guide/x/` —— 那才是这一页的规范地址。
+ * 其余路由（含 `/guide/composition` 这种静态 Vue 页）只有 hash 形式可打开。
  */
 function selfUrl(path) {
   if (!path || path === '/') return SELF.url
   const normalized = path.charAt(0) === '/' ? path : '/' + path
-  if (HAS_PRERENDER && ARTICLE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return `${SELF.url}${normalized.slice(1)}/`
+  if (HAS_PRERENDER && ARTICLE_PATH_SET.has(normalized)) return `${SELF.url}${normalized.slice(1)}/`
   return `${SELF.url}#${normalized}`
 }
 
@@ -69,7 +73,7 @@ function selfUrl(path) {
 function mainSiteUrl(path) {
   const main = siteOf(MAIN_SITE_KEY) || SITES[0]
   const normalized = path.charAt(0) === '/' ? path : '/' + path
-  if (ARTICLE_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return `${main.url}${normalized.slice(1)}/`
+  if (ARTICLE_PATH_SET.has(normalized)) return `${main.url}${normalized.slice(1)}/`
   return crossSiteUrl(MAIN_SITE_KEY, normalized)
 }
 

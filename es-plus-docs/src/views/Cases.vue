@@ -58,7 +58,7 @@
         </span>
         <img
           class="flagship-cta-shot"
-          src="/product/docs-flagship-approval-light.png"
+          :src="assetUrl('product/docs-flagship-approval-light.png')"
           alt="合同审批工作台实拍：查询区、跨页勾选的表格与行内审批按钮"
           width="1600"
           height="1000"
@@ -80,7 +80,7 @@
         </span>
         <img
           class="flagship-cta-shot"
-          src="/product/docs-ai-generated-light.png"
+          :src="assetUrl('product/docs-ai-generated-light.png')"
           alt="AI 生成页实拍：没有手写代码的采购申请审批表格与查询区"
           width="1440"
           height="900"
@@ -96,7 +96,7 @@
         <span class="flagship-cta-body">
           <span class="flagship-cta-title">AI 与配置案例：按能力簇分组，origin / claim / replay 如实标注</span>
           <span class="flagship-cta-desc">
-            10 例中只有 origin=ai 的条目由模型生成；冻结配置与手写页不冒充 AI。每个案例标注本端 claim 与是否可机械重放 ——
+            11 例中只有 origin=ai 的条目由模型生成；冻结配置与手写页不冒充 AI。每个案例标注本端 claim 与是否可机械重放 ——
             清单来自 <code>docs/cases/ai-cases.json</code> 单一真源，新增案例不必改页面
           </span>
         </span>
@@ -275,6 +275,7 @@ import metrics from '@/cases/cases-metrics.json'
 import { SITES, SITE_KEY, crossSiteUrl } from '@/utils/sites'
 // 产品实拍图廊（原首页组件）：浅/深两套真实页面截图，清单来自 docs/product/shots.json
 import ProductShots from '@/components/product/ProductShots.vue'
+import { assetUrl } from '@/utils/asset-url.js'
 // 可交互「改三个字段 → 三端同时变」（原首页组件）：真跑生成器，不是截图
 import HeroTriRender from '@/components/home/HeroTriRender.vue'
 // 三端逐字段配对的完整证据（原首页组件，现在只在这一页展开）
@@ -288,8 +289,8 @@ const otherSites = SITES.filter((s) => s.key !== SITE_KEY)
 
 // 录屏与产品截图同一套分发规则：单源 docs/product/videos.json，站点里读副本
 const demoVideos = videosManifest.videos
-/** docs/product/x → 站点 public 下的 /product/x */
-const videoUrl = (p: string) => `/${p.replace(/^docs\//, '')}`
+/** docs/product/x → 站点 public 下的 product/x（base 感知） */
+const videoUrl = (p: string) => assetUrl(p.replace(/^docs\//, ''))
 
 const circled = (n: number) => '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮'[n - 1]
 

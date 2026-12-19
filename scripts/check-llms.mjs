@@ -9,9 +9,11 @@
  *      生成器不知道、门禁也不知道。
  *   2. **索引与文件不对应**。`llms.txt` 列着的 `.md` 必须真的存在（否则 AI 工具点开是 404），
  *      磁盘上的 `.md` 也必须在索引里（否则文件存在但没人知道 —— 等于没发布）。两个方向都查。
- *   3. **索引里的地址不可打开**。站点是 hash 路由：页面地址必须是 `…/es-plus/#/route`，
- *      镜像地址必须是 `…/es-plus/md/…`。第一版生成器真的产出过
- *      `#/:pathMatch(.*)*` 这种「通配路由当地址」的条目 —— 类型的错误看着像数据。
+ *   3. **索引里的地址可打开**（2026-12-19 与 route-contract 统一）：
+ *      - 文章内容走 `/md/...` 镜像（真源）；文章页路径式 canonical 由 gen-prerender 承担；
+ *      - 站点页（quickstart/cases/...）用 hash `…/#/route`，与 sitemap/site-seo 一致；
+ *      - 非文章的路径式站点页链接不再允许（S18 曾引入；壳页只是 noindex 跳转落地页，
+ *        规范域还曾落到默认壳/软 404）；`#/:pathMatch(.*)*` 这类通配当地址同样判红。
  *
  * 校验项：
  *   1. 产物与「现在重新生成一遍」逐字节一致，且没有孤儿文件（复用生成器的 compareWithDisk）；
@@ -33,6 +35,7 @@ import { normalizeEol } from './lib/docs-mirror.mjs'
 import { parseRoutes } from './lib/page-meta-parse.mjs'
 import { loadSiteModule } from './lib/site-module-loader.mjs'
 import { readSiteBase } from './gen-sitemap.mjs'
+import { readContract } from './lib/route-contract.mjs'
 import { stripCommentsFor, selfProofSourceText } from './lib/source-text.mjs'
 
 // 报告器（G3）：错误前缀「✗」与退出码全仓统一，判据见 scripts/lib/report.mjs
@@ -51,6 +54,7 @@ const read = (path) => toLF(readFileSync(path, 'utf-8'))
 const { files } = await buildAll()
 const { origin, base } = readSiteBase()
 const siteRoot = `${origin}${base}`
+const articleSet = readContract().articleSet
 
 /**
  * 文章页的规范地址：构建期有静态 HTML（scripts/gen-prerender.mjs），
@@ -120,12 +124,14 @@ for (const { title, url, desc } of entries) {
     continue
   }
   if (rest.startsWith('#/')) {
-    // S18 之后站点页应当给**路径式**地址（有静态外壳页）。仍写 #/ 的是漏改：
-    // fragment 对不执行 JS 的抓取器/AI 工具完全没有意义。
-    report.fail(`条目仍用 \`#/\` 形式（fragment 对抓取器无意义，应改为路径式）：${url}`)
+    // 交互页：hash 是规范地址；必须是路由表里真实存在的静态路由（参数/通配由通配路由兜底，不算）。
+    const route = rest.slice(1)
+    if (route.includes(':') || route.includes('*') || !staticPaths.has(route)) {
+      report.fail(`条目指向未知/参数/通配 hash 路由：${url}`)
+    }
     continue
   }
-  // 路径式：必须是该站真实的静态页，或镜像/资源文件
+  // 路径式：只允许文章页（有预渲染）或资源文件；交互页必须走 hash。
   {
     const clean = rest.replace(/\/$/, '')
     if (clean.includes(':') || clean.includes('*')) {
@@ -133,12 +139,14 @@ for (const { title, url, desc } of entries) {
       continue
     }
     const isResource = /\.[a-z0-9]+$/i.test(clean)
-    const isPage = staticPaths.has(clean.startsWith('/') ? clean : `/${clean}`)
-    if (!isResource && !isPage) {
-      report.fail(`条目指向路由表里没有的页面：${url}`)
+    if (isResource) continue
+    const normalized = clean.startsWith('/') ? clean : `/${clean}`
+    if (articleSet.has(normalized)) continue
+    if (staticPaths.has(normalized)) {
+      report.fail(`交互页仍用路径式地址（应为 #${normalized}；壳页只是 noindex 跳转落地页）：${url}`)
       continue
     }
-    continue
+    report.fail(`条目指向路由表里没有的页面：${url}`)
   }
 }
 

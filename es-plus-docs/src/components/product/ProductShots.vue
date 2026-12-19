@@ -63,6 +63,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 // 产品实拍清单：由 scripts/sync-product.mjs 从 docs/product/shots.json 分发，禁止手改
 import shotsManifest from '@/product/shots.json'
+import { assetUrl } from '@/utils/asset-url.js'
 
 const { t } = useI18n()
 
@@ -89,7 +90,7 @@ const currentShot = computed(() => {
 })
 // 清单里的 file 是可选的（默认 docs/product/<id>.png），页面不能假设它存在；
 // 分发到站点后路径前缀换成 public 的 /product/
-const currentShotSrc = computed(() => `/${(currentShot.value.file || `docs/product/${currentShot.value.id}.png`).replace(/^docs\//, '')}`)
+const currentShotSrc = computed(() => assetUrl((currentShot.value.file || `docs/product/${currentShot.value.id}.png`).replace(/^docs\//, '')))
 // 每张图可以有自己的视口（宽表页更宽）：写死全局视口会让旗舰页那张图的占位比例不对
 const currentViewport = computed(() => currentShot.value.viewport || shotsViewport)
 </script>

@@ -28,6 +28,13 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { readText, sameText } from './lib/text-sync.mjs'
+import {
+  assertContract,
+  objectKeys,
+  readContract,
+} from './lib/route-contract.mjs'
+
+export { objectKeys } from './lib/route-contract.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
@@ -43,25 +50,6 @@ const read = (p) => toLF(readText(join(ROOT, p)))
 const fail = (msg) => {
   console.error(`❌ ${msg}`)
   process.exit(1)
-}
-
-/**
- * 从 `export const X: ... = {` 开始的字面量对象里取顶层 key（2 空格缩进）。
- * 导出给 check-nav-coverage.mjs 复用：导航的 slug 校验与 sitemap 的条目生成
- * 必须读同一份解析规则，否则一边认得了的 slug、另一边认不得。
- */
-export function objectKeys(src, exportName) {
-  const start = src.indexOf(`export const ${exportName}`)
-  if (start === -1) return []
-  const rest = src.slice(start)
-  const end = rest.indexOf('\n}\n')
-  const body = end === -1 ? rest : rest.slice(0, end)
-  const keys = new Set()
-  // 键可能带单引号（TS 数据文件）或双引号（生成的 JSON 风格 registry）
-  const re = /^ {2}["']?([A-Za-z0-9-]+)["']?: \{/gm
-  let m
-  while ((m = re.exec(body))) keys.add(m[1])
-  return [...keys]
 }
 
 /** 路由表里的静态路径（跳过根、通配、参数路由） */
@@ -91,31 +79,29 @@ export function readSiteBase() {
 }
 
 export function build() {
+  assertContract()
   const { origin, base } = readSiteBase()
   const router = read(`${SITE}/src/router/index.ts`)
-  const guides = objectKeys(read(`${SITE}/src/docs/doc-meta.ts`), 'DOC_META')
-  const components = objectKeys(read(`${SITE}/src/views/component-doc.data.ts`), 'docsData')
-  const advanced = objectKeys(read(`${SITE}/src/views/advanced-doc.data.ts`), 'docsData')
+  const contract = readContract()
+  const articleSet = contract.articleSet
   const cases = objectKeys(read(`${SITE}/src/cases/generated/registry.js`), 'AI_CASES')
 
   // 解析出 0 条就意味着正则与源码结构脱节 —— 悄悄产出空 sitemap 是最坏的结果
-  if (!guides.length) fail('doc-registry.ts 里没解析到任何指南 slug')
-  if (!components.length) fail('component-doc.data.ts 里没解析到任何组件 slug')
-  if (!advanced.length) fail('advanced-doc.data.ts 里没解析到任何高级页 slug')
   if (!cases.length) fail('AI 案例 registry 里没解析到任何案例 id')
+  if (!contract.articlePaths.length) fail('route-contract.json 里没有文章路径（先运行 npm run route-contract:gen）')
 
   const urls = []
   const add = (hashPath) => urls.push(`${origin}${base}/${hashPath ? `#${hashPath}` : ''}`)
-  // 文章类页面在构建期有一份真 HTML（scripts/gen-prerender.mjs），规范地址是路径式。
-  // 与 site-seo.js / json-ld.ts 的 ARTICLE_PREFIXES 同口径，三处不一致时
-  // sitemap、canonical、结构化数据会各说各的地址。
+  // 文章页：路由契约里的 30 篇，构建期有一份真 HTML（gen-prerender），路径式 canonical。
+  // 其余路由（含 /guide/composition 等静态 Vue 页）只有 hash 地址 —— 与 site-seo/json-ld 同源。
   const addPage = (pagePath) => urls.push(`${origin}${base}${pagePath}/`)
 
   add('')
-  for (const p of staticRoutes(router).sort()) add(p)
-  for (const slug of guides.sort()) addPage(`/guide/${slug}`)
-  for (const slug of components.sort()) addPage(`/components/${slug}`)
-  for (const slug of advanced.sort()) addPage(`/advanced/${slug}`)
+  // 静态路由中若恰有文章路径（不应有：文章是动态路由）也不重复产出 hash；其余全部 hash。
+  for (const p of staticRoutes(router).sort()) {
+    if (!articleSet.has(p.startsWith('/') ? p : `/${p}`)) add(p)
+  }
+  for (const pagePath of contract.articlePaths) addPage(pagePath)
   for (const id of cases.sort()) add(`/ai-gallery/${id}`)
 
   const unique = [...new Set(urls)]

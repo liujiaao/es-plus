@@ -1,30 +1,36 @@
 #!/usr/bin/env node
 /**
- * 已发布评测产物的**分支语义与新鲜度**（P12）。
+ * 已发布评测产物的**分支语义与新鲜度**（P12 / P0-3）。
  *
  * `check:artifact-freshness` 只管「产物自己前后一致」；本守卫管另外三件事：
  *   1. 发布分支（master）上必须有一份**完整测量**，而不是 `failed`/legacy 记录；
- *   2. 数字不能描述**旧语料**（corpusHash）或太旧（measuredAt > 上限，默认 7 天）；
+ *   2. 数字不能描述**旧语料**（corpusHash）或**旧教法**（promptFingerprint）；
  *   3. 失败旁路文件（`last-accuracy.failed.json`）存在时，它必须确实是失败记录，
  *      且不得发布准确率数字 —— 一次失败的跑批只允许留下诊断，不允许撤回已发布的测量。
  *
- * 第 2 条从 2026-11-07 起还包含**模型输入指纹**（`promptFingerprint`）：语料没变但
- * system prompt 改了，徽章上的数字同样不属于当前源码。旧产物没有这个键时只警告
- * （下一次全量跑批补齐），有不一致则与 corpusHash 不符同等处理。
+ * ## 过期语义（P0-3）
+ *
+ * 默认（一致性 / 文档部署）：`measuredAt` 超过上限（默认 7 天）**只警告**（master 上也
+ * 不判红）。理由：外部模型 / 中继故障会让 nightly 断更，不该因此阻断文档部署；警告会
+ * 提示开 issue 并刷新。其它判据（measurement 不完整、corpusHash / promptFingerprint
+ * 不符）仍按原规则：master 上红、其它分支警告。
+ *
+ * `--release` / `ESPLUS_EVAL_RELEASE=1`（发版前强校验，由 `npm run release:preflight`
+ * 调用）：过期、不完整、指纹缺失或不符**全部硬失败**（与分支无关）。发布前不能带过期
+ * 读数发版；这条与默认模式的分工见 `scripts/eval/freshness.mjs` 头注。
  *
  * 分支语义见 `scripts/eval/freshness.mjs` 头注：同一条判据在 master 上是红、
- * 在 PR/本地是警告（旧快照天然落后）。这里只负责读文件、选分支、打印。
+ * 在 PR/本地是警告（旧快照天然落后）；过期是唯一在 master 上只警告的判据。
  *
  * 环境变量：
  *   ESPLUS_EVAL_MAX_DAYS   新鲜度上限（默认 7）
  *   ESPLUS_EVAL_BRANCH     覆盖分支检测（测试/手工复核用）
+ *   ESPLUS_EVAL_RELEASE    `1`/`true` 等价于 `--release`
  *
- * 注意：master 上判红会让 Typecheck 失败，而 Deploy Docs 依赖 Typecheck ⟹ 发布面
- * 过期时文档部署也会被挡。这是刻意的：宁可停下部署，也不能让一个过期数字继续冒充
- * 「当前成绩」。急修路径是补跑一次成功测量（`gh workflow run eval-llm.yml`）。
- *
- * 用法：node scripts/check-eval-freshness.mjs
- * 退出码：0 = 满足当前分支的要求（可有警告）；1 = 违反。
+ * 用法：
+ *   node scripts/check-eval-freshness.mjs              # 一致性默认（过期只警告）
+ *   node scripts/check-eval-freshness.mjs --release    # 发版前强校验（过期/不完整/指纹不符全红）
+ * 退出码：0 = 满足当前模式的要求（可有警告）；1 = 违反。
  */
 import { existsSync, readFileSync } from 'node:fs'
 import {
@@ -40,6 +46,7 @@ import {
 import {
   currentBranch,
   detectBranch,
+  detectReleaseMode,
   evaluateFailedSidecar,
   evaluateFreshness,
   evaluateMissesSidecar,
@@ -67,6 +74,7 @@ if (!Number.isFinite(maxDays) || maxDays <= 0) {
   process.exit(2)
 }
 
+const releaseMode = detectReleaseMode({ argv: process.argv.slice(2), env: process.env })
 const branch = detectBranch(process.env, currentBranch())
 const headCommit = currentCommit()
 let corpusHash = null
@@ -97,6 +105,7 @@ const { failures, warnings } = evaluateFreshness({
   corpusHash,
   promptFingerprint,
   maxDays,
+  release: releaseMode,
 })
 
 // 失败旁路文件：存在即代表「最近一次跑批没测到，主产物保留的是更早的完整测量」。
@@ -124,15 +133,20 @@ for (const w of warnings) console.warn(`⚠️  ${w}`)
 if (failures.length) {
   for (const f of failures) console.error(`❌ ${f}`)
   console.error(
-    `\n分支 ${branch ?? '(detached)'}：发布面必须在 ${MAX_STALE_DAYS} 天内有完整测量且语料一致。`
+    releaseMode
+      ? `\n--release 发布强校验：必须有 ${maxDays} 天内的完整测量，且语料 / prompt 指纹与当前源码一致（不看分支）。`
+      : `\n分支 ${branch ?? '(detached)'}：发布面必须在 ${maxDays} 天内有完整测量且语料 / prompt 一致；` +
+          `过期仅警告，发版前用 --release 强校验。`
   )
   process.exit(1)
 }
 
 const d = artifact.definition95
+const staleWarned = warnings.some((w) => w.includes('天未刷新'))
 console.log(
-  `✅ eval freshness — branch ${branch ?? '(detached)'} · measurement ${artifact.measurement ?? '(legacy)'} · ` +
-    `measuredAt ${artifact.measuredAt ?? '(unknown)'}` +
+  `✅ eval freshness — branch ${branch ?? '(detached)'} · ${releaseMode ? '--release 强校验' : '默认模式（过期只警告）'} · ` +
+    `measurement ${artifact.measurement ?? '(legacy)'} · measuredAt ${artifact.measuredAt ?? '(unknown)'}` +
     (d ? ` · definition95 ${(d.rate * 100).toFixed(1)}% (${d.pass}/${d.total})` : '') +
-    (artifact.prd?.gateOk === false ? ' · ⚠ PRD gate RED' : '')
+    (artifact.prd?.gateOk === false ? ' · ⚠ PRD gate RED' : '') +
+    (staleWarned ? ' · ⚠ 产物过期（请开 issue / 刷新；发版前 --release 会判红）' : '')
 )

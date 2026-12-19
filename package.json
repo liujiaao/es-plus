@@ -174,6 +174,11 @@
     "drift:ai-cases": "node scripts/eval/ai-case-drift.mjs",
     "fragment:smoke": "node scripts/compile-smoke.mjs",
     "build:packages": "npm run schemas:sync && npm run build --workspace @es-plus/core && npm run build --workspace @es-plus/shared && npm run build --workspace @es-plus/vue3 && npm run build --workspace @es-plus/vue2 && npm run build --workspace @es-plus/adapter-antdv && npm run build --workspace @es-plus/cli && npm run build --workspace @es-plus/mcp-server && npm run build --workspace create-es-plus",
+    "route-contract:gen": "node scripts/gen-route-contract.mjs",
+    "build:site:main": "npm run build --prefix es-plus-docs",
+    "build:site:pc": "npm run build --prefix es-pc",
+    "build:site:eui": "npm run build --prefix es-eui",
+    "build:sites": "npm run build:site:main && npm run build:site:pc && npm run build:site:eui",
     "test:e2e": "node __tests__/e2e/scripts/run-all.mjs",
     "test:e2e:single": "node __tests__/e2e/scripts/run-e2e.mjs",
     "pretest:e2e:runtime": "npm run build --workspace @es-plus/vue2 && npm run build --workspace @es-plus/vue3 && npm run build --workspace @es-plus/adapter-antdv",
@@ -279,6 +284,8 @@
     "check:prompt-teaching": "node scripts/eval/prompt-teaching.test.mjs",
     "check:prose-schema": "node scripts/check-prose-schema.mjs",
     "check:crud-demo-contract": "node scripts/check-crud-demo-contract.mjs",
+    "gen:release-facts": "node scripts/gen-release-facts.mjs",
+    "release:preflight": "node scripts/release-preflight.mjs",
     "release:live-gate": "node scripts/release-live-gate.mjs"
   },
   "devDependencies": {

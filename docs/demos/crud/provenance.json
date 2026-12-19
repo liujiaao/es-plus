@@ -63,8 +63,8 @@
     },
     {
       "path": "es-plus-docs/package.json",
-      "bytes": 1656,
-      "sha256": "4b6fa241bbe58b6c70f092386dd29eca441b47e40d1870d3a9993107a3ee629d"
+      "bytes": 1619,
+      "sha256": "494796014dcd16fdd4bab9886907b514f09665f5989bdbb1a3b43b0fec41720f"
     }
   ],
   "contracts": {

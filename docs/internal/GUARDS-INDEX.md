@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **186** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 106 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **188** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 108 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -170,7 +170,7 @@
 - `check:llms`（`scripts/check-llms.mjs`）：**`llms.txt` 与 `.md` 镜像的完整性检查（路线图 Wave 3 · 3.4 的门禁）。**
 - `check:recipe-catalog`（`scripts/check-recipe-catalog.mjs`）：**P2-3b 守卫：`recipes` 文档族（10 个配方，三站同源，内联数据，含「常见错误 + 上线前要改什么」）。**
 - `check:quickstart-routes`（`scripts/check-quickstart-routes.mjs`）：**P1 守卫：quickstart 的「两条主路 × 四个案例」必须真实、可运行、代码对得上 API。**
-- `check:release-state`（`scripts/check-release-state.mjs`）：**P0 守卫：发布态与文档态一致（发布前 / 发版中 / 已发布 三态）。** — 背景（审计报告 §4.3 / §0.2-10）：仓库曾有 112+ 未消费 changeset；npm latest 仍是 shared/mcp 2.0.0、vue3 1.9.0、core 1.5.1；published shared 2.0.0 仍是 composition@3 /
+- `check:release-state`（`scripts/check-release-state.mjs`）：**P0 守卫：发布态与文档态一致（发布前 / 发版中 / 已发布 三态）+ 发布事实单源（P0-4）。** — 背景（审计报告 §4.3 / §0.2-10）：仓库曾有 112+ 未消费 changeset；npm latest 仍是 shared/mcp 2.0.0、vue3 1.9.0、core 1.5.1；published shared 2.0.0 仍是 composition@3 /
 - `check:subsite-facts`（`scripts/check-subsite-facts.mjs`）：**P0 守卫：子站事实与选中态。**
 - `check:navigation`（`scripts/check-navigation.mjs`）：**P1 守卫：三站导航同名同序的 7 组骨架 + 主站单源新鲜度。**
 - `check:crud-demo`（`scripts/gen-crud-demo.mjs`）：**`/demos/crud` 的构建期生成器 —— 把「一份配置 → 能跑、能审、能改、能验、三端可运行」的**
@@ -229,7 +229,7 @@
 - `check:case-titles`（`scripts/check-case-titles.mjs`）：**守卫：案例标题「说清了什么」里**可判定**的那一半。**
 - `ai:check`（`scripts/sync-ai.mjs`）：**AI 工具链文案单源同步：docs/ai/ai-tools.json 为权威源，分发到三个文档站点。**
 - `check:artifact-freshness`（`scripts/check-artifact-freshness.mjs`）：**评测产物自证与新鲜度（AN-03）**
-- `check:eval-freshness`（`scripts/check-eval-freshness.mjs`）：**已发布评测产物的**分支语义与新鲜度**（P12）。**
+- `check:eval-freshness`（`scripts/check-eval-freshness.mjs`）：**已发布评测产物的**分支语义与新鲜度**（P12 / P0-3）。**
 
 ## 主题 / 配置 / 数据 / SEO
 
@@ -290,7 +290,7 @@
 - `scripts/check-consistency.mjs`：**分组全量报告 runner（P0）。**
 - `scripts/check-e2e-site-dist.mjs`：**子站 e2e 的前置检查：两站 dist 是否就绪（S28）。** — 为什么单独一个脚本：`subsites.spec.ts` 打的是**构建产物**（es-pc 的 vite preview、 es-eui 的静态服务），dist 不存在时 Playwright 只会报「webServer 启动超时」——
 - `scripts/check-rescore-parity.mjs`：**复算自洽守卫（`check:rescore-parity`）：**用今晚这批模型产出**证明「离线复算 == 当次产物」。** — 产物里有三种情形不能比对，且都不是缺陷： · `measurement: failed`（中继全灭 / 健康门拒绝发布）—— 产物里**没有分数**，逐字段比对
-- `scripts/check-site-shells.mjs`：**守卫：三站静态外壳页齐全 + llms 链接指向真实路径（WP-S2 · S18）。**
+- `scripts/check-site-shells.mjs`：**守卫：三站静态壳页 + llms 链接契约（2026-12-19 重写；取代 S18 的“路径 canonical”口径）。**
 - `scripts/check-site.mjs`：**(缺头部注释)**
 - `scripts/gen-ai-case-artifact.mjs`：**由**冻结配置**确定性产出案例的 pageSchema JSON（零模型）。**
 - `scripts/gen-ai-composition-case.mjs`：**AI 画廊的 **composition@4 案例**产物生成器 + 新鲜度守卫。**
@@ -303,9 +303,11 @@
 - `scripts/gen-prerender.mjs`：**内容页静态 HTML（路线图 3.1「每个内容页独立 HTML；深链 200；title 静态可见」）。** — 为什么这一步比「换成 history 路由」更值得先做：站点是 hash 路由，`/guide/x` 这种 路径式地址在 GitHub Pages 上没有文件 —— 抓取器、AI 工具、聊天软件的预览卡片拿到的
 - `scripts/gen-product-shots.mjs`：**产品实拍生成器（路线图 2.2）。** — 为什么要有这个脚本，而不是把截图放进仓库就完事： 截图是最容易过期的东西 —— 页面改了文案、改了布局，图还停在上一版，
 - `scripts/gen-product-videos.mjs`：**产品录屏生成器（路线图 2.2：3 段 ≤30s 录屏）。** — 为什么录屏也要有生成器：截图会过期，录屏过期得更快 —— 流程里点不动一个按钮， 观众只会觉得「这功能坏了」，而维护者不会因为「视频没重录」去看一眼。把「录」
+- `scripts/gen-release-facts.mjs`：**发布事实生成器（P0-4）：`docs/product/facts.json`。**
+- `scripts/gen-route-contract.mjs`：**路由契约生成器 CLI（`npm run route-contract:gen` / `--check`）。**
 - `scripts/gen-site-coverage.mjs`：**AN-28 —— 生成三站案例台账（`feature-coverage.json` 的 `sites` 段）。**
 - `scripts/gen-site-data.mjs`：**生成三站共用的**页面数据模块**（阶段 4 / WP-S3 / S21）。**
-- `scripts/gen-site-shells.mjs`：**三站**静态页外壳**生成（阶段 4 / WP-S2 · S18）。**
+- `scripts/gen-site-shells.mjs`：**三站**静态壳页**生成（2026-12-19 修订；原 S18 实现见 git 历史）。**
 - `scripts/gen-sitemap.mjs`：**主站 sitemap 生成。** — 背景：此前由 vite-plugin-sitemap 按手写的 19 条路径列表产出，而站点是 **hash 路由** ——
 - `scripts/gen-subsite-docs.mjs`：**生成子站可用的文档片段（阶段 4 / WP-S3 数据单源）。**
 - `scripts/gen-subsites-llms.mjs`：**两个子站的 `llms.txt`（阶段 4 / WP-S2 · S17）。**

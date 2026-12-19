@@ -4,6 +4,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import { resolve } from 'path'
 // 「最后更新」的数据源：一次 git log 扫全历史，构建期注入常量（磁盘上不落生成文件）
 import { docMeta } from '../scripts/doc-meta.mjs'
+import { siteStaticPlugin } from '../scripts/lib/site-static-plugin.mjs'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
@@ -22,7 +23,7 @@ export default defineConfig(({ mode }) => {
   return {
     // 部署到 GitHub Pages 子路径（如 /es-plus/es-pc/）时经 VITE_BASE_URL 注入
     base: env.VITE_BASE_URL || '/',
-    plugins: [vue(), vueJsx()],
+    plugins: [vue(), vueJsx(), siteStaticPlugin('es-pc')],
     // 与 es-plus-docs 同一份注入：页面底部「最后更新：YYYY-MM-DD」
     define: { __ES_DOC_META__: JSON.stringify(docMeta('es-pc')) },
     resolve: {

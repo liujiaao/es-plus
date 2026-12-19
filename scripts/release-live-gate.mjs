@@ -23,38 +23,35 @@
  * 证据：默认写 `.tmp-eval/release/live-gate.json`（可用 `--out=` 改）。
  */
 
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { chromium } from 'playwright'
 import { createReporter } from './lib/report.mjs'
+import { readContract } from './lib/route-contract.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const RELEASE_DIR = join(ROOT, '.tmp-eval', 'release')
 const DEFAULT_OUT = join(RELEASE_DIR, 'live-gate.json')
 const TMP_DIR = join(RELEASE_DIR, '_gate-tmp')
 
-// ── 发布期望（2026-12-18 发布；不要从本地 release-state.json 读取）──────
-const EXPECTED_VERSIONS = {
-  '@es-plus/shared': '2.1.0',
-  '@es-plus/mcp-server': '2.1.0',
-  '@es-plus/cli': '2.1.0',
-  '@es-plus/core': '1.6.0',
-  '@es-plus/vue3': '1.10.0',
-  '@es-plus/vue2': '1.7.0',
-  '@es-plus/adapter-antdv': '1.6.0',
-  'create-es-plus': '0.2.0',
-}
-const EXPECTED_TOOLS = { full: 23, frontDoor: 17 }
+// ── 发布期望（2026-12-19 起从 docs/product/facts.json 派生，不再手写版本/工具数）──
+// facts 由 docs/product/release-history.json + release-state + package.json + tools snapshot 生成；
+// 版本表仍以 npm registry 实网为准，facts 只提供“这一版应该是什么”的期望值。
+const FACTS = JSON.parse(readFileSync(join(ROOT, 'docs/product/facts.json'), 'utf8'))
+const EXPECTED_VERSIONS = { ...FACTS.current }
+const EXPECTED_TOOLS = { ...FACTS.tools }
 const EXPECTED_ORDERS = ['SO-2026-1001', 'SO-2026-1002', 'SO-2026-1003', 'SO-2026-1004', 'SO-2026-1005', 'SO-2026-1006']
 const OLD_PHRASES = ['main 未发布', '尚未随 npm 发布']
 const NPM_REGISTRY = 'https://registry.npmjs.org'
 const GH_REPO = 'liujiaao/es-plus'
 const GH_REPO_URL = `https://github.com/${GH_REPO}`
-const MCP_TARBALL = `${NPM_REGISTRY}/@es-plus/mcp-server/-/mcp-server-2.1.0.tgz`
-const SHARED_TARBALL = `${NPM_REGISTRY}/@es-plus/shared/-/shared-2.1.0.tgz`
+const MCP_VERSION = EXPECTED_VERSIONS['@es-plus/mcp-server']
+const SHARED_VERSION = EXPECTED_VERSIONS['@es-plus/shared']
+const MCP_TARBALL = `${NPM_REGISTRY}/@es-plus/mcp-server/-/mcp-server-${MCP_VERSION}.tgz`
+const SHARED_TARBALL = `${NPM_REGISTRY}/@es-plus/shared/-/shared-${SHARED_VERSION}.tgz`
 
 const DEFAULT_TARGETS = {
   main: 'https://main.esplus-ai.com',
@@ -118,13 +115,14 @@ const MCP_TOOLS_HIDDEN_IN_FRONT_DOOR = [
   'generate_dialog',
 ]
 
+const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const VERSION_PATTERNS = [
-  ['2.1.0', /2\.1\.0/],
-  ['1.10.0', /1\.10\.0/],
-  ['1.6.0', /1\.6\.0/],
-  ['1.7.0', /1\.7\.0/],
-  ['23 tools', /23\s*tools/],
-  ['17 front-door', /17\s*front-door/],
+  [MCP_VERSION, new RegExp(escRe(MCP_VERSION))],
+  [EXPECTED_VERSIONS['@es-plus/vue3'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/vue3']))],
+  [EXPECTED_VERSIONS['@es-plus/core'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/core']))],
+  [EXPECTED_VERSIONS['@es-plus/vue2'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/vue2']))],
+  [`${EXPECTED_TOOLS.full} tools`, new RegExp(`${EXPECTED_TOOLS.full}\\s*tools`)],
+  [`${EXPECTED_TOOLS.frontDoor} front-door`, new RegExp(`${EXPECTED_TOOLS.frontDoor}\\s*front-door`)],
 ]
 
 // 外部分析 / 外部数据源 / relay：这些 host 的请求失败不计入站点缺陷
@@ -1398,6 +1396,188 @@ async function fingerprintWarning(customBase, pagesBase, label) {
   }
 }
 
+/** 小并发映射：路径检查要拉几十个 URL，串行太慢、全并发对边缘节点不友好。 */
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length)
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const i = next++
+      out[i] = await fn(items[i], i)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
+  return out
+}
+
+/**
+ * 路径式静态层检查（2026-12-19 新增；覆盖 61 项旧 gate 完全没测的“规范域路径页”）。
+ *
+ * 旧 gate 只走 `/#/...`（hash），因此 2026-12-18 复核时出现过：
+ *   · 规范域 `/guide/getting-started/` 返回默认 SPA 壳（内容页没部署）；
+ *   · `llms.txt` 的路径链接落到首页/404；
+ *   · 壳页缺 noindex/跳转，或 `#/quickstart` 与 canonical 口径不一致。
+ * 本组把“线上真实返回的 HTML”作为判据：
+ *   A. 30 篇预渲染文章页：规范域 + Pages 均 200、含 prerender-shell、canonical 为路径；
+ *   B. 交互页壳：规范域 + Pages 均 200、含 es-plus-shell、noindex、跳转到 `#/route`；
+ *   C. llms.txt 的 `/md` 镜像与站点 hash 链接可达；
+ *   D. 未知路径：Pages 必须 404；EdgeOne 的软 404 在控制台配置前记为警告（不阻断发布）。
+ */
+function buildPathChecks(env) {
+  const { targets } = env
+  const checks = []
+  let contract
+  try {
+    contract = readContract()
+  } catch (e) {
+    checks.push({
+      id: 'paths.contract',
+      group: 'paths',
+      async run() {
+        return { ok: false, expected: 'route-contract 可读', actual: `读取失败：${shortError(e)}` }
+      },
+    })
+    return checks
+  }
+  const mainOrigin = targets.main.replace(/\/$/, '')
+  const pagesBase = `${targets.pages.replace(/\/$/, '')}/`
+  const articlePaths = contract.articlePaths
+
+  async function articleCheck(label, base) {
+    const results = await mapLimit(articlePaths, 5, async (path) => {
+      const url = `${base}${path}/`.replace(/([^:]\/)\/+/g, '$1')
+      const res = await fetchText(url, { timeout: 22000, attempts: 2 })
+      const misses = []
+      if (res.status !== 200) misses.push(`HTTP ${res.status ?? res.error}`)
+      else {
+        if (!res.text.includes('prerender-shell')) misses.push('不是预渲染内容页（缺少 prerender-shell）')
+        const canonical = /<link\s+rel="canonical"\s+href="([^"]+)"/i.exec(res.text)?.[1] ?? ''
+        if (canonical !== `${mainOrigin}${path}/`) misses.push(`canonical=${canonical || '(缺失)'}（应为 ${mainOrigin}${path}/）`)
+        if (!/<title>[^<]*ES-Plus/i.test(res.text) && !/<title>[^<]*· ES-Plus/i.test(res.text)) misses.push('title 缺少 ES-Plus')
+      }
+      return { path, misses, url }
+    })
+    const bad = results.filter((r) => r.misses.length)
+    return {
+      ok: bad.length === 0,
+      expected: `${articlePaths.length} 篇预渲染文章页均 200 + prerender-shell + 路径 canonical${label ? `（${label}）` : ''}`,
+      actual: bad.length
+        ? `${bad.length}/${articlePaths.length} 失败：${bad.slice(0, 3).map((b) => `${b.path}（${b.misses.join('；')}）`).join(' | ')}`
+        : `${articlePaths.length}/${articlePaths.length} 通过（prerender-shell + canonical 路径）`,
+      detail: bad.length ? undefined : `内容页路径层正常：${articlePaths.length} 篇（${label || base}）`,
+    }
+  }
+
+  checks.push({ id: 'paths.main.articles', group: 'paths', async run() { return articleCheck('规范域', mainOrigin) } })
+  checks.push({ id: 'paths.pages.articles', group: 'paths', async run() { return articleCheck('Pages', pagesBase) } })
+
+  // B. 交互页壳：noindex 跳转落地页（规范域 + Pages）
+  const shellPaths = ['/quickstart', '/cases', '/two-routes', '/components', '/demos/crud', '/demos/composition', '/ai-gallery', '/capabilities']
+  checks.push({
+    id: 'paths.shells',
+    group: 'paths',
+    async run() {
+      const jobs = []
+      for (const base of [mainOrigin, pagesBase]) {
+        for (const path of shellPaths) {
+          jobs.push({ base, path, url: `${base}${path}/`.replace(/([^:]\/)\/+/g, '$1') })
+        }
+      }
+      const results = await mapLimit(jobs, 5, async (job) => {
+        const res = await fetchText(job.url, { timeout: 22000, attempts: 2 })
+        const misses = []
+        if (res.status !== 200) misses.push(`HTTP ${res.status ?? res.error}`)
+        else {
+          const html = res.text
+          if (!html.includes('es-plus-shell')) misses.push('缺 es-plus-shell 标记')
+          if (!/<meta\s+name="robots"\s+content="noindex,follow"/i.test(html)) misses.push('缺 noindex')
+          const canonical = /<link\s+rel="canonical"\s+href="([^"]+)"/i.exec(html)?.[1] ?? ''
+          if (canonical !== `${mainOrigin}/#${job.path}`) misses.push(`canonical=${canonical || '(缺失)'}`)
+          if (!html.includes(`location.replace(${JSON.stringify(`${mainOrigin}/#${job.path}`)})`)) misses.push('缺跳转脚本')
+        }
+        return { ...job, misses }
+      })
+      const bad = results.filter((r) => r.misses.length)
+      return {
+        ok: bad.length === 0,
+        expected: `${shellPaths.length} 个交互页壳（规范域 + Pages）均 200、noindex、canonical/跳转为 hash`,
+        actual: bad.length
+          ? `${bad.length}/${results.length} 失败：${bad.slice(0, 3).map((b) => `${b.url}（${b.misses.join('；')}）`).join(' | ')}`
+          : `${shellPaths.length}×2 个壳页通过（noindex + 跳转 + hash canonical）`,
+        detail: bad.length ? undefined : `交互页壳 2 套宿主均正常（${shellPaths.join(' ')}）`,
+      }
+    },
+  })
+
+  // C. llms.txt：镜像/资源链接可达 + 站点链接为 hash 且路由真实（这里只验证链接 200，语义由本地守卫管）
+  checks.push({
+    id: 'paths.llms',
+    group: 'paths',
+    async run() {
+      const misses = []
+      const llms = await fetchText(`${mainOrigin}/llms.txt`, { timeout: 25000, attempts: 2 })
+      if (llms.status !== 200) {
+        return { ok: false, expected: 'llms.txt 200 + 链接全部可达', actual: `llms.txt HTTP ${llms.status ?? llms.error}` }
+      }
+      const pagesLlms = await fetchText(`${pagesBase}llms.txt`, { timeout: 25000, attempts: 2 })
+      if (pagesLlms.status !== 200) misses.push(`Pages llms.txt HTTP ${pagesLlms.status ?? pagesLlms.error}`)
+      const urls = [...new Set([...llms.text.matchAll(/\((https:\/\/main\.esplus-ai\.com[^)]*)\)/g)].map((m) => m[1]))]
+        .filter((u) => !u.includes('#/') && u !== `${mainOrigin}/`)
+      const results = await mapLimit(urls, 5, async (url) => {
+        const res = await probeHttp(url, { method: 'HEAD', timeout: 20000, retries: 1 })
+        return { url, status: res.status, error: res.error }
+      })
+      const bad = results.filter((r) => r.status !== 200)
+      if (bad.length) misses.push(`${bad.length}/${results.length} 条 llms 链接非 200（${bad.slice(0, 3).map((b) => `${b.url}→${b.status ?? b.error}`).join('、')}）`)
+      return {
+        ok: misses.length === 0,
+        expected: `llms.txt 200；${urls.length} 条镜像/资源链接全部 200；Pages llms.txt 200`,
+        actual: misses.length ? misses.join('；') : `${urls.length} 条链接全部 200；Pages llms.txt 200`,
+        detail: misses.length ? undefined : `llms 链接全部可达（${urls.length} 条）`,
+      }
+    },
+  })
+
+  // D. 未知路径：Pages 应 404；EdgeOne 软 404 在控制台配置前记警告
+  checks.push({
+    id: 'paths.soft404',
+    group: 'paths',
+    async run() {
+      const probe = async (url) => {
+        try {
+          const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 es-plus-release-live-gate' } })
+          const text = await res.text()
+          return { status: res.status, text }
+        } catch (e) {
+          return { status: null, error: shortError(e), text: '' }
+        }
+      }
+      const slug = `no-such-page-${Date.now().toString(36)}`
+      const pages = await probe(`${pagesBase}${slug}/`)
+      const custom = await probe(`${mainOrigin}/${slug}/`)
+      const misses = []
+      const warnings = []
+      if (pages.status !== 404) misses.push(`Pages 未知路径应 404，实际 ${pages.status ?? pages.error}`)
+      if (custom.status === 404) {
+        // 正确
+      } else if (custom.status === 200) {
+        warnings.push(`规范域未知路径返回 ${custom.status}（EdgeOne SPA 软 404）—— 需在 EdgeOne 控制台配置 404 响应；不影响内容/壳页硬判据`)
+      } else {
+        misses.push(`规范域未知路径探测失败：${custom.status ?? custom.error}`)
+      }
+      return {
+        ok: misses.length === 0,
+        expected: 'Pages 未知路径 404；规范域未知路径非 200（软 404 记警告直至 EdgeOne 配置）',
+        actual: misses.length ? misses.join('；') : `Pages=${pages.status}；规范域=${custom.status}${warnings.length ? '（软 404，警告）' : ''}`,
+        detail: misses.length ? undefined : '未知路径处理符合预期',
+        warnings,
+      }
+    },
+  })
+
+  return checks
+}
+
 function buildPagesChecks(env) {
   const { ctx, targets } = env
   const checks = []
@@ -2010,12 +2190,14 @@ async function main() {
     const pcChecks = buildPcChecks(env)
     const euiChecks = buildEuiChecks(env)
     const pagesChecks = buildPagesChecks(env)
+    const pathChecks = buildPathChecks(env)
 
     await runGroup(env, 'npm', 'npm 发布核对（registry.npmjs.org · 2.1.0 tarball · 工具面 23/17）', npmChecks)
     await runGroup(env, 'main', `三站 · 主站 ${targets.main}（桌面 1440×900）`, mainChecks)
     await runGroup(env, 'pc', `三站 · es-pc ${targets.pc}（桌面 1440×900）`, pcChecks)
     await runGroup(env, 'eui', `三站 · es-eui ${targets.eui}（桌面 1440×900）`, euiChecks)
     await runGroup(env, 'pages', `GitHub Pages 直连 ${targets.pages}（/es-plus/、/es-plus/es-pc/、/es-plus/es-eui/）`, pagesChecks)
+    await runGroup(env, 'paths', '路径式静态层（文章预渲染 / 交互页壳 / llms 落地 / 软 404）', pathChecks)
 
     // 外链：先探测 github.com 直连可达性，再按已收集链接生成检查
     state.githubDirect = await probeGithubDirect()

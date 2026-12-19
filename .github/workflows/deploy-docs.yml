@@ -85,10 +85,18 @@ jobs:
       - name: Check bundle budget
         run: node scripts/check-bundle-budget.mjs
 
-      # 内容页静态 HTML（路线图 3.1）：build 里已经生成，这里核对产物与数据源
-      # 逐字节一致（构建产物被别的东西改过、或某个 slug 没有生成，都要在这里红）
+      # 内容页静态 HTML（路线图 3.1）：build 里已经生成（vite 插件 / npm run build），
+      # 这里核对产物与数据源逐字节一致（构建产物被别的东西改过、或某个 slug 没有生成，都要红）。
+      # 顺序：prerender 校验在 shells 生成之前/之后都可（壳带 es-plus-shell 标记会被跳过），
+      # 但必须先于部署；随后生成并校验三站壳页（若构建钩子未产出，这里会补/会红）。
       - name: Check prerendered content pages
         run: node scripts/gen-prerender.mjs --check
+
+      - name: Generate static shells (idempotent; build hooks normally already did)
+        run: npm run shells:gen
+
+      - name: Assert static shells + llms contract (needs 3 sites' dist)
+        run: npm run check:site-shells
 
       # 单一 Pages 站点：es-plus-docs 在根，es-pc 在 /es-pc/、es-eui 在 /es-eui/ 子路径
       - name: Combine sites into Pages artifact

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-19T00:00:00.000Z",
+  "release": {
+    "version": "2.1.0",
+    "date": "2026-12-18",
+    "releasedAt": "2026-12-18",
+    "status": "released",
+    "checkedAt": "2026-12-18",
+    "versions": {
+      "@es-plus/shared": "2.1.0",
+      "@es-plus/mcp-server": "2.1.0",
+      "@es-plus/cli": "2.1.0",
+      "@es-plus/core": "1.6.0",
+      "@es-plus/vue3": "1.10.0",
+      "@es-plus/vue2": "1.7.0",
+      "@es-plus/adapter-antdv": "1.6.0",
+      "create-es-plus": "0.2.0"
+    },
+    "tools": {
+      "full": 23,
+      "frontDoor": 17
+    }
+  },
+  "releaseDate": "2026-12-18",
+  "current": {
+    "@es-plus/shared": "2.1.0",
+    "@es-plus/mcp-server": "2.1.0",
+    "@es-plus/cli": "2.1.0",
+    "@es-plus/core": "1.6.0",
+    "@es-plus/vue3": "1.10.0",
+    "@es-plus/vue2": "1.7.0",
+    "@es-plus/adapter-antdv": "1.6.0",
+    "create-es-plus": "0.2.0"
+  },
+  "previous": {
+    "@es-plus/shared": "2.0.0",
+    "@es-plus/mcp-server": "2.0.0",
+    "@es-plus/cli": "2.0.0",
+    "@es-plus/core": "1.5.1",
+    "@es-plus/vue3": "1.9.0",
+    "@es-plus/vue2": "1.6.1",
+    "@es-plus/adapter-antdv": "1.5.0",
+    "create-es-plus": "0.1.2"
+  },
+  "tools": {
+    "full": 23,
+    "frontDoor": 17
+  },
+  "previousTools": {
+    "full": 19,
+    "frontDoor": 13
+  },
+  "cases": {
+    "total": 11,
+    "originAi": 2,
+    "originConfig": 7,
+    "originHandcrafted": 2,
+    "originOther": 0
+  },
+  "eval": {
+    "rate": 0.9535,
+    "ratePercent": "95.35",
+    "measuredAt": "2026-12-16T14:46:37.615Z",
+    "measuredDate": "2026-12-16",
+    "model": "deepseek-flash",
+    "baseline": "v9",
+    "artifactSource": "local",
+    "runId": null,
+    "corpusHash": "98ead2e9d6c56485",
+    "commit": "6bf0912a",
+    "commitFull": "6bf0912a899995c4041410b4bf2625e9262910c1",
+    "target": 0.95,
+    "measurement": "complete",
+    "corpus": {
+      "cases": 239,
+      "heldout": 215
+    }
+  },
+  "articles": {
+    "count": 21,
+    "en": 7
+  },
+  "mcp": {
+    "version": "2.1.0"
+  },
+  "counts": {
+    "packages": 8,
+    "guides": 21,
+    "enGuides": 7,
+    "components": 6,
+    "capabilities": 37,
+    "aiCases": 11
+  }
+}
