@@ -35,8 +35,20 @@
 
 ## 未做/后续
 - `noUncheckedIndexedAccess` / `exactOptionalPropertyTypes` 暂不评估（会大面积改动既有代码，收益/噪音比待测）。
-- 统一 `FormItemOption`（core ↔ vue3/renderers）以去掉本轮的类型边界 `as any`。
+- ~~统一 `FormItemOption`~~（2026-12-20 已落地，见上）。
 - 对 `actions-detail-parity` 的并发稳定性做一次复现/隔离评估。
+
+## 追加进展（2026-12-20）
+
+- **`FormItemOption` 已统一为 core 单源（落地）**：
+  - vue3 的 `packages/vue3/src/types/index.ts` 不再维护 30 字段副本，改为：
+    `import type { FormItemOption as CoreFormItemOption } from '@es-plus/core'` + `export type FormItemOption = CoreFormItemOption`。
+  - 去掉 `use-form-request.ts` / `es-form.vue` 的 3 处跨边界 `as any`；`vue-tsc`、build、**770 tests** 通过。
+  - 守卫同步升级（均为通用能力，不是特例绕过）：`check-type-exports` 识别「从 core 导入并改名再导出」的别名 → 走 viaCore；`check-option-shape` 的 `expectRef` 对 core 别名放行（形状由 core 断言）；`check-site-api-drift` 的 `typeEntries` 对 core 别名解析到 core 同名 interface。
+  - `npm run bundle-types --workspace @es-plus/mcp-server` 重新生成 `packages/mcp-server/bundled/*.d.ts`（源变化后必须重跑）；consistency **201/201**。
+  - 注：这是公开类型的统一（vue3 `FormItemOption` 即 core 的同一类型），按 **patch** 记入 vue3；若下游依赖旧 vue3 独有的类型细节（如 `render` 的 VNode|string 变体）需在发布说明提示。
+- **`noUncheckedIndexedAccess` 测量**：`tsc` 下 core **156** 错、shared **150** 错；vue3 若启用则 `vue-tsc` 6+ 处（es-form 分组 undefined ×2、formItem 派生类型、column-item 索引、vxe-engine 可能 undefined）。**未启用**，先清 core/shared。
+- **`actions-detail-parity`**：本轮全量 vue3 测试 770 通过，未再复现失败；保留「首跑失败/复跑通过」记录，CI 再现时隔离。
 
 ## 追加尝试（2026-12-20，已回退）
 - **`FormItemOption` 统一（尝试 1）**：把 vue3 的 `isHidden` 函数第三参从 Element Plus `FormProps` 改为与 core/vue2 一致的 `unknown`（并去掉 `use-form-request`/`es-form` 的跨边界 `as any`）。结果：`vue-tsc` 仍报 3 处 —— `FormItemOption` 的 `isHidden` 函数参数里 `item` 互指 core/vue3 两端类型，递归结构仍不相等（还涉及 `render`/其它字段的类型别名差异）。**已回退**（保留原 `FormProps` 与 3 处边界 cast；strict 仍通过）。

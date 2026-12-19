@@ -720,7 +720,23 @@ function typeEntries(sourceKey, typeName) {
         return typeCache[baseFile] ? interfaceEntries(typeCache[baseFile], baseName) : null
       }
     : null
-  return interfaceEntries(typeCache[file], typeName, baseResolver)
+  let entries = interfaceEntries(typeCache[file], typeName, baseResolver)
+  if (!entries) {
+    // 2026-12-20：vue3 的 FormItemOption 改为 core 单源别名（`export type FormItemOption = CoreFormItemOption`
+    // 且从 '@es-plus/core' 导入）。解析目标改到 core 的同名 interface；不是 core 别名的其它等价写法仍按失败处理。
+    const src = typeCache[file]
+    const alias = new RegExp(`export\\s+type\\s+${typeName}\\s*=\\s*([A-Za-z0-9_$]+)`).exec(src)
+    if (alias) {
+      const local = alias[1]
+      const aliasRe = new RegExp(`\\b${typeName}\\s+as\\s+${local}\\b[^}]*\\}\\s*from\\s*['"]@es-plus\\/core['"]`)
+      if (aliasRe.test(src) && TYPE_SOURCES.core) {
+        const coreFile = TYPE_SOURCES.core
+        typeCache[coreFile] ??= read(coreFile)
+        if (typeCache[coreFile]) entries = interfaceEntries(typeCache[coreFile], typeName)
+      }
+    }
+  }
+  return entries
 }
 
 /** `es-plus-docs` 的 `'TypeName': [ { name: 'x' } ]` */
