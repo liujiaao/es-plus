@@ -16,7 +16,7 @@
  *
  * `enFile` 是**不带 .md 的文件名**：英文正文一律叫 `<slug>.en.md`，迁移指南是唯一历史例外
  * （英文正文是 `migrate-v1.4.md`，单源在根 docs/）。这里每个英文条目都显式写 `enFile`；
- * 带了 `titleEn` 却没有英文正文的（如 adapter-antdv）就是「只有标题译了，正文仍是中文」。
+ * 带了 `titleEn` 却没有英文正文的就是「只有标题译了，正文仍是中文」。
  */
 export type DocMeta = { title: string; titleEn?: string; enFile?: string }
 
@@ -29,11 +29,11 @@ export const DOC_META: Record<string, DocMeta> = {
   // 那页是「有哪些键」，这页是「按什么顺序把整页配出来」。
   'crud-page': { title: '整页 CRUD（EsCrudPage）' },
   'vue2': { title: 'Vue 2 指南', titleEn: 'Vue 2 Guide', enFile: 'vue2.en' },
-  'adapter-antdv': { title: 'Ant Design Vue 适配器', titleEn: 'Ant Design Vue Adapter' },
+  'adapter-antdv': { title: 'Ant Design Vue 适配器', titleEn: 'Ant Design Vue Adapter', enFile: 'adapter-antdv.en' },
   'mcp-server': { title: 'MCP Server', titleEn: 'MCP Server', enFile: 'mcp-server.en' },
   'cli': { title: 'CLI 工具' },
   'permission-i18n': { title: '权限与国际化' },
-  'schema-setup': { title: 'IDE 配置自动补全' },
+  'schema-setup': { title: 'IDE 配置自动补全', titleEn: 'IDE Schema Setup', enFile: 'schema-setup.en' },
   'migration': { title: '迁移指南', titleEn: 'Migration Guide', enFile: 'migrate-v1.4' },
   'changelog': { title: '更新日志' },
   // 生态与关于（路线图 3.7）：顺序与侧栏一致 —— 先决策材料，再路线图，最后参与方式

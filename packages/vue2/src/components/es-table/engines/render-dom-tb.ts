@@ -8,7 +8,10 @@ const RenderDomTb = defineComponent({
     row: { type: Object as () => Record<string, unknown>, default: () => ({}) },
     index: { type: Number, default: 0 },
     dataKey: { type: String, default: '' },
-    render: { type: Function as unknown as () => (...args: unknown[]) => unknown, required: true },
+    // strictFunctionTypes 下，列配置的 render `(h: RenderFn, ctx: {...}) => unknown` 不能赋给
+    // `(...args: unknown[]) => unknown`（unknown 不可赋给 RenderFn）。这里按真实调用形态
+    // `(h, ctx)` 接参即可，调用处仍传 h 与 { value, row, index }。
+    render: { type: Function as unknown as () => (...args: any[]) => unknown, required: true },
   },
   render(this: any) {
     const { row, index, dataKey, render } = this.$props

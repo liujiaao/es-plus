@@ -4,8 +4,9 @@ ES-Plus is the configuration layer for admin CRUD: one JSON config describes the
 
 - **`@es-plus/vue3`** — Vue 3 + Element Plus (active development)
 - **`@es-plus/vue2`** — Vue 2 + Element UI (compatibility build)
+- **`@es-plus/adapter-antdv`** — Vue 3 + Ant Design Vue (the third target for the same schema)
 
-Both packages consume the same `columns` / `formItemList` / `options` JSON. This guide focuses on Vue 3; for Vue 2 see the [Vue 2 Guide](/guide/vue2).
+All three packages consume the same `columns` / `formItemList` / `options` JSON. This guide focuses on Vue 3 + Element Plus; for Vue 2 see the [Vue 2 Guide](/guide/vue2), and for Ant Design Vue see the [Ant Design Vue Adapter](/guide/adapter-antdv).
 
 :::tip v1.4.0 package rename
 Starting in v1.4.0, the original `es-plus-ui` is renamed to **`@es-plus/vue3`**. The legacy package still works via a stub but is `npm deprecate`-flagged. See [Migration](/guide/migration).

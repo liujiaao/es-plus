@@ -122,3 +122,27 @@ Your `columns`, `formItemList`, and `options` definitions transfer 1:1.
 - [Migration](/guide/migration) — full migration from `es-plus-ui`
 - [EsForm Docs](/components/es-form) — schema reference (renderer-agnostic)
 - [EsTable Docs](/components/es-table) — schema reference (renderer-agnostic)
+
+## Running generated output on Vue 2.6 (C mapping)
+
+The `@es-plus/vue2` **runtime + hand-written Options API** work directly on Vue 2.6/2.7; **generator output** (full-page CRUD / fragments / composition pages) is Vue 2.7-shaped (fragments use `import { defineComponent, ref } from 'vue'` and default to `<script lang="ts">`), so on Vue 2.6 it needs a build-time mapping:
+
+1. **Map `vue$` to `@es-plus/vue2/vue26` at build time** (the default export is the real Vue runtime; named exports `defineComponent/ref/reactive/computed/...` come from `@vue/composition-api`, and the polyfill is installed automatically on 2.6). The working configuration in es-eui (webpack 5 / vue-cli 5, `symlinks:false`):
+
+   ```js
+   // vue.config.js → configureWebpack.resolve.alias
+   alias: {
+     vue$: path.resolve(__dirname, '../packages/vue2/dist/vue26.js'), // published package can use '@es-plus/vue2/vue26'
+     // Must pin: the shim internally imports 'vue/dist/vue.runtime.esm.js'; in the monorepo it would otherwise resolve to packages/vue2's vue@2.7 devDependency
+     'vue/dist/vue.runtime.esm.js$': path.resolve(__dirname, 'node_modules/vue/dist/vue.runtime.esm.js'),
+   }
+   ```
+
+   - Published installations can use `vue$: '@es-plus/vue2/vue26'`; in CJS do not call `require.resolve('@es-plus/vue2/vue26')` (it returns the `.cjs` file).
+   - You do not need to call `Vue.use(VueCompositionAPI)` manually.
+2. **Set `typescript:false` when generating** (the fragment `intent` field; or give the host a TS loader). On 2.6 without a TS pipeline, the default TS output fails first at build time; when converting to JS, do not simply strip `lang="ts"` — `ref<any>` turns into a comparison expression.
+3. **Hand-written `useComposition`**: pass `isRef` (`import { isRef } from '@vue/composition-api'`) or pass a plain handle directly (`{ refresh() {} }`). composition-api refs are `Object.seal`ed RefImpls with no `__v_isRef` (`isRef()` is true), so the marker cannot be added.
+4. **Vue 2.7**: no shim needed (native Composition API); TS still needs handling (`typescript:false` or a TS loader); generated pages still rely on the `components` registration fixed by P0.
+5. **Restart the dev server after changing the `vue.config.js` alias**: `resolve.alias` is webpack startup configuration and HMR does not hot-update it. If the dev server started before the C mapping was wired in (or `packages/vue2/dist` was just rebuilt), HMR loads the new pages/navigation, but generated fragments still resolve `vue$` against the real Vue 2.6 → the route reports `defineComponent is not a function` and the page is blank (production builds are unaffected). Restart `npm run serve` (clear `node_modules/.cache` if needed), then reopen the page.
+
+Live running examples: **es-eui `/demos/composition`** (stays on Vue 2.6.14 + Element UI 2.15.14 + `@vue/composition-api` 1.7.2; `withMapping` evidence in `docs/demos/composition/es-eui-with-mapping.json`, e2e `__tests__/e2e-runtime/tests/subsites.spec.ts` 5 passed); the Vue 2.7 real-mount e2e is `__tests__/e2e-runtime/tests/vue2-order-ops.spec.ts` (6 passed). Without the mapping, es-eui as-is is still `not-runnable-as-is`; P0 fixed the missing `components` on the @4 Page, `generate_composition` target inheritance, and `useComposition.isRef`. For the full review, see `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` at the repository root.

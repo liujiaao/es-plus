@@ -5,7 +5,7 @@
 
 ## 现状（2026-12-19）
 - 文档站是 **hash 路由**（`/#/guide/<slug>`）；文章预渲染/路径 canonical 只覆盖 30 篇**中文**文章（`route-contract`），英文正文不是独立路由，是同一 slug 的第二语言内容（`doc-meta.enFile` + `doc-registry.contentEn`）。
-- 现有英文：`getting-started` / `why-es-plus` / `vue2` / `mcp-server` / `comparison` / `roadmap`（`.en.md`）+ `migration`（`migrate-v1.4.md` 别名）。P1-5 首批新增 `installation` / `faq` / `vue2-eol` / `go-live-checklist`（见 `facts.articles.en`）；组件 6 篇、高级用法 3 篇与其余指南仍以中文为准。
+- 现有英文：`getting-started` / `why-es-plus` / `vue2` / `mcp-server` / `comparison` / `roadmap` / `migration`（`migrate-v1.4.md` 别名）+ 首批 `installation` / `faq` / `vue2-eol` / `go-live-checklist` + 第二批 `adapter-antdv` / `schema-setup` + `vue2` 的 C 映射小节补译 → **13/21 篇指南有英文正文**（见 `facts.articles.en`）；组件 6 篇、高级用法 3 篇与其余指南仍以中文为准。
 - `llms.txt` 对已有英文正文会同时输出 `md/guide/<slug>.en.md` 镜像；`robots`/`sitemap` 只列文章路径（中文）；`hreflang` 目前没有。
 - 站点语言切换是运行时 locale（`zh-CN`/`en-US`），不改 URL；`html lang` 与正文语言一致由现有实现处理。
 
@@ -17,8 +17,8 @@
 ## 决策
 1. **页面语言仍由 locale 切换**；英文内容与中文共用 slug/URL（与现有 8 篇一致），不复制路由。
 2. **英文覆盖按价值排序**：
-   - 已/本轮：getting-started、why、vue2、mcp-server、comparison、roadmap、migration、installation、faq、vue2-eol、go-live-checklist；
-   - 下一批候选：adapter-antdv、schema-setup、permission-i18n、benchmark（随数字更新）、recipes；
+   - 已落地：getting-started、why、vue2（含 C 映射小节）、mcp-server、comparison、roadmap、migration、installation、faq、vue2-eol、go-live-checklist、adapter-antdv、schema-setup（13 篇）；
+   - 下一批候选：permission-i18n、benchmark（随数字更新）、recipes、cli；
    - 组件/高级 API 页跟随中文源更新节奏，不先翻「会立刻过期」的长表。
 3. **`/en/` 路径 + `hreflang` 的进入条件**（与 3.0 SSG 决策绑定，满足其一再开）：
    - 文档站迁移到预渲染/路径路由（SSG 或可生成 `/en/` 页面），且核心英文页覆盖 ≥ 80% 导航首屏；
