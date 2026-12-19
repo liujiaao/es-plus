@@ -92,3 +92,15 @@ jobs:
           else
             gh issue create --title "$title" --body "$body"
           fi
+
+      # 闭环：gate 通过后自动关闭仍 open 的 live-gate issue（2026-12-19 issue #8 首次实战后补）
+      - name: Close open live-gate issue after success
+        if: success() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          existing=$(gh issue list --state open --search "live-gate 实网发布 gate 失败 in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --comment "Live Gate 通过（run ${GITHUB_RUN_ID}，commit ${GITHUB_SHA}）；自动关闭。"
+          fi

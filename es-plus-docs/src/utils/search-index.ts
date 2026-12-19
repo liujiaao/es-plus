@@ -16,7 +16,7 @@
  *     把 103 个示例 SFC 原文（约 680KB）打进模块，不能进首屏包。见 search-engine 的
  *     loadExampleIndex()。
  *
- * 语言：正文只有中文单源（英文站除 4 篇指南外无译文）。英文站搜英文关键词只能命中
+ * 语言：正文只有中文单源（英文站只有带 contentEn 的指南有译文）。英文站搜英文关键词只能命中
  * 有 contentEn 的指南 —— 这是翻译批次的事，索引层不造假：不给中文正文编英文关键词。
  */
 import casesCatalog from '@/cases/cases.json'
