@@ -241,7 +241,7 @@ npx playwright test -c __tests__/e2e-runtime/playwright.config.ts --project=ai-g
 
 ### 3）路径选择
 
-- **C（已落地，推荐）**：保留 Vue 2.6，构建期 `vue$`→`@es-plus/vue2/vue26` + `typescript:false`；手写 `useComposition` 传 `isRef`（`@vue/composition-api` 的 `isRef`）或 plain handle。详见 `ES-PLUS-VUE2-COMPOSITION-REVIEW.md` 与 `packages/vue2/README.md`「Vue 2.6 宿主映射（C）」。
+- **C（已落地，推荐）**：保留 Vue 2.6，构建期 `vue$`→`@es-plus/vue2/vue26` + `typescript:false`；手写 `useComposition` 传 `isRef`（`@vue/composition-api` 的 `isRef`）或 plain handle。详见 `docs/internal/history/ES-PLUS-VUE2-COMPOSITION-REVIEW.md` 与 `packages/vue2/README.md`「Vue 2.6 宿主映射（C）」。
 - **A（未做）**：es-eui 升级 Vue 2.7（4.5–9 人日；不解决 2.6；44 个 examples 与 TS 管线需回归）。
 - **B（不推荐）**：生成器双形状（3.5–7 人日 + 长期双份维护）。
 - Vue 2 已 EOL（2023-12-31）；新项目不应从 Vue 2 起步。Vue 2 → Vue 3 的迁移成本在**壳 / 路由 / 组件库 / 构建**，业务配置与 schema 可复用 —— 不是「换一行 import」。见 [Vue 2 支持周期](/guide/vue2-eol) 与 [Vue 2 指南](/guide/vue2)。
