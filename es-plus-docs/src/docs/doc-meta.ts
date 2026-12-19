@@ -24,14 +24,14 @@ export const DOC_META: Record<string, DocMeta> = {
   'why-es-plus': { title: '为什么是 ES-Plus', titleEn: 'Why ES-Plus', enFile: 'why-es-plus.en' },
   'getting-started': { title: '快速开始', titleEn: 'Getting Started', enFile: 'getting-started.en' },
   'installation': { title: '安装', titleEn: 'Installation', enFile: 'installation.en' },
-  'usage': { title: '使用' },
+  'usage': { title: '使用', titleEn: 'Global Config', enFile: 'usage.en' },
   // 整页 CRUD 的完整指南：与 /components/es-crud-page（API 页）分工不同 ——
   // 那页是「有哪些键」，这页是「按什么顺序把整页配出来」。
   'crud-page': { title: '整页 CRUD（EsCrudPage）' },
   'vue2': { title: 'Vue 2 指南', titleEn: 'Vue 2 Guide', enFile: 'vue2.en' },
   'adapter-antdv': { title: 'Ant Design Vue 适配器', titleEn: 'Ant Design Vue Adapter', enFile: 'adapter-antdv.en' },
   'mcp-server': { title: 'MCP Server', titleEn: 'MCP Server', enFile: 'mcp-server.en' },
-  'cli': { title: 'CLI 工具' },
+  'cli': { title: 'CLI 工具', titleEn: 'CLI', enFile: 'cli.en' },
   'permission-i18n': { title: '权限与国际化', titleEn: 'Permissions & i18n', enFile: 'permission-i18n.en' },
   'schema-setup': { title: 'IDE 配置自动补全', titleEn: 'IDE Schema Setup', enFile: 'schema-setup.en' },
   'migration': { title: '迁移指南', titleEn: 'Migration Guide', enFile: 'migrate-v1.4' },
@@ -42,7 +42,7 @@ export const DOC_META: Record<string, DocMeta> = {
   'benchmark': { title: '性能与准确率基准', titleEn: 'Benchmark', enFile: 'benchmark.en' },
   'roadmap': { title: '路线图与版本策略', titleEn: 'Roadmap & Versioning', enFile: 'roadmap.en' },
   'vue2-eol': { title: 'Vue 2 支持周期', titleEn: 'Vue 2 Support Window', enFile: 'vue2-eol.en' },
-  'contributing': { title: '贡献指南' },
+  'contributing': { title: '贡献指南', titleEn: 'Contributing', enFile: 'contributing.en' },
   // 实战配方（P2-3b）：10 个可抄配方，三站同源（正文由主站 markdown 单源生成）
   'recipes': { title: '实战配方', titleEn: 'Recipes', enFile: 'recipes.en' },
   // 上线前的自检清单：直接回答「用完了、要上线，还差点什么」（审计 WP-S4 / S26）
