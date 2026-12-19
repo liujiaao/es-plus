@@ -61,7 +61,10 @@ export function useFormRequest(httpRequestGlobal?: (params: Record<string, unkno
             : item
         )
       : rowsList
-    return coreGetEveryFormQueryField(unwrappedList, httpRequestGlobal, fieldFieldOutput)
+    // 类型层：vue3 的 FormItemOption 与 core/build/types 的同名类型在 isHidden 上存在历史漂移
+    // （运行时结构一致，P2 strict 收口记录在 docs/internal/ts-strictness-2026-12-19.md）；
+    // 这里显式跨边界，不改运行时数据。
+    return coreGetEveryFormQueryField(unwrappedList as any, httpRequestGlobal, fieldFieldOutput)
   }
 
   return {

@@ -32,19 +32,19 @@ export const DOC_META: Record<string, DocMeta> = {
   'adapter-antdv': { title: 'Ant Design Vue 适配器', titleEn: 'Ant Design Vue Adapter', enFile: 'adapter-antdv.en' },
   'mcp-server': { title: 'MCP Server', titleEn: 'MCP Server', enFile: 'mcp-server.en' },
   'cli': { title: 'CLI 工具' },
-  'permission-i18n': { title: '权限与国际化' },
+  'permission-i18n': { title: '权限与国际化', titleEn: 'Permissions & i18n', enFile: 'permission-i18n.en' },
   'schema-setup': { title: 'IDE 配置自动补全', titleEn: 'IDE Schema Setup', enFile: 'schema-setup.en' },
   'migration': { title: '迁移指南', titleEn: 'Migration Guide', enFile: 'migrate-v1.4' },
   'changelog': { title: '更新日志' },
   // 生态与关于（路线图 3.7）：顺序与侧栏一致 —— 先决策材料，再路线图，最后参与方式
   'faq': { title: '常见问题', titleEn: 'FAQ', enFile: 'faq.en' },
   'comparison': { title: '与其它方案对比', titleEn: 'Compare & Moat', enFile: 'comparison.en' },
-  'benchmark': { title: '性能与准确率基准' },
+  'benchmark': { title: '性能与准确率基准', titleEn: 'Benchmark', enFile: 'benchmark.en' },
   'roadmap': { title: '路线图与版本策略', titleEn: 'Roadmap & Versioning', enFile: 'roadmap.en' },
   'vue2-eol': { title: 'Vue 2 支持周期', titleEn: 'Vue 2 Support Window', enFile: 'vue2-eol.en' },
   'contributing': { title: '贡献指南' },
   // 实战配方（P2-3b）：10 个可抄配方，三站同源（正文由主站 markdown 单源生成）
-  'recipes': { title: '实战配方' },
+  'recipes': { title: '实战配方', titleEn: 'Recipes', enFile: 'recipes.en' },
   // 上线前的自检清单：直接回答「用完了、要上线，还差点什么」（审计 WP-S4 / S26）
   'go-live-checklist': { title: '上线检查清单', titleEn: 'Go-Live Checklist', enFile: 'go-live-checklist.en' },
 }

@@ -435,12 +435,15 @@ export function useFormInputs() {
           }
 
           // #file 插槽：自定义文件列表项渲染
+          // Element Plus 的 #file 插槽是 `(...args: unknown[])` 形状；这里按真实入参
+          // `{ file }` 解构（strictFunctionTypes 下需显式收窄，不做运行时改动）。
           if (fileRender) {
-            slots.file = ({ file }: { file: Record<string, unknown> }) => {
+            slots.file = ((arg: unknown) => {
+              const { file } = arg as { file: Record<string, unknown> }
               return fileRender(hFn, file, () => {
                 uploadInstance?.handleRemove(file)
               })
-            }
+            }) as typeof slots.file
           }
 
           return hFn(ElUpload, elUploadProps, slots)

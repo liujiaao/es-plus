@@ -147,7 +147,7 @@ const initInstance = (Component: any, props: DialogOptions, container: HTMLEleme
 
 export function useDialog(Component?: any, opt?: { onlyInstance?: false }): DialogCallableWithDestroy
 export function useDialog(Component?: any, opt?: { onlyInstance: true }): DialogCallable
-export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {}) {
+export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {}): DialogCallable {
   // D10：命令式弹窗依赖 document（创建容器 + 挂到 body），SSR 期调用只会得到裸
   // ReferenceError。这里前置一条可操作错误（三端同一份实现，见 core 的 assertClientSide）。
   assertClientSide('useDialog')
@@ -329,16 +329,17 @@ export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {})
       return { instance: vNode, close, destroy }
     }
 
-    DialogComponent.close = close
-    DialogComponent.destroy = destroy
-    ;(DialogComponent as any).destroyCurrent = destroyCurrent
+    const callable = DialogComponent as unknown as DialogCallable
+    callable.close = close
+    callable.destroy = destroy
+    callable.destroyCurrent = destroyCurrent
 
     // 宿主组件作用域销毁（卸载）时回收本 hook 持有的一切：
     // 弹窗容器是**手工**追加到 body 的，不属于任何组件的子树，宿主卸载不会连带移除；
     // 缓存实例的 TTL 定时器同理。不注册的话，组件没了、弹窗与定时器还在。
     // destroy() 无参 = 销毁当前实例 + 全部缓存（含清 timer、移除 container）。
     if (getCurrentScope()) onScopeDispose(() => destroy())
-    return DialogComponent
+    return callable
   } else {
     // ─── 单例模式：复用同一弹窗实例（无 cacheKey）───
     const container = document.createElement('div')
@@ -431,13 +432,14 @@ export function useDialog(Component?: any, opt: { onlyInstance?: boolean } = {})
       return { instance: vNode, close, destroy }
     }
 
-    DialogComponent.close = close
-    DialogComponent.destroy = destroy
-    ;(DialogComponent as any).destroyCurrent = destroyCurrent
+    const callable = DialogComponent as unknown as DialogCallable
+    callable.close = close
+    callable.destroy = destroy
+    callable.destroyCurrent = destroyCurrent
 
     // 同上：destroy() 无参 = 拆掉单例 vNode 并移除它的 container + 清空全部缓存
     if (getCurrentScope()) onScopeDispose(() => destroy())
-    return DialogComponent
+    return callable
   }
 }
 
