@@ -95,7 +95,7 @@ The **semantics** of fields, columns, dialogs, permissions, and i18n are consist
 
 ### Is there an English version of the docs?
 
-Some pages are available in English: Getting Started, Why ES-Plus, MCP Server, Vue 2 Guide, Migration Guide, Compare & Moat, Roadmap & Versioning, Installation, FAQ, Vue 2 Support Window, and Go-Live Checklist. The remaining pages show an "untranslated" notice in the English UI and keep the Chinese body — an explicit notice is more honest than a silent fallback.
+Some pages are available in English: Getting Started, Why ES-Plus, MCP Server, Vue 2 Guide, Migration Guide, Compare & Moat, Roadmap & Versioning, Installation, FAQ, Vue 2 Support Window, Go-Live Checklist, Ant Design Vue Adapter, and IDE Schema Setup. The remaining pages show an "untranslated" notice in the English UI and keep the Chinese body — an explicit notice is more honest than a silent fallback.
 
 ### Where do I report bugs or request features?
 

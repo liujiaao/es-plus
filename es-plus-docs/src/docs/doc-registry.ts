@@ -48,6 +48,8 @@ import installationEnMd from '@/docs/installation.en.md?raw'
 import faqEnMd from '@/docs/faq.en.md?raw'
 import vue2EolEnMd from '@/docs/vue2-eol.en.md?raw'
 import goLiveChecklistEnMd from '@/docs/go-live-checklist.en.md?raw'
+import adapterAntdvEnMd from '@/docs/adapter-antdv.en.md?raw'
+import schemaSetupEnMd from '@/docs/schema-setup.en.md?raw'
 // 英文迁移指南：单源是根 docs/migrate-v1.4.md（由 sync-docs.mjs 镜像）。
 // 文件名保持历史命名，但它是 migration 的英文正文，不是独立页面。
 import migrationEnMd from '@/docs/migrate-v1.4.md?raw'
@@ -90,6 +92,8 @@ const CONTENT_EN: Record<string, string> = {
   'faq': faqEnMd,
   'vue2-eol': vue2EolEnMd,
   'go-live-checklist': goLiveChecklistEnMd,
+  'adapter-antdv': adapterAntdvEnMd,
+  'schema-setup': schemaSetupEnMd,
 }
 
 export type DocEntry = { title: string; content: string; titleEn?: string; contentEn?: string }
