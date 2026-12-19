@@ -1,17 +1,22 @@
 name: Deploy Docs
 
-# 仅在 Typecheck 工作流对 master 成功后部署 —— 此前 deploy-docs 与 typecheck 并行、
-# 无任何依赖，一个只破坏 mcp-server 的提交也会照常把三个文档站发布上线。
-# （GitHub Actions 的 `needs` 不能跨 workflow，故用 workflow_run 表达依赖。）
+# 2026-12-19 起：**E2E 也是部署前置**。
+# 之前 Deploy 只依赖 Typecheck，E2E 红着也能部署；而 E2E 覆盖单测/生成物编译/runtime。
+# GitHub `needs` 不能跨 workflow，所以：
+#   · 由 E2E（master）完成后触发本 workflow；
+#   · 作业第一步等待同一 head_sha 的 Typecheck 成功（Typecheck 通常比 E2E 晚 2–4 分钟）；
+#   · 两者都绿才构建部署；任一红 → 不部署。
+# `workflow_dispatch` 是人工应急入口，跳过等待（仍需自己确认上游绿）。
 on:
   workflow_run:
-    workflows: ["Typecheck"]
+    workflows: ["E2E (generated code compiles)"]
     types: [completed]
     branches: [master]
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -29,6 +34,33 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      # E2E 触发时等待同一提交的 Typecheck 绿；任一失败/超时都阻止部署。
+      - name: Wait for Typecheck green for this commit
+        if: github.event_name == 'workflow_run'
+        timeout-minutes: 28
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA="${{ github.event.workflow_run.head_sha }}"
+          echo "E2E already succeeded for $SHA; waiting for Typecheck…"
+          for i in $(seq 1 110); do
+            rows=$(gh api "repos/${{ github.repository }}/actions/workflows/typecheck.yml/runs?head_sha=$SHA&per_page=30" \
+              --jq '.workflow_runs[] | "\(.status) \(.conclusion // "null")"' 2>/dev/null || true)
+            if echo "$rows" | grep -q '^completed success$'; then
+              echo "Typecheck green for $SHA"
+              exit 0
+            fi
+            # 已有 completed 非 success、且没有仍在跑的 run → 判失败（否则继续等 rerun/排队）
+            if echo "$rows" | grep -q '^completed ' && ! echo "$rows" | grep -qE '^(queued|in_progress|waiting|pending|requested|completed success)'; then
+              echo "Typecheck was not successful for $SHA:"
+              echo "$rows"
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for Typecheck for $SHA"
+          exit 1
 
       - uses: actions/setup-node@v4
         with:

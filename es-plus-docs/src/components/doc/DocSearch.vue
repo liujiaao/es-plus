@@ -2,11 +2,13 @@
   <el-dialog
     v-model="dialogVisible"
     :show-close="false"
+    :title="t('search.dialogTitle')"
     width="600px"
     class="doc-search-dialog"
     @open="handleOpen"
   >
-    <div class="search-container">
+    <!-- 面板内任意焦点按 Esc 都关闭（输入框/快捷按钮/结果项）；el-dialog 自身的 Esc 行为保留。 -->
+    <div class="search-container" @keydown.esc.stop.prevent="closeSearch">
       <div class="search-input-wrapper">
         <el-icon class="search-icon"><Search /></el-icon>
         <input
@@ -14,7 +16,13 @@
           v-model="searchQuery"
           type="text"
           class="search-input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="doc-search-results"
+          :aria-expanded="searchQuery && results.length > 0 ? 'true' : 'false'"
+          :aria-activedescendant="searchQuery && results.length > 0 ? `doc-search-option-${selectedIndex}` : undefined"
           :placeholder="t('search.placeholder')"
+          :aria-label="t('search.placeholder')"
           @keydown.up.prevent="moveSelection(-1)"
           @keydown.down.prevent="moveSelection(1)"
           @keydown.enter.prevent="confirmSelection"
@@ -22,8 +30,16 @@
         <div class="search-shortcut">ESC</div>
       </div>
 
+      <!-- 索引 chunk 加载失败时给出可感知提示 + 重试；输入框仍在，不静默崩成「没有结果」。 -->
+      <div v-if="indexError" class="search-index-error" role="alert" data-testid="search-index-error">
+        <p>{{ t('search.indexError') }}</p>
+        <button type="button" class="search-retry-btn" data-testid="search-index-retry" @click="retryIndex">
+          {{ t('search.retry') }}
+        </button>
+      </div>
+
       <div class="search-results" v-if="searchQuery">
-        <div v-if="results.length === 0" class="no-results">
+        <div v-if="results.length === 0 && !indexError" class="no-results">
           <p>{{ t('search.noResults') }}</p>
           <!-- 空结果也给出下一步：空态的建议词在这里同样可点，不让用户对着「没找到」发呆 -->
           <div class="quick-links suggest-links">
@@ -38,11 +54,21 @@
             </button>
           </div>
         </div>
-        <div v-else class="results-list" ref="resultsListRef">
+        <div
+          v-else-if="results.length"
+          id="doc-search-results"
+          ref="resultsListRef"
+          class="results-list"
+          role="listbox"
+          :aria-label="t('search.resultsLabel')"
+        >
           <div
             v-for="(result, index) in results"
+            :id="`doc-search-option-${index}`"
             :key="index"
             class="result-item"
+            role="option"
+            :aria-selected="index === selectedIndex"
             :class="{ 'is-selected': index === selectedIndex }"
             @click="handleSelect(result)"
             @mouseenter="selectedIndex = index"
@@ -61,50 +87,52 @@
         <template v-if="recentQueries.length">
           <div class="tips-title">
             <span>{{ t('search.recent') }}</span>
-            <button class="clear-recent-btn" @click="clearRecent">{{ t('search.clear') }}</button>
+            <button type="button" class="clear-recent-btn" @click="clearRecent">{{ t('search.clear') }}</button>
           </div>
           <div class="recent-list">
-            <div
+            <button
               v-for="(q, i) in recentQueries"
               :key="i"
+              type="button"
               class="recent-item"
               @click="searchQuery = q"
             >
               <el-icon><Search /></el-icon>
               <span>{{ q }}</span>
-            </div>
+            </button>
           </div>
         </template>
         <div class="tips-title">{{ t('search.quickLinks') }}</div>
         <div class="quick-links">
-          <div class="quick-link" @click="navigateTo('/guide/getting-started')">
+          <!-- 快捷入口必须是真按钮：此前是带 @click 的 div，键盘 Tab 到不了（P1-6）。 -->
+          <button type="button" class="quick-link" @click="navigateTo('/guide/getting-started')">
             <el-icon><Document /></el-icon>
             <span>{{ t('search.quickGettingStarted') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/components/es-form')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/components/es-form')">
             <el-icon><Edit /></el-icon>
             <span>{{ t('search.quickEsForm') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/components/es-table')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/components/es-table')">
             <el-icon><Grid /></el-icon>
             <span>{{ t('search.quickEsTable') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/advanced/use-dialog')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/advanced/use-dialog')">
             <el-icon><ChatDotRound /></el-icon>
             <span>{{ t('search.quickUseDialog') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/cases')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/cases')">
             <el-icon><Files /></el-icon>
             <span>{{ t('search.quickCases') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/ai-crud')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/ai-crud')">
             <el-icon><MagicStick /></el-icon>
             <span>{{ t('search.quickAiCrud') }}</span>
-          </div>
-          <div class="quick-link" @click="navigateTo('/playground')">
+          </button>
+          <button type="button" class="quick-link" @click="navigateTo('/playground')">
             <el-icon><Cpu /></el-icon>
             <span>{{ t('search.quickPlayground') }}</span>
-          </div>
+          </button>
         </div>
         <div class="tips-title">{{ t('search.trySearch') }}</div>
         <div class="quick-links suggest-links">
@@ -195,6 +223,8 @@ const highlight = (text: string) => {
 let engine: typeof import('@/utils/search-engine') | null = null
 let unsubscribe: (() => void) | null = null
 const results = ref<SearchEntry[]>([])
+// 索引装载失败（如懒加载 chunk 网络失败）不能静默成「没有结果」：给提示与重试（P1-6）。
+const indexError = ref(false)
 
 const categoryLabel = (category: SearchCategory) => t(`search.cat.${category}`)
 
@@ -203,14 +233,26 @@ const runQuery = () => {
 }
 
 const ensureEngine = async () => {
-  if (!engine) {
-    const mod = await import('@/utils/search-engine')
-    engine = mod
-    // 示例索引（680 KB 示例源码）在后台补：回来之后把当前查询重跑一遍
-    unsubscribe = mod.onIndexUpdate(runQuery)
+  try {
+    if (!engine) {
+      const mod = await import('@/utils/search-engine')
+      engine = mod
+      // 示例索引（680 KB 示例源码）在后台补：回来之后把当前查询重跑一遍
+      unsubscribe = mod.onIndexUpdate(runQuery)
+    }
+    await engine.ensureIndex(locale.value, categoryLabel)
+    indexError.value = false
+    runQuery()
+  } catch (err) {
+    indexError.value = true
+    console.error('[DocSearch] 搜索索引加载失败', err)
   }
-  await engine.ensureIndex(locale.value, categoryLabel)
-  runQuery()
+}
+
+const retryIndex = () => {
+  // 与 Doc.vue 同理：失败的动态 import 会被浏览器模块表记住，就地重新 import 同一 URL
+  // 不可靠；重试即刷新页面，用户回来后重新打开搜索即可（索引 chunk 会重新请求）。
+  window.location.reload()
 }
 
 // 空态建议词：中英各一份，写在 locale 里，改文案不用改组件
@@ -242,6 +284,10 @@ const dialogVisible = computed({
   get: () => props.visible,
   set: (val) => emit('update:visible', val)
 })
+
+const closeSearch = () => {
+  dialogVisible.value = false
+}
 
 const handleOpen = () => {
   searchQuery.value = ''
@@ -339,6 +385,44 @@ watch(searchQuery, () => {
   margin-top: 16px;
   max-height: 400px;
   overflow-y: auto;
+}
+
+/* 索引加载失败：留在搜索面板里可见、可重试，而不是静默显示「没有结果」。 */
+.search-index-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  margin-top: var(--es-space-3);
+  padding: var(--es-space-2) var(--es-space-3);
+  border: 1px solid var(--es-danger);
+  border-left: 4px solid var(--es-danger);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-danger-tint);
+  color: var(--es-text-regular);
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-normal);
+}
+
+.search-index-error p {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+.search-retry-btn {
+  padding: var(--es-space-1) var(--es-space-3);
+  border: 1px solid var(--es-danger);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-bg);
+  color: var(--es-danger-text);
+  font-family: inherit;
+  font-size: var(--es-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-retry-btn:hover {
+  background: var(--es-bg-subtle);
 }
 
 .no-results {
@@ -454,7 +538,7 @@ watch(searchQuery, () => {
   background: none;
   border: none;
   font-size: 12px;
-  color: var(--primary-color);
+  color: var(--es-brand-strong);
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -463,6 +547,15 @@ watch(searchQuery, () => {
   &:hover {
     background-color: var(--fill-color-light);
   }
+}
+
+.clear-recent-btn:focus-visible,
+.quick-link:focus-visible,
+.recent-item:focus-visible,
+.suggestion-chip:focus-visible,
+.search-retry-btn:focus-visible {
+  outline: 2px solid var(--es-link);
+  outline-offset: 2px;
 }
 
 .recent-list {
@@ -475,8 +568,13 @@ watch(searchQuery, () => {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
   font-size: 13px;
+  text-align: left;
   color: var(--text-color-regular);
   border-radius: 4px;
   cursor: pointer;
@@ -484,7 +582,7 @@ watch(searchQuery, () => {
 
   &:hover {
     background-color: var(--fill-color-light);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 
   .el-icon {
@@ -505,7 +603,10 @@ watch(searchQuery, () => {
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
+  border: 0;
   background-color: var(--fill-color);
+  font-family: inherit;
+  text-align: left;
   border-radius: 4px;
   cursor: pointer;
   font-size: 14px;
@@ -514,7 +615,7 @@ watch(searchQuery, () => {
 
   &:hover {
     background-color: var(--fill-color-light);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 }
 
@@ -528,7 +629,7 @@ watch(searchQuery, () => {
   border: 1px dashed var(--border-color-lighter);
   border-radius: 14px;
   background: transparent;
-  color: var(--primary-color);
+  color: var(--es-brand-strong);
   font-size: 13px;
   cursor: pointer;
   transition: color var(--es-duration-base) var(--es-ease), background-color var(--es-duration-base) var(--es-ease), border-color var(--es-duration-base) var(--es-ease), box-shadow var(--es-duration-base) var(--es-ease), transform var(--es-duration-base) var(--es-ease), opacity var(--es-duration-base) var(--es-ease);

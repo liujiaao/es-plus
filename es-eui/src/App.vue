@@ -32,11 +32,13 @@
         <nav
           class="nav"
           :class="{ 'mobile-open': mobileNavOpen }"
+          aria-label="主导航"
         >
           <router-link
             to="/"
             exact
             :class="{ 'active': isHome }"
+            :aria-current="$route.path === '/' ? 'page' : undefined"
           >
             首页
           </router-link>
@@ -50,30 +52,35 @@
           <router-link
             to="/quickstart"
             :class="{ 'active': isQuickStart }"
+            :aria-current="$route.path === '/quickstart' ? 'page' : undefined"
           >
             快速开始
           </router-link>
           <router-link
             to="/components"
             :class="{ 'active': isComponents }"
+            :aria-current="$route.path === '/components' ? 'page' : undefined"
           >
             组件
           </router-link>
           <router-link
             to="/ai-tools"
             :class="{ 'active': isAiTools }"
+            :aria-current="$route.path === '/ai-tools' ? 'page' : undefined"
           >
             AI 原生
           </router-link>
           <router-link
             to="/guide/comparison"
             :class="{ 'active': isCompare }"
+            :aria-current="$route.path === '/guide/comparison' ? 'page' : undefined"
           >
             对比
           </router-link>
           <router-link
             to="/playground"
             class="nav-link"
+            :aria-current="$route.path === '/playground' ? 'page' : undefined"
           >
             Playground
           </router-link>
@@ -163,6 +170,7 @@
         id="es-side-nav"
         class="side-nav"
         :class="{ 'is-open': sideNavOpen }"
+        aria-label="文档目录"
       >
         <div
           v-for="section in navGroups"
@@ -178,6 +186,7 @@
             :to="item.key"
             :exact="item.key === '/guide' || item.key === '/ai-gallery'"
             class="nav-item"
+            :aria-current="$route.path === item.key ? 'page' : undefined"
           >
             {{ item.title }}
           </router-link>
@@ -531,6 +540,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: var(--es-space-5);
   color: var(--es-brand-strong);
   font-size: var(--es-text-sm);
   font-weight: 600;
@@ -556,8 +566,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  /* 触控/指针目标 ≥24×24（a11y target-size）：原先 22×22。 */
+  width: var(--es-space-5);
+  height: var(--es-space-5);
   background: transparent;
   border: none;
   color: var(--es-text-secondary);
@@ -570,6 +581,11 @@ body {
   &:hover {
     color: var(--es-text-primary);
     background: var(--es-fill);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--es-link);
+    outline-offset: 2px;
   }
 }
 

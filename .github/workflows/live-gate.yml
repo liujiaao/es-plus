@@ -1,0 +1,88 @@
+name: Live Gate
+
+# P1-1：实网 gate 不再只在发布时手动跑。
+#   · Deploy Docs 成功后自动跑一次（每次部署都核对规范域 + Pages 的路径层/壳/llms/软 404）；
+#   · 每日 05:23 UTC 定时跑（部署之外的外部漂移/托管侧变更也能发现）；
+#   · 失败自动开/更新 issue，证据上传 artifact。
+# 该 workflow 不阻断部署（部署已完成）；它负责“上线后是否仍然正确”的告警闭环。
+on:
+  workflow_run:
+    workflows: ["Deploy Docs"]
+    types: [completed]
+    branches: [master]
+  schedule:
+    # 05:23 UTC = 13:23 CST；避开 eval-llm（03:17）/eval-drift（04:17）
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: live-gate
+  cancel-in-progress: false
+
+jobs:
+  live-gate:
+    name: Live Gate (canonical + Pages + paths)
+    # workflow_run 只在 Deploy Docs 成功时跑；定时/手动不受限
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install monorepo deps
+        run: npm ci --legacy-peer-deps
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      # 66 项：npm/三站页面/Pages/外链 + paths（30 文章×2、8 壳×2、llms 42 链接、软 404）
+      - name: Run live gate
+        run: node scripts/release-live-gate.mjs --retries=2 --wait=15000
+
+      - name: Upload live gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-gate-evidence
+          path: |
+            .tmp-eval/release/live-gate.json
+            .tmp-eval/release/report-live-gate.md
+          if-no-files-found: ignore
+
+      - name: Open or update issue on failure
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title='[live-gate] 实网发布 gate 失败'
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          trigger="${{ github.event_name }}"
+          body=$(cat <<EOF
+          实网发布 gate 失败。
+
+          - 触发：${trigger}
+          - 提交：${{ github.sha }}
+          - 运行：${run_url}
+          - 证据：该 run 的 `live-gate-evidence` artifact（`.tmp-eval/release/live-gate.json`）
+          - 本地复跑：\`node scripts/release-live-gate.mjs --retries=2 --wait=15000\`
+          - 关注点：paths（规范域/Pages 文章预渲染、壳页 noindex 跳转、llms 链接、软 404）；Pages/自定义域 base 指纹差异与 EdgeOne 软 404 为非硬警告（见 RELEASE.md §10）。
+          EOF
+          )
+          existing=$(gh issue list --state open --search "live-gate 实网发布 gate 失败 in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

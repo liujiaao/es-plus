@@ -79,6 +79,7 @@
         :collapsed-width="0"
         breakpoint="lg"
         :trigger="null"
+        aria-label="文档目录"
       >
         <!-- 每个条目都用 <router-link> 承载：<a-menu-item> 渲染出来是 <li>，
              只靠 @click + router.push 的话，这里根本没有 <a href> —— 右键

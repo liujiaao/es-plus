@@ -1,5 +1,17 @@
 <template>
   <div class="trace-tab">
+    <!-- 生成成功后自动切到预览（M-06）；用户切回 Trace 时仍可在顶部一键回到成品。 -->
+    <div v-if="hasPreview" class="trace-topbar" data-testid="trace-ready">
+      <span class="trace-ready-text">{{ t('aiCrud.traceReady') }}</span>
+      <button
+        type="button"
+        class="trace-preview-btn"
+        data-testid="trace-view-preview"
+        @click="$emit('view-preview')"
+      >
+        {{ t('aiCrud.viewPreview') }} →
+      </button>
+    </div>
     <div v-if="!traces.length" class="trace-empty">
       <el-icon :size="32"><Connection /></el-icon>
       <p>{{ t('aiCrud.trace.empty') }}</p>
@@ -76,6 +88,12 @@ import type { TraceEntry, TraceKind, TraceStatus } from '@/utils/mcp-flow'
 const props = defineProps<{
   traces: TraceEntry[]
   highlightedIds?: string[]
+  /** 是否已有可查看的生成物：有则在 Trace 顶部给「查看实时预览」主入口。 */
+  hasPreview?: boolean
+}>()
+
+defineEmits<{
+  'view-preview': []
 }>()
 
 const { t } = useI18n()
@@ -148,6 +166,45 @@ watch(
   height: 100%;
   overflow-y: auto;
   padding: 8px 4px;
+}
+
+.trace-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  margin-bottom: var(--es-space-2);
+  padding: var(--es-space-2) var(--es-space-3);
+  border: 1px solid var(--es-border-light);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-brand-tint);
+}
+
+.trace-ready-text {
+  font-size: var(--es-text-xs);
+  font-weight: 600;
+  color: var(--es-text-regular);
+}
+
+.trace-preview-btn {
+  padding: var(--es-space-1) var(--es-space-3);
+  border: 1px solid var(--es-brand-strong);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-bg);
+  color: var(--es-brand-strong);
+  font-size: var(--es-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trace-preview-btn:hover {
+  background: var(--es-fill);
+}
+
+.trace-preview-btn:focus-visible {
+  outline: 2px solid var(--es-link);
+  outline-offset: 2px;
 }
 
 .trace-empty {

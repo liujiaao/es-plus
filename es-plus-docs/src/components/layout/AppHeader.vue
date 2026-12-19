@@ -20,6 +20,7 @@
           :key="link.path"
           :to="link.path"
           class="nav-item"
+          :aria-current="route.path === link.path ? 'page' : undefined"
         >{{ navLabel(link) }}</router-link>
       </nav>
     </div>
@@ -66,6 +67,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Search, Close, Expand, Sunny, Moon } from '@element-plus/icons-vue'
 import DocSearch from '../doc/DocSearch.vue'
@@ -75,6 +77,7 @@ import { SITES, SITE_KEY } from '@/utils/sites'
 import { NAV_TOP } from '@/data/generated/navigation.js'
 
 const themeStore = useThemeStore()
+const route = useRoute()
 const isDark = ref(themeStore.isDark)
 const searchVisible = ref(false)
 
@@ -245,7 +248,9 @@ onUnmounted(() => {
   }
 
   &.router-link-active {
-    color: var(--primary-color);
+    /* 激活项对比度：品牌主色白底 3.68:1 不达 AA；改用可读版品牌色
+       --es-brand-strong（浅色白底 5.17:1 / 深色暗底 6.57:1）。 */
+    color: var(--es-brand-strong);
     font-weight: 600;
 
     &::after {
@@ -275,7 +280,7 @@ onUnmounted(() => {
 
   &:hover {
     border-color: var(--primary-color);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 }
 
@@ -299,7 +304,7 @@ onUnmounted(() => {
 
   &:hover {
     background-color: var(--fill-color-light);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 }
 
@@ -320,7 +325,7 @@ onUnmounted(() => {
 
   &:hover {
     background-color: var(--fill-color-light);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 
   .lang-label {
@@ -345,7 +350,7 @@ onUnmounted(() => {
 
   &:hover {
     background-color: var(--fill-color-light);
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
   }
 
   .site-label {

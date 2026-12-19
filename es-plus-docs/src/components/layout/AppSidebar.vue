@@ -8,7 +8,11 @@
         <div class="nav-title">{{ sectionTitle(section) }}</div>
         <ul class="nav-list">
           <li v-for="item in section.items" :key="item.path" class="nav-item">
-            <router-link :to="item.path" class="nav-link">
+            <router-link
+              :to="item.path"
+              class="nav-link"
+              :aria-current="route.path === item.path ? 'page' : undefined"
+            >
               <span class="nav-icon"><el-icon><component :is="iconOf(item.icon)" /></el-icon></span>
               {{ itemLabel(item) }}
             </router-link>
@@ -134,14 +138,16 @@ watch(() => route.path, () => {
   border-left: 3px solid transparent;
 
   &:hover {
-    color: var(--primary-color);
+    color: var(--es-brand-strong);
     background-color: var(--fill-color-light);
   }
 
   &.router-link-active {
-    color: var(--primary-color);
-    background-color: var(--primary-color-light);
-    border-left-color: var(--primary-color);
+    /* 激活项：文字用 --es-brand-strong（白底 5.17:1），底色从 primary-light
+       换成 --es-brand-tint，避免 brand-strong 压在 primary-light 上只有 4.24:1。 */
+    color: var(--es-brand-strong);
+    background-color: var(--es-brand-tint);
+    border-left-color: var(--es-brand-strong);
     font-weight: 500;
   }
 }

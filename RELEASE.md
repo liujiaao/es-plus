@@ -45,7 +45,7 @@ preflight（§2）
   → Actions → Publish（workflow_dispatch，OIDC）→ 核对 npm 8 包 / tarball / 23·17 / tags（§4）
   → release-state=released + 撤「main 未发布」+ 文档 / 横幅 / 生成物 / 守卫（§7）
   → 收尾 commit → push 到 master
-  → Deploy Docs（Typecheck 绿后自动，或 workflow_dispatch）→ 三站上线（§5）
+  → Deploy Docs（E2E + Typecheck 双绿后自动，或 workflow_dispatch）→ 三站上线（§5）→ Live Gate 自动复核（§10.2）
   → npm run release:live-gate → 证据落盘（§6）
   → 发布记录补全（§10）
 ```
@@ -83,12 +83,13 @@ preflight（§2）
 
 > 先分清两条上线路径：**规范域（`main.esplus-ai.com` 等）由腾讯云 EdgeOne Makers 托管**，不在本 workflow 内；`deploy-docs.yml` 部署的是 **GitHub Pages 镜像**（`liujiaao.github.io/es-plus/`）。两者都要各自部署、各自核对；本次实网基线就出现过「自定义域已是新构建、GitHub Pages 仍是旧构建」的并存状态。
 
-- 触发：
-  - `workflow_run`：`Typecheck` 在 `master` 上 `completed` 且 **conclusion = success** 时自动部署；
-  - `workflow_dispatch`：手动部署（**不受 Typecheck 门控**，用于 Typecheck 红 / 需要立即部署时；但上线内容仍应是已验证的 commit）。
-- **E2E 不是部署前置**；部署只依赖 Typecheck。Typecheck 含 `consistency` / `golden` / `golden-compile` / `docs-build`（三站构建）等 job，任一失败都会让自动 Deploy 变 `skipped`（见 §9.9）。
-- 权限：`contents: read`、`pages: write`、`id-token: write`；`environment: github-pages`；`concurrency: group: pages, cancel-in-progress: true`（同一时间只保留一个 Pages 部署，新部署会取消进行中的旧部署）。
-- 构建步骤：安装根依赖 + 三站依赖 → 分别构建三站 → `check-bundle-budget` → `gen-prerender.mjs --check` → 合并到 `_site` → `configure-pages` / `upload-pages-artifact` / `deploy-pages`。
+- 触发（2026-12-19 起）：
+  - `workflow_run`：`E2E (generated code compiles)` 在 `master` 上 `completed` 且 **conclusion = success** 时触发；作业第一步用 `gh api` 等待同一 `head_sha` 的 `Typecheck` 成功（最多 28 分钟），**两者都绿才构建部署**；任一红 → 不部署；
+  - `workflow_dispatch`：手动部署（**跳过等待**，仅用于应急；上线内容仍应是已验证的 commit）。
+- **部署前置 = E2E + Typecheck 双绿**：E2E 含 unit tests、生成物编译、runtime e2e、`ai-relay` 26 测试；Typecheck 含 `consistency` / `golden` / `golden-compile` / `docs-build`（三站构建）/ `site-artifacts`（shells / budget / prerender）。旧版只依赖 Typecheck，E2E 红也能部署，已修。
+- 上线后复核：`live-gate.yml` 在 `Deploy Docs` 成功后自动运行；另每日 `05:23 UTC` 定时 + `workflow_dispatch`；失败自动开/更新 `[live-gate] 实网发布 gate 失败` issue，证据上传 artifact。
+- 权限：`contents: read`、`actions: read`（等待 Typecheck 需要）、`pages: write`、`id-token: write`；`environment: github-pages`；`concurrency: group: pages, cancel-in-progress: true`（同一时间只保留一个 Pages 部署，新部署会取消进行中的旧部署）。
+- 构建步骤：安装根依赖 + 三站依赖 → 分别构建三站（构建钩子产出 30 篇预渲染 + 91 个壳）→ `check-bundle-budget` → `gen-prerender.mjs --check` → `shells:gen` + `check:site-shells` → 合并到 `_site` → `configure-pages` / `upload-pages-artifact` / `deploy-pages`。
 - 站点 AI 中继：GitHub Pages 构建的 AI 配置来自仓库 Variables（`VITE_AI_BASE_URL` / `VITE_AI_RELAY` / `VITE_AI_MODEL`）；不配也能构建（页面回退到「访客自备网关 + key」）。**规范域（EdgeOne）** 的 AI 中继是 EdgeOne 项目环境变量 + `cloud-functions/`，改完必须重新部署（见 §5.3 / `infra/ai-relay/README.md`）。
 
 ### 1.4 三站、两条上线路径与 base
@@ -463,7 +464,7 @@ curl -sI https://unpkg.com/@es-plus/mcp-server@2.1.0/build/tools/verify-artifact
 
 ### 5.1 触发与前置
 
-- 自动：`Typecheck` 在 `master` 上成功 → `Deploy Docs` 自动运行（`workflow_run`）。E2E 失败**不会**阻止部署（只有 Typecheck）。
+- 自动：`E2E` 在 `master` 上成功 → `Deploy Docs` 自动运行（`workflow_run`），作业先等待同一 `head_sha` 的 `Typecheck` 成功；**E2E + Typecheck 双绿才部署**（2026-12-19 起）。
 - 手动（Typecheck 红 / 需要立即上线时）：
   ```bash
   gh workflow run deploy-docs.yml --ref master
@@ -578,7 +579,7 @@ npm run release:live-gate -- --json --out=.tmp-eval/release/live-gate-prod.json
 2. `release-state` → `released`；改 README / 文档 / 横幅 / 能力地图 / 脚注；重生成站点数据 / llms / changelog / subsite docs。
 3. 修守卫与 e2e 里的旧口径硬编码（§7.5）；跑守卫与 `check:release-state`、`check:consistency`。
 4. 收尾 commit → push `master`。
-5. Deploy Docs（Typecheck 绿后自动；否则手动）+ 实网 gate + 发布记录（§10）。
+5. Deploy Docs（E2E + Typecheck 双绿后自动；否则手动）+ 实网 gate（Deploy 成功后自动 Live Gate / 手动）+ 发布记录（§10）。
 
 > 本次实际：npm 核对后先把 `release-state` 切了 `released` 并改文档，Deploy Docs 因 Typecheck 红被 skipped（§9.9），随后走手动部署；以最终记录为准。
 
@@ -735,7 +736,7 @@ git push origin '@es-plus/vue3@1.10.0'
 
 ### 8.5 Pages 回退
 
-- 推荐：`git revert <问题 commit>` → push `master` → Typecheck 成功后自动 Deploy Docs（或 `gh workflow run deploy-docs.yml --ref master` 手动）。
+- 推荐：`git revert <问题 commit>` → push `master` → E2E + Typecheck 双绿后自动 Deploy Docs（或 `gh workflow run deploy-docs.yml --ref master` 手动）。
 - **不要依赖重跑旧 Deploy Docs run**：`workflow_run` 的 checkout 取默认分支当前 commit，旧 run 重跑不一定回到旧产物。
 - Pages 环境部署记录可查看当前/历史 deployment，但回滚以「revert 后重新部署」为准；自定义域与 DNS 不受影响。
 - 回退后重跑 `live-gate`，确认三站页面与横幅恢复；记录在发布记录。
@@ -922,6 +923,7 @@ git push origin '@es-plus/vue3@1.10.0'
 7. **勘误（2026-12-19）：2.0.0 工具面为 19/13，不是 19/15**。`@es-plus/mcp-server@2.0.0` tag 的 `packages/mcp-server/tools-list.snapshot.json` 实测 `profiles.full=19` / `profiles.front-door=13`，`es-plus-docs/src/docs/migration.md` 同口径；旧稿 / 旧 release-state 写的 19/15 是笔误。`docs/product/release-history.json` 与 `docs/product/facts.json` 的 `previousTools` 采用 **19/13**；`RELEASE.md`（§0 / §1.5 / §7.3 / §7.5）与 `RELEASE-NOTES-2.1.0.md` 已同步改正。
 8. **审计 P0-3 / P0-4 收尾（2026-12-19，未发版、未触发 eval）**：① eval 新鲜度语义：默认一致性链对 `measuredAt > 7 天` 只警告（master 上也不阻断文档部署），`measurement` 不完整 / `corpusHash` / `promptFingerprint` 不符仍按原规则；`--release` / `ESPLUS_EVAL_RELEASE=1`（`npm run release:preflight` 调用）对过期 / 不完整 / 指纹缺失或不符全部硬失败；② `eval-llm.yml` 失败 / 缺 key 时自动创建或更新 issue（`issues: write`；不动 badge/commit 逻辑）；③ 发布事实单源：`docs/product/release-history.json` → `scripts/gen-release-facts.mjs` → `docs/product/facts.json`（可重现；`check:release-state` 逐字节校验）；④ `release:preflight` = release-state（含 facts）+ strict eval freshness + changeset 清零；⑤ README / 发布说明的 eval 徽章来源改为实话：当前读数仍为 2026-12-16 本地跑批（`artifactSource=local` / `runId=null`），夜间 `eval-llm.yml` 最近运行失败（如手动 dispatch `42239673277` 的 `401 failed to authenticate API key`），未伪造 nightly；⑥ 公开残留清理：release-state `next`、roadmap（中 / 英）、能力地图 `release-state` 行、Cases「10 例→11 例」。
 9. **2026-12-19 发布后热修（P0-1 / P0-2；站点/CI/测试，npm 包仍 2.1.0）**：① **规范域内容层根因**：主站 EdgeOne 项目只装站点依赖，旧 `site-module-loader` 静态 `import esbuild` 从根 node_modules 解析失败 → `gen-prerender`/壳未产出；改为 `createRequire(站点 package.json)` + 站点缓存后，规范域与 Pages 均返回 30 篇预渲染内容；② **构建即生成**：`siteStaticPlugin` 进主站/es-pc Vite `closeBundle`、es-eui `npm run build` 末尾生成壳；`deploy-docs` 生成+校验 shells；③ **route-contract 单源**：只有 30 篇预渲染文章路径 canonical，`/guide/composition` 等静态 Vue 页改回 hash；壳改 `noindex,follow` 跳转（hash canonical、子站 duplicate 指主站、route 级 description）；llms/子站 llms 改回 hash；`docSummary` 跳过 `:::`；`/product` 资源 base 感知；④ **验证**：三站壳 20/29/42=91、内容 30、llms 62 条、检查 `check:site-shells`/`check:llms`/`check:prerender`/`check:product-assets`/`check:landing`/`check:crud-demo` 全绿；新增 core 44 + shared 5 测试，core branches 87.6% 阈值回 86；`deploy-docs`/`typecheck`/`eval-llm` workflow 变更已推。
+10. **2026-12-19 P1 首批（P1-1 部署门禁 / P1-6 站点 UX·a11y；未发版）**：① **部署前置**改为 E2E + Typecheck 双绿（Deploy 由 E2E 触发并等待同 SHA 的 Typecheck；`workflow_dispatch` 仍可应急跳过）；② 新增 [live-gate.yml](.github/workflows/live-gate.yml)：Deploy 成功后自动 + 每日 05:23 UTC 定时 + 手动，失败自动开/更新 issue、证据上传 artifact；③ `ai-relay` 26 测试进 E2E CI；④ **P1-6**：能力地图默认全部 37 行、`/ai-crud` 生成/预设/回放自动到预览 + 代码/JSON 复制下载、AI 画廊按 replay 数据给回放入口（冻结配置不冒充模型产物）、组件文档面包屑可点（AdvancedDoc 无 `/advanced` 索引路由，暂不硬接）、Doc chunk 失败可见错误+刷新重试、搜索索引失败提示+重试、搜索 dialog/listbox/option ARIA + 快捷入口改 button + 键盘/Esc、主站激活/悬停对比度 `--es-brand-strong`/`--es-brand-tint` + `aria-current`、三站横幅关闭按钮 ≥24px；⑤ 验证：eslint 0、三站构建通过、consistency 201/201、main 定向 e2e 55 passed、subsite 15 passed；测试更新 `ai-crud/ai-gallery/guide-pages/layout/subsites`。
 
 ---
 

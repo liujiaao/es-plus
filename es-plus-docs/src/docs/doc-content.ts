@@ -25,7 +25,14 @@ function read(key: string): Promise<string> {
   let pending = cache.get(key)
   if (!pending) {
     // 防 BOM（U+FEFF）导致 # 标题 不被识别为 h1 / 首段多一个不可见字符（audit-main M-02）
-    pending = mdFiles[key]().then((text) => text.replace(/^\uFEFF/, ''))
+    // 失败时清掉缓存项：否则一次网络抖动会把 rejected Promise 永久记在 cache 里，
+    // Doc.vue 的「重试」按钮再点也只会立刻拿到同一个错误（P1-6）。
+    pending = mdFiles[key]()
+      .then((text) => text.replace(/^\uFEFF/, ''))
+      .catch((err) => {
+        cache.delete(key)
+        throw err
+      })
     cache.set(key, pending)
   }
   return pending

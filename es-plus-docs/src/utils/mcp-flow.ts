@@ -125,8 +125,12 @@ export interface AiCredentials {
 export interface ReplaySource {
   /** 录制下来的模型回答：StructuredCrudConfig 或 `{tool,args}` 信封 */
   content: unknown
-  /** 录制元数据，写进 trace，避免把回放当成实时调用 */
-  meta?: { model?: string; generatedAt?: string; caseId?: string }
+  /**
+   * 回放元数据，写进 trace，避免把回放当成实时调用。
+   * origin 来自案例 manifest：`ai` = 模型生成后冻结的配置；`config` = 手写冻结配置
+   * （画廊里同样标「可机械重放」，但 trace 不能把它说成「模型录制产物」）。
+   */
+  meta?: { model?: string; generatedAt?: string; caseId?: string; origin?: string }
 }
 
 export interface FlowOptions {
@@ -751,6 +755,12 @@ export async function mcpFlow(
     let lastRaw = ''
     // 回放不重试：模型那一步是录像，「再问一次」无从谈起。
     const maxAttempts = opts.replay ? 0 : 1
+    const replayCache = opts.replay
+    const isFrozenConfig = replayCache?.meta?.origin === 'config'
+    const replayLabel = isFrozenConfig ? '冻结配置' : '录制产物'
+    const replaySummary = isFrozenConfig
+      ? `手写冻结配置（非模型） · 生成于 ${replayCache?.meta?.generatedAt ?? '(未记录)'}`
+      : `${replayCache?.meta?.model ?? '(未知模型)'} · 录制于 ${replayCache?.meta?.generatedAt ?? '(未记录)'}`
     while (attempt <= maxAttempts && !validatedConfig) {
       checkAborted(opts.signal)
       const reqStart = Date.now()
@@ -758,15 +768,15 @@ export async function mcpFlow(
         startedAt: reqStart,
         kind: 'ai_request',
         title: opts.replay
-          ? `replay（录制产物${opts.replay.meta?.caseId ? `: ${opts.replay.meta.caseId}` : ''}）`
+          ? `replay（${replayLabel}${opts.replay.meta?.caseId ? `: ${opts.replay.meta.caseId}` : ''}）`
           : attempt === 0
             ? 'OpenAI chat/completions'
             : 'OpenAI chat/completions (retry)',
         summary: opts.replay
-          ? `${opts.replay.meta?.model ?? '(未知模型)'} · 录制于 ${opts.replay.meta?.generatedAt ?? '(未记录)'}`
+          ? replaySummary
           : `${messages.length} messages · model=${opts.ai!.model}`,
         input: opts.replay
-          ? { caseId: opts.replay.meta?.caseId, model: opts.replay.meta?.model }
+          ? { caseId: opts.replay.meta?.caseId, model: opts.replay.meta?.model, origin: opts.replay.meta?.origin }
           : { model: opts.ai!.model, messageCount: messages.length },
         status: attempt === 0 ? 'success' : 'retry',
       })
@@ -868,7 +878,7 @@ export async function mcpFlow(
     if (!validatedConfig && !fragmentRun) {
       // 回放失败的原因与模型无关：说清楚「这段录像本身没过校验」，别让用户以为是网络问题。
       aiFailure ??= opts.replay
-        ? '录制产物未通过 StructuredCrudConfigSchema 校验'
+        ? `${opts.replay.meta?.origin === 'config' ? '冻结配置' : '录制产物'}未通过 StructuredCrudConfigSchema 校验`
         : '模型两次输出都未通过 StructuredCrudConfigSchema 校验'
     }
   }
