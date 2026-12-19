@@ -1081,3 +1081,11 @@ crudRef.value.openDialog('edit', { id: 1, name: '张三' })
 // 关闭弹窗
 crudRef.value.closeDialog('edit')
 ```
+
+## 安全边界：函数字符串就是代码
+
+- `formatter` / `render` / 按钮 `click` / `onConfirm` 等字段里的**函数源码**会被生成器原样拼进产物（只做语法检查），最终在宿主应用里执行；它不是 JSON 数据，也没有 AST 白名单或运行时沙箱。
+- 只把**可信配置**交给这些字段：不要把来自不受信第三方、多租户或公开表单的字符串直接写入 `formatter` / `render` / `click`。AI 生成的配置也应当作「待审代码」而不是纯数据。
+- 声明式字段（`prop`、`label`、列/查询/表单配置、`hidden` 布尔、校验规则等）是数据；JSON 表达式 DSL 只经白名单算子求值，不使用 `eval` / `new Function`。
+- `verify_artifact`（MCP 工具）只校验文件结构、安全相对路径、`target`/`mode`、SFC 结构与宿主 `compileLog` 错误签名；它**不是**安全审计，也不证明配置语义或运行结果正确。
+- 完整事实与决策见仓库 `docs/internal/security-boundaries-2026-12-19.md`（维护者文档，不随站点发布）。
