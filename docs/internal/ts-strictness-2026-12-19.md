@@ -37,3 +37,9 @@
 - `noUncheckedIndexedAccess` / `exactOptionalPropertyTypes` 暂不评估（会大面积改动既有代码，收益/噪音比待测）。
 - 统一 `FormItemOption`（core ↔ vue3/renderers）以去掉本轮的类型边界 `as any`。
 - 对 `actions-detail-parity` 的并发稳定性做一次复现/隔离评估。
+
+## 追加尝试（2026-12-20，已回退）
+- **`FormItemOption` 统一（尝试 1）**：把 vue3 的 `isHidden` 函数第三参从 Element Plus `FormProps` 改为与 core/vue2 一致的 `unknown`（并去掉 `use-form-request`/`es-form` 的跨边界 `as any`）。结果：`vue-tsc` 仍报 3 处 —— `FormItemOption` 的 `isHidden` 函数参数里 `item` 互指 core/vue3 两端类型，递归结构仍不相等（还涉及 `render`/其它字段的类型别名差异）。**已回退**（保留原 `FormProps` 与 3 处边界 cast；strict 仍通过）。
+  - 结论：真正的统一需要让 vue3 **复用 core 的 `FormItemOption`**（或抽出 `@es-plus/shared` 的类型层），而不是只对齐一个字段；这会影响三端公开类型，需单独评估/可能 minor。
+- **`noUncheckedIndexedAccess` 测量**：`tsc` 下 core **156** 错、shared **150** 错；vue3 `tsc` 1 错但 `vue-tsc -p tsconfig.build.json` 6+ 处（es-form 分组可能 undefined ×2、formItem 派生类型、column-item 字符串索引、vxe-engine 可能 undefined）。**未启用**；先处理 core/shared 的索引访问（或先只在无错误的新代码启用），vue3 的 6 处可随 `FormItemOption` 统一一起做。
+- **`actions-detail-parity`**：本轮未再复现全量失败；仍保留「首跑失败/复跑通过」记录，建议在 CI 出现时再隔离（或把该 spec 的共享状态显式 reset）。
