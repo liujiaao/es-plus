@@ -303,10 +303,16 @@ const mountDemos = () => {
     // Avoid double-mounting the same placeholder
     if (el.dataset.demoMounted === '1') return
     el.dataset.demoMounted = '1'
+    // 2026-12-19：<demo title/description> 透传（DemoBlock 早已支持这两个 prop；
+    // 空值时保持既有 name 兜底，不改变旧行为）。
+    const extraProps = {
+      ...(el.dataset.demoTitle ? { title: el.dataset.demoTitle } : {}),
+      ...(el.dataset.demoDesc ? { description: el.dataset.demoDesc } : {}),
+    }
     // 示例子应用自成一条 provide 链：主应用根上的 <el-config-provider size="small"> 到不了
     // 这里，少了它示例里的按钮/输入框会从 small 变回默认尺寸（与正文的观感对不上）。
     const app = createApp({
-      render: () => h(ElConfigProvider, { size: 'small' }, () => h(DemoBlock, { name })),
+      render: () => h(ElConfigProvider, { size: 'small' }, () => h(DemoBlock, { name, ...extraProps })),
     })
     installAppPlugins(app)
     app.mount(el)

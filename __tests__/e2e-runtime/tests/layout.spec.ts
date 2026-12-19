@@ -409,3 +409,15 @@ test('搜索索引加载失败：面板内可见提示与重试，重试后仍�
   await reopened.getByRole('combobox').fill('表单')
   await expect(reopened.getByRole('listbox', { name: '搜索结果' })).toBeVisible({ timeout: 20_000 })
 })
+
+// 2026-12-19：permission-i18n 的 <demo name title description /> 曾被渲染器漏掉（输出裸 <demo>）。
+// 锁住：占位存在、页面不出现裸标签、title/description 透传到 CodePlayground。
+test('permission-i18n：带 title/description 的 <demo> 正常挂载并显示标题与说明', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize(DESKTOP)
+  await gotoApp(page, '/#/guide/permission-i18n')
+  await expect(page.locator('.demo-block-placeholder')).toHaveCount(1, { timeout: 20_000 })
+  await expect(page.locator('.doc-content')).not.toContainText('<demo')
+  await expect(page.getByText('运行期切换内置文案').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('切换语言后，已挂载表格的空态文案直接变化').first()).toBeVisible({ timeout: 20_000 })
+})
