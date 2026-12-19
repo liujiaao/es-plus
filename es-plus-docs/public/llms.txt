@@ -14,6 +14,7 @@
 - [安装](https://main.esplus-ai.com/md/guide/installation.md): ES-Plus 在 npm 上以多包形式发布。根据使用的 Vue 版本选择对应渲染层：
 - [Installation (English)](https://main.esplus-ai.com/md/guide/installation.en.md): ES-Plus is published on npm as multiple packages. Pick the render target that matches your Vue version:
 - [使用](https://main.esplus-ai.com/md/guide/usage.md): ES-Plus 提供两种写法，它们写的是同一份配置：
+- [Global Config (English)](https://main.esplus-ai.com/md/guide/usage.en.md): ES-Plus offers two ways to write it; they write the same configuration:
 - [整页 CRUD（EsCrudPage）](https://main.esplus-ai.com/md/guide/crud-page.md): EsCrudPage 是基于 EsTable + EsForm + useDialog 封装的高级组件，通过一份 JSON Schema 即可生成完整的查询表单 + 数据表格 + 多弹窗交互页面。
 - [Vue 2 指南](https://main.esplus-ai.com/md/guide/vue2.md): @es-plus/vue2 是 ES-Plus 的 Vue 2 + Element UI 渲染层，与 Vue 3 版（@es-plus/vue3）共用同一份 JSON 配置 schema。本文聚焦 Vue 2 特有的安装、用法、差异与限制。
 - [Vue 2 Guide (English)](https://main.esplus-ai.com/md/guide/vue2.en.md): ES-Plus ships a Vue 2 + Element UI render target that consumes the same JSON config as the Vue 3 build. Migrate your stack at your own pace — your columns, for…
@@ -22,6 +23,7 @@
 - [MCP Server](https://main.esplus-ai.com/md/guide/mcp-server.md): @es-plus/mcp-server 是 ES-Plus 官方的 MCP (Model Context Protocol) Server，让 AI 编码工具一行配置即可获得 @es-plus/vue3 的 CRUD 页面生成能力。
 - [MCP Server (English)](https://main.esplus-ai.com/md/guide/mcp-server.en.md): @es-plus/mcp-server is the official ES-Plus MCP (Model Context Protocol) server. Drop one config block into your AI coding tool and it gains accurate, schema-d…
 - [CLI 工具](https://main.esplus-ai.com/md/guide/cli.md): @es-plus/cli 是 ES-Plus 官方命令行工具，支持从自然语言生成 CRUD 页面、校验 JSON 配置、快速生成页面脚手架。
+- [CLI (English)](https://main.esplus-ai.com/md/guide/cli.en.md): @es-plus/cli is the official ES-Plus command-line tool. It generates CRUD pages from natural language, validates JSON configs, and quickly scaffolds pages.
 - [权限与国际化](https://main.esplus-ai.com/md/guide/permission-i18n.md): @es-plus/vue3 内置了按钮级权限控制和 i18n 国际化支持，通过插件安装时注入配置即可全局生效。
 - [Permissions & i18n (English)](https://main.esplus-ai.com/md/guide/permission-i18n.en.md): @es-plus/vue3 ships with button-level permission control and i18n support. Both take effect globally once the configuration is injected at plugin install time.
 - [IDE 配置自动补全](https://main.esplus-ai.com/md/guide/schema-setup.md): ES-Plus 公开了 formItemList 与 columns 的 JSON Schema，配置到 IDE 后，写表单/表格的 JSON 配置时可以获得：✨ 字段名/类型补全；⚠️ 错误属性即时高亮
@@ -40,6 +42,7 @@
 - [Vue 2 支持周期](https://main.esplus-ai.com/md/guide/vue2-eol.md): Vue 2 已于 2023-12-31 停止官方维护。这是一个既定事实，它决定的是「新项目该不该从 Vue 2 起步」，不决定「存量项目能不能继续用 ES-Plus 的 Vue 2 渲染端」。这一页把两件事分开说清：仓库现在实际支持什么（可验证），以及为什么仍然这么做（代价也写出来）。
 - [Vue 2 Support Window (English)](https://main.esplus-ai.com/md/guide/vue2-eol.en.md): Vue 2 reached the end of official maintenance on 2023-12-31. That is a settled fact. It determines whether new projects should start on Vue 2 — not whether exi…
 - [贡献指南](https://main.esplus-ai.com/md/guide/contributing.md): 这份页面是 CONTRIBUTING.md 的站点版：本地开发、提交前必须跑什么、加一篇文档要改哪几处。仓库根目录那份是权威版本，两者冲突时以它为准。
+- [Contributing (English)](https://main.esplus-ai.com/md/guide/contributing.en.md): This page is the site edition of CONTRIBUTING.md: local development, what must run before you submit, and which places to touch when adding a doc. The copy in …
 - [实战配方](https://main.esplus-ai.com/md/guide/recipes.md): 十个可以直接抄的配方：每个都给出什么时候用、最小可用配置、常见错误、上线前要改什么。 配方里的配置都是 StructuredCrudConfig（或组合/补丁 API）的真实形状 —— 可直接喂 generateFromConfig / generate_scene，也可作为 es-plus patch 的基底。
 - [Recipes (English)](https://main.esplus-ai.com/md/guide/recipes.en.md): Ten recipes you can copy directly: each gives when to use it, the minimal working config, common mistakes, and what to change before going live. The configs in…
 - [上线检查清单](https://main.esplus-ai.com/md/guide/go-live-checklist.md): 这份清单回答一个问题：我们的项目用 ES-Plus 写完、准备上线了，有没有漏配的东西？ 每一项都写明「不配会怎样」，以及「怎么自查」。全部配完，再上线。

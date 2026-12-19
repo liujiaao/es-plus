@@ -53,6 +53,9 @@ import schemaSetupEnMd from '@/docs/schema-setup.en.md?raw'
 import permissionI18nEnMd from '@/docs/permission-i18n.en.md?raw'
 import benchmarkEnMd from '@/docs/benchmark.en.md?raw'
 import recipesEnMd from '@/docs/recipes.en.md?raw'
+import usageEnMd from '@/docs/usage.en.md?raw'
+import cliEnMd from '@/docs/cli.en.md?raw'
+import contributingEnMd from '@/docs/contributing.en.md?raw'
 // 英文迁移指南：单源是根 docs/migrate-v1.4.md（由 sync-docs.mjs 镜像）。
 // 文件名保持历史命名，但它是 migration 的英文正文，不是独立页面。
 import migrationEnMd from '@/docs/migrate-v1.4.md?raw'
@@ -100,6 +103,9 @@ const CONTENT_EN: Record<string, string> = {
   'permission-i18n': permissionI18nEnMd,
   'benchmark': benchmarkEnMd,
   'recipes': recipesEnMd,
+  'usage': usageEnMd,
+  'cli': cliEnMd,
+  'contributing': contributingEnMd,
 }
 
 export type DocEntry = { title: string; content: string; titleEn?: string; contentEn?: string }
