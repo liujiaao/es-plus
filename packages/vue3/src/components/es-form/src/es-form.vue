@@ -348,9 +348,8 @@ const formInstance = ref<Record<string, unknown>>({})
  * 容器内部单独计算，因此嵌套块的列宽不会被顶层字段的 auto-span 拉平。
  */
 const flattenRows = (items: FormItemOption[]): FormItemOption[] =>
-  // 类型层：vue3 的 FormItemOption 与 core 的 FormItemOption 在 isHidden 上历史漂移
-  //（运行时结构一致；P2 strict 收口记录在 docs/internal/ts-strictness-2026-12-19.md）
-  flattenFormItems((items || []) as any, calculateAutoSpan) as unknown as FormItemOption[]
+  // 2026-12-20：FormItemOption 统一为 core 单源，无需跨边界 cast。
+  flattenFormItems(items || [], calculateAutoSpan) as unknown as FormItemOption[]
 
 const formItemRowsList = ref<FormItemOption[]>(flattenRows(props.formItemList))
 
@@ -487,7 +486,7 @@ const formItemListFilter = computed(() => {
   // auto-span 算法统一走 core 单源（见 core/src/field-resolver.ts calculateAutoSpan）。
   // 标题行（整行）与子字段（span 已由容器内部算好）不参与顶层的 auto-span。
   const autoSpan = calculateAutoSpan(
-    pruned.filter((it) => !isNestedFormHead(it) && !isNestedFormChild(it)) as any
+    pruned.filter((it) => !isNestedFormHead(it) && !isNestedFormChild(it))
   )
 
   return pruned.map((it) => ({ ...it, span: it.span || autoSpan })) as (FormItemOption & { span: number; dataOptions: Array<{ label: string; value: unknown }> })[]

@@ -55,7 +55,8 @@
 - **adapter 图标行为**：合法未注册图标从「同步」变「首次异步」；发布说明需写清；若要求完全同步，宿主可 `registerAntdIcons({...)` 预注册。
 - **changeset 类型**：adapter minor vs patch 取决于是否把 `registerAntdIcons` 视为新增公开 API（建议 minor）；vue2/vue3 纯类型修复建议 patch。
 - **版本矩阵/站点声明**：adapter 若到 1.7.0，站点「当前版本」/横幅/README 需与 `release-state` 同步；这是发布日的主要机械工作。
-- **未做但可随下次**：`FormItemOption` 统一、`noUncheckedIndexedAccess`（core 156 / shared 150 / vue3 vue-tsc 6+ 错误，暂不启用）、`crud-page`/`changelog` 英文、`/en/`+hreflang SSG spike、真实 `origin=ai` 组合、组合信封 SHA-256、EdgeOne 软 404、Social preview。
+- **已补（2026-12-20）**：`FormItemOption` 统一为 core 单源（vue3 别名）；vue3 的 changeset 说明应包含「公开类型 FormItemOption 现与 core 同一类型」；`bundled/*.d.ts` 已重生成。
+- **未做但可随下次**：`noUncheckedIndexedAccess`（core 156 / shared 150 / vue3 vue-tsc 6+ 错误，暂不启用）、`crud-page`/`changelog` 英文、`/en/`+hreflang SSG spike、真实 `origin=ai` 组合、组合信封 SHA-256、EdgeOne 软 404、Social preview。
 
 ## 5. 立即下一步（建议）
 - 先解决 eval 密钥/刷新（或确认可接受窗口）；在此之前不动 release-state、不加 changeset（避免 CI 因 `pendingChangesets`/状态不一致变红）。

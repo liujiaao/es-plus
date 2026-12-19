@@ -140,6 +140,20 @@ function interfaceBody(src, name, label) {
 
 /** 某个接口里的 `dataOptions?:` 必须引用权威类型，不得是内联字面量。 */
 function expectRef(file, src, iface, expectedType = 'FormDataOption[]') {
+  // 2026-12-20：FormItemOption 改为 core 单源别名（`export type FormItemOption = CoreFormItemOption`
+  // 且从 '@es-plus/core' 导入）—— 此时 dataOptions 形状由 core 定义，本文件不再重复声明；
+  // 第 3 节已对 core 的 FormItemOption 做过同一断言，这里只需确认别名确实指向 core。
+  const alias = new RegExp(`export\\s+type\\s+${iface}\\s*=\\s*([A-Za-z0-9_$]+)`).exec(src)
+  if (alias) {
+    const local = alias[1]
+    const importedFromCore =
+      new RegExp(`\\b${iface}\\s+as\\s+${local}\\b[^}]*\\}\\s*from\\s*['"]@es-plus\\/core['"]`).test(src) ||
+      new RegExp(`import\\s+(?:type\\s+)?\\{[^}]*\\b${iface}\\s+as\\s+${local}\\b[^}]*\\}\\s*from\\s*['"]@es-plus\\/core['"]`).test(src)
+    if (importedFromCore) {
+      report.ok(`${file} · ${iface} 复用 core 定义（别名 ${local}；dataOptions 形状由 core 守卫检查）`)
+      return
+    }
+  }
   const body = interfaceBody(src, iface, `${file} · ${iface}`)
   if (body === null) return
   const m = body.match(/^ {2}dataOptions\?: (.+)$/m)

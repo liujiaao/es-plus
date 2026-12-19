@@ -1,7 +1,8 @@
 import type { VNode, RenderFunction } from 'vue'
-import type { FormItemProps, FormProps, ButtonProps } from 'element-plus'
+import type { FormItemProps, ButtonProps } from 'element-plus'
 import type {
   ListenToCallBack as CoreListenToCallBack,
+  FormItemOption as CoreFormItemOption,
   FormDataOption,
   TableColumnDataOption,
   ColumnFilterMode,
@@ -111,98 +112,9 @@ export interface FieldReaction {
   fulfill: FieldReactionFulfill
 }
 
-export interface FormItemOption {
-  prop: string
-  label: string
-  labelKey?: string
-  formtype?: 'Input' | 'InputNumber' | 'Select' | 'DatePicker' | 'TimePicker' | 'Slider' | 'ColorPicker' | 'Transfer' | 'Cascader' | 'TreeSelect' | 'Autocomplete' | 'Radio' | 'Checkbox' | 'Switch' | 'Rate' | 'Upload'
-  span?: number
-  /** 分组键（P1-3）：与 `layoutFormProps.layout.groups[].key` 对应 */
-  group?: string
-  /**
-   * 嵌套对象字段（P1-3 第二期，只支持一层）：本字段成为整行标题，子字段渲染在其下。
-   * 子字段 prop 为相对路径时自动拼成 `<父 prop>.<子 prop>`；容器自身不绑定数据。
-   * 摊平规则见 core `flattenFormItems`。
-   */
-  children?: FormItemOption[]
-  /** Shortcut: auto-injected into attrs.placeholder */
-  placeholder?: string
-  /** 详情模式（EsForm mode="detail"）下空值的展示文本，默认 '-' */
-  emptyPlaceholder?: string
-  /** Shortcut: auto-injected into attrs.clearable */
-  clearable?: boolean
-  /** Shortcut: auto-injected into attrs.filterable (Select/Cascader searchable) */
-  filterable?: boolean
-  /** Shortcut: auto-injected into attrs.disabled */
-  disabled?: boolean
-  attrs?: Record<string, unknown>
-  /**
-   * 透传给输入控件的组件 props。
-   * - 与 `attrs` 的区别：`props` 是组件声明 props，`attrs` 是宽松透传
-   * - Vue 3 适配器中 `props` 与 `attrs` 会被合并后一起透传给 Element Plus 组件
-   * - 兼容 es-eui 既有约定（formItemList 中可同时使用 attrs / props）
-   */
-  props?: Record<string, unknown>
-  /**
-   * 透传给输入控件的事件监听器。
-   * 键名用组件事件名（如 `change`、`update:modelValue`），适配器会转换成 Vue 3
-   * `h()` 需要的 `onXxx` 形式；已写成 `onXxx` 的键名原样透传。
-   */
-  on?: Record<string, unknown>
-  dataOptions?: FormDataOption[]
-  /**
-   * 动态显隐判断：返回 true 表示**隐藏**该字段。
-   *
-   * - 函数形态：原生用法
-   * - 声明式形态：单条件或条件数组（AND，纯 JSON），由 core `normalizeFormItem`
-   *   在运行时编译为函数 —— 故渲染层只需照旧调用 `isHidden`
-   */
-  isHidden?:
-    | FieldHiddenCondition
-    | FieldHiddenCondition[]
-    | FieldHiddenExpr
-    | ((model: Record<string, unknown>, item: FormItemOption, formProps: FormProps) => boolean)
-  /** 字段联动（AI-07）：声明式规则数组，纯 JSON、无回调；由 core `reactions.ts` 求值。 */
-  reactions?: FieldReaction[]
-  render?: (h: RenderFunction, model: Record<string, unknown>, ctx: { row: FormItemOption; index: number }) => VNode | string
-  apiParams?: ApiParams
-  /** Whether to auto-load API data on init, default true; set false to load manually via formItmeRequestInstance */
-  isInitRun?: boolean
-  callOptionListFormat?: (data: unknown[]) => unknown[]
-  /** Custom HTTP request method override */
-  httpRequest?: (params: Record<string, unknown>) => Promise<unknown>
-  /**
-   * Callback mapping. Supports readable names (recommended) and legacy abbreviations:
-   * - responseTransform (recommended) / crtn (deprecated)
-   * - beforeRequest (recommended) / brcb (deprecated)
-   * - afterResponse (recommended) / qrcb (deprecated)
-   */
-  listenToCallBack?: CoreListenToCallBack | Record<string, (params: unknown) => unknown>
-  components?: Record<string, unknown>
-  /**
-   * 表单项是否必填（与 rules 二选一）
-   * 与 `formItemOptions.required` 同时存在时，**`formItemOptions` 优先**
-   */
-  required?: boolean
-  /**
-   * 校验规则（透传给 el-form-item 的 rules）
-   * 与 form 级 rules 是叠加关系（本字段规则在前，消息优先）；
-   * 与 `formItemOptions.rules` 同时存在时，**`formItemOptions` 优先**
-   */
-  rules?: Array<Record<string, unknown>>
-  /**
-   * 表单项布局配置（透传给 el-form-item）
-   * 其中的 `required` / `rules` 优先于本类型上的同名字段
-   */
-  formItemOptions?: Record<string, unknown>
-  width?: number | string
-  /**
-   * 字段级权限编码（配合全局 `permission` 函数过滤）：无权限时整个表单项不渲染
-   * （在 es-form 的 `formItemListFilter` 里与 `isHidden` 同层过滤）。
-   */
-  permissionValue?: string
-  [key: string]: unknown
-}
+// 2026-12-20：FormItemOption 单一真源 = core（旧 vue3 副本与 core 30 个字段同名但 isHidden/render 等类型漂移，
+// 导致 strict 下三处跨边界 cast；合并后 vue3 与 vue2/antdv 共用同一类型）。
+export type FormItemOption = CoreFormItemOption
 
 export interface ApiParams {
   url: string

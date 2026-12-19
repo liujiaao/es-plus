@@ -444,6 +444,30 @@ function hasDecl(src, name) {
 }
 
 /**
+ * 2026-12-20：识别「从 @es-plus/core 导入并改名后再导出」的别名，例如
+ *   import type { FormItemOption as CoreFormItemOption } from '@es-plus/core'
+ *   export type FormItemOption = CoreFormItemOption
+ * 这在语义上就是「复用 core 的那一份」（viaCore）；旧解析只看 alias 文本，会误判成端特化。
+ * 仅当本地名映射到的 core 原名与本类型同名时返回，避免把 A 类型错配成 B 的 coreInfo。
+ */
+function resolveCoreAlias(src, name) {
+  const alias = aliasBody(src, name)
+  if (!alias || !/^[A-Za-z0-9_$]+$/.test(alias)) return null
+  const importRe = /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"]@es-plus\/core['"]/g
+  for (const m of src.matchAll(importRe)) {
+    for (const raw of m[1].split(',')) {
+      const item = raw.trim().replace(/^type\s+/, '')
+      if (!item) continue
+      const parts = item.split(/\s+as\s+/)
+      const orig = (parts[0] || '').trim()
+      const local = (parts[1] || parts[0] || '').trim()
+      if (local === alias && orig === name) return alias
+    }
+  }
+  return null
+}
+
+/**
  * 解析某个渲染器实际导出的 `name` 的类型成员 —— 跟着 index.ts 的 `from` 走一跳到两跳。
  *
  * 返回 `{ members, where, declExists }`：
@@ -501,6 +525,7 @@ function rendererMembers(r, name, coreInfo) {
     if (!file) return null
     const src = stripComments(readFileSync(file, 'utf-8'))
     if (hasDecl(src, name)) {
+      if (resolveCoreAlias(src, name)) return viaCore(`@es-plus/core（经 ${rel(file)} 别名 ${name}）`)
       return {
         members: declMembers(src, name),
         alias: aliasBody(src, name),
@@ -519,6 +544,7 @@ function rendererMembers(r, name, coreInfo) {
         if (!f2) continue
         const src2 = stripComments(readFileSync(f2, 'utf-8'))
         if (hasDecl(src2, name)) {
+          if (resolveCoreAlias(src2, name)) return viaCore(`@es-plus/core（经 ${rel(f2)} 别名 ${name}）`)
           return {
             members: declMembers(src2, name),
             alias: aliasBody(src2, name),
