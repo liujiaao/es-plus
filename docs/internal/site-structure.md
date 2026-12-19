@@ -90,6 +90,8 @@ es-eui.staticPages = 39
 | `check:site-pages` | 8 个页面族 × 3 站：存在 / 路由可达 / 模板非空壳 / 共享数据被 import |
 | `check:home-identity` | 三站首屏写明本站渲染端与包名，且不出现另两端的包名 |
 | `check:site-shells` / `check:subsites-llms` / `check:subsite-docs` | 静态外壳、子站 llms.txt、子站内容页均与单源同步 |
+
+**静态层契约（2026-12-19）**：`scripts/lib/route-contract.mjs` 从注册表派生 30 篇预渲染文章页 —— 它们才是**路径 canonical**（`gen-prerender` 生成真实正文）；其余静态路由（含 `/guide/composition` 等静态 Vue 页）是 **hash canonical**，构建钩子（Vite `closeBundle` / es-eui build 末尾）生成 `noindex,follow` 的跳转壳；`llms.txt` 的站点页链接用 hash、内容走 `/md/` 镜像；`sitemap`/`site-seo`/`json-ld`/`shells`/`llms` 共用同一契约。`deploy-docs` 在部署前生成并校验 shells，避免“CI 单独验壳、部署却没有壳”。
 | `check:feature-coverage` | 三站案例台账与磁盘一致 |
 
 > 骨架变更以本文档为单一真源：**先改骨架 → 再改三站 → 最后更新本文档的事实块**，
