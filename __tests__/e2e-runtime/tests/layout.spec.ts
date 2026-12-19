@@ -295,3 +295,117 @@ test('首页首屏写明本站渲染端与安装命令，底部有适用/不适�
   expect(yes, '「适合」组没有条目').toBeGreaterThanOrEqual(3)
   expect(no, '「不适合」组没有条目 —— 只讲优点会误导选型').toBeGreaterThanOrEqual(3)
 })
+
+// M-08：组件文档面包屑的中间层此前是 <span>，点不回组件总览；现在必须是真链接。
+test('M-08：组件文档面包屑中间层「组件文档」可点回组件总览', async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await gotoApp(page, '/#/components/es-form')
+  const crumb = page.locator('.es-doc-crumbs a').filter({ hasText: '组件文档' })
+  await expect(crumb).toHaveCount(1)
+  await expect(crumb).toHaveAttribute('href', '#/components')
+  await crumb.click()
+  await expect(page).toHaveURL(/#\/components$/)
+  await expect(page.locator('.components-index-page')).toBeVisible()
+})
+
+// P1-6：导航当前页链接必须带 aria-current="page"，且只加在当前路由激活项上。
+test('导航可访问性：当前页链接带 aria-current="page"，其余导航项不冒充当前页', async ({ page }) => {
+  await page.setViewportSize(DESKTOP)
+  await gotoApp(page, '/#/demos/crud')
+
+  // 顶栏「整页 CRUD」与侧栏「完整示例」都指向当前路径
+  const topCurrent = page.locator('.header-nav .nav-item.router-link-active')
+  await expect(topCurrent).toHaveCount(1)
+  await expect(topCurrent).toHaveAttribute('aria-current', 'page')
+  const sideCurrent = page.locator('.app-sidebar .nav-link.router-link-active').filter({ hasText: '完整示例' })
+  await expect(sideCurrent).toHaveCount(1)
+  await expect(sideCurrent).toHaveAttribute('aria-current', 'page')
+
+  // 只对激活项：其余导航项不得带 aria-current
+  await expect(page.locator('.header-nav a[aria-current]:not(.router-link-active)')).toHaveCount(0)
+  await expect(page.locator('.app-sidebar a[aria-current]:not(.router-link-active)')).toHaveCount(0)
+})
+
+// P1-6：搜索面板的读屏语义与键盘可达（dialog 名、listbox/option、快捷入口是真按钮、Esc 关闭）。
+test('搜索可访问性：dialog 有可访问名，快捷入口可 Tab 聚焦，结果 listbox/option 可上下键与 Esc 关闭', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize(DESKTOP)
+  await gotoApp(page, '/#/components/es-form')
+
+  await page.locator('.search-btn').click()
+  const dialog = page.getByRole('dialog', { name: '搜索文档' })
+  await expect(dialog).toBeVisible()
+  const input = dialog.getByRole('combobox')
+  await expect(input).toBeFocused()
+
+  // 快捷入口必须是真按钮：Tab 一站的落点就是它（此前是 @click 的 div，键盘到不了）
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.quick-link').first()).toBeFocused()
+  const quickTags = await page.locator('.quick-link').evaluateAll((els) => els.map((el) => el.tagName))
+  expect(quickTags.length).toBeGreaterThan(0)
+  expect(quickTags.every((t) => t === 'BUTTON'), '快捷入口里仍有不可聚焦的非按钮元素').toBe(true)
+
+  // 输入查询：结果区是 listbox + option，选中项随方向键移动
+  await input.focus()
+  await input.fill('表单')
+  const listbox = dialog.getByRole('listbox', { name: '搜索结果' })
+  await expect(listbox).toBeVisible({ timeout: 20_000 })
+  const options = listbox.getByRole('option')
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowDown')
+  await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(options.first()).toHaveAttribute('aria-selected', 'false')
+
+  // Esc 关闭面板（输入框/快捷入口/结果项的键盘用户都能退出）
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+})
+
+// P1-6：正文惰性 chunk 加载失败时不能留白页，要可见错误态 + 重试（且重试真的能恢复）。
+test('指南正文加载失败：可见错误态与重试按钮，重试成功后恢复正文', async ({ page }) => {
+  test.setTimeout(60_000)
+  let fail = true
+  await page.route('**/src/docs/installation.md*', (route) => {
+    if (fail) return route.abort()
+    return route.continue()
+  })
+  await gotoApp(page, '/#/guide/installation')
+  const errorBox = page.locator('[data-testid="doc-load-error"]')
+  await expect(errorBox).toBeVisible({ timeout: 20_000 })
+  await expect(errorBox).toContainText('正文加载失败')
+
+  fail = false
+  // 失败的动态 import 会被浏览器缓存，重试走整页刷新（同一路径/标题）。
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.locator('[data-testid="doc-retry"]').click(),
+  ])
+  await expect(errorBox).toHaveCount(0)
+  await expect(page.locator('.doc-content .markdown-content')).toContainText('安装', { timeout: 20_000 })
+})
+
+// P1-6：搜索索引 chunk 加载失败时给出可感知提示 + 重试，不静默退化成「没有结果」。
+test('搜索索引加载失败：面板内可见提示与重试，重试后仍能搜出结果', async ({ page }) => {
+  test.setTimeout(60_000)
+  let fail = true
+  await page.route('**/src/utils/search-engine.ts*', (route) => {
+    if (fail) return route.abort()
+    return route.continue()
+  })
+  await gotoApp(page, '/#/components/es-form')
+  await page.locator('.search-btn').click()
+  const dialog = page.getByRole('dialog', { name: '搜索文档' })
+  const errorBox = dialog.locator('[data-testid="search-index-error"]')
+  await expect(errorBox).toBeVisible({ timeout: 20_000 })
+
+  fail = false
+  // 同样整页刷新重试；回来后重新打开搜索，索引 chunk 重新请求。
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    dialog.locator('[data-testid="search-index-retry"]').click(),
+  ])
+  await page.locator('.search-btn').click()
+  const reopened = page.getByRole('dialog', { name: '搜索文档' })
+  await reopened.getByRole('combobox').fill('表单')
+  await expect(reopened.getByRole('listbox', { name: '搜索结果' })).toBeVisible({ timeout: 20_000 })
+})

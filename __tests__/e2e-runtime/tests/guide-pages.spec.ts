@@ -222,8 +222,9 @@ test('能力地图：37 行与单源 JSON 对齐，状态徽章、证据与链�
   await gotoApp(page, '/#/capabilities')
 
   await expect(page).toHaveTitle(/能力地图/)
-  // P1 复审批：默认按第一域展示（拆域分页），先切「全部」再断言 37 行全量
-  await page.locator('[data-testid="cap-domain-all"]').click()
+  // M-05：默认就是「全部」—— 首屏直接展示 37 行，不再按首个域预筛、也不显示「重置筛选」。
+  await expect(page.locator('[data-testid="cap-domain-all"]')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('[data-testid="cap-reset"]')).toHaveCount(0)
   await expect(page.locator('[data-testid="capabilities-title"]')).toHaveText('能力地图')
 
   const rowLocator = page.locator('[data-testid="cap-row"]')
@@ -313,10 +314,13 @@ test('能力地图：域 / 状态筛选与搜索真的生效，且与 JSON 计�
   const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-id')).sort())
   expect(ids).toEqual(expectedSearch.map((r) => r.id).sort())
 
-  // 重置：回到全量
+  // 重置：回到全量（默认「全部」不算筛选，重置按钮随之隐藏）
+  await expect(page.locator('[data-testid="cap-reset"]')).toBeVisible()
   await page.locator('[data-testid="cap-reset"]').click()
   await expect(rows).toHaveCount(CAPABILITY_MAP.rows.length)
   await expect(page.locator('[data-testid="cap-search"]')).toHaveValue('')
+  await expect(page.locator('[data-testid="cap-reset"]')).toHaveCount(0)
+  await expect(page.locator('[data-testid="cap-domain-all"]')).toHaveAttribute('aria-pressed', 'true')
 
   // 状态筛选：明确不支持
   await page.locator('[data-testid="cap-status-not-supported"]').click()

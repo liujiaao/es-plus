@@ -32,7 +32,17 @@
         v-else-if="entry && entry.replay === 'composition-plan'"
         :description="`composition 案例「${entry.title || caseId}」的产物未登记（登记表里没有 ${caseId}）`"
       />
-      <ai-case-host v-else-if="entry && entry.host?.kind === 'generic'" :key="caseId" :case-id="caseId" />
+      <template v-else-if="entry && entry.host?.kind === 'generic'">
+        <!-- 详情页也给出回放入口：冻结配置可机械重放，直接带 id 回 AI 工坊预选（M-07）。
+             replay=unavailable / handcrafted 不渲染这里（按数据派生，不写死案例名）。 -->
+        <div v-if="entry.replay === 'frozen-config'" class="ai-gallery-detail-actions">
+          <router-link :to="`/ai-crud?replay=${entry.id}`" data-testid="detail-replay-link">
+            <el-button type="primary">回放</el-button>
+          </router-link>
+          <span class="ai-gallery-detail-hint">在 AI 工坊重放这份冻结配置（同一套校验 / 生成 / 预览管线）</span>
+        </div>
+        <ai-case-host :key="caseId" :case-id="caseId" />
+      </template>
       <template v-else-if="entry">
         <div class="ai-gallery-custom" data-testid="gallery-custom-detail">
           <h1 class="ai-gallery-detail-title">{{ entry.title || caseId }}</h1>
@@ -168,8 +178,14 @@
               <router-link :to="item.route">
                 <el-button size="small" type="primary">{{ cardActionLabel(item) }}</el-button>
               </router-link>
-              <router-link v-if="item.replay === 'composition-plan'" :to="item.runRoute">
-                <el-button size="small" data-testid="card-run-link">打开运行页</el-button>
+              <!-- 「可机械重放」徽章必须有可点的入口（M-07）：
+                   frozen-config → /ai-crud?replay=<id>；composition-plan → 已有运行页；
+                   unavailable / handcrafted 不渲染任何回放链接（按 replay 数据派生）。 -->
+              <router-link v-if="item.replay === 'frozen-config'" :to="`/ai-crud?replay=${item.id}`" data-testid="card-replay-link">
+                <el-button size="small">回放</el-button>
+              </router-link>
+              <router-link v-if="item.replay === 'composition-plan'" :to="item.runRoute" data-testid="card-run-link">
+                <el-button size="small">回放（运行页）</el-button>
               </router-link>
               <el-button v-if="item.schema" size="small" @click="download(`${item.id}.json`, item.schema)">
                 下载 schema
@@ -654,13 +670,27 @@ usePageMeta(() => {
 
 .ai-gallery-back {
   font-size: 13px;
-  color: var(--primary-color);
+  color: var(--es-brand-strong);
   text-decoration: none;
 }
 
 .ai-gallery-hint {
   font-size: 12px;
   color: var(--text-color-secondary);
+}
+
+/* 详情页回放入口（冻结配置）：与卡片「回放」同一入口，只是带上了案例 id。 */
+.ai-gallery-detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--es-space-2);
+  margin: var(--es-space-3) 0 var(--es-space-2);
+}
+
+.ai-gallery-detail-hint {
+  font-size: var(--es-text-xs);
+  color: var(--es-text-secondary);
 }
 
 </style>

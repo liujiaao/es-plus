@@ -16,6 +16,15 @@
       <article class="doc-content" :aria-busy="isLoading">
         <!-- <h1 class="doc-title">{{ currentDoc.title }}</h1> -->
         <p v-if="isLoading" class="doc-loading" role="status">{{ t('doc.loading') }}</p>
+        <!-- 加载失败不能再只 console.error 后留一片空白：给可见错误态 + 就地重试。
+             重试能生效的前提是 loadGuide 的缓存不保留 rejected Promise（见 doc-content.ts）。 -->
+        <div v-else-if="loadError" class="doc-load-error" role="alert" data-testid="doc-load-error">
+          <p class="doc-load-error-title">{{ t('doc.loadFailed') }}</p>
+          <p class="doc-load-error-detail"><code>{{ docName }}</code> · {{ loadError }}</p>
+          <button type="button" class="doc-retry" data-testid="doc-retry" @click="retryLoad">
+            {{ t('doc.retry') }}
+          </button>
+        </div>
         <div v-else ref="contentRef" class="markdown-content es-doc-content" v-html="renderedContent"></div>
       </article>
 
@@ -99,22 +108,42 @@ const docName = computed(() => route.params.name as string)
 const isEn = computed(() => locale.value === 'en-US')
 const loaded = ref<({ slug: string } & GuideContent) | null>(null)
 const isLoading = ref(true)
+const loadError = ref<string | null>(null)
 let loadToken = 0
 
-watch([docName, isEn], async ([name, wantEn]) => {
+const loadCurrent = async () => {
+  const name = docName.value
+  const wantEn = isEn.value
   const token = ++loadToken
   isLoading.value = true
+  loadError.value = null
   let data: GuideContent | null = null
   try {
     data = await loadGuide(name, { wantEn })
   } catch (err) {
-    // 注册表与磁盘漂移（guard 会红）时的兜底：至少别把整页打崩
+    if (token !== loadToken) return
+    // 注册表与磁盘漂移 / 网络抖动：不再只 console.error 留白页，给可见错误态与重试（P1-6）。
+    loadError.value = err instanceof Error ? err.message : String(err)
     console.error(`[Doc] 指南正文加载失败：${name}`, err)
+    isLoading.value = false
+    return
   }
   if (token !== loadToken) return
   loaded.value = { slug: name, ...(data ?? { content: '' }) }
   isLoading.value = false
-}, { immediate: true })
+}
+
+const retryLoad = () => {
+  // 失败的动态 import 会被浏览器的模块表记住：同一 URL 再 import 仍会立刻拒绝，
+  // 就地重跑 loadCurrent 不足以恢复。刷新当前路由（路径/标题不变）是最可靠的重试；
+  // 网络恢复后正文 chunk 会重新请求。
+  window.location.reload()
+}
+
+// 正文是一次一篇的惰性 chunk：路由一变就去取那一篇。`token` 防止快速连点时的竞态
+// （先发后到的旧请求不能盖掉新页面）。标题来自 DOC_META，所以加载期间界面不缺信息。
+// 语言切换也要重取：英文站要的是 contentEn，中文站不该为它多下载 48 KB。
+watch([docName, isEn], loadCurrent, { immediate: true })
 
 const currentDoc = computed(() => {
   const meta = DOC_META[docName.value]
@@ -343,6 +372,57 @@ onBeforeUnmount(() => {
 .doc-loading {
   color: var(--text-color-secondary);
   font-size: var(--es-text-sm);
+}
+
+/* 加载失败态：正文位置给出可见原因与重试入口（不是白页，也不是 console 里的秘密）。 */
+.doc-load-error {
+  max-width: var(--es-content-width);
+  padding: var(--es-space-5);
+  border: 1px solid var(--es-border-light);
+  border-left: 4px solid var(--es-danger);
+  border-radius: var(--es-radius-md);
+  background: var(--es-danger-tint);
+  color: var(--es-text-regular);
+}
+
+.doc-load-error-title {
+  margin: 0 0 var(--es-space-2);
+  font-size: var(--es-text-md);
+  font-weight: 600;
+  color: var(--es-danger-text);
+}
+
+.doc-load-error-detail {
+  margin: 0 0 var(--es-space-3);
+  color: var(--es-text-secondary);
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.doc-load-error-detail code {
+  font-family: var(--es-font-mono);
+  font-size: var(--es-text-xs);
+}
+
+.doc-retry {
+  padding: var(--es-space-2) var(--es-space-4);
+  border: 1px solid var(--es-danger);
+  border-radius: var(--es-radius-sm);
+  background: var(--es-bg);
+  color: var(--es-danger-text);
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc-retry:hover {
+  background: var(--es-bg-subtle);
+}
+
+.doc-retry:focus-visible {
+  outline: 2px solid var(--es-link);
+  outline-offset: 2px;
 }
 
 /* 回到顶部 */

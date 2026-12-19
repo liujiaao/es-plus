@@ -102,10 +102,8 @@ test('离线兜底：不配模型也能出整页预览，并如实标注能力�
   // 引擎标签跟**实际走通的路径**：没填 key 就是规则引擎，不是「AI 引擎」
   await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('规则引擎')
 
-  await previewTab(page).click()
+  // M-06：生成/预设成功后自动落到预览 —— 用户点一下预设就能看到成品，不必再手动切标签。
   await expect(page.locator('[data-testid="preview-area"]')).toBeVisible()
-
-  // 离线兜底的边界必须写在页面上（与 CLI 同一实现，只产 CRUD 整页）
   await expect(page.locator('[data-testid="preview-area"]')).toContainText('只生成 CRUD 整页')
 
   // 已知边界来自 shared 的 describeUnrenderedFeatures：virtual + cachePageSelection 两条
@@ -119,11 +117,26 @@ test('离线兜底：不配模型也能出整页预览，并如实标注能力�
   await expect(area.getByText('商品名_1', { exact: true })).toBeVisible()
   await expect(area.getByText('商品名_5', { exact: true })).toBeVisible()
 
+  // 仍可切回 Trace；Trace 顶部保留「查看实时预览」主入口（M-06），点一下即可回到成品。
+  await page.getByRole('tab', { name: 'Trace' }).click()
+  await expect(page.locator('[data-testid="trace-ready"]')).toBeVisible()
+  await page.locator('[data-testid="trace-view-preview"]').click()
+  await expect(page.locator('[data-testid="preview-area"]')).toBeVisible()
+
   // 生成代码同样是两文件：离线 wrapper SFC（含模板）+ schema.ts 数据。
   await page.getByRole('tab', { name: '生成代码' }).click()
   const codePanel = page.getByRole('tabpanel', { name: '生成代码' })
   await expect(codePanel.locator('[data-testid="code-file-switcher"] .el-radio-button')).toHaveCount(2)
-  await expect(codePanel.locator('.code-block')).toContainText('<template>')
+  await expect(codePanel.locator('.code-panel__pre')).toContainText('<template>')
+  // M-06：生成的代码可复制、可下载（复用 CodePanel，不再只能看不能带走）。
+  await expect(codePanel.locator('[data-testid="ai-code-copy"]')).toHaveText('复制')
+  await expect(codePanel.locator('[data-testid="ai-code-download"]')).toHaveText('下载')
+  // 按当前文件名下载（默认第一份是 App.vue）
+  const [codeDl] = await Promise.all([
+    page.waitForEvent('download'),
+    codePanel.locator('[data-testid="ai-code-download"]').click(),
+  ])
+  expect(codeDl.suggestedFilename()).toBe('App.vue')
 })
 
 test('AI 整页：配置里的弹窗真的出现在预览里，点开用的是产物里的标题', async ({ page }) => {
@@ -163,9 +176,9 @@ test('AI 整页：配置里的弹窗真的出现在预览里，点开用的是�
   const codeSwitcher = codePanel.locator('[data-testid="code-file-switcher"]')
   await expect(codeSwitcher).toBeVisible()
   await expect(codeSwitcher.locator('.el-radio-button')).toHaveCount(2)
-  await expect(codePanel.locator('.code-block')).toContainText('<template>')
+  await expect(codePanel.locator('.code-panel__pre')).toContainText('<template>')
   await codeSwitcher.locator('.el-radio-button').filter({ hasText: 'schema.ts' }).click()
-  await expect(codePanel.locator('.code-block')).toContainText('pageSchema')
+  await expect(codePanel.locator('.code-panel__pre')).toContainText('pageSchema')
 
   await previewTab(page).click()
   const area = page.locator('[data-testid="preview-area"]')
@@ -185,7 +198,15 @@ test('AI 整页：配置里的弹窗真的出现在预览里，点开用的是�
 
   // 预览的 JSON 标签同样是产物本身（宿主拿到的就是这一份）
   await page.getByRole('tab', { name: 'JSON 配置' }).click()
-  await expect(page.getByRole('tabpanel', { name: 'JSON 配置' }).locator('pre')).toContainText('"dialogs"')
+  const jsonPanel = page.getByRole('tabpanel', { name: 'JSON 配置' })
+  await expect(jsonPanel.locator('pre')).toContainText('"dialogs"')
+  // M-06：JSON 同样可复制/下载（复用 CodePanel）。
+  await expect(jsonPanel.locator('[data-testid="ai-json-copy"]')).toBeVisible()
+  const [jsonDl] = await Promise.all([
+    page.waitForEvent('download'),
+    jsonPanel.locator('[data-testid="ai-json-download"]').click(),
+  ])
+  expect(jsonDl.suggestedFilename()).toBe('config.json')
 })
 
 test('AI 片段：表格信封渲染成独立表格，而不是塞进整页 CRUD 预览', async ({ page }) => {
@@ -301,12 +322,8 @@ test('AI vxe：engine:vxe 的产物在预览里真的用 vxe 渲染', async ({ p
   await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('AI 引擎')
 
   const area = page.locator('[data-testid="preview-area"]')
-  // 首条结果落定时会把标签强制切回 Trace（runFlow 提交后的 watcher），而 vxe 的按需加载
-  // 让这次落定比打桩响应慢；用「点一次 + 看一眼」的重试避开这次竞争，而不是睡固定时长。
-  await expect(async () => {
-    await previewTab(page).click()
-    await expect(area.locator('.vxe-table')).toBeVisible({ timeout: 1_000 })
-  }).toPass({ timeout: 20_000 })
+  // 生成成功后自动落到预览（M-06）；vxe 在提交前按需加载完，所以预览挂载时就是 vxe 表格。
+  await expect(area.locator('.vxe-table')).toBeVisible({ timeout: 20_000 })
 
   // vxe 真的注册并接手渲染了 —— 不是 EsTable 的「未安装 vxe」降级（那会退回 el-table）
   await expect(area.locator('.el-table')).toHaveCount(0)
@@ -361,6 +378,40 @@ test('回放：零 key 重放 AI 生成的冻结配置，标签如实标注', as
   await expect(area.locator('.el-table')).toBeVisible()
   // 录制配置（employee-roster）里有 add/edit/view 三个弹窗 → 按钮必须真的出现
   await expect(area.getByRole('button', { name: '新增', exact: true })).toBeVisible()
+
+  expect(modelCalls).toBe(0)
+})
+
+/**
+ * 画廊「回放」深链（M-07）：`/ai-crud?replay=<id>` 直接预选并回放该冻结配置。
+ * 两种 origin 都要能回放，但标签必须如实：
+ *   · employee-roster（origin=ai）→ 回放（AI 冻结配置）
+ *   · order-batch（origin=config，手写冻结配置）→ 回放（冻结配置 · 非模型）
+ * 全程不碰网络（回放不请求模型）。
+ */
+test('画廊深链：/ai-crud?replay=<id> 直接回放冻结配置，并按 origin 如实标注', async ({ page }) => {
+  let modelCalls = 0
+  await page.route('**/chat/completions', async (route) => {
+    modelCalls += 1
+    return route.abort()
+  })
+
+  await page.goto('/#/ai-crud?replay=employee-roster', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('回放（AI 冻结配置）')
+  const area = page.locator('[data-testid="preview-area"]')
+  await expect(area).toBeVisible()
+  await expect(area.locator('.el-table')).toBeVisible()
+
+  // origin=config：画廊同样标「可机械重放」，深链可回放，但不能说成 AI 冻结配置。
+  await page.goto('/#/ai-crud?replay=order-batch', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('[data-testid="engine-tag"]')).toHaveText('回放（冻结配置 · 非模型）')
+  await expect(area).toBeVisible()
+  await expect(area.locator('.el-table')).toBeVisible()
+  // Trace 里写的是「冻结配置」而不是「录制于」—— 不把非模型配置说成模型录制。
+  await page.getByRole('tab', { name: 'Trace' }).click()
+  const tracePanel = page.getByRole('tabpanel', { name: 'Trace' })
+  await expect(tracePanel).toContainText('冻结配置')
+  await expect(tracePanel).not.toContainText('录制于')
 
   expect(modelCalls).toBe(0)
 })

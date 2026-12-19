@@ -87,6 +87,56 @@ test('画廊列出 manifest 里的全部案例，并按能力簇分组', async (
   await expect(page.locator(CARD).filter({ hasText: '可机械重放' })).toHaveCount(replayable)
 })
 
+/**
+ * M-07：「可机械重放」不能只是一个徽章 —— 每一张可重放卡都要有可点的回放入口；
+ * 不可重放（unavailable）的案例不得出现回放入口（全部按 manifest 的 replay 派生）。
+ */
+test('画廊回放入口：可机械重放卡片与详情可点，不可重放案例没有回放入口', async ({ page }) => {
+  await gotoApp(page, '/#/ai-gallery')
+  await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)
+
+  const frozen = manifest.cases.filter((c) => replayKind(c) === 'frozen-config')
+  const composition = manifest.cases.filter((c) => replayKind(c) === 'composition-plan')
+  const unavailable = manifest.cases.filter((c) => replayKind(c) === 'unavailable')
+
+  // frozen-config → /ai-crud?replay=<id>（详情页同入口）
+  await expect(page.locator('[data-testid="card-replay-link"]')).toHaveCount(frozen.length)
+  for (const c of frozen) {
+    const card = page.locator(CARD).filter({ hasText: c.title })
+    await expect(card.locator('[data-testid="card-replay-link"]')).toHaveAttribute(
+      'href',
+      `#/ai-crud?replay=${c.id}`,
+    )
+  }
+  // composition-plan → 已有运行页（/demos/composition）
+  await expect(page.locator('[data-testid="card-run-link"]')).toHaveCount(composition.length)
+  for (const c of composition) {
+    const card = page.locator(CARD).filter({ hasText: c.title })
+    await expect(card.locator('[data-testid="card-run-link"]')).toHaveAttribute('href', '#/demos/composition')
+  }
+  // unavailable / handcrafted：没有回放链接，文案仍如实写「不可重放 / 手写页」
+  for (const c of manifest.cases.filter((x) => !['frozen-config', 'composition-plan'].includes(replayKind(x)))) {
+    const card = page.locator(CARD).filter({ hasText: c.title })
+    await expect(card.locator('[data-testid="card-replay-link"], [data-testid="card-run-link"]')).toHaveCount(0)
+  }
+  for (const c of unavailable) {
+    const card = page.locator(CARD).filter({ hasText: c.title })
+    await expect(card.locator('.ai-card-replay')).not.toHaveText('可机械重放')
+  }
+
+  // 详情页：generic frozen-config 提供回放；unavailable（custom 专属页）不提供回放
+  const frozenCase = frozen.find((c) => c.host.kind === 'generic')!
+  await gotoApp(page, `/#/ai-gallery/${frozenCase.id}`)
+  await expect(page.locator('[data-testid="detail-replay-link"]')).toHaveAttribute(
+    'href',
+    `#/ai-crud?replay=${frozenCase.id}`,
+  )
+  for (const c of unavailable) {
+    await gotoApp(page, `/#/ai-gallery/${c.id}`)
+    await expect(page.locator('[data-testid="detail-replay-link"]')).toHaveCount(0)
+  }
+})
+
 test('画廊如实标注 origin、本端 claim 与可下载产物', async ({ page }) => {
   await gotoApp(page, '/#/ai-gallery')
   await expect(page.locator(CARD)).toHaveCount(manifest.cases.length)

@@ -65,6 +65,9 @@ export default {
   min-width: 240px;
 }
 .release-banner-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--es-space-5);
   color: var(--es-accent-text);
   text-decoration: none;
   white-space: nowrap;
@@ -76,14 +79,24 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: var(--es-space-4);
-  min-height: var(--es-space-4);
+  /* 触控/指针目标 ≥24×24（a11y target-size）：原先 16×16，肉眼也偏小。 */
+  min-width: var(--es-space-5);
+  min-height: var(--es-space-5);
   border: 0;
+  border-radius: var(--es-radius-xs);
   background: transparent;
   color: var(--es-text-secondary);
   cursor: pointer;
   font-size: var(--es-text-base);
   line-height: 1;
   padding: 0 var(--es-space-1);
+}
+.release-banner-close:hover {
+  color: var(--es-text-primary);
+  background: var(--es-fill);
+}
+.release-banner-close:focus-visible {
+  outline: 2px solid var(--es-link);
+  outline-offset: 2px;
 }
 </style>

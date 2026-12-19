@@ -7,6 +7,9 @@
       <nav class="es-doc-crumbs" aria-label="面包屑">
         <router-link to="/">{{ t('breadcrumb.home') }}</router-link>
         <span class="es-doc-crumbs-sep">/</span>
+        <!-- 中间层「高级」暂保持文本：主站没有 /advanced 索引路由（只有 /advanced/:name），
+             链过去会 404 且会被 check:guide-pages / check:nav-coverage 判成死链/孤儿页。
+             待 /advanced 索引页与导航位置落地后再接（M-08 的另一半）。 -->
         <span>{{ t('breadcrumb.advanced') }}</span>
         <span class="es-doc-crumbs-sep">/</span>
         <span class="is-current">{{ currentDoc.title }}</span>

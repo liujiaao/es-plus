@@ -19,6 +19,20 @@ on:
   workflow_dispatch:
 
 jobs:
+  ai-relay-tests:
+    # P1-1：AI 中继的 15 条全量测试此前只在 package.json/README，不进 CI；
+    # 它属于 E2E workflow，因此也进入「E2E + Typecheck 双绿才部署」的部署前置。
+    name: AI relay tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run test:ai-relay
+
   unit-tests:
     name: Unit tests (${{ matrix.pkg }})
     runs-on: ubuntu-latest

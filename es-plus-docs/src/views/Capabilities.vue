@@ -53,10 +53,12 @@
           data-testid="cap-search"
           autocomplete="off"
         />
+        <!-- 默认不筛选（全部 37 项）时没有「筛选」可重置，按钮只在真的筛过之后出现
+             （M-05：此前默认按首个域筛选，首屏只显示 8/37 且重置按钮初始就挂着）。 -->
         <button
+          v-if="hasFilter"
           type="button"
           class="cp-reset"
-          :disabled="!hasFilter"
           data-testid="cap-reset"
           @click="resetFilters"
         >
@@ -248,7 +250,8 @@ const data = CAPABILITY_MAP as {
 const { meta, domains, statuses, rows } = data
 
 const query = ref('')
-const activeDomain = ref<string>(domains[0]?.id ?? 'all')
+// M-05：首屏默认显示全部 37 项（不按首个域预筛）；域/状态筛选由用户主动触发。
+const activeDomain = ref<string>('all')
 const activeStatus = ref<string>('all')
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())

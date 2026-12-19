@@ -59,6 +59,15 @@ a:hover {
   font-weight: 500;
 }
 
+/* 导航激活项对比度：AntDV 默认主色白底 4.10:1，低于 AA 4.5；
+   与主站 / es-eui 对齐到可读版品牌色 --es-brand-strong（白底 5.17:1）。
+   antd 4 的 token 是运行时注入的 CSS-in-JS，用 !important 确保覆盖。 */
+.doc-sider .ant-menu-item-selected,
+.doc-sider .ant-menu-item-selected .menu-link,
+.doc-sider .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: var(--es-brand-strong) !important;
+}
+
 /* ──────────────────────────────────────────────────────────────────────────
  * Ant Design Vue 4 表格外观（直角 + 边框闭合）—— **已下沉到组件包**
  *

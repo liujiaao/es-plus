@@ -7,7 +7,8 @@
       <nav class="es-doc-crumbs" aria-label="面包屑">
         <router-link to="/">{{ t('breadcrumb.home') }}</router-link>
         <span class="es-doc-crumbs-sep">/</span>
-        <span>{{ t('breadcrumb.componentDoc') }}</span>
+        <!-- M-08：中间层「组件文档」可点回组件总览（/components 有真实路由与索引页） -->
+        <router-link to="/components">{{ t('breadcrumb.componentDoc') }}</router-link>
         <span class="es-doc-crumbs-sep">/</span>
         <span class="is-current">{{ currentDoc.title }}</span>
       </nav>

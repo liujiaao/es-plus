@@ -78,7 +78,13 @@
       <div class="ai-crud-output-pane">
         <el-tabs v-model="activeTab" class="output-tabs">
           <el-tab-pane :label="t('aiCrud.tabTrace')" name="trace">
-            <TraceTab :traces="traces" :highlighted-ids="highlightedIds" />
+            <!-- 生成成功后自动切到预览（见 runFlow）；用户切回 Trace 时仍可一键回到成品。 -->
+            <TraceTab
+              :traces="traces"
+              :highlighted-ids="highlightedIds"
+              :has-preview="!!generatedCode"
+              @view-preview="activeTab = 'preview'"
+            />
           </el-tab-pane>
 
           <el-tab-pane :label="t('aiCrud.tabPreview')" name="preview">
@@ -207,7 +213,14 @@
                   {{ f.name }}
                 </el-radio-button>
               </el-radio-group>
-              <pre class="code-block"><code>{{ activeCode }}</code></pre>
+              <!-- 复用 DemosComposition / UseComposition 同一份 CodePanel：行号 + 复制 + 下载；
+                   每个生成文件按自己的文件名下载，不另造一套复制/下载实现（M-06）。 -->
+              <CodePanel
+                :code="activeCode"
+                :label="activeCodeName || 'App.vue'"
+                :download-name="activeCodeName || 'App.vue'"
+                testid="ai-code"
+              />
             </div>
             <div v-else class="empty-state">
               <el-empty :description="t('aiCrud.emptyCode')" />
@@ -216,7 +229,13 @@
 
           <el-tab-pane :label="t('aiCrud.tabJson')" name="json">
             <div class="code-area" v-if="generatedConfig">
-              <pre class="code-block"><code>{{ JSON.stringify(generatedConfig, null, 2) }}</code></pre>
+              <CodePanel
+                :code="jsonText"
+                label="config.json"
+                lang="json"
+                download-name="config.json"
+                testid="ai-json"
+              />
             </div>
             <div v-else class="empty-state">
               <el-empty :description="t('aiCrud.emptyJson')" />
@@ -321,6 +340,8 @@ import { PRESETS, type Preset } from '@/utils/preset-examples'
 import ChatComposer from '@/components/ai-crud/ChatComposer.vue'
 import FragmentPreview from '@/components/ai-crud/FragmentPreview.vue'
 import TraceTab from '@/components/ai-crud/TraceTab.vue'
+// 代码/JSON 的复制 + 下载复用同一份 CodePanel（DemosComposition / UseComposition 也在用）
+import CodePanel from '@/components/composition/CodePanel.vue'
 // vxe 引擎按需加载（344 KB gz 不在 /ai-crud 的首屏预算里；只有产物真的用 vxe 时才拉）
 import { ensureVxe } from '@/utils/vxe-loader'
 
@@ -355,6 +376,7 @@ const activeCode = computed(
   () => codeFiles.value.find((f) => f.name === activeCodeName.value)?.content ?? generatedCode.value,
 )
 const generatedConfig = ref<unknown>(null)
+const jsonText = computed(() => (generatedConfig.value ? JSON.stringify(generatedConfig.value, null, 2) : ''))
 /**
  * 实时预览的数据源：**生成物本身的 CrudPageSchema**，交给 `<es-crud-page>` 渲染。
  * 不在浏览器里另做字段映射 —— 预览与「生成代码」必须是同一份 schema 的两种视图。
@@ -390,6 +412,12 @@ const assumptions = ref<{ path: string; question: string }[]>([])
  */
 const engine = ref<'ai' | 'rule' | 'rule-fallback' | 'replay' | null>(null)
 const fallbackReason = ref<string | undefined>(undefined)
+/**
+ * 本次回放的来源。`ai` = 模型生成后冻结的配置（录制回放）；
+ * `config` = 手写冻结配置（从画廊「回放」深链进来时）—— 两者都走同一条生成/预览管线，
+ * 但标签必须如实区分，不能把非模型配置说成「AI 冻结配置」。
+ */
+const replayOrigin = ref<'ai' | 'config'>('ai')
 
 /**
  * 是否展示「离线只产 CRUD 整页」的边界说明。
@@ -405,7 +433,11 @@ const showOfflineScope = computed(() =>
  */
 const engineTag = computed<{ label: string; type: 'success' | 'info' | 'warning' | 'primary' }>(() => {
   if (engine.value === 'ai') return { label: t('aiCrud.engineAi'), type: 'success' }
-  if (engine.value === 'replay') return { label: t('aiCrud.engineReplay'), type: 'primary' }
+  if (engine.value === 'replay') {
+    return replayOrigin.value === 'config'
+      ? { label: t('aiCrud.engineReplayConfig'), type: 'primary' }
+      : { label: t('aiCrud.engineReplay'), type: 'primary' }
+  }
   if (engine.value === 'rule') return { label: t('aiCrud.engineRule'), type: 'info' }
   if (engine.value === 'rule-fallback') {
     return { label: t('aiCrud.engineRuleFallback'), type: 'warning' }
@@ -524,13 +556,21 @@ const showSettings = ref(false)
  * 画廊页与工作台看的是同一批「冻结配置」，不存在第二份清单 —— 这也是 B8「把静态
  * 冻结页统一成回放入口」的做法：不是再建一个列表，而是让两者都读同一份。
  *
- * 用动态 import：清单会连带 7 份 schema/config，静态引入会把整套案例塞进
+ * 用动态 import：清单会连带 schema/config，静态引入会把整套案例塞进
  * /ai-crud 的路由 chunk，而只有点了「回放」的人才需要它们。
+ *
+ * 两个入口的集合不同，但都来自同一份 registry：
+ *   · 对话框下拉只列 origin=ai 的冻结配置（模型生成后保存的配置）；把 origin=config
+ *     的手写配置混进来再叫「AI 回放」就是失实（审查报告 §4.1.4）。
+ *   · 画廊「可机械重放」还包含 origin=config 的手写冻结配置，它们同样有 config、能走
+ *     完整生成/预览；`?replay=<id>` 深链允许回放它们，但引擎标签与 trace 会如实写
+ *     「冻结配置 · 非模型」，不冒充模型录制产物。
  */
 interface ReplayEntry {
   id: string
   title: string
   nl: string
+  origin: string
   model?: string
   generatedAt?: string
   config: Record<string, unknown>
@@ -541,24 +581,27 @@ const replayEntries = ref<ReplayEntry[]>([])
 const replayId = ref('')
 const selectedReplay = computed(() => replayEntries.value.find((e) => e.id === replayId.value))
 
+const loadReplayEntries = async (includeConfigOrigin = false): Promise<ReplayEntry[]> => {
+  const { AI_CASES } = await import('@/cases/generated/registry.js')
+  return Object.values(AI_CASES as Record<string, any>)
+    .filter((c) => c.replay === 'frozen-config' && c.config && (includeConfigOrigin || c.origin === 'ai'))
+    .map((c) => ({
+      id: c.id,
+      title: c.title,
+      nl: c.meta?.nl ?? '',
+      origin: c.origin,
+      model: c.meta?.model,
+      generatedAt: c.meta?.generatedAt,
+      config: c.config,
+    }))
+}
+
 const openReplay = async () => {
   showReplay.value = true
   if (replayEntries.value.length > 0) return
   replayLoading.value = true
   try {
-    const { AI_CASES } = await import('@/cases/generated/registry.js')
-    replayEntries.value = Object.values(AI_CASES as Record<string, any>)
-      // 只回放「模型生成并冻结」的配置：origin=config 是手写配置（0 次模型调用），
-      // 混进来再叫「回放录制下来的模型输出」就是失实（审查报告 §4.1.4）。
-      .filter((c) => c.origin === 'ai' && c.replay === 'frozen-config' && c.config)
-      .map((c) => ({
-        id: c.id,
-        title: c.title,
-        nl: c.meta?.nl ?? '',
-        model: c.meta?.model,
-        generatedAt: c.meta?.generatedAt,
-        config: c.config,
-      }))
+    replayEntries.value = await loadReplayEntries(false)
     replayId.value = replayEntries.value[0]?.id ?? ''
   } catch (err) {
     ElMessage.error(err instanceof Error ? err.message : String(err))
@@ -568,21 +611,55 @@ const openReplay = async () => {
 }
 
 /**
- * 重放：把录制产物喂给**与实时 AI 完全相同**的 mcpFlow（校验 → 信封路由 →
- * generateFromConfig → 预览）。模型那一步是录像，其余都是真管线。
+ * 重放：把冻结配置喂给**与实时 AI 完全相同**的 mcpFlow（校验 → 信封路由 →
+ * generateFromConfig → 预览）。模型那一步是录像（或直接跳过），其余都是真管线。
+ * 回放成功后由 runFlow 统一切到预览标签，而不是让访客再去点。
  */
-const handleReplay = async () => {
-  const entry = selectedReplay.value
+const runReplayEntry = async (entry: ReplayEntry) => {
   if (!entry || loading.value) return
   showReplay.value = false
+  replayOrigin.value = entry.origin === 'ai' ? 'ai' : 'config'
   await runFlow(entry.nl || entry.title, {
     replay: {
       content: entry.config,
-      meta: { caseId: entry.id, model: entry.model, generatedAt: entry.generatedAt },
+      meta: {
+        caseId: entry.id,
+        model: entry.model,
+        generatedAt: entry.generatedAt,
+        origin: entry.origin,
+      },
     },
   })
-  // 回放的目的就是「看产物」：直接落到预览标签，而不是让访客再去点。
-  activeTab.value = 'preview'
+}
+
+const handleReplay = async () => {
+  const entry = selectedReplay.value
+  if (!entry) return
+  await runReplayEntry(entry)
+}
+
+/**
+ * 画廊「回放」深链：`/ai-crud?replay=<id>`（hash 路由下 query 在 hash 里）。
+ * 找到即直接回放（用户一操作就看到成品）；找不到则如实提示并打开回放对话框兜底。
+ */
+const applyQueryReplay = async (id: string) => {
+  if (!id || loading.value) return
+  try {
+    const entries = await loadReplayEntries(true)
+    const entry = entries.find((e) => e.id === id)
+    if (!entry) {
+      ElMessage.warning(t('aiCrud.replayNotFound'))
+      await openReplay()
+      return
+    }
+    // 深链换案例（同一 /ai-crud 组件内 query 变化）时先清掉上一次的消息 / trace / 预览，
+    // 否则新案例的 Trace 会混着旧案例的录制信息，读起来像同一次回放。
+    handleReset()
+    replayId.value = entry.id
+    await runReplayEntry(entry)
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : String(err))
+  }
 }
 
 /**
@@ -685,6 +762,10 @@ const runFlow = async (
       : generateMockData(
           ((result.previewSchema?.columns as any[]) ?? result.columns ?? []) as any[]
         )
+    // 生成/预设/回放成功后直接落到预览：用户点一下预设就能看到成品，
+    // 不用再猜「结果在哪个标签」（M-06；此前默认停在 Trace）。
+    // 仍可手动切回 Trace / 代码 / JSON，Trace 顶部也保留「查看实时预览」入口。
+    activeTab.value = 'preview'
     // 回退不再只弹一次 toast：由模板里的常驻 fallback-banner 展示（含「打开 AI 设置」）。
   } catch (err) {
     const isAbort = err instanceof Error && (err.name === 'AbortError' || err.message === 'aborted')
@@ -730,6 +811,7 @@ const handleReset = () => {
   assumptions.value = []
   engine.value = null
   fallbackReason.value = undefined
+  replayOrigin.value = 'ai'
   mockData.value = []
 }
 
@@ -804,18 +886,14 @@ const generateMockData = (cols: any[]): any[] => {
   return rows
 }
 
-// Whenever a new assistant message arrives, jump the tab focus to Preview the
-// FIRST time we have content; afterwards leave the user on whichever tab they
-// chose.
-let firstResultShown = false
+// 画廊「可机械重放」卡片/详情 → `/ai-crud?replay=<id>`（hash 路由下 query 在 hash 里）。
+// 放在 runFlow / applyQueryReplay 定义之后：immediate 回调会立即执行，不能踩到它们的 TDZ。
 watch(
-  () => messages.value.length,
-  () => {
-    if (!firstResultShown && generatedCode.value) {
-      firstResultShown = true
-      activeTab.value = 'trace'
-    }
+  () => route.query.replay,
+  (id) => {
+    if (id) applyQueryReplay(String(id))
   },
+  { immediate: true },
 )
 
 // 逐页 title / description：单一来源在 utils/page-meta.ts（check:page-meta 静态核对）。
@@ -985,23 +1063,6 @@ usePageMeta('ai-crud')
 /* 生成代码的文件切换（schema 模式 = App.vue + schema.ts） */
 .code-files {
   margin-bottom: var(--es-space-2);
-}
-
-.code-block {
-  margin: 0;
-  padding: 16px;
-  background: #1e1e2e;
-  color: #cdd6f4;
-  border-radius: 6px;
-  font-family: 'SFMono-Regular', 'Fira Code', Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.6;
-  overflow-x: auto;
-  white-space: pre;
-
-  code {
-    font-family: inherit;
-  }
 }
 
 .preview-area {

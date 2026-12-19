@@ -123,6 +123,15 @@ test.describe('子站可达性（构建产物）', () => {
     await page.waitForTimeout(500)
     const activeGuide = await page.evaluate(() => [...document.querySelectorAll('.side-nav .nav-item.router-link-active, .side-nav .nav-item.active')].map((e) => (e as HTMLElement).innerText.trim()))
     expect(activeGuide, '左栏只应有当前项（介绍不再跟着 /guide/* 高亮）').not.toContain('介绍')
+    // P1-6：侧栏有可访问名；当前页链接带 aria-current="page"（Vue Router 3 不会自动加，需显式绑定）。
+    await expect(page.locator('#es-side-nav')).toHaveAttribute('aria-label', '文档目录')
+    await expect(page.locator('.side-nav a[aria-current="page"]')).toHaveCount(1)
+    // 发布横幅 / 渲染端说明条的关闭按钮 ≥24×24（a11y target-size）。
+    for (const sel of ['.release-banner-close', '.banner-close']) {
+      const box = await page.locator(sel).first().boundingBox()
+      expect(box?.width ?? 0, `${sel} 宽度应 ≥24`).toBeGreaterThanOrEqual(24)
+      expect(box?.height ?? 0, `${sel} 高度应 ≥24`).toBeGreaterThanOrEqual(24)
+    }
     const canonical = await page.evaluate(() => document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '')
     expect(canonical, 'es-eui 无预渲染，文章页 canonical 应是 hash 地址').toContain('#/guide/installation')
 
@@ -143,6 +152,10 @@ test.describe('子站可达性（构建产物）', () => {
     const banner = page.locator('a.release-banner-link').first()
     await expect(banner).toBeVisible({ timeout: 20_000 })
     expect(await banner.getAttribute('href'), '横幅安装说明应指本站 /guide，不是 404 的 /guide/installation').not.toContain('/guide/installation')
+    // P1-6：发布横幅关闭按钮 ≥24×24（原 16×16）。
+    const closeBox = await page.locator('.release-banner-close').first().boundingBox()
+    expect(closeBox?.width ?? 0, '发布横幅关闭按钮宽度应 ≥24').toBeGreaterThanOrEqual(24)
+    expect(closeBox?.height ?? 0, '发布横幅关闭按钮高度应 ≥24').toBeGreaterThanOrEqual(24)
     await banner.click()
     await expect(page).toHaveURL(/#\/guide$/)
 
@@ -152,6 +165,15 @@ test.describe('子站可达性（构建产物）', () => {
 
     await page.goto('/#/demos/composition', { waitUntil: 'domcontentloaded' })
     await expect(page.locator('.ant-menu-item-selected').first()).toContainText('组合工作台', { timeout: 20_000 })
+    // P1-6：当前页菜单链接带 aria-current="page"；激活项颜色走可读版品牌色（--es-brand-strong = #2563eb），
+    // 不是 AntDV 默认主色（白底 4.10:1，低于 AA 4.5）。
+    const selectedLink = page.locator('.ant-menu-item-selected a.menu-link').first()
+    await expect(selectedLink).toHaveAttribute('aria-current', 'page')
+    // 用 toHaveCSS 自动等到颜色过渡结束（AntDV 菜单颜色有 transition，瞬时读会读到旧值）。
+    await expect(selectedLink, 'es-pc 激活导航文字应使用 --es-brand-strong（#2563eb）').toHaveCSS(
+      'color',
+      'rgb(37, 99, 235)',
+    )
   })
 })
 
