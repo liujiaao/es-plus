@@ -304,5 +304,10 @@
     "husky": "^9.1.7",
     "typescript-eslint": "^8.60.1",
     "vue-eslint-parser": "^9.4.3"
-  }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "packageManager": "npm@10.9.8"
 }
