@@ -19,14 +19,30 @@
  * 编译产物落在 `node_modules/.cache/`：它不是仓库产物，也不该被提交 —— 每次调用都
  * 重新编译，避免拿着上一次的旧对象。
  */
-import { build } from 'esbuild'
+import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const CACHE = join(ROOT, 'node_modules', '.cache', 'site-module-loader')
 
+/**
+ * esbuild 从**站点自己的 node_modules** 解析（失败再退回仓库根）。
+ *
+ * 2026-12-19 实网复核：主站 EdgeOne 项目根是 `es-plus-docs`，可能只安装本站依赖；
+ * 旧的静态 `import { build } from 'esbuild'` 会从 `scripts/lib` 向上找根 `node_modules`，
+ * 在“只装站点依赖”的构建容器里直接 `Cannot find package 'esbuild'`。而 Vite 自带
+ * esbuild（`es-plus-docs/node_modules/esbuild` 已存在），从站点 require 即可在两种环境
+ * 都工作。缓存目录也移进站点 node_modules/.cache，避免在没有根 node_modules 时往根写。
+ */
+function esbuildFor(site) {
+  try {
+    const req = createRequire(join(ROOT, site, 'package.json'))
+    return req('esbuild')
+  } catch {
+    return import('esbuild')
+  }
+}
 let seq = 0
 
 /**
@@ -102,8 +118,10 @@ function resolveAlias(base) {
  * @returns {Promise<Record<string, unknown>>} 模块命名空间
  */
 export async function loadSiteModule(entry, { site, stubComponents = false, stubs = {} }) {
-  mkdirSync(CACHE, { recursive: true })
-  const shimPath = join(CACHE, 'vue-shim.mjs')
+  const { build } = await esbuildFor(site)
+  const cacheDir = join(ROOT, site, 'node_modules', '.cache', 'site-module-loader')
+  mkdirSync(cacheDir, { recursive: true })
+  const shimPath = join(cacheDir, 'vue-shim.mjs')
   writeFileSync(shimPath, VUE_SHIM)
 
   // 虚拟模块：一次 build 内共享，key 即 esbuild 的 resolve 结果
@@ -175,7 +193,7 @@ export async function loadSiteModule(entry, { site, stubComponents = false, stub
     ],
   })
 
-  const outPath = join(CACHE, outName)
+  const outPath = join(cacheDir, outName)
   writeFileSync(outPath, result.outputFiles[0].text)
   // 带查询串 import：同一进程里多次加载不会命中 ESM 模块缓存
   return import(`${pathToFileURL(outPath).href}?v=${Date.now()}-${seq++}`)
