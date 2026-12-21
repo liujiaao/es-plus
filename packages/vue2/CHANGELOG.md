@@ -1,5 +1,11 @@
 # @es-plus/vue2
 
+## 1.7.1
+
+### Patch Changes
+
+- 启用 TypeScript `strict`：修复 render prop / 对话框返回类型 / checkbox handler / #file 插槽等类型问题；`@es-plus/vue3` 的 `FormItemOption` 统一为 `@es-plus/core` 单源（公开类型现与 core 一致）；运行时行为不变。
+
 ## 1.7.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @es-plus/adapter-antdv
 
+## 1.7.0
+
+### Minor Changes
+
+- 图标改为按需注册 + 惰性兜底：默认注册常用图标，新增 `registerAntdIcons()` 供宿主预注册；合法未注册图标首次渲染时异步加载完整图标包，未知名称仍渲染为空。es-pc 首屏 638.5 → 479.5 KB gz。
+
 ## 1.6.0
 
 ### Minor Changes
