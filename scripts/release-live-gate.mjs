@@ -692,14 +692,18 @@ function makeHomeChecks(env, { key, base, siteHost, collectSource }) {
         for (const [label, re] of VERSION_PATTERNS) {
           if (!re.test(facts.banner)) misses.push(`横幅缺少 ${label}`)
         }
-        if (key === 'eui' && !/vue2\s+1\.7\.0/i.test(facts.banner)) misses.push('es-eui 横幅缺少 vue2 1.7.0')
+        if (key === 'eui' && !new RegExp(`vue2\\s+${escRe(EXPECTED_VERSIONS['@es-plus/vue2'])}`, 'i').test(facts.banner)) {
+          misses.push(`es-eui 横幅缺少 vue2 ${EXPECTED_VERSIONS['@es-plus/vue2']}`)
+        }
       }
       for (const phrase of facts.bodyOld || []) misses.push(`页面出现旧文案「${phrase}」`)
       if (!facts.bodyLen || facts.bodyLen < 400) misses.push(`页面正文过短（${facts.bodyLen || 0} 字符）`)
     },
     expected:
-      '标题含 ES-Plus；.release-banner 含 已发布、2.1.0、1.10.0、1.6.0、1.7.0、23 tools、17 front-door；页面不含「main 未发布」「尚未随 npm 发布」' +
-      (key === 'eui' ? '；es-eui 横幅含 vue2 1.7.0' : ''),
+      // 2026-12-21：期望值从 facts 派生，不再写死 2.1.0 时代的版本号（包级批次 2.1.1 时
+      // 期望串仍写成 1.10.0，失败信息会自相矛盾）。
+      `标题含 ES-Plus；.release-banner 含 已发布、${MCP_VERSION}、${EXPECTED_VERSIONS['@es-plus/vue3']}、${EXPECTED_VERSIONS['@es-plus/core']}、${EXPECTED_VERSIONS['@es-plus/vue2']}、${EXPECTED_TOOLS.full} tools、${EXPECTED_TOOLS.frontDoor} front-door；页面不含「main 未发布」「尚未随 npm 发布」` +
+      (key === 'eui' ? `；es-eui 横幅含 vue2 ${EXPECTED_VERSIONS['@es-plus/vue2']}` : ''),
     summary: (facts) => `title=${facts.title}；banner=${(facts.banner || '（无）').slice(0, 180)}`,
   })
   const runtimeCheck = makePageCheck(env, {
@@ -896,8 +900,8 @@ function buildMainChecks(env) {
         return {
           h1: txt(document.querySelector('h1')),
           notFound: !!document.querySelector('.es-nf, [data-testid="not-found"]'),
-          has210: body.includes('2.1.0'),
-          has1100: body.includes('1.10.0'),
+          has210: body.includes(MCP_VERSION),
+          has1100: body.includes(EXPECTED_VERSIONS['@es-plus/vue3']),
           hasCurrent: body.includes('当前版本'),
           bodyLen: body.length,
         }
@@ -905,13 +909,13 @@ function buildMainChecks(env) {
       validate: (facts, misses) => {
         notFoundMiss(facts, misses)
         if (!(facts.h1 || '').includes('更新日志')) misses.push('h1 未含「更新日志」')
-        if (!facts.has210) misses.push('正文未出现「2.1.0」')
-        if (!facts.has1100) misses.push('正文未出现「1.10.0」')
+        if (!facts.has210) misses.push(`正文未出现「${MCP_VERSION}」`)
+        if (!facts.has1100) misses.push(`正文未出现「${EXPECTED_VERSIONS['@es-plus/vue3']}」`)
         if (!facts.hasCurrent) misses.push('未出现「当前版本」表')
         if (!facts.bodyLen || facts.bodyLen < 800) misses.push(`正文过短（${facts.bodyLen || 0} 字符）`)
       },
-      expected: 'h1 含「更新日志」；正文含「当前版本」表与 2.1.0 / 1.10.0；非 404',
-      summary: (facts) => `h1=${facts.h1}；含 2.1.0=${facts.has210}；含 1.10.0=${facts.has1100}`,
+      expected: `h1 含「更新日志」；正文含「当前版本」表与 ${MCP_VERSION} / ${EXPECTED_VERSIONS['@es-plus/vue3']}；非 404`,
+      summary: (facts) => `h1=${facts.h1}；含 ${MCP_VERSION}=${facts.has210}；含 ${EXPECTED_VERSIONS['@es-plus/vue3']}=${facts.has1100}`,
     }),
   )
 
@@ -990,7 +994,12 @@ function buildMainChecks(env) {
         if (!(facts.h1 || '').includes('为什么是 ES-Plus')) misses.push('h1 未含「为什么是 ES-Plus」')
         if (!facts.footnote) misses.push('未找到版本脚注（<small> 内含「本文档版本」/「版本对应」）')
         else {
-          for (const version of ['1.10.0', '1.7.0', '1.6.0', '2.1.0']) {
+          for (const version of [
+            EXPECTED_VERSIONS['@es-plus/vue3'],
+            EXPECTED_VERSIONS['@es-plus/vue2'],
+            EXPECTED_VERSIONS['@es-plus/core'],
+            MCP_VERSION,
+          ]) {
             if (!facts.footnote.includes(version)) misses.push(`版本脚注缺少 ${version}`)
           }
           for (const phrase of OLD_PHRASES) {
@@ -1000,7 +1009,7 @@ function buildMainChecks(env) {
         }
         if (!facts.bodyLen || facts.bodyLen < 2000) misses.push(`正文过短（${facts.bodyLen || 0} 字符）`)
       },
-      expected: 'h1 含「为什么是 ES-Plus」；版本脚注含 1.10.0 / 1.7.0 / 1.6.0 / 2.1.0，且不含「main 未发布」「尚未随 npm 发布」；非 404',
+      expected: `h1 含「为什么是 ES-Plus」；版本脚注含 ${EXPECTED_VERSIONS['@es-plus/vue3']} / ${EXPECTED_VERSIONS['@es-plus/vue2']} / ${EXPECTED_VERSIONS['@es-plus/core']} / ${MCP_VERSION}，且不含「main 未发布」「尚未随 npm 发布」；非 404`,
       summary: (facts) => `h1=${facts.h1}；脚注=${(facts.footnote || '（无）').slice(0, 160)}`,
     }),
   )
@@ -1680,8 +1689,7 @@ function buildPagesChecks(env) {
       const summaryText = `title=${title}；banner=${banner.slice(0, 160) || '（无）'}；${sitemapNote}；运行时：${runtimeNote}`
       return {
         ok: misses.length === 0,
-        expected:
-          'Pages 主站 HTTP 200；标题含 ES-Plus；.release-banner 含 已发布、2.1.0、1.10.0、1.6.0、1.7.0、23 tools、17 front-door；无旧文案；sitemap 含新路由',
+        expected: `Pages 主站 HTTP 200；标题含 ES-Plus；.release-banner 含 已发布、${MCP_VERSION}、${EXPECTED_VERSIONS['@es-plus/vue3']}、${EXPECTED_VERSIONS['@es-plus/core']}、${EXPECTED_VERSIONS['@es-plus/vue2']}、${EXPECTED_TOOLS.full} tools、${EXPECTED_TOOLS.frontDoor} front-door；无旧文案；sitemap 含新路由`,
         actual: misses.length ? `${misses.join('；')}；实测：${summaryText}` : summaryText,
         detail: misses.length ? undefined : `Pages 主站为发布态新构建（${banner.slice(0, 110)}…）；sitemap 新路由齐`,
         warnings,
