@@ -75,7 +75,7 @@ npm install @es-plus/adapter-antdv@1.7.0 @es-plus/vue3@1.10.1 @es-plus/vue2@1.7.
 - **CI / Deploy**：E2E **`50744151734`**（8m19s）、Typecheck **`50744151781`**（13m30s）、Deploy Docs **`50745278861`**（9m4s）均 success。
 - **Live Gate**：`50746526188` **失败 63/66、6 警告** → issue **#10**。3 项失败均为**规范域**首页横幅仍显示旧版本（缺 vue3 1.10.1 / vue2 1.7.1；EdgeOne 仍停更在 2026-12-19 17:15 UTC 构建）；**Pages 已是 2.1.1 新构建**（`llms.txt` 76 条含 `changelog.en.md`、横幅新版本、changelog.en 可访问）。npm 3 包与 3 个 per-package tag 正常；待 EdgeOne 重建并重跑 Live Gate 后关闭 #10。
 - 发布记录（含 Publish / tags / npm / 部署 / gate / 遗留）：[RELEASE.md](./RELEASE.md) §11。
-- **后续 gate 复跑（记录提交 `2d6dcde1`）**：`50749931745` 仍失败（5 项）：规范域横幅/why 旧版本（EdgeOne 停更）+ `changelog` 检查的 `evaluate` 引用 Node 常量（live-gate 自身 bug，已修）；Pages 仍为新构建。
+- **后续 gate 复跑**：`50749931745`（记录提交 `2d6dcde1`）失败 5 项：规范域横幅/why 旧版本 + `changelog` 检查的 `evaluate` 引用 Node 常量（live-gate 自身 bug，已修）；最终批次 `a160473b` 的 Live Gate `50754482753` 仍失败 5 项，**全部为规范域旧构建**（main/pc/eui 横幅、changelog、why 缺 1.10.1/1.7.1），期望值已全部从 facts 派生；Pages 仍为新构建。
 
 ## 入口
 
