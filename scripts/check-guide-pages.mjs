@@ -178,7 +178,7 @@ check(!linkValues.some((l) => l.path === '/ai-evaluation'), '不应链到尚未�
   const advData = read('es-plus-docs/src/views/advanced-doc.data.ts')
   const advEn = read('es-plus-docs/src/views/advanced-doc.en.ts')
   const advView = read('es-plus-docs/src/views/AdvancedDoc.vue')
-  const slugsOf = (src) => [...src.matchAll(/^  '([a-z0-9-]+)': \{/gm)].map((m) => m[1])
+  const slugsOf = (src) => [...src.matchAll(/^ {2}'([a-z0-9-]+)': \{/gm)].map((m) => m[1])
   const compSlugs = slugsOf(compData)
   const advSlugs = slugsOf(advData)
   check(compSlugs.length === 6, `组件页应为 6 篇（实际 ${compSlugs.length}）`)
