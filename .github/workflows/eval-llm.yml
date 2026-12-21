@@ -155,7 +155,7 @@ jobs:
           elif [ "$EVAL_STEP_OUTCOME" = "success" ]; then
             HINT='**后续步骤失败**：eval 本身成功，失败来自 rescore parity / 产物提交 / 上传等后续步骤。看 run 日志定位；读数是否已刷新以 `last-accuracy.json` 为准。'
           else
-            HINT='**评测失败**：先看 `gh run view ${GITHUB_RUN_ID} --log-failed`；外部模型 / 中继故障时先恢复中继，再手动 `gh workflow run eval-llm.yml` 刷新。'
+            HINT='**评测失败**：先看 `gh run view ${GITHUB_RUN_ID} --log-failed`；若日志是 `401 failed to authenticate API key`，说明 key 无效或中继鉴权失败（不是缺 key），需轮换 key / 检查 `ANTHROPIC_BASE_URL` 后重跑；外部模型 / 中继故障时先恢复中继，再手动 `gh workflow run eval-llm.yml` 刷新。'
           fi
           {
             printf '%s\n' '### 本次失败'
@@ -175,6 +175,20 @@ jobs:
             echo "已更新 issue #$EXISTING（追加本次失败记录）"
           else
             gh issue create --title "$ISSUE_TITLE" --body-file /tmp/eval-failure-issue.md
+          fi
+
+      # 2026-12-21：与 live-gate 对齐的闭环——eval 成功/读数刷新后自动关闭仍 open 的失败 issue。
+      # 只在整体成功时执行（失败/跳过不关），避免把未恢复的会话误标为已解决。
+      - name: Close open eval-failure issue after success
+        if: success() && github.repository_owner == 'liujiaao' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ISSUE_TITLE="LLM accuracy eval (nightly) failing"
+          EXISTING="$(gh issue list --state open --limit 100 --json number,title --jq '.[] | "\(.number)\t\(.title)"' | awk -F '\t' -v t="$ISSUE_TITLE" '$2 == t { print $1; exit }')"
+          if [ -n "$EXISTING" ]; then
+            gh issue close "$EXISTING" --comment "Eval 成功（run ${GITHUB_RUN_ID}，commit ${GITHUB_SHA}）；读数已刷新、失败 sideline 已清理；自动关闭。"
           fi
 
   # NOTE: 整个 golden 语料的真实编译（golden:e2e）已移到 typecheck.yml 的
