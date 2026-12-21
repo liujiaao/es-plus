@@ -6,7 +6,7 @@
 ## 当前契约（P0-2 / 2026-12-19 实网核对）
 - **30 篇中文文章**（`docs/product/route-contract.json`）：路径式预渲染 HTML（`/<section>/<slug>/index.html`，canonical 为路径）；`gen-prerender` 生成真实正文。
 - **其余静态页/应用页**：hash 路由（`/#/...`）；构建钩子生成 `noindex,follow` 跳转壳（hash canonical；子站 duplicate 指回主站）；`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition` 这类静态 Vue 页也是 hash 壳，不冒充路径文章。
-- `sitemap.xml`：62 条（文章路径 + 静态 hash）；`llms.txt`：74 条 / 49 个 `.md` 镜像（19 篇英文）；`404.html` 兜底；API/结构化数据由 `site-seo`/`json-ld` 统一。
+- `sitemap.xml`：62 条（文章路径 + 静态 hash）；`llms.txt`：75 条 / 50 个 `.md` 镜像（20 篇英文）；`404.html` 兜底；API/结构化数据由 `site-seo`/`json-ld` 统一。
 - 两套宿主：规范域（EdgeOne，base `/`）与 Pages 镜像（base `/es-plus/`）；壳/文章对两套 base 一致。
 - 已知外部缺口：EdgeOne 未知路径软 404（200 首页，需控制台配 404）；非硬警告（base 指纹差异）保留。
 
