@@ -35,7 +35,7 @@ export const DOC_META: Record<string, DocMeta> = {
   'permission-i18n': { title: '权限与国际化', titleEn: 'Permissions & i18n', enFile: 'permission-i18n.en' },
   'schema-setup': { title: 'IDE 配置自动补全', titleEn: 'IDE Schema Setup', enFile: 'schema-setup.en' },
   'migration': { title: '迁移指南', titleEn: 'Migration Guide', enFile: 'migrate-v1.4' },
-  'changelog': { title: '更新日志' },
+  'changelog': { title: '更新日志', titleEn: 'Changelog', enFile: 'changelog.en' },
   // 生态与关于（路线图 3.7）：顺序与侧栏一致 —— 先决策材料，再路线图，最后参与方式
   'faq': { title: '常见问题', titleEn: 'FAQ', enFile: 'faq.en' },
   'comparison': { title: '与其它方案对比', titleEn: 'Compare & Moat', enFile: 'comparison.en' },
