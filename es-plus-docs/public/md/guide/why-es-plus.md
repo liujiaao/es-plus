@@ -9,7 +9,7 @@ type: 'guide'
 
 > 一句话总结：**ES-Plus 把「查询—表格—弹窗—动作」这条中后台最高频的链路抽象成一份 JSON Schema：把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%）；用自由组合（`composition@4` + `useComposition`）承载多区块页面；让 AI 只写配置/意图，由确定性生成器产出可运行、可审、可改、可验证的页面。同一份配置 / 同一 `pageSchema` 可在 Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI 三端运行——wrapper、事件与可用能力按端适配，视觉随组件库。**
 >
-> **发布态（2026-12-18）**：**已发布**。本文档对应 `main` 分支；2026-12-18 发布的 npm latest 为 `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0；文中所述自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 发布。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-18-已发布) 与 [安装页](/guide/installation)。
+> **发布态（2026-12-21）**：**已发布**。本文档对应 `main` 分支；2026-12-21 发布的 2.1.1 批次为 `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；其余包保持 2.1.0 系列：`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0。文中所述自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源随 2.1.1 批次发布。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-21-已发布) 与 [安装页](/guide/installation)。
 
 ---
 
@@ -356,7 +356,7 @@ Vue 2 的具体边界见 [§5.5](#5-5-自由组合-composition-4-usecomposition)
 
 已落地的四层：
 
-1. **MCP 工具面**：23 个 tools、10 类 resources、3 个 prompts；`ESPLUS_MCP_PROFILE=front-door` 时 17 个工具（隐藏 6 个兼容/片段/legacy 入口）。已发布的 `@es-plus/mcp-server` 2.1.0 同样为 23 个工具 / 17 个前门——见 [§7.7](#7-7-发布态-2026-12-18-已发布)。
+1. **MCP 工具面**：23 个 tools、10 类 resources、3 个 prompts；`ESPLUS_MCP_PROFILE=front-door` 时 17 个工具（隐藏 6 个兼容/片段/legacy 入口）。已发布的 `@es-plus/mcp-server` 2.1.0 同样为 23 个工具 / 17 个前门——见 [§7.7](#7-7-发布态-2026-12-21-已发布)。
 2. **确定性编译**：配置由 zod / 生成器强约束；AI 生成内容先校验，错了重试；生成器产物带 `artifact@3` 指纹（SHA-256、`regionHashes`、generator 契约）。
 3. **可审、可改、可验**：`read_page` 回读出处；`patch@1`（`$id`、`stale-base`、`fieldDiff`）产出可审 diff；`host-protocol@1` 状态机与 `verify_artifact` 只判不改；整页 CRUD 支持 handoff@1 / claim / eject 接管（**组合页不走 handoff base**，见 [§5.6](#5-6-契约与可验证交付-artifact-3-patch-1-host-protocol-1-verify-与-handoff-1)）。
 4. **可复跑的评测与 CI**：eval 四口径 + 固定语料 + 基线；6 组 e2e 矩阵验证生成代码能过 `vite build`；浏览器 e2e 验证两条主线示例。**这些证明的是覆盖范围内的编译/行为，不是「任意自然语言都能用」或「业务正确」。**
@@ -648,7 +648,7 @@ MCP Server 暴露 23 个 tools、10 类 resources 与 3 个 prompts；设 `ESPLU
 claude mcp add es-plus -- npx -y @es-plus/mcp-server
 ```
 
-> 注意：`npx @es-plus/mcp-server` 现在安装到的是 2.1.0（**23 个工具 / 17 个前门**），包含 `generate_composition`、`patch_config`、`verify_artifact` 等；见 [§7.7](#7-7-发布态-2026-12-18-已发布)。
+> 注意：`npx @es-plus/mcp-server` 现在安装到的是 2.1.0（**23 个工具 / 17 个前门**），包含 `generate_composition`、`patch_config`、`verify_artifact` 等；见 [§7.7](#7-7-发布态-2026-12-21-已发布)。
 
 接入之后，在任意项目里跟 Claude 说：
 
@@ -738,21 +738,21 @@ matrix:
 
 每一步的「保证 / 不保证 / 怎么复跑」在 [AI 可验证交付](/guide/ai-delivery) 的契约表里逐项列出；这里不重复，只强调：**确定性层能保证结构、指纹、补丁与可复跑的度量；它不能替代业务验收。**
 
-### 7.7 发布态：2026-12-18 已发布
+### 7.7 发布态：2026-12-21 已发布
 
-**2026-12-18 已发布**：本文所述能力已随 2.1.0 发布（单源：`docs/product/release-state.json`，`checkedAt: 2026-12-18`，`status: released`）：
+**2026-12-21 已发布 2.1.1 批次**：2.1.0 系列能力（自由组合 / `patch@1` / `artifact@3` / `host-protocol@1` / `verify_artifact` / 23 工具）已随 2.1.0 发布；本批次为包级更新（`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1），新增 P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源（单源：`docs/product/release-state.json`，`checkedAt: 2026-12-21`，`status: released`）：
 
 | 项 | 当前事实 |
 |---|---|
 | 发布通道 | `main` 分支；npm latest 已与本次发布对齐 |
-| published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
+| published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.1、`@es-plus/vue2` 1.7.1、`@es-plus/adapter-antdv` 1.7.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
 | published 工具面 | **23 个工具 / 17 个前门**（`npx @es-plus/mcp-server` 装到的是这一版） |
-| pending changesets | **0**（2026-12-18 发布后） |
-| 本次发布（2.1.0 / 三站同构建） | 自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 等已随 npm 发布；两条主线演示、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅随三站部署上线；Vue2 组合 P0+C 已落地（`@es-plus/vue2/vue26` 映射、es-eui `/demos/composition`） |
+| pending changesets | **0**（2026-12-21 发布后） |
+| 本次发布（2.1.1 批次 / 三站同构建） | P1-7 图标按需注册（`registerAntdIcons`；es-pc 首屏 638.5→479.5 KB gz）、`@es-plus/vue2` / `@es-plus/vue3` strict 类型与 `FormItemOption` core 单源、P1-5 英文 21/21；2.1.0 系列的自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 与 23 工具（17 前门）保持不变；E2E/Deploy/Live Gate 与发布记录见 `RELEASE.md` §10 |
 
 **这意味着**：
 
-- 按本文 §5.5–§7.6 的能力写代码，`npm install` 即得到 2.1.0 对应能力；如遇缓存 / 镜像延迟，可先核对 `npm view @es-plus/mcp-server version` 应为 2.1.0；
+- 按本文 §5.5–§7.6 的能力写代码，`npm install` 即得到 2.1.1 批次（adapter-antdv 1.7.0 / vue2 1.7.1 / vue3 1.10.1）与 2.1.0 系列能力（shared/mcp/cli 2.1.0、core 1.6.0）；如遇缓存 / 镜像延迟，可先核对 `npm view @es-plus/mcp-server version` 应为 2.1.0；
 - `npx @es-plus/mcp-server` 现在提供 `generate_composition` / `patch_config` / `verify_artifact` 等工具，工具面为 23 / 17；
 - 发布态仍由 `docs/product/release-state.json` 单源驱动，三站横幅切到「已发布」（随三站部署生效）；发布后的核对与后续项见 [路线图与版本策略](/guide/roadmap)；
 - 发布不改变未完成项：能力地图 `composition-three-end` 仍为 `partial`（Vue 2.6 需映射）、`composition-ai` 仍为 `partial`（缺 `origin=ai` 冻结案例）、Vue2 组合 A（升级 2.7）未做、渲染性能仍无测量装置；
@@ -862,7 +862,7 @@ npm install @es-plus/vue3 element-plus @element-plus/icons-vue
 npm install @es-plus/vue2 element-ui
 ```
 
-> 以上安装到的是 npm 已发布版本（`@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/core` 1.6.0 / `@es-plus/shared` 2.1.0 等）；自由组合、`patch@1`、`artifact@3` 等已随 2.1.0 发布，见 [§7.7](#7-7-发布态-2026-12-18-已发布)。Vue 2.6 + `@vue/composition-api` 不在组合页支持范围内。
+> 以上安装到的是 npm 已发布版本（`@es-plus/vue3` 1.10.1 / `@es-plus/vue2` 1.7.1 / `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/core` 1.6.0 / `@es-plus/shared` 2.1.0 等）；自由组合、`patch@1`、`artifact@3` 等已随 2.1.0 系列发布，见 [§7.7](#7-7-发布态-2026-12-21-已发布)。Vue 2.6 + `@vue/composition-api` 不在组合页支持范围内。
 
 ### Step 2 注册插件
 
@@ -944,7 +944,7 @@ claude mcp add es-plus -- npx -y @es-plus/mcp-server
 > 给我加一个用户管理页面，查询姓名+状态，表格显示姓名/邮箱/状态/创建时间，支持新增编辑删除
 ```
 
-AI 通过 MCP 协议拿到 ES-Plus 的 Schema，生成配置与代码，写入文件并注册路由。**你仍然要 review、编译、运行测试**；需要增量修改时用 `read_page` → `patch_config` → `verify_artifact`（2.1.0 工具面；发布态见 [§7.7](#7-7-发布态-2026-12-18-已发布)）。
+AI 通过 MCP 协议拿到 ES-Plus 的 Schema，生成配置与代码，写入文件并注册路由。**你仍然要 review、编译、运行测试**；需要增量修改时用 `read_page` → `patch_config` → `verify_artifact`（2.1.0 工具面；发布态见 [§7.7](#7-7-发布态-2026-12-21-已发布)）。
 
 ### 两条主线与完整示例（站内入口）
 
@@ -993,4 +993,4 @@ ES-Plus 选择把这三件事做成可复跑的工程约束，同时也把边界
 
 ---
 
-<small>本文档版本对应（2026-12）：Vue3 1.10.0 / Vue2 1.7.0 / AntDV 1.6.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0。已发布（2026-12-18），npm latest 版本与工具面见 §7.7；所有引用的源文件链接均指向当前仓库 master 分支。</small>
+<small>本文档版本对应（2026-12）：Vue3 1.10.1 / Vue2 1.7.1 / AntDV 1.7.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0。已发布（2026-12-21，2.1.1 批次），npm latest 版本与工具面见 §7.7；所有引用的源文件链接均指向当前仓库 master 分支。</small>

@@ -7,8 +7,8 @@ type: 'guide'
 ---
 # Installation
 
-:::warning Release state (2026-12-18)
-Released. This document tracks the `main` branch; npm latest published on 2026-12-18 is `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.0 / `@es-plus/vue2` 1.7.0 / `@es-plus/adapter-antdv` 1.6.0 / `@es-plus/core` 1.6.0, and `create-es-plus` 0.2.0. The free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17-front-door surface shipped in 2.1.0; a plain `npm install` gets that release. For release notes see `RELEASE-NOTES-2.1.0.md` and `RELEASE.md`.
+:::warning Release state (2026-12-21)
+Released. This document tracks the `main` branch; the 2.1.1 batch published on 2026-12-21 is `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1, while `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 and `create-es-plus` 0.2.0 remain on the 2.1.0 series. P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in this batch; free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17-front-door surface shipped in the 2.1.0 series. For release notes see `RELEASE-NOTES-2.1.1.md` and `RELEASE.md`.
 :::
 
 ES-Plus is published on npm as multiple packages. Pick the render target that matches your Vue version:

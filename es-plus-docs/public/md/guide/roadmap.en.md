@@ -92,18 +92,18 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 Versions and releases are managed by [changesets](https://github.com/changesets/changesets); rules live in `RELEASE.md`.
 
-### Current release state (single source: `docs/product/release-state.json`, released 2026-12-18)
+### Current release state (single source: `docs/product/release-state.json`, 2.1.1 batch released 2026-12-21)
 
 | Item | Fact |
 |---|---|
-| Channel | `main`; released on 2026-12-18 (released) |
-| Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.0, `@es-plus/vue2` 1.7.0, `@es-plus/adapter-antdv` 1.6.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
+| Channel | `main`; 2.1.1 batch released on 2026-12-21 (released) |
+| Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.1, `@es-plus/vue2` 1.7.1, `@es-plus/adapter-antdv` 1.7.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
 | Tool surface | **23 / 17** (full / front-door; `main` and published match) |
 | Pending changesets | **0** |
-| Shipped in this release (2.1.0 + same build across three sites) | free composition (`useComposition` / `composition@4`), `patch@1` / `$id`, `artifact@3`, `host-protocol@1` / `verify_artifact` / `handoff@1` shipped on npm; two-track demos, AI case origin / per-site claim / replay fixes, 7-group navigation and release banner ship with the three-site deployment |
-| Follow-ups (not done) | Post-release verification (npm 8 packages / unpkg / tarballs / 23·17 / tags, three-site deployment, live gate 61/61) is **done** (RELEASE.md §10). Still open: Vue2 composition option A (upgrade to 2.7), the `origin=ai` composition case, `composition-three-end` remains partial; English 54 pages untranslated, a11y leftovers, main site and es-pc above the first-screen target, render-performance harness missing; eval reading is still the 2026-12-16 local run (`artifactSource=local` / `runId=null`) and waits for a recovered nightly eval or manual refresh (release:preflight enforces it before a release) |
+| Shipped in this release (2.1.1 batch + same build across three sites) | P1-7 icon on-demand registration (`registerAntdIcons`; es-pc first screen 638.5→479.5 KB gz), `@es-plus/vue2` / `@es-plus/vue3` strict typing and the single-source `FormItemOption`, P1-5 English coverage 21/21; the 2.1.0 series (free composition / `patch@1` / `artifact@3` / `host-protocol@1` / `verify_artifact` and the 23-tool / 17 front-door surface) is unchanged |
+| Follow-ups (not done) | Post-release verification (npm 3 packages / unpkg / tarball / 23·17 / tags, Pages deployment, live gate) in RELEASE.md §11; still open: Vue2 composition option A, the `origin=ai` composition case, `composition-three-end` remains partial; 6 component + 3 advanced English pages, a11y leftovers, main site and es-pc above first-screen target, render-performance harness; eval reading is still the 2026-12-16 local run (issue #9 401); canonical EdgeOne stop-updating pending console rebuild |
 
-**Release wrap-up (done / follow-ups)**: consume changesets and bump (done 2026-12-18) → sync `GENERATOR_VERSION`, version footnotes, `server.json`, READMEs / install pages / this page (done) → verify new capabilities and 23 tools on npm / unpkg (done) → remove the pre-release notice and update the deployed sites (three-site deployment done) → three-site deployment + live gate (done, see RELEASE.md §10). Before a release run `npm run release:preflight` (release state + facts + strict eval + zero changesets); unfinished items (A, `origin=ai`, render performance, etc.) still follow the capability map and the table above.
+**Release wrap-up (done / follow-ups)**: 2.1.0 shipped on 2026-12-18 (RELEASE.md §10); the 2.1.1 batch has consumed changesets, bumped versions, run Publish (run 50740254913), verified the 3 npm packages and per-package tags; the release commit switches to released and refreshes all three sites and generated artifacts; deployment and live gate are in RELEASE.md §11. Run `npm run release:preflight` before any release.
 
 ### What moves together
 

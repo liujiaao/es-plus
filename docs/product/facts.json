@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T00:00:00.000Z",
+  "generatedAt": "2026-12-21T00:00:00.000Z",
   "release": {
-    "version": "2.1.0",
-    "date": "2026-12-18",
-    "releasedAt": "2026-12-18",
+    "version": "2.1.1",
+    "date": "2026-12-21",
+    "releasedAt": "2026-12-21",
     "status": "released",
-    "checkedAt": "2026-12-18",
+    "checkedAt": "2026-12-21",
     "versions": {
       "@es-plus/shared": "2.1.0",
       "@es-plus/mcp-server": "2.1.0",
       "@es-plus/cli": "2.1.0",
       "@es-plus/core": "1.6.0",
-      "@es-plus/vue3": "1.10.0",
-      "@es-plus/vue2": "1.7.0",
-      "@es-plus/adapter-antdv": "1.6.0",
+      "@es-plus/vue3": "1.10.1",
+      "@es-plus/vue2": "1.7.1",
+      "@es-plus/adapter-antdv": "1.7.0",
       "create-es-plus": "0.2.0"
     },
     "tools": {
@@ -22,8 +22,18 @@
       "frontDoor": 17
     }
   },
-  "releaseDate": "2026-12-18",
+  "releaseDate": "2026-12-21",
   "current": {
+    "@es-plus/shared": "2.1.0",
+    "@es-plus/mcp-server": "2.1.0",
+    "@es-plus/cli": "2.1.0",
+    "@es-plus/core": "1.6.0",
+    "@es-plus/vue3": "1.10.1",
+    "@es-plus/vue2": "1.7.1",
+    "@es-plus/adapter-antdv": "1.7.0",
+    "create-es-plus": "0.2.0"
+  },
+  "previous": {
     "@es-plus/shared": "2.1.0",
     "@es-plus/mcp-server": "2.1.0",
     "@es-plus/cli": "2.1.0",
@@ -33,23 +43,13 @@
     "@es-plus/adapter-antdv": "1.6.0",
     "create-es-plus": "0.2.0"
   },
-  "previous": {
-    "@es-plus/shared": "2.0.0",
-    "@es-plus/mcp-server": "2.0.0",
-    "@es-plus/cli": "2.0.0",
-    "@es-plus/core": "1.5.1",
-    "@es-plus/vue3": "1.9.0",
-    "@es-plus/vue2": "1.6.1",
-    "@es-plus/adapter-antdv": "1.5.0",
-    "create-es-plus": "0.1.2"
-  },
   "tools": {
     "full": 23,
     "frontDoor": 17
   },
   "previousTools": {
-    "full": 19,
-    "frontDoor": 13
+    "full": 23,
+    "frontDoor": 17
   },
   "cases": {
     "total": 11,

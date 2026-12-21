@@ -1,7 +1,52 @@
 {
   "schemaVersion": 1,
-  "note": "发布历史单源（P0-4）。releases 按时间倒序：releases[0] 是当前 npm 已发布的最新一版。每条 versions 是该次发布结束时 8 个包的 npm latest；tools 是该次发布的 @es-plus/mcp-server 工具面（full / frontDoor）；previous 是发布前的上一版读数。2.1.0 的上一版是 2.0.0/1.9.0/1.5.1，上一版工具面为 full 19 / front door 13（依据 @es-plus/mcp-server@2.0.0 tag 的 tools-list.snapshot.json 实测与 migration.md；旧稿写的 19/15 是笔误，已勘误）。本文件由 scripts/gen-release-facts.mjs 派生 docs/product/facts.json；npm run check:release-state 校验它与 release-state / package.json / tools-list.snapshot.json 一致。",
+  "note": "发布历史单源（P0-4）。releases 按时间倒序：releases[0] 是当前 npm 已发布的最新一版。version 是发布标签（完整发布通常等于 @es-plus/mcp-server 版本；包级批次可独立，如 2.1.1 仅 adapter-antdv / vue2 / vue3 变更，shared/mcp/cli 仍 2.1.0）；versions 是该次发布结束时 8 个包的 npm latest；tools 是该次发布的 @es-plus/mcp-server 工具面（full / frontDoor）；previous 是发布前的上一版读数。2.1.0 的上一版是 2.0.0/1.9.0/1.5.1，上一版工具面为 full 19 / front door 13（依据 @es-plus/mcp-server@2.0.0 tag 的 tools-list.snapshot.json 实测与 migration.md；旧稿写的 19/15 是笔误，已勘误）。本文件由 scripts/gen-release-facts.mjs 派生 docs/product/facts.json；npm run check:release-state 校验它与 release-state / package.json / tools-list.snapshot.json 一致。",
   "releases": [
+    {
+      "version": "2.1.1",
+      "date": "2026-12-21",
+      "releasedAt": "2026-12-21",
+      "status": "released",
+      "kind": "package-batch",
+      "note": "包级批次：仅 adapter-antdv / vue2 / vue3 变更；shared/mcp/cli 保持 2.1.0，core 1.6.0、create-es-plus 0.2.0 不变；工具面仍 23/17。",
+      "versions": {
+        "@es-plus/shared": "2.1.0",
+        "@es-plus/mcp-server": "2.1.0",
+        "@es-plus/cli": "2.1.0",
+        "@es-plus/core": "1.6.0",
+        "@es-plus/vue3": "1.10.1",
+        "@es-plus/vue2": "1.7.1",
+        "@es-plus/adapter-antdv": "1.7.0",
+        "create-es-plus": "0.2.0"
+      },
+      "tools": {
+        "full": 23,
+        "frontDoor": 17
+      },
+      "previous": {
+        "version": "2.1.0",
+        "date": "2026-12-18",
+        "versions": {
+          "@es-plus/shared": "2.1.0",
+          "@es-plus/mcp-server": "2.1.0",
+          "@es-plus/cli": "2.1.0",
+          "@es-plus/core": "1.6.0",
+          "@es-plus/vue3": "1.10.0",
+          "@es-plus/vue2": "1.7.0",
+          "@es-plus/adapter-antdv": "1.6.0",
+          "create-es-plus": "0.2.0"
+        },
+        "tools": {
+          "full": 23,
+          "frontDoor": 17
+        }
+      },
+      "evidence": [
+        "RELEASE.md §10（2026-12-21 2.1.1 批次发布记录）：Publish run 50740254913、npm 3 包（adapter-antdv 1.7.0 / vue2 1.7.1 / vue3 1.10.1）、per-package tags",
+        "RELEASE-NOTES-2.1.1.md 版本表",
+        "docs/product/release-state.json（status=released, releasedAt=2026-12-21）"
+      ]
+    },
     {
       "version": "2.1.0",
       "date": "2026-12-18",
