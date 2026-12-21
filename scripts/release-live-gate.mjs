@@ -1521,6 +1521,30 @@ function buildPathChecks(env) {
       }
       const pagesLlms = await fetchText(`${pagesBase}llms.txt`, { timeout: 25000, attempts: 2 })
       if (pagesLlms.status !== 200) misses.push(`Pages llms.txt HTTP ${pagesLlms.status ?? pagesLlms.error}`)
+      // 2026-12-21：两套宿主的 llms 条目对账。只查「规范域自己的链接 200」抓不到
+      // 「规范域仍是旧构建」——旧 llms 的链接也都 200。Pages 已发布新条目而规范域缺失时记警告
+      // （部署传播窗口内可能暂时落后；持续落后=EdgeOne 构建失败/停更，需控制台处理）。
+      const warnings = []
+      const mainLinks = new Set([...llms.text.matchAll(/\((https:\/\/main\.esplus-ai\.com[^)]*)\)/g)].map((m) => m[1]))
+      const pagesLinks = new Set(
+        [...pagesLlms.text.matchAll(/\((https:\/\/main\.esplus-ai\.com[^)]*)\)/g)].map((m) => m[1]),
+      )
+      if (pagesLlms.status === 200) {
+        const missingOnMain = [...pagesLinks].filter((u) => !mainLinks.has(u))
+        if (missingOnMain.length) {
+          warnings.push(
+            `规范域 llms.txt 落后于 Pages（规范域 ${mainLinks.size} / Pages ${pagesLinks.size}；Pages 有而规范域缺：` +
+              `${missingOnMain.slice(0, 3).join('、')}${missingOnMain.length > 3 ? ` 等 ${missingOnMain.length} 条` : ''}）` +
+              `—— EdgeOne 可能仍在重建或构建失败；请检查 EdgeOne 构建/缓存`,
+          )
+        }
+        const extraOnMain = [...mainLinks].filter((u) => !pagesLinks.has(u))
+        if (extraOnMain.length) {
+          warnings.push(
+            `规范域 llms.txt 比 Pages 多 ${extraOnMain.length} 条（例：${extraOnMain.slice(0, 2).join('、')}）—— 可能两边构建时间差；若持续请检查`,
+          )
+        }
+      }
       const urls = [...new Set([...llms.text.matchAll(/\((https:\/\/main\.esplus-ai\.com[^)]*)\)/g)].map((m) => m[1]))]
         .filter((u) => !u.includes('#/') && u !== `${mainOrigin}/`)
       const results = await mapLimit(urls, 5, async (url) => {
@@ -1531,9 +1555,12 @@ function buildPathChecks(env) {
       if (bad.length) misses.push(`${bad.length}/${results.length} 条 llms 链接非 200（${bad.slice(0, 3).map((b) => `${b.url}→${b.status ?? b.error}`).join('、')}）`)
       return {
         ok: misses.length === 0,
-        expected: `llms.txt 200；${urls.length} 条镜像/资源链接全部 200；Pages llms.txt 200`,
-        actual: misses.length ? misses.join('；') : `${urls.length} 条链接全部 200；Pages llms.txt 200`,
-        detail: misses.length ? undefined : `llms 链接全部可达（${urls.length} 条）`,
+        expected: `llms.txt 200；${urls.length} 条镜像/资源链接全部 200；Pages llms.txt 200；两套 llms 条目一致（落后记警告）`,
+        actual: misses.length
+          ? misses.join('；')
+          : `${urls.length} 条链接全部 200；Pages llms.txt 200；规范域 ${mainLinks.size} 条 / Pages ${pagesLinks.size} 条`,
+        detail: misses.length ? undefined : `llms 链接全部可达（${urls.length} 条；规范域 ${mainLinks.size}/Pages ${pagesLinks.size}）`,
+        warnings,
       }
     },
   })
