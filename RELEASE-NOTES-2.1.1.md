@@ -64,6 +64,7 @@ npm install @es-plus/adapter-antdv@1.7.0 @es-plus/vue3@1.10.1 @es-plus/vue2@1.7.
 - 组件 6 篇 / 高级 3 篇英文未译；`changelog.en` 为摘要且需随生成页人工同步；`cli` 运行时中文、SSR 运行时消息中文、`usage`/`crud-page` H1 与侧栏命名差异。
 - `noUncheckedIndexedAccess` 未启用（core 156 / shared 150 错）；`actions-detail-parity` 并发稳定性待隔离。
 - EdgeOne 软 404 未配置（`paths.soft404` 警告）；真实 `origin=ai` 组合、组合信封 SHA-256、Social preview 仍为外部/后续项。
+- **规范域 EdgeOne 停更导致 Live Gate 未通过**（63/66，issue #10）；Pages / npm 正常；这是发布时唯一未绿环节，需控制台重建后重跑 gate。
 - 无 `v2.2.0` 伞 tag/版本；`2.1.1` 为包级批次标签。
 
 ## 验证摘要
@@ -71,7 +72,9 @@ npm install @es-plus/adapter-antdv@1.7.0 @es-plus/vue3@1.10.1 @es-plus/vue2@1.7.
 - **Publish**：run **`50740254913`** success（`workflow_dispatch`，OIDC；本地 version commit `d98aa080`，`[skip ci]` 以避免发布前部署中间态）。发布包：`@es-plus/adapter-antdv@1.7.0`、`@es-plus/vue2@1.7.1`、`@es-plus/vue3@1.10.1`；`shared/mcp/cli` 未重发（已是最新）；`core`/`create-es-plus` 未变。
 - **npm 核对**（registry.npmjs.org）：`adapter-antdv` 1.7.0 / `vue2` 1.7.1 / `vue3` 1.10.1；`core` 1.6.0 / `shared` 2.1.0 / `cli` 2.1.0 / `mcp-server` 2.1.0 / `create-es-plus` 0.2.0。provenance 存在（`@es-plus/adapter-antdv@1.7.0` 抽查）；tarball 可访问。
 - **tags**：`@es-plus/adapter-antdv@1.7.0`、`@es-plus/vue2@1.7.1`、`@es-plus/vue3@1.10.1` 已由 Publish 推送（指向 version commit `d98aa080`）。
-- 本地/CI 验证与实网 gate 结果见 [RELEASE.md](./RELEASE.md) §11 更新（发布记录；含 release commit、Deploy Docs、Live Gate run id）。
+- **CI / Deploy**：E2E **`50744151734`**（8m19s）、Typecheck **`50744151781`**（13m30s）、Deploy Docs **`50745278861`**（9m4s）均 success。
+- **Live Gate**：`50746526188` **失败 63/66、6 警告** → issue **#10**。3 项失败均为**规范域**首页横幅仍显示旧版本（缺 vue3 1.10.1 / vue2 1.7.1；EdgeOne 仍停更在 2026-12-19 17:15 UTC 构建）；**Pages 已是 2.1.1 新构建**（`llms.txt` 76 条含 `changelog.en.md`、横幅新版本、changelog.en 可访问）。npm 3 包与 3 个 per-package tag 正常；待 EdgeOne 重建并重跑 Live Gate 后关闭 #10。
+- 发布记录（含 Publish / tags / npm / 部署 / gate / 遗留）：[RELEASE.md](./RELEASE.md) §11。
 
 ## 入口
 

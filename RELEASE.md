@@ -1027,25 +1027,27 @@ npm run release:live-gate -- --retries=3 --wait=20000
 - **Publish**：run **`50740254913`**（`workflow_dispatch`，OIDC）success；日志：发布 3 包（adapter 1.7.0 / vue2 1.7.1 / vue3 1.10.1），跳过 shared/mcp/cli（2.1.0 已发布）；新 tag `@es-plus/adapter-antdv@1.7.0`、`@es-plus/vue2@1.7.1`、`@es-plus/vue3@1.10.1` 已由 workflow 推送。
 - **npm 核对**（registry.npmjs.org）：adapter-antdv **1.7.0** / vue2 **1.7.1** / vue3 **1.10.1**；core 1.6.0 / shared 2.1.0 / cli 2.1.0 / mcp-server 2.1.0 / create-es-plus 0.2.0；`@es-plus/adapter-antdv@1.7.0` provenance 存在（SLSA provenance v1）；tarball 可访问。
 - **version commit**：`d98aa080`（`chore(release): 2.1.1 版本准备 ... [skip ci]`；含 package.json × 3 / CHANGELOG × 3 / package-lock）。
-- **release commit**：`（本提交）`；含 release-state released、release-history 2.1.1、facts、README/README.en、why(.en)、getting-started/installation(.en)、comparison(.en)、roadmap(.en)、ai-showcase、GuideAiDelivery、capability-map、two-routes、changelog.en、release notes、changelog 生成物、version-matrix、es-eui v1.7.1 时间线、e2e 修正。
+- **release commit**：`91254004`（remote；本记录更新提交在其后，`[skip ci]`）；含 release-state released、release-history 2.1.1、facts、README/README.en、why(.en)、getting-started/installation(.en)、comparison(.en)、roadmap(.en)、ai-showcase、GuideAiDelivery、capability-map、two-routes、changelog.en、release notes、changelog 生成物、version-matrix、es-eui v1.7.1 时间线、e2e 修正。
 - **发布态**：`status=released`、`checkedAt/releasedAt=2026-12-21`、`published=releaseVersions`（8 包）、`pendingChangesets=0`、`unreleased=[]`；`release-history` 2.1.1（previous 2.1.0，tools 23/17）；facts 重新生成。
 - **eval 与 preflight**：升版前 `npm run release:preflight` 通过（eval 为 2026-12-16 本地完整测量，age < 7 天）；读数 **12-23T14:46Z 到期**；夜间 2026-12-20 run `50606724195` 因 401 失败（issue #9，key 无效/中继鉴权，非缺 key）；本次发布按负责人明确指示执行，未刷新 eval，发布说明已声明沿用旧读数。
-- **CI / Deploy / Live Gate**：由本 release commit 触发的 E2E / Typecheck / Deploy Docs / 自动 Live Gate run id 见 §11.3 回填。
-- **规范域 EdgeOne**：发布时仍停更（最后成功构建 2026-12-19 17:15 UTC；llms 74 vs Pages 76；`crud-page.en`/`changelog.en` 缺失；FAQ 旧）；live gate `paths.llms` 记 warning；需控制台检查构建/配额/连接并手动重建；Pages 侧已更新。
+- **CI / Deploy / Live Gate**：E2E **`50744151734`**（8m19s）→ Typecheck **`50744151781`**（13m30s）→ Deploy Docs **`50745278861`**（9m4s）均 success；自动 Live Gate **`50746526188`** **失败 63/66、6 警告** → 自动开 issue **#10**。失败 3 项：`main.home.banner` / `pc.home.banner` / `eui.home.banner` 在**规范域**仍显示旧版本（缺 vue3 1.10.1 / vue2 1.7.1），因 EdgeOne 仍停更在 2026-12-19 17:15 UTC 构建；Pages 已是新构建（`llms.txt` 76 条含 `changelog.en.md`、2.1.1 横幅）；`paths.llms` 警告（规范域 74 / Pages 76）；另有 3 个 Pages↔规范域指纹差异警告（旧构建所致）与软 404 警告。**这是规范域部署阻塞，不是 npm/Pages 发布失败**；EdgeOne 重建后需重跑 Live Gate（见 §11.2 / §11.3）。
+- **规范域 EdgeOne**：发布时仍停更（最后成功构建 2026-12-19 17:15 UTC；llms 74 vs Pages 76；`crud-page.en`/`changelog.en` 缺失；FAQ 旧）；导致本次 Live Gate 3 项横幅失败 + issue #10；需控制台检查构建/配额/连接并手动重建；Pages 侧已更新到 2.1.1（llms 76、changelog.en 可访问、banner 新版本），npm 3 包与 tags 正常。
 - **未做/不变**：MCP Registry 保持 2.1.0（mcp-server 未 bump）；`GENERATOR_VERSION` 保持 2.1.0（shared 未 bump）；无 `v2.2.0` 伞 tag；GitHub Release 发布页可选未建。
 
 ### 11.2 已知问题 / 后续
 
 - eval 401 / issue #9 未恢复；12-23T14:46Z 后 `release:preflight` 会硬拦下一次发布；需轮换 `ANTHROPIC_API_KEY` 或修复 `ANTHROPIC_BASE_URL` 中继。
-- 规范域 EdgeOne 停更未解决；live gate 以 warning 暴露；控制台重建后应回到 76 条 llms 且新 md 可访问。
+- 规范域 EdgeOne 停更未解决；本次 Live Gate 因此失败（3 项横幅 + issue #10）；控制台重建后应回到 76 条 llms、新 md 可访问、banner 1.10.1/1.7.1，并重跑 Live Gate 关闭 issue #10。
 - 组件 6 篇 / 高级 3 篇英文、SSG/`/en/`+hreflang spike、`changelog.en` 摘要自动同步、`noUncheckedIndexedAccess`（core 156/shared 150）、`actions-detail-parity` 并发隔离、`usage`/`crud-page` 命名统一仍待做。
 - `@es-plus/mcp-server` 的 `bundled/*.d.ts` 已随 FormItemOption 单源在仓库刷新，但 npm 2.1.0 tarball 未变；下一次 mcp-server 发布会带入（届时需更新 MCP Registry 与工具面核对）。
 - 包级发布语义：`release-history.version` 现在是发布标签（2.1.1），不再强制等于 mcp-server 版本（2.1.0）；守卫已相应调整；下次完整发布仍建议按 mcp-server 版本对齐并更新 MCP Registry。
 
 ### 11.3 运行记录（回填）
 
-- E2E：`（待回填）`
-- Typecheck：`（待回填）`
-- Deploy Docs：`（待回填）`
-- Live Gate：`（待回填）`
+- Publish：**`50740254913`** success（4m58s；OIDC）；npm 3 包 + 8 包 latest 核对通过；3 个 per-package tag 指向 d98aa080；provenance 抽查通过；unpkg 200；tarball 可访问（adapter tarball 含 icon 产物；vue3 含 types）。
+- E2E：**`50744151734`** success（8m19s，full suite）。
+- Typecheck：**`50744151781`** success（13m30s）。
+- Deploy Docs：**`50745278861`** success（9m4s）。
+- Live Gate：**`50746526188`** **failure**（63/66 通过、3 失败、6 警告；4m22s）；失败项均为规范域旧构建横幅（main/pc/eui home.banner 缺 1.10.1/1.7.1）；Pages 新构建（llms 76/含 changelog.en；Pages 指纹与规范域不同）；issue **#10** 自动创建。待 EdgeOne 重建后重跑。
 - 本地验证：consistency 201/201；build/budget 495.6 / 479.5 / 298.9；prerender；main e2e 23 passed；check:release-state 141；site-claims/doc-numbers/capability-ledger/version-matrix 通过。
+- 备注：本记录更新提交与原 release commit 的 e2e/typecheck/deploy/live-gate 均已完成；记录提交用 `[skip ci]` 避免无意义重建；在 EdgeOne 恢复前，Live Gate 会持续红（issue #10）——这是当前唯一未绿的发布环节。
