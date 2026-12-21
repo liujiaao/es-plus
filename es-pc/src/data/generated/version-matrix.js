@@ -21,7 +21,7 @@ export default {
     {
       "dir": "packages/vue3",
       "name": "@es-plus/vue3",
-      "version": "1.10.0",
+      "version": "1.10.1",
       "peerDependencies": {
         "@element-plus/icons-vue": "^2.1.0",
         "element-plus": "^2.2.0",
@@ -37,7 +37,7 @@ export default {
     {
       "dir": "packages/vue2",
       "name": "@es-plus/vue2",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "peerDependencies": {
         "@vue/composition-api": "^1.7.0",
         "element-ui": "^2.15.0",
@@ -53,7 +53,7 @@ export default {
     {
       "dir": "packages/adapter-antdv",
       "name": "@es-plus/adapter-antdv",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "peerDependencies": {
         "@ant-design/icons-vue": "^7.0.0",
         "ant-design-vue": "^4.0.0",

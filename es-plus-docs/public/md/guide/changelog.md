@@ -14,9 +14,9 @@ type: 'guide'
 | 包 | 版本 | 说明 |
 |---|---:|---|
 | `@es-plus/core` | 1.6.0 | 框架无关核心（类型 / 布局 / 校验） |
-| `@es-plus/vue3` | 1.10.0 | Vue 3 + Element Plus 渲染端 |
-| `@es-plus/vue2` | 1.7.0 | Vue 2 + Element UI 渲染端 |
-| `@es-plus/adapter-antdv` | 1.6.0 | Vue 3 + Ant Design Vue 适配器 |
+| `@es-plus/vue3` | 1.10.1 | Vue 3 + Element Plus 渲染端 |
+| `@es-plus/vue2` | 1.7.1 | Vue 2 + Element UI 渲染端 |
+| `@es-plus/adapter-antdv` | 1.7.0 | Vue 3 + Ant Design Vue 适配器 |
 | `@es-plus/shared` | 2.1.0 | 配置 schema / 生成器 / 修复环 |
 | `@es-plus/cli` | 2.1.0 | 命令行工具 |
 | `@es-plus/mcp-server` | 2.1.0 | MCP Server（AI 工具面） |
@@ -271,7 +271,7 @@ type: 'guide'
   按钮/列/弹窗/请求次数逐项等价（生成 wrapper + 同一内存后端浏览器对比）；`generate_crud`/`generateFromConfig`
   直接产出 IR；文档示例与截图。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/mcp-server</sub>
+  <sub>影响：@es-plus/core / @es-plus/mcp-server</sub>
 
 - P1-2a（声明式请求第一批）：`defineCrudService` —— 接后端三件套 + 错误三通道收敛。
 
@@ -338,7 +338,7 @@ type: 'guide'
   deprecated 告警回退）；`approve` 自定义请求在 schema/sfc/IR 三处一致生成；i18n 切换不影响 method；
   `defineCrudService.requestSpec` 与 `actionsDetail` 同源；`actionsDetail` 进 render-plan / IR_ROUTES / 文档。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/shared</sub>
+  <sub>影响：@es-plus/core / @es-plus/shared</sub>
 
 - D24：给三端 `es-dialog` 加 z-index 策略（我们自己的 dialog 之间保证「后开的在上」）。
 
@@ -375,7 +375,7 @@ type: 'guide'
   - **反向验证**：把 `nextZIndex()` 改成固定返回基准+1 → core 3 条断言红
     （含 `expected 2001 to be greater than 2001`），还原后 681 全绿。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - P2-1b —— `fields[].$id` 出处（IR / fieldDiff rename）与 `check:artifact-ref`。
 
@@ -561,7 +561,7 @@ type: 'guide'
   P1-2d（`actionsDetail` 按钮字段 + fragment 对话框显式请求）全部完成。P1-2 仅剩外部项：changeset version/publish、CI、
   ai-relay 部署、发布三站、`LLM_API_KEY` eval 重测、vue2 host locale。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/shared / @es-plus/mcp-server</sub>
+  <sub>影响：@es-plus/core / @es-plus/shared / @es-plus/mcp-server</sub>
 
 - P0-3a（组合审计落地第六批）：`useComposition` 运行时组合 SDK —— 契约/校验/派生单源到 `@es-plus/core`。
 
@@ -638,7 +638,7 @@ type: 'guide'
   - `packages/shared/vitest.config.ts` 增加 `@es-plus/core → core/src` 别名（单测直接吃 core 源码，不依赖构建产物）；
     `package-lock.json` 已随 shared 新依赖更新。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/shared</sub>
+  <sub>影响：@es-plus/core / @es-plus/shared</sub>
 
 - feat(vue2): P0+C — Vue2 组合兼容（Vue 2.6 映射 + Vue 2.7 原生）
 
@@ -648,59 +648,7 @@ type: 'guide'
   - vue2：新增 `@es-plus/vue2/vue26` host shim 子路径（默认导出真实 Vue 运行时 + 命名导出取自 `@vue/composition-api`；2.6 自动安装 polyfill；2.7 原生安全）；README 补 C 映射用法。
   - 站点/文档：es-eui 保持 Vue 2.6，`vue$`→`@es-plus/vue2/vue26` + `typescript:false` 新增 `/demos/composition` 映射运行实例；Vue 2.7 生成页真挂载 e2e；compat/能力地图/why/comparison/migration/README 口径更新（as-is 2.6 不可运行；C 映射已实测；2.7 原生；能力行仍 partial）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue2 / @es-plus/shared / @es-plus/mcp-server</sub>
-
-- P0-2a（组合审计落地第二批）：组件契约补齐——类型化句柄、es-dialog defineExpose、`selection-change` 显式 emit。
-
-  ## 依据（先核对源码，两处推翻了原计划）
-
-  1. **不能只给 vue3 加 `defineEmits(['selection-change'])`**：`scripts/renderer-contract.mjs` 把
-     `selection-change` 登记为 vue3/vue2 的 **forwarded**（内层原生事件经 attrs 透传），并规定
-     「已登记 forwarded 的端不得再声明它（投递方式互斥）」。只加声明会造成**双触发**
-     （宿主 `onSelectionChange` 仍被 `tableBindAttrs`/`vxePassthroughAttrs` 传给内层表格）。
-     → 正确做法是**同时改投递**：vue3 改为显式 emit，并把 `onSelectionChange` 从两条透传管道剔除；
-     vue2 保持 `$listeners` 透传（不改）；antdv 一直显式 emit。
-  2. **三端 expose 面实际一致**（table 22 项 / form 8 项），只是 `Es*Instance` 类型落后（只写了
-     10 / 3 项）。所以类型对齐是「补真话」，无需三端分叉。
-
-  ## 改动
-
-  ### 1) `EsTableInstance` / `EsFormInstance` 对齐真实 expose（core + vue3 + antdv）
-
-  - `EsTableInstance` 10 → **22** 项：补 `getSelectionRows` / `removeSelection` / `scrollToRow` /
-    `getUpdateRecords` / `getInsertRecords` / `getRemoveRecords` / `revertData` / `clearActived` /
-    `clearValidate` / `validate` / `vxeInstance` / `requestError`；
-  - `EsFormInstance` 3 → **8** 项：补 `validateField` / `scrollToField` / `getFormRef` /
-    `formItmeRequestInstance` / `syncA11y`；
-  - `clearValidate` 签名补可选 `props`（与实现一致）；三端成员名一致（`check:exports` 成员级比对通过）；
-  - `packages/mcp-server/bundled/types.d.ts` 由 `bundle-types` 重新生成（不手改）。
-
-  ### 2) `EsDialog`：运行时 `instance.exposed` → `defineExpose`
-
-  - 语义完全等价，但编译产物 d.ts 现在真的带 `close / closed / toggleFullscreen / doClose`（此前暴露位是 `{}`）；
-  - `scripts/check-exposed-api.mjs` 的 vue3 EsDialog 锚点同步改为 `defineExpose({`；
-  - 新增 `es-dialog-expose.spec.ts`：模板 ref 上四个方法可调用、`close()` 走闸门回写 `update:visible=false`。
-
-  ### 3) `selection-change`：vue3 显式 emit（先更新内部选区，再派发）
-
-  - `defineEmits` 增加 `'selection-change': [rows]`；三条引擎链路统一走 `notifySelectionChange`：
-    先 `handleSelectionChange(...)` 再 `emit('selection-change', rows)`，**只触发一次**；
-  - `tableBindAttrs` 与 `VXE_SKIP_EVENTS` 剔除 `onSelectionChange`，避免与原生事件双触发；
-  - `renderer-contract.mjs`：删除 `forwarded.vue3['selection-change']`，并在「已裁决偏差」登记原因；
-  - `check-site-api-drift.mjs`：`FORWARDED_EVENTS['selection-change']` 只保留 vue2；
-    `VUE3_COMPONENTS['es-table'].forwarded` 移除（文档事件表现与 `defineEmits` 直接对账）；
-  - `component-doc.data.ts` 的 `selection-change` 描述补一句「回调里可同步读 `getSelectionRows()`」。
-
-  ## 验证
-
-  - **vue3 单测 755/755**（新增 2 组：selection-change 显式 emit 时序/载荷/单次；dialog expose）；
-  - **真实浏览器 e2e 7/7**（`table-vue3.spec.ts`：新增「选择事件单次触发 + 回调内 getSelectionRows() 已同步」
-    用例；排序/分页/导出/行内编辑/空态全过）；
-  - 守卫：`check:exports` / `check:parity` / `check:api` / `check:threeway` / `check:component-api` /
-    `check:site-api-drift` / `check:option-shape` 全绿；
-  - **一致性链 185/185**；core/vue3/antdv/vue2 构建通过。
-
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core / @es-plus/shared / @es-plus/mcp-server</sub>
 
 - P1-1c（统一模型第三批）：IR × 两个投影对账、`:ir` 与 `mode:'schema'` 生成物 e2e 等价、生成器直接产出 IR。
 
@@ -749,195 +697,11 @@ type: 'guide'
   - vue3 CRUD **89/89**（含 parity 1/1、generated 18/18、ir runtime 6/6）；antdv **53/53**；vue2 **12/12**；
   - `check:render-plan` 绿（含 IR 路由反向验证）；三端构建通过；一致性链 **185/185**。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/shared</sub>
+  <sub>影响：@es-plus/core / @es-plus/shared</sub>
 
-- P1-4b-2c-2b：组合 `@4` 支持 **vue2**（Options API 内联页面）—— component / slot / layout / guard 三端齐备。
+- 图标改为按需注册 + 惰性兜底：默认注册常用图标，新增 `registerAntdIcons()` 供宿主预注册；合法未注册图标首次渲染时异步加载完整图标包，未知名称仍渲染为空。es-pc 首屏 638.5 → 479.5 KB gz。
 
-  ## `@es-plus/shared`
-
-  - `emitCompositionV4` 不再拒绝 vue2：`target:'vue2'` 生成 Options API 内联 `Page.vue`：
-    - `<script>`（非 `<script setup>`）：片段 / 组件 import、`import { evalExpr } from '@es-plus/vue2'`、常量
-      `REFS` / `DIALOG_TITLES` / `COMPONENT_IDS` / `MULTI_TABLE` / `WIRES`（JSON，含 guard）；`data()`（tabs 的 `activeTab`）；
-    - `methods`：`__guard`（`evalExpr` 求值，异常 fail-closed）、`__dispatch(node, channel, ctx)`（按 WIRES 匹配 from/
-      when、guard 门控、目标为 dialog `open` 时传标题 + `(data)=>dispatch(onSuccess)`、`to.model` 映射、行整行透传、
-      component emit payload 透传、页面事件统一 `{id,data}` / row-action 转发 / reset 无参）、`onRowAction` / `onQuery` /
-      `onSubmit` / `onReset` / `onComponentEmit`；按 `faces.expose` 生成 `refresh`/`reload`/`<camel>Refresh`/`<camel>Reload`/`open`；
-    - `<template>`：与 vue3 同构的 layout（stack/grid/tabs + `data-region`）、`<slot name>` / `<slot />`、component 标签 +
-      `@emit="onComponentEmit('<id>', '<emit>', $event)"`、片段表/表单事件绑定；`$refs` 与 `REFS` 对齐；
-    - 来源注释写回完整 v4 plan（`read_page` 回放逐字节相同）。
-  - `layoutTemplate` 支持 vue2 绑定变体；组件/slot 无意图、无内省、不生成逻辑的约束不变。
-  - 旧 @3 `emitComposition`（含 vue2+guard 显式拒绝）保持不变。
-
-  ## `@es-plus/vue2` / `@es-plus/vue3` / `@es-plus/adapter-antdv`
-
-  - 三端对称导出 `evalExpr`（来自 `@es-plus/core`）：@4 生成的 vue2 内联页用它现场求值 guard；宿主手写组合页也可用
-    （与 `isHidden` 同一套 JSONLogic 子集 / `validateExpr`）。
-
-  ## `@es-plus/mcp-server`
-
-  - `generate_composition` 的 @4 路由支持 `target:'vue2'`（不再报「vue2 + @4」错误）；工具描述同步；
-    `mcp-server.md` 工具表 + 组合小节、`AI-NATIVE-ARCHITECTURE.md` 矩阵 #3 更新。
-  - 工具面快照与预算：描述微调后仍在前门 30 / full 355 预算内。
-
-  ## 验证
-
-  - `scripts/check-composition-contract.mjs`（扩展 `scripts/lib/composition-v4-guard.mjs`）：新增 **vue2 @4** 用例
-    （component + slot + grid + guard，编译走 vue@2.7 compiler-sfc），@4 用例 3 → **4 组**；结构化拒绝把「vue2 + @4」
-    换成「vue2 + composable 弹窗」；总结果 **48 组（含 4 组 @4）/ 拒绝 18 + 10**。
-  - `packages/shared/__tests__/composition-v4-emit.spec.ts`：vue2 用例改为生成 + 模板编译 + Options API/绑定点/guard 断言
-    （**4/4**）；`generate-composition.spec.ts` 新增 vue2 @4 工具调用 + `read_page` 回放逐字节相同（**15/15**）。
-  - shared **1133/1133**；MCP **456/456**；vue2 **470/470**；core/shared/vue2/vue3/antdv 构建通过；
-    `check:exports` / `check:api` / `check:readme` / `check:doc-drift` / `check:doc-numbers` / `check:tool-surface` /
-    `check:surface-budget` / `check:llms` 绿；一致性链 **185/185**。
-
-  ## 未包含（P1-4c）
-
-  组合页 AI eval 腿（≥20 条：master-detail / 多弹窗 / slot / 不透明组件）进一致性链；`check:eval-freshness` 约束下只增确定性/冻结语料。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/shared / @es-plus/mcp-server</sub>
-
-- P0-2b-2（组合审计落地第四批）：`EsForm` 提交管道——`configBtn key='submit'` 的 opt-in 校验结果事件。
-
-  ## 为什么（S-05）
-
-  此前 EsForm **零 emits**：`clickBtn` 里的 `await refs.value.validate()` 被注释，宿主想「校验通过才提交」只能
-  在每个 `configBtn[].click` 里手写 `validate()` + try/catch，三端各写一遍且写法各异；`EsForm` 也没有
-  `submit` / `invalid` 事件可监听。审计把它列为「校验与提交语义不在组件契约里」的核心缺口。
-
-  ## 设计：opt-in，不改变既有行为
-
-  - `configBtn` 中 **`key: 'submit'`** 的按钮启用内建提交管道（与既有 `key: 'query' / 'rest'` + `triggerEvent`
-    的键约定同构，无需新增 BtnConfig 字段）：
-    1. 先校验（`getFormRef().validate()`）；
-    2. 通过 → `emit('submit', { model })`；若按钮同时配了 `click`，随后调用（兼容旧写法）；
-    3. 失败 → 只 `emit('invalid', { errors })`，**不发 submit、不调用 click**；
-    4. 进行中重复点击被忽略；提交按钮自动 `loading` + `disabled`（三端一致）。
-  - **普通按钮**（无 `key: 'submit'`）与 `query` / `rest` 行为完全不变——既有示例把校验写在 `click` 里，
-    不被内置校验改变语义；`confirm` / `reset` 仍然不派发。
-  - 三端实现同形：vue3 `notify` 统一分支、antdv 复用 `resolveBtnDisabled`、vue2 补齐 setup return 的
-    `resolveBtnLoading`（真实浏览器抓到的漏返回）。
-
-  ## 改动
-
-  - **三端 EsForm**：`defineEmits`/`emits` 增加 `submit` / `invalid`；`clickBtn` 增加 `key==='submit'` 分支；
-    本地 `submitting` 闸门 + 按钮 loading/disabled 联动；vue2 新增 `emits: ['submit','invalid']`。
-  - **契约**：`EMIT_CONTRACT['es-form'].expected = ['submit','invalid']`（查询/重置仍不向外派发）。
-  - **文档**：三站 API 表补齐（vue3 `component-doc.data.ts` events、es-pc `EsForm.vue` 的 `formEvents` 表、
-    es-eui `EsFormDocs` Events 表）；`check-site-api-drift` 移除两处 `noEmits: true` 并登记 es-pc 事件数组；
-    BtnConfig `key` 说明补 `submit` 语义（docsData + es-pc 表单按钮表）；`llms` 生成物重生成。
-  - **新示例** `form/24-submit`（`Submit.vue`）：`configBtn key: 'submit'` + `@submit` / `@invalid`，
-    页面实时显示「校验未通过 → invalid」/「校验通过 → submit：{model}」；登记 `docsData` + `feature-coverage`
-    - `llms`（示例在「上传与按钮」组）。
-
-  ## 验证
-
-  - 单测：vue3 `es-form.spec.ts` **33/33**（新增 submit 管道 2 例：校验失败 →invalid/不调 click；通过 →
-    submit+click 且同 tick 连点只发一次；环境注记：happy-dom 下 EP `validate()` 对必填也 resolve true，
-    故失败分支在单测中覆写 validate reject 验证接线）；antdv **25/25**；vue2 **30/30**。
-  - **真实浏览器 e2e 12/12**（vue3 / antdv / vue2 三端 `form-behavior.spec.ts` 新增 submit 用例：
-    空必填 → 只发 invalid、不发 submit；填好 → 发 submit 含 model；三端 FormApp 夹具各加 submit 表单）。
-  - **文档站浏览器验收 9/9**（新示例：初始待提交 → 空提交 invalid + 真实校验错误文案「请输入标题/请输入负责人」
-    → 填好后 submit 含 `{"title":"季度复盘","owner":"张三"}`；无本站资源失败、无 JS 错误；截图
-    `.tmp-p02b2/shots/submit-example.png`）。
-  - 守卫：`check:parity` / `check:site-api-drift` / `check:component-api` / `check:api` / `check:threeway` /
-    `check:feature-coverage` / `check:token-references` / `check:demo-residue` / `check:example-inline-style` /
-    `check:llms` / `check:sitemap` 全绿；**一致性链 185/185**；三端构建通过。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
-
-- P0-2b-1（组合审计落地第三批）：`EsTable` 新增 `update:selection`（归一化选中行键)事件。
-
-  ## 为什么需要它（S-01）
-
-  `selection-change` 的载荷是**当前页选中行对象数组**；宿主做批量操作 / 跨页选择 / 只存选中 id 时，
-  只能「拿 ref 读 `getSelectionRows()` + 等 tick」或自己从整行对象里抽主键。审计把这列成
-  「选择契约不成契约」的核心缺口。本批补一条**可序列化的键数组**通道，与 `selection-change`
-  同源同时序（组件先更新内部选区再 emit），不改变既有载荷语义。
-
-  ## 改动
-
-  - **三端 `EsTable`**：`defineEmits`/`emits` 增加 `'update:selection': [keys]`；在各自的选择变化出口
-    与 `selection-change` 一起 emit：
-    - vue3：`notifySelectionChange`（el-table / vxe / virtual 三引擎统一出口）；
-    - antdv：`rowSelection.onChange` 与 vxe 分支 `handleVxeSelectionChange`；
-    - vue2：`handleTableSelectionChange`（el-table / vxe 共用）；并把 `update:selection` 从
-      `elTableListeners()` / `vxeListeners()` 的 `$listeners` 透传里剔除（避免宿主监听被当原生事件转发）。
-  - **keys 归一化**：按 `options.rowkey` 取键（`rows.map(r => r[rowkey])`）；未配 `rowkey` 时回落为行对象
-    本身（不静默丢载荷）。与 `getSelectionRows()` 一样是「当前页」；跨页全集请配合 `cachePageSelection`
-    与 `getSelectionRows()` 使用。
-  - **契约**：`renderer-contract.mjs` 的 `EMIT_CONTRACT['es-table'].expected` 增加 `update:selection`；
-    三端均显式 emit（不再是 forwarded）。
-  - **三站文档**：vue3 `component-doc.data.ts`、es-pc `EsTable.vue` 的 `tableEvents`、es-eui
-    `EsTableDocs.vue` Events 表均补行（`check-site-api-drift` 对账通过）。
-  - 顺手把 antdv 里「vue3 没有把 selection-change 声明进 emits」的过期注释更新为 2026-12-14 现状。
-
-  ## 验证
-
-  - vue3 单测：`es-table.spec.ts` 67/67（新增断言 `update:selection` keys = `['张三']`，与
-    `selection-change` 同时触发一次）；**antdv**：`es-table.spec.ts` 81/81（新增 a-table
-    `rowSelection.onChange → selection-change + update:selection` 用例）；**vue2**：`es-table.spec.ts` 40/40；
-  - 真实浏览器 e2e：`table-vue3.spec.ts` **7/7**（选择事件用例追加 `selectionKeyEvents = [[1],[1,2]]` 断言）；
-  - 守卫：`check:parity` / `check:site-api-drift` / `check:component-api` / `check:api` / `check:threeway` 全绿；
-  - **一致性链 185/185**；vue3 / antdv / vue2 构建通过。
-
-  ## 边界（未做，留给后续）
-
-  `v-model:selection` 的**受控回填**（初始值自动勾选）本次未做：需要 `selection` prop + 与
-  `cachePageSelection` 的回勾/回收状态机集成；当前提供的是 `@update:selection` 单向同步通道
-  （宿主 `ids = keys` 即可），避免半受控语义造成「传了初始值却不生效」的假象。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
-
-- P0-2b-3（组合审计落地第五批）：slot 矩阵补齐——`EsTable` `empty` 槽 + `EsDialog` `title` 槽。
-
-  ## 为什么（S-07 / S-06）
-
-  - `EsTable`：三种引擎对空态的处理不一致 —— vxe / 虚拟引擎**已经**通过 `parent-slots` 消费宿主传的 `#empty`
-    （`namedParentSlots['empty']`），但默认引擎（vue3/vue2 的 `el-table`、antdv 的 `a-table`）把内建空态
-    **硬编码**在 `#empty` / `#emptyText` 里，宿主传 `#empty` 在默认引擎上被静默忽略；`defineSlots` 也只声明了
-    `default`，模板 ref/类型层面看不到 `empty`。
-  - `EsDialog`：`title` 槽只有 antdv 有，vue3 / vue2 只能走 `renderHeader` 整块替换头部（会丢掉内置全屏/关闭按钮），
-    同一个组件能力三端不对称。
-
-  ## 改动
-
-  ### `EsTable` `empty` 槽（三端）
-
-  - vue3：`#empty` 内建空态外包 `<slot name="empty">`（不传回退原空态）；`defineSlots` 增加 `empty?: () => any`。
-  - antdv：`#emptyText` 内建空态外包 `<slot name="empty">`；vxe 分支维持既有 `namedParentSlots['empty']` 逻辑。
-  - vue2：`#empty` 内建空态外包 `<slot name="empty">`；vxe 分支同样经 `parentSlots` 消费。
-  - 结果：默认引擎与 vxe / 虚拟引擎对 `#empty` 的语义一致——**传了用它、不传用内建**。
-
-  ### `EsDialog` `title` 槽（三端同形）
-
-  - vue3 / vue2：`<span class="dialog-title"><slot name="title">{{ title }}</slot></span>`（不传回退 `title` prop）。
-  - antdv：本来就有 `<slot name="title">{{ dialogTitle }}</slot>`，本次补文档与测试对齐。
-  - `renderHeader` 仍优先于 `title` 槽（自定义整块头部）；内置全屏/关闭按钮保留。
-
-  ### 文档与示例
-
-  - `component-doc.data.ts`：es-table Slots 表补 `empty`；es-dialog Slots 表补 `title`；`title` prop 说明同步
-    （不再写「或 antdv 的 title 插槽」，改「title 插槽（三端同形）」）。
-  - 声明式弹窗示例 `dialog/14-declarative` 增加 `#title` 槽：标题随表单姓名联动（`声明式弹窗 · 张三`），
-    演示插槽的响应式；示例描述同步；`llms` 生成物（es-table.md / es-dialog.md）重生成。
-
-  ## 验证
-
-  - 单测（含既有 dialog/table 回归）：
-    - vue3 **94/94**（新增 `es-table.spec` empty 槽 1 例、`es-dialog-slots.spec` 2 例）；
-    - antdv **20/20**（新增 `es-dialog-slots.spec` 2 例：真实 a-modal + document.body，回退/自定义）；
-    - vue2 **57/57**（既有 dialog/table；title 槽由浏览器 e2e 验收）。
-  - **真实浏览器 e2e 29/29**：
-    - `table-vue3.spec.ts` 8/8、`table-antdv.spec.ts` 13/13：新增「empty 插槽：宿主提供 #empty 时替换内建空态」
-      （`?empty=1&emptySlot=1`；自定义内容可见、内建 `.es-empty` / `.es-table__empty` 不再出现）；
-    - `vue2-crud.spec.ts` 8/8：新增「dialog title 插槽（vue2）：自定义标题替换默认标题」（真实 Element UI 弹窗）。
-  - **文档站浏览器验收 5/5**：打开声明式弹窗 → 标题渲染 `声明式弹窗`；填姓名后同步变为 `声明式弹窗 · 张三`；
-    无本站资源失败、无 JS 错误；截图 `.tmp-p02b3/shots/dialog-title-slot.png`。
-  - 守卫：`check:component-api` / `check:feature-coverage` / `check:token-references` / `check:demo-residue` /
-    `check:example-inline-style` / `check:parity` / `check:site-api-drift` / `check:api` / `check:threeway` /
-    `check:llms` / `check:sitemap` 全绿；三端构建通过；**一致性链 185/185**。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/adapter-antdv</sub>
 
 - P1-2d-1：`actionsDetail.confirm / permissionValue` 接线到按钮面（`visibleWhen` 与 fragment 对话框显式请求仍待后续）。
 
@@ -1138,6 +902,51 @@ type: 'guide'
   P1-4c 组合 eval 腿（≥20 条）。
 
   <sub>影响：@es-plus/shared</sub>
+
+- P1-4b-2c-2b：组合 `@4` 支持 **vue2**（Options API 内联页面）—— component / slot / layout / guard 三端齐备。
+
+  ## `@es-plus/shared`
+
+  - `emitCompositionV4` 不再拒绝 vue2：`target:'vue2'` 生成 Options API 内联 `Page.vue`：
+    - `<script>`（非 `<script setup>`）：片段 / 组件 import、`import { evalExpr } from '@es-plus/vue2'`、常量
+      `REFS` / `DIALOG_TITLES` / `COMPONENT_IDS` / `MULTI_TABLE` / `WIRES`（JSON，含 guard）；`data()`（tabs 的 `activeTab`）；
+    - `methods`：`__guard`（`evalExpr` 求值，异常 fail-closed）、`__dispatch(node, channel, ctx)`（按 WIRES 匹配 from/
+      when、guard 门控、目标为 dialog `open` 时传标题 + `(data)=>dispatch(onSuccess)`、`to.model` 映射、行整行透传、
+      component emit payload 透传、页面事件统一 `{id,data}` / row-action 转发 / reset 无参）、`onRowAction` / `onQuery` /
+      `onSubmit` / `onReset` / `onComponentEmit`；按 `faces.expose` 生成 `refresh`/`reload`/`<camel>Refresh`/`<camel>Reload`/`open`；
+    - `<template>`：与 vue3 同构的 layout（stack/grid/tabs + `data-region`）、`<slot name>` / `<slot />`、component 标签 +
+      `@emit="onComponentEmit('<id>', '<emit>', $event)"`、片段表/表单事件绑定；`$refs` 与 `REFS` 对齐；
+    - 来源注释写回完整 v4 plan（`read_page` 回放逐字节相同）。
+  - `layoutTemplate` 支持 vue2 绑定变体；组件/slot 无意图、无内省、不生成逻辑的约束不变。
+  - 旧 @3 `emitComposition`（含 vue2+guard 显式拒绝）保持不变。
+
+  ## `@es-plus/vue2` / `@es-plus/vue3` / `@es-plus/adapter-antdv`
+
+  - 三端对称导出 `evalExpr`（来自 `@es-plus/core`）：@4 生成的 vue2 内联页用它现场求值 guard；宿主手写组合页也可用
+    （与 `isHidden` 同一套 JSONLogic 子集 / `validateExpr`）。
+
+  ## `@es-plus/mcp-server`
+
+  - `generate_composition` 的 @4 路由支持 `target:'vue2'`（不再报「vue2 + @4」错误）；工具描述同步；
+    `mcp-server.md` 工具表 + 组合小节、`AI-NATIVE-ARCHITECTURE.md` 矩阵 #3 更新。
+  - 工具面快照与预算：描述微调后仍在前门 30 / full 355 预算内。
+
+  ## 验证
+
+  - `scripts/check-composition-contract.mjs`（扩展 `scripts/lib/composition-v4-guard.mjs`）：新增 **vue2 @4** 用例
+    （component + slot + grid + guard，编译走 vue@2.7 compiler-sfc），@4 用例 3 → **4 组**；结构化拒绝把「vue2 + @4」
+    换成「vue2 + composable 弹窗」；总结果 **48 组（含 4 组 @4）/ 拒绝 18 + 10**。
+  - `packages/shared/__tests__/composition-v4-emit.spec.ts`：vue2 用例改为生成 + 模板编译 + Options API/绑定点/guard 断言
+    （**4/4**）；`generate-composition.spec.ts` 新增 vue2 @4 工具调用 + `read_page` 回放逐字节相同（**15/15**）。
+  - shared **1133/1133**；MCP **456/456**；vue2 **470/470**；core/shared/vue2/vue3/antdv 构建通过；
+    `check:exports` / `check:api` / `check:readme` / `check:doc-drift` / `check:doc-numbers` / `check:tool-surface` /
+    `check:surface-budget` / `check:llms` 绿；一致性链 **185/185**。
+
+  ## 未包含（P1-4c）
+
+  组合页 AI eval 腿（≥20 条：master-detail / 多弹窗 / slot / 不透明组件）进一致性链；`check:eval-freshness` 约束下只增确定性/冻结语料。
+
+  <sub>影响：@es-plus/shared / @es-plus/mcp-server</sub>
 
 - P2-1 第一批：`patch@1`（配置级 JSON-Patch 子集）+ SHA-256 内容哈希（`@es-plus/shared` 新导出）。
 
@@ -1890,7 +1699,7 @@ type: 'guide'
 
   - 改动包的 tsc（单包十秒级）。完整守卫仍只在 CI。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/mcp-server</sub>
+  <sub>影响：@es-plus/core / @es-plus/mcp-server</sub>
 
 - 文档与守卫：A23 / A35 / A36 / S8 / S12 / S24 / D35 / A38 的核实与落地。
 
@@ -1945,7 +1754,7 @@ type: 'guide'
   本次只做文档与类型上的诚实化：源码加 `@deprecated` 说明，文档标明「不再被读取，
   下一个 major 移除」。保留声明是为了不破坏既有调用。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - S16：子站 AI 生成器页说明「三端通用」+ 生成器链接预设本站渲染端。
 
@@ -2105,6 +1914,58 @@ type: 'guide'
     从 devOnly 生成物里删一条 → **同时**报「不一致」与「缺少契约里的差异条目 `EMIT|es-table|vue2`」；
   - e2e（真实浏览器）：`/#/components/es-form` 有 `#boundaries` 小节、表里有真实条目；
     `/#/components/es-table` 的条目里出现具体渲染端名。
+
+  <sub>影响：@es-plus/core</sub>
+
+- P0-2a（组合审计落地第二批）：组件契约补齐——类型化句柄、es-dialog defineExpose、`selection-change` 显式 emit。
+
+  ## 依据（先核对源码，两处推翻了原计划）
+
+  1. **不能只给 vue3 加 `defineEmits(['selection-change'])`**：`scripts/renderer-contract.mjs` 把
+     `selection-change` 登记为 vue3/vue2 的 **forwarded**（内层原生事件经 attrs 透传），并规定
+     「已登记 forwarded 的端不得再声明它（投递方式互斥）」。只加声明会造成**双触发**
+     （宿主 `onSelectionChange` 仍被 `tableBindAttrs`/`vxePassthroughAttrs` 传给内层表格）。
+     → 正确做法是**同时改投递**：vue3 改为显式 emit，并把 `onSelectionChange` 从两条透传管道剔除；
+     vue2 保持 `$listeners` 透传（不改）；antdv 一直显式 emit。
+  2. **三端 expose 面实际一致**（table 22 项 / form 8 项），只是 `Es*Instance` 类型落后（只写了
+     10 / 3 项）。所以类型对齐是「补真话」，无需三端分叉。
+
+  ## 改动
+
+  ### 1) `EsTableInstance` / `EsFormInstance` 对齐真实 expose（core + vue3 + antdv）
+
+  - `EsTableInstance` 10 → **22** 项：补 `getSelectionRows` / `removeSelection` / `scrollToRow` /
+    `getUpdateRecords` / `getInsertRecords` / `getRemoveRecords` / `revertData` / `clearActived` /
+    `clearValidate` / `validate` / `vxeInstance` / `requestError`；
+  - `EsFormInstance` 3 → **8** 项：补 `validateField` / `scrollToField` / `getFormRef` /
+    `formItmeRequestInstance` / `syncA11y`；
+  - `clearValidate` 签名补可选 `props`（与实现一致）；三端成员名一致（`check:exports` 成员级比对通过）；
+  - `packages/mcp-server/bundled/types.d.ts` 由 `bundle-types` 重新生成（不手改）。
+
+  ### 2) `EsDialog`：运行时 `instance.exposed` → `defineExpose`
+
+  - 语义完全等价，但编译产物 d.ts 现在真的带 `close / closed / toggleFullscreen / doClose`（此前暴露位是 `{}`）；
+  - `scripts/check-exposed-api.mjs` 的 vue3 EsDialog 锚点同步改为 `defineExpose({`；
+  - 新增 `es-dialog-expose.spec.ts`：模板 ref 上四个方法可调用、`close()` 走闸门回写 `update:visible=false`。
+
+  ### 3) `selection-change`：vue3 显式 emit（先更新内部选区，再派发）
+
+  - `defineEmits` 增加 `'selection-change': [rows]`；三条引擎链路统一走 `notifySelectionChange`：
+    先 `handleSelectionChange(...)` 再 `emit('selection-change', rows)`，**只触发一次**；
+  - `tableBindAttrs` 与 `VXE_SKIP_EVENTS` 剔除 `onSelectionChange`，避免与原生事件双触发；
+  - `renderer-contract.mjs`：删除 `forwarded.vue3['selection-change']`，并在「已裁决偏差」登记原因；
+  - `check-site-api-drift.mjs`：`FORWARDED_EVENTS['selection-change']` 只保留 vue2；
+    `VUE3_COMPONENTS['es-table'].forwarded` 移除（文档事件表现与 `defineEmits` 直接对账）；
+  - `component-doc.data.ts` 的 `selection-change` 描述补一句「回调里可同步读 `getSelectionRows()`」。
+
+  ## 验证
+
+  - **vue3 单测 755/755**（新增 2 组：selection-change 显式 emit 时序/载荷/单次；dialog expose）；
+  - **真实浏览器 e2e 7/7**（`table-vue3.spec.ts`：新增「选择事件单次触发 + 回调内 getSelectionRows() 已同步」
+    用例；排序/分页/导出/行内编辑/空态全过）；
+  - 守卫：`check:exports` / `check:parity` / `check:api` / `check:threeway` / `check:component-api` /
+    `check:site-api-drift` / `check:option-shape` 全绿；
+  - **一致性链 185/185**；core/vue3/antdv/vue2 构建通过。
 
   <sub>影响：@es-plus/core</sub>
 
@@ -2495,7 +2356,7 @@ type: 'guide'
   （第 ② 项第一次验证没触发，因为三端注入的路径层级不同、根本不算「同名」——
   修正为同一相对路径后才红。这类「探针自己写错」的教训按惯例记在这里。）
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - S15：Playground 三站化（主站加 EsCrudPage 选项卡，两子站 iframe 嵌入）。
 
@@ -3338,7 +3199,7 @@ type: 'guide'
   > vue2 的 e2e 未覆盖：其 e2e 项目跑的是 CRUD fixture，没有表格页与 `__fixture` 钩子。
   > 已在 playwright 配置里显式排除并写明原因，属待补项（需要给 vue2 建一个 table fixture）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - es-eui（Vue 2 + Element UI 子站）导航与排版修复：顶栏瘦身 + 全局左栏 + 内页样式补齐。
 
@@ -3494,7 +3355,7 @@ type: 'guide'
   反向验证：把 id 改成常量、去掉 aria-invalid 回收 → core 2 条红
   （`两个错误节点拿到同一个 id`）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：`formatConfigOut` 三份副本收敛（D8 第二批）。
 
@@ -3540,7 +3401,7 @@ type: 'guide'
   反向验证：让 vue3 落地层「拿到映射但什么都不写」→ `generated-runtime` 8 条红，
   其中映射断言精确报 `configTableOut 应把 list 映射到 tableData（否则这里恒为空）`。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 守卫加固：字符串存在性判据统一**先剥注释**（G4 / WP-G1）。
 
@@ -3753,7 +3614,7 @@ type: 'guide'
   反向验证：`reactions` 改回硬编码 → 2 条红（含「en-US 下仍出现中文」）；撤掉 es-form 的
   注入 → `es-form 没有 provide locale —— EP 控件内置文案没有注入点`。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：`getListenToCallBack` 三份副本收敛到 core（D8 同类副本）。
 
@@ -3794,7 +3655,7 @@ type: 'guide'
   反向验证：把「按事件名解析」改成「取第一个函数」→ 2 条红
   （`expected { rewritten: true } to be 'after'` —— 事件名被忽略后调错了回调）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：多级表头只渲染两层（D3）与 antdv 静默忽略函数式 `spanMethod`（D4）。
 
@@ -3838,7 +3699,7 @@ type: 'guide'
   > 复用了仍带旧 dist 的 dev server。结论是**浏览器级反向验证必须确认产物是新的**，
   > 不能只看「跑通了」。因此 D4 的反向验证改在单测层做（不经过 dev server 缓存）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：操作列同时接受 `prop: 'operate'` 与 `prop: 'action'`（D1）。
 
@@ -3852,7 +3713,7 @@ type: 'guide'
     **同时带 `btns` 数组**时才视为操作列，否则照常作为数据列显示与导出；
   - AI 契约、生成器与已生成代码无需改动。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：`queryTableListMethod` 三份副本收敛到 core（D8 第三批，D8 收官）。
 
@@ -3895,7 +3756,7 @@ type: 'guide'
   反向验证：把「空响应归一为 {}」改成「不回 {} 就不调 success」→
   `expected [] to have a length of 1 but got +0`（成功回调没被调用 = 加载会挂起）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 守卫修复：`check:renderer-parity` 的分支窗口用括号配对定界（排版一变就假红 / 失明）。
 
@@ -3987,7 +3848,7 @@ type: 'guide'
   - `packages/vue3/__tests__/d8-config-table-out.spec.ts` 3 条（部分映射被采用、空映射回落、
     拼错的键回落）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：SSR 下弹窗的两个问题（D10 / WP-C4）。
 
@@ -4054,7 +3915,7 @@ type: 'guide'
   已消除；判据从「组件级崩溃复现」退到「函数级 SSR 分支 + 真 SSR 渲染冒烟」，
   这个降级在此说明，不假装达到了更强的证明。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 表格高度算法下沉 core（WP-C5 燃尽第一项），并修正镜像率守卫的**指标缺陷**。
 
@@ -4108,7 +3969,7 @@ type: 'guide'
   反向验证（算法层）：删掉 `measure` 分类 → `parseTabHeight` 用例精确红在
   「**有单位**的其它值 → measure」。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 跨页选择状态机下沉 core（WP-C5 燃尽第二项）：`use-table-selection` 共享行 39 → 2。
 
@@ -4163,7 +4024,7 @@ type: 'guide'
 
   反向验证：把 rowkey 改成快照 → 「rowkey 是 getter → 运行期切换生效」精确红。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 修复：`formtype: 'Upload'` 在 vue3 / antdv 渲染成不可点击的空控件（D2）。
 
@@ -4195,7 +4056,7 @@ type: 'guide'
   > 「拦住了」；一次连扁平字段都不校验）—— 这正是「必须用真实浏览器判定」与「探针要自证」的
   > 实例，已在 spec 头注里记下。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
 - 测试：三端行为矩阵第一批（操作列两种写法），并让 5 个守卫不再「空集即绿」。
 
@@ -4226,210 +4087,11 @@ type: 'guide'
   - `check-bundle-budget` 与 `gen-prerender --check` 从「只在合并到 master 后跑」
     前移到 PR 阶段的 docs-build job（它们需要真产物，而那里刚好构建完）。
 
-  <sub>影响：@es-plus/core / @es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/core</sub>
 
-- P0-1（组合审计落地第一批）：文档示例可执行性 + 入门 CRUD 示例新契约 + `<EsDialog>` 组件页。
+- 启用 TypeScript `strict`：修复 render prop / 对话框返回类型 / checkbox handler / #file 插槽等类型问题；`@es-plus/vue3` 的 `FormItemOption` 统一为 `@es-plus/core` 单源（公开类型现与 core 一致）；运行时行为不变。
 
-  ## 修的三个「最致命」文档缺陷
-
-  1. **`why-es-plus` 的假 schema**（4 处镜像）：示例里的 `api` / `fields` / `tableColumn` /
-     `queryField` / `dialog` / `actions:['create']` **没有任何一个键真实存在**——头号卖点的示例
-     复制后组件静默忽略，页面空白。已改为真实 `CrudPageSchema`（`formItems` / `columns` /
-     `tableOptions` / `toolbarBtns` / `operationColumn` / `dialogs`），并补一句「旧 `actions` +
-     `dialogFormItems` 仍兼容但已废弃」；根 `docs/` 为单源，`docs:sync` 同步到站点镜像。
-  2. **首个 `EsCrudPage` 示例教 deprecated 契约**：`crud-page.md` 的「最小配置」「零后端也能跑」、
-     以及主站 / es-pc 的 `crud-page/Basic.vue` 仍用 `actions` + `dialogFormItems`。全部迁到
-     `toolbarBtns` + `operationColumn` + `dialogs` + `dialogKey`，并用 `dialog-confirm` + `refresh()`
-     把「新增/编辑入库、删除刷新」写成真正可跑的闭环（浏览器里点过）。
-  3. **主站没有 `<EsDialog>` 组件页**：`docs/product/components.json` 指向 `/components/es-dialog`，
-     但 `component-doc.data.ts` 没有该 key —— 卡片点进去是空壳。已补 T3 六件套：
-     since / reviewed / 主题说明 / 4 条 a11y 证据 / Props·Events·Slots·Expose 四张表 / 相关组件，
-     并新增**第一个声明式 `<es-dialog>` 示例** `dialog/14-declarative`（v-model:visible + 默认插槽
-     - configBtn + beforeClose 二次确认 + 同一份配置切 drawer）。
-
-  ## 新增两条守卫（进一致性链，183 → 185 步）
-
-  - **`check:prose-schema`**：扫描面向读者的 markdown 代码块，`CrudPageSchema` 对象的顶层键必须来自
-    运行时类型（从 `types.ts` 读契约，不在守卫里手抄），`actions` 必须落在 `CrudAction` 枚举内。
-    反向验证：把 `api:` / `actions:['create']` 注入文档 → 红。
-  - **`check:crud-demo-contract`**：锁住「入门示例」这一小撮文件（3 个 `Basic.vue` + 文档前两个
-    代码块），不得出现 `@deprecated` 键，且必须显式声明 `dialogs` + 按钮面。
-    反向验证：注入 `actions: ['add']` → 红。
-  - 另强化 `check:component-catalog` 的 C 项：主站 `/components/<slug>` 的 slug 必须真的在
-    `docsData` 里（此前只校验路由存在，空壳页抓不到）。
-
-  ## 验证
-
-  - **一致性链 185/185**（新增 2 步全绿；`sitemap` / `llms` / `feature-coverage` / `token-references`
-    已按生成物规则重生成，未手改生成物）；
-  - **Playwright 真实浏览器 21/21**：why-es-plus 示例含新契约、crud-page 前两段不含废弃键、
-    es-dialog 页四张 API 表 + 声明式弹窗「空表单被校验拦截 / 填姓名后保存成功并关闭」、
-    es-crud-page Basic 示例「新增 → 表格出现新行 → 弹窗关闭」；无本站资源失败、无未捕获 JS 错误；
-  - es-pc 构建通过（改写后的 `Basic.vue` 可编译）。
-
-  <sub>影响：@es-plus/vue3</sub>
-
-- D31（全屏定时器未清理）+ 127 项逐条状态台账。
-
-  ## D31：三端 es-dialog 的全屏复位定时器未清理
-
-  `closeFullscreen()` 用 `setTimeout(..., 500)` 等关闭动画结束后复位 `isFullscreen`，
-  **但从不保存句柄、也从不清理**。危害不是报错，而是**状态串台**：
-
-  - dialog 实例被 `useDialog` 复用时，上一次关闭时挂起的定时器会在**下一次打开后**
-    把 `isFullscreen` 重置 —— 「刚打开就退出全屏」这种没有日志、难复现的怪现象；
-  - 组件卸载后回调仍在写已卸载实例的 ref。
-
-  修法（三端一致）：`fullscreenResetTimer` 保存句柄，重新调度前 `clearTimeout`，
-  `onBeforeUnmount` 里清理。
-
-  **验证边界（如实说明）**：我尝试补一条「卸载后定时器计数下降」的回归测试，
-  连续三次都失败 —— 触发 `closeFullscreen` 的真实路径是 el-dialog 回写 `update:visible`
-  → `dialogVisible` computed setter，靠公开 API 稳定触发要么依赖实现细节、要么测到的是
-  Element Plus 自己的定时器。**撤掉了那条测试**（一条"测了个寂寞"的用例比没有更糟，
-  它会给人已覆盖的错觉）。当前保护是：三端 `vue3 752 / vue2 467 / antdv 797` 全绿 +
-  修复本身是「加句柄 + 清理」的模式改动。
-
-  ## 127 项逐条状态台账（`ES-PLUS-DEFECT-STATUS.md`）
-
-  发现一个**交付质量缺口**：把 127 项追溯矩阵与执行记录/收口文档逐条比对，
-  **有 60 项从未在任何交付文档里出现过** —— 我的记录按工作包（WP-\*）写，
-  个体缺陷没有留痕。读者拿不到「D31 到底修没修」这样的答案。
-
-  本轮生成台账并**逐条回填 42 项**，每项的「依据」列写了判据（可复核）。状态只有四种：
-
-  - **已修 / 已修（历史轮次）**：用代码探针复查过（例：D28 查 `@ts-nocheck` 已无；
-    D18 查 `watch(tableData,{deep:true})` 零命中；D36 查高度算法已在 core）；
-  - **已核实（有意降级 / 已满足）**：例 D34 的降级 formtype 已在能力边界表如实登记；
-  - **未修（保留）**：核实后判定不需要改，理由写清（例 D32 的 `loadedApiProps` 是
-    `Set<string>`，增长上界 = 不同 prop 名数量，有限且小）；
-  - **未核实**：21 项（A32–A42、S3/S5/S8/S10/S11/S12/S23/S24/S28、G5），
-    **不假设它们已修**。台账末尾明确列出清单，下一轮应逐条做代码核对。
-
-  这个台账的价值不在「数字好看」，而在**把「我不知道」和「已修」分开**：
-  之前 60 项是暧昧的沉默，现在是 21 项显式的待核实清单。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv</sub>
-
-- 文档与守卫：删掉不存在的 EsForm `confirm` / `reset`，新增读者面 API 守卫。
-
-  EsForm **从不 emit** `confirm` / `reset`（源码里没有 `defineEmits`），但 README 的 Events
-  表与三站快速开始都在教 `@confirm` —— 宿主照抄过去得到的是永久静默：按钮点了、页面没反应、
-  也没有任何报错。按「文档服从实现」处理，删除这些示例，改为文档化真实写法
-  （`configBtn` 的 `click`，或 `triggerEvent` + `key: 'query' | 'rest'` 联动外层表格）。
-
-  同时修掉同一类的另两处「读者面教了不存在/已废弃的东西」：
-
-  - 快速开始与安装页仍 `import { EsPlusResolver } from 'es-plus-ui/resolver'`（v1.4 已改名
-    `@es-plus/vue3`），新用户第一段复制粘贴即失败；`why-es-plus` 的示例同样；
-  - 站点 Playground 的 EsForm 面板绑的是 `@confirm` / `@reset`，于是「提交结果」面板
-    从来不会出现。
-
-  新增 `check:reader-api` 守卫（进 `check:consistency` 的 site-docs 组）：面向读者的
-  markdown / 站点视图里不得出现 `from 'es-plus-ui…'` 的 import、`<es-form>` 标签上不得挂
-  `@confirm` / `@reset`；例外走带理由的白名单。守卫自带扫描数下限，避免改名后静默空转。
-
-  <sub>影响：@es-plus/vue3 / @es-plus/vue2 / @es-plus/adapter-antdv / @es-plus/mcp-server</sub>
-
-- 记录并收口：vue2 + Element UI 的 locale **无法由本库注入**（D9 的 vue2 端）。
-
-  ## 结论先说：这一端不能用 vue3/antdv 的做法
-
-  - vue3：`ElConfigProvider` + 可注入的 `localeContextKey` → 按子树注入（已做）；
-  - antdv：`ConfigProvider` + 可注入的 `localeData` → 按子树注入（已做）；
-  - **vue2 + Element UI 2.x：两者都没有。** 它的国际化是**全局单例** ——
-    `element-ui/lib/locale` 里一个模块级 `lang` 变量，`use()` 改写它，所有组件通过 `t()` 读。
-
-  ## 试过、不成立的两条路（都实测过）
-
-  1. **深路径 `require('element-ui/lib/locale')`**：本包产物是 `es` + `umd` 双格式，
-     `import` 条件解析到 ESM 文件，而 **ESM 里没有 `require`** —— 生产环境直接失效，
-     `try/catch` 只会把它变成「静默不生效」。另外该模块加载时会 `require('vue')` 并操作
-     `Vue.prototype`（vue-i18n 兼容层），在纯 Node ESM interop 下**加载即抛**
-     （vitest 里就是这样：`Cannot read properties of undefined (reading 'prototype')`）。
-  2. **静态 import 它**：会把 element-ui 的 utils 链打进本库产物；而且绕不开单例时序 ——
-     宿主之后 `Vue.use(ElementUI, {locale})` 又会覆盖。
-
-  ## 实际交付
-
-  - `packages/vue2/src/element-locale.ts`：
-    - `applyElementLocale(name, { apply })` —— 把解析出的 locale 名交给**宿主钩子**
-      `elementLocaleApply`（宿主用自己的方式对齐 Element UI）。契约：返回 `false` = 对不齐，
-      无返回值/`true` = 成功，钩子抛错也只降级为 `false`（不许让 `install` 失败）。
-    - `elementLocaleHint(name)` —— 宿主没提供钩子时的**可操作告警**：点明是 Element UI 的文案、
-      为什么本库代劳不了，并给出两条可直接复制的修法（`Vue.use(ElementUI, {locale})` /
-      `locale.use(en)`），以及「两边都配会互相覆盖」的坑。
-  - `install`：仅当宿主**显式传了 `locale`** 时才走这条路（没传就完全不干预，尊重宿主自己的配置）；
-    对不齐时打一条告警，可用 `silenceLocaleNotice` 关掉。
-  - 主站 `es-plus-docs/src/docs/vue2.md`：在「不支持」表里把这条写清楚（含钩子说明）。
-
-  ## 测试
-
-  `packages/vue2/__tests__/d9-element-locale.spec.ts` 10 条：钩子收到原样 locale 名、
-  `false`/无返回值/`true` 三种返回、无钩子时 `false`（不假装能对齐）、钩子抛错不冒泡、
-  告警文案必须点明原因 + 含两条可复制修法 + 提到互相覆盖的坑。
-
-  反向验证：把钩子存在性检查改成恒真 → 5 条红（含「宿主没提供钩子 → false（本库不假装能对齐）」）。
-
-  ## 一处被守卫纠正的记录
-
-  告警文案里含 `import ElementUI from 'element-ui'` 的示例，用**普通字符串**写会被
-  `check-bundle-sources` 判成「本模块从根入口 import」（它只把**模板字面量**当展示示例）。
-  已改用模板字面量，并在函数注释里记下原因 —— 免得后来者又改回去。
-
-  ## 待用户执行
-
-  vue2 宿主若要用英文 UI 文案，需在 `main.js` 自行配置 Element UI 的全局 locale
-  （或在 `Vue.use(EsPlus, { locale, elementLocaleApply })` 里提供对齐钩子）。
-  这不是本库能代劳的事，已在文档与告警里写清。
-
-  <sub>影响：@es-plus/vue2</sub>
-
-- 修复：antdv 端 UI 库 locale 写死 / 缺注入点（D9 补齐 antdv）。
-
-  ## 缺陷（与 vue3 端同源的镜像）
-
-  - `es-table`：`const antLocale = ref(zhCN)` —— **写死中文**；
-  - `es-dialog`：`ref(zhCN)` + 只认宿主注入，不认 `configureEsPlus({ locale })`；
-  - `es-form`：**连注入点都没有**。
-
-  而 ADV 的默认 locale 是 `en_US` —— 所以中文宿主里日期面板 / 上传列表 / 下拉「无数据」
-  全是英文，且没有地方能改；同时本库自己的字典（`emptyText` 等）又是中文，**同一个页面两种语言**。
-  宿主调 `configureEsPlus({ locale: 'en-US' })` 后，库字典切英文，ADV 控件却仍停在写死的那一种。
-
-  ## 修法：走 ADV 自己的注入通道
-
-  ADV 的 `LocaleProvider` 就是 `provide('localeData', { antLocale, ANT_MARK__ })`
-  （见 `ant-design-vue/es/locale/index.js`），组件通过 `inject('localeData', {})` 读
-  `localeData.antLocale[componentName]`。所以本库 `provide` 同一形态即可：
-
-  - 语义等价（同一条注入通道，ADV 组件自然读到）；
-  - **不改 DOM** —— 包一层 `<a-config-provider>` 会让组件根变成 fragment，
-    多根组件的属性透传 / `$el` / 按 DOM 定位的用法全变形（vue3 端已踩过这个坑）。
-
-  新增 `packages/adapter-antdv/src/use-ant-locale.ts`：
-
-  - `useAntLocale()`：`en-US` → ADV 的 `en_US`；返回 computed（依赖 core 的 locale 版本号，
-    热切换会重算）。优先级：宿主注入（`localeData` / `antLocale` / `elLocale`）>
-    `configureEsPlus({ locale })` > zh-CN。
-  - `provideAntLocale()`：宿主已注入时**不覆盖**（`provide()` 会盖掉祖先值）；
-    状态用 `reactive` + `watchEffect` 维护 —— ADV 消费者读的是 `localeData.antLocale` **属性**
-    而不是 `.value`，所以不能传 computed。带上 `exist: true`
-    （ADV 的 `LocaleReceiver` 用它判断「是否真的配置过」）。
-
-  `es-table` / `es-dialog` 改用 `useAntLocale()`；`es-form` 在 setup 里调 `provideAntLocale()`。
-
-  ## 测试
-
-  - `packages/adapter-antdv/__tests__/d9-ant-locale.spec.ts` 3 条：zh/en 配置下
-    `a-config-provider` 的 locale prop、宿主用 `<a-config-provider>` 指定时尊重宿主；
-  - `packages/adapter-antdv/__tests__/d9-ant-form-locale.spec.ts` 3 条：`localeData.antLocale`
-    的 `locale` 与 `exist` 标记、宿主已 provide 时不覆盖。
-
-  反向验证：`es-table` 退回写死 `zhCN`、`es-form` 去掉 provide → 3 条红，
-  其中精确报 `es-form 没有 provide localeData —— ADV 控件内置文案没有注入点`。
-
-  <sub>影响：@es-plus/adapter-antdv</sub>
+  <sub>影响：@es-plus/vue3 / @es-plus/vue2</sub>
 
 - P1-2d 遗留小清理：文档口径 / 历史段落 / `RowBtnSchema.hidden` / `visibleWhen` 三端真实浏览器 e2e。
 
@@ -5205,6 +4867,26 @@ meanTurnsToConverge=0.37` —— 全部落在 0 或 1 轮。A24「K=3 收敛腿�
     strict 拒未知键、枚举合法值/非法值、清单非手抄）；
   - 反向验证：把 `payloadSplit` 改回 `String.length` → 自证红
     （`'中文' … 应计 6 字节，实测 2`）。
+
+  <sub>影响：@es-plus/mcp-server</sub>
+
+- 文档与守卫：删掉不存在的 EsForm `confirm` / `reset`，新增读者面 API 守卫。
+
+  EsForm **从不 emit** `confirm` / `reset`（源码里没有 `defineEmits`），但 README 的 Events
+  表与三站快速开始都在教 `@confirm` —— 宿主照抄过去得到的是永久静默：按钮点了、页面没反应、
+  也没有任何报错。按「文档服从实现」处理，删除这些示例，改为文档化真实写法
+  （`configBtn` 的 `click`，或 `triggerEvent` + `key: 'query' | 'rest'` 联动外层表格）。
+
+  同时修掉同一类的另两处「读者面教了不存在/已废弃的东西」：
+
+  - 快速开始与安装页仍 `import { EsPlusResolver } from 'es-plus-ui/resolver'`（v1.4 已改名
+    `@es-plus/vue3`），新用户第一段复制粘贴即失败；`why-es-plus` 的示例同样；
+  - 站点 Playground 的 EsForm 面板绑的是 `@confirm` / `@reset`，于是「提交结果」面板
+    从来不会出现。
+
+  新增 `check:reader-api` 守卫（进 `check:consistency` 的 site-docs 组）：面向读者的
+  markdown / 站点视图里不得出现 `from 'es-plus-ui…'` 的 import、`<es-form>` 标签上不得挂
+  `@confirm` / `@reset`；例外走带理由的白名单。守卫自带扫描数下限，避免改名后静默空转。
 
   <sub>影响：@es-plus/mcp-server</sub>
 

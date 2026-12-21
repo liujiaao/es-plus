@@ -4,7 +4,7 @@
 
 > **口径说明**：本页关于本项目的数字来自仓库内实测产物（`docs/brand/one-config-diff.json`、`docs/cases/cases-metrics.json`、`docs/tri-render/pairs.json`）、`__tests__/golden/last-accuracy.json` 与守卫/评测；外部项目只写公开定位与交付形态，不引用它们的版本号、性能数字或融资/星数（会过期，读者应以其官方文档为准）。外部定位核对日期：**2026-12-18**（本轮未重新联网复核；发布前请按官方文档复核 fast-crud 的多 UI 适配与 Avue 的 AI 开发能力等细节）。
 >
-> **状态口径**（单源：`docs/product/capability-map.json`，2026-12-18 更新）：37 项能力 = **verified 25 / partial 4 / roadmap 1 / not-supported 7**。partial / roadmap 的 5 项是：`crud-backend`（无真实后端联调 demo）、`composition-three-end`（Vue 2 / es-eui 不能直接运行）、`composition-ai`（已登记 `origin=config` 的组合案例，仍缺 `origin=ai` 冻结案例）、`migration-vue2`（迁移范围有限）、`perf-benchmark`（尚无渲染性能测量装置）。完整逐项边界见站内 `/capabilities`。
+> **状态口径**（单源：`docs/product/capability-map.json`，2026-12-21 更新）：37 项能力 = **verified 25 / partial 4 / roadmap 1 / not-supported 7**。partial / roadmap 的 5 项是：`crud-backend`（无真实后端联调 demo）、`composition-three-end`（Vue 2 / es-eui 不能直接运行）、`composition-ai`（已登记 `origin=config` 的组合案例，仍缺 `origin=ai` 冻结案例）、`migration-vue2`（迁移范围有限）、`perf-benchmark`（尚无渲染性能测量装置）。完整逐项边界见站内 `/capabilities`。
 
 ## 一张表看定位差异
 
@@ -37,7 +37,7 @@
 - **不做后台外壳**：没有登录、菜单、布局、路由守卫或多页路由生成；`create-es-plus` 是示例脚手架，不是后台壳生成器。需要完整骨架时用 Admin 模板做壳。
 - **不做表单数组 / 子表单**（嵌套仅一层 `children`）、移动端卡片模式、严格键盘网格、像素级三端一致、非三套 UI 栈、任意自然语言 → 任意 UI、业务正确率保证、跨请求事务 / 后端鉴权。
 - **迁移边界**：只覆盖包重命名、原生 Element → es-plus 配置化、Vue 2 EOL；`ingest_schema` 只吃 OpenAPI JSON / JSON Schema / TypeScript interface / SQL DDL / 样例 JSON；**不自动迁移其它 CRUD 框架、存量 SFC 的壳 / 路由 / 组件库**。「业务配置可复用」不等于「换一行 import 零成本」。
-- **发布态**：**2026-12-18 已发布**（2.1.0）。npm latest 的 `@es-plus/mcp-server` 2.1.0 为 **23 工具 / 17 前门**；`@es-plus/shared` 2.1.0 已含 `useComposition` / `composition@4` / `patch@1` / `artifact@3`（`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`@es-plus/core` 1.6.0、`@es-plus/cli` 2.1.0、`create-es-plus` 0.2.0）；pending changesets 0。本文所述工具面与契约已随 2.1.0 发布；Vue2 组合仍以能力地图 `composition-three-end` = partial 为准（2.6 需映射，不是 as-is 开箱即用）；两条主线演示与 AI 案例随三站同构建部署。见 [安装页](/guide/installation) 与 [路线图](/guide/roadmap)。
+- **发布态**：**2026-12-21 已发布 2.1.1 批次**（`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 保持 2.1.0 系列）。npm latest 的 `@es-plus/mcp-server` 2.1.0 为 **23 工具 / 17 前门**；`@es-plus/shared` 2.1.0 已含 `useComposition` / `composition@4` / `patch@1` / `artifact@3`；pending changesets 0。本文所述工具面与契约随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源随 2.1.1 批次发布；Vue2 组合仍以能力地图 `composition-three-end` = partial 为准（2.6 需映射，不是 as-is 开箱即用）；两条主线演示与 AI 案例随三站同构建部署。见 [安装页](/guide/installation) 与 [路线图](/guide/roadmap)。
 
 ## vs 原生手写
 
@@ -111,7 +111,7 @@ ES-Plus 不做平台，也不自带组件：它渲染在 Element Plus / Element 
 
 **通用 UI 库 / 表格引擎**：Element Plus、Ant Design Vue、Element UI、vxe-table 是底座/合作方（vxe 是可选表格引擎），不是竞品；ES-Plus 解决「CRUD 页面怎么搭」，视觉与交互受底座约束，不与组件库比组件数量/设计能力。
 
-## 我们的护城河（截至 2026-12-18；也是风险清单）
+## 我们的护城河（截至 2026-12-21；也是风险清单）
 
 1. **可验证的 AI 交付闭环**（最强）：受限配置/意图 → 确定性编译 → `artifact@3`（SHA-256/regionHashes/generator）→ `read_page` → `patch@1`（`$id`/diff/nextHash）→ `host-protocol@1`/`verify_artifact` → handoff/eject（**仅整页 CRUD**）→ eval/claim。**风险**：评测为单模型、固定语料、非业务正确率（`exactIntentFull 32.56%`、`en` 门禁口径 `75.79%`）；通用模型与竞品会追赶；AI 组合案例还缺 `origin=ai`；Vue2 组合 2.6 仍需 C 映射（`composition-three-end` = partial）。
 2. **同一份配置跨 Vue2 / Vue3 / AntDV**：不是「只差一行 import/一致界面」——schema/行为契约一致，wrapper/组件/能力按端适配（tri-render 中位差 antdv 17 行、Vue2 78 行；能力矩阵有 virtual/editConfig 差异）；**风险**：fast-crud 等也支持多 UI；Vue2 EOL 窗口期变窄；**es-eui Vue 2.6 组合页 as-is `not-runnable-as-is`；C 映射（`@es-plus/vue2/vue26` + `typescript:false`）已实测运行**（生成产物均为 2.7 形状 + TS；2.7 原生也需处理 TS；见 Vue2 评审）。

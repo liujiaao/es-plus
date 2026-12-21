@@ -7,34 +7,39 @@
 | Package | Version | Purpose |
 |---|---:|---|
 | `@es-plus/core` | 1.6.0 | Framework-agnostic core (types / layout / validation) |
-| `@es-plus/vue3` | 1.10.0 | Vue 3 + Element Plus renderer |
-| `@es-plus/vue2` | 1.7.0 | Vue 2 + Element UI renderer |
-| `@es-plus/adapter-antdv` | 1.6.0 | Vue 3 + Ant Design Vue adapter |
+| `@es-plus/vue3` | 1.10.1 | Vue 3 + Element Plus renderer |
+| `@es-plus/vue2` | 1.7.1 | Vue 2 + Element UI renderer |
+| `@es-plus/adapter-antdv` | 1.7.0 | Vue 3 + Ant Design Vue adapter |
 | `@es-plus/shared` | 2.1.0 | Config schema / generator / repair loop |
 | `@es-plus/cli` | 2.1.0 | Command-line tool |
 | `@es-plus/mcp-server` | 2.1.0 | MCP Server (AI tool surface) |
 
-> These are the versions published in the **2.1.0** release (2026-12-18). The P1/P2 work after that release (including icon on-demand registration and strict-type cleanup) is not part of npm 2.1.0; see [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md) for the unreleased status.
+> These are the versions published in the **2.1.1 batch** (2026-12-21): only `@es-plus/adapter-antdv` (1.7.0), `@es-plus/vue2` (1.7.1) and `@es-plus/vue3` (1.10.1) changed; `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` remain 2.1.0, `@es-plus/core` 1.6.0 and `create-es-plus` 0.2.0 are unchanged. The 2.1.0 series ships free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17 front-door surface. The 2.1.1 batch adds P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption`.
 
 ## Read before upgrading
 
-The highlights below are translated from the "升级前请先读" section of the generated changelog for the latest release:
+Highlights from the generated changelog for the **2.1.1 batch**:
 
-- **Minor Changes (`@es-plus/core`)**: D12 (incremental part) — row-generic type helpers such as `TableColumnOf<Row>` (five helpers).
-- **Minor Changes (`@es-plus/mcp-server`)**: P2-2 — `host-protocol@1` host closed-loop protocol: generated envelope `host` block + `verify_artifact` + `esplus://host-protocol` resource + reference closed-loop tests.
-- **Patch Changes (`@es-plus/core`)**: G3 — guard scripts' duplicate `fail` definitions consolidated (shared reporter + ratchet guard).
-- **Patch Changes (`@es-plus/core`)**: S23 — the two subsites gain five content-page types (FAQ / comparison / benchmark / roadmap / Vue 2 EOL), reusing the existing single-source generation chain.
-- **Patch Changes (`@es-plus/shared`)**: A33 content work (Track 1) — the "column width/layout" and "table structure" teaching texts are unified into a single source; **output bytes unchanged** (zero eval cost).
+- **Minor Changes (`@es-plus/adapter-antdv`)** — on-demand icon registration: the default set of common icons is registered, `registerAntdIcons()` is exported for hosts to pre-register icons, and a valid unregistered icon asynchronously loads the full icon pack on first render (unknown names still render empty). es-pc first screen 638.5 → 479.5 KB gz.
+- **Patch Changes (`@es-plus/vue2`)** — TypeScript `strict` enabled: render prop / dialog return type / checkbox handler / `#file` slot typing fixes; runtime behavior unchanged.
+- **Patch Changes (`@es-plus/vue3`)** — TypeScript `strict` enabled; `FormItemOption` is now the single source from `@es-plus/core` (public type now matches core); runtime behavior unchanged. See [2.1.1 release notes](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) for caveats.
+
+Highlights from the 2.1.0 series (see the full generated changelog for all entries):
+
+- **Minor Changes (`@es-plus/core`)** — D12 (incremental part): row-generic type helpers such as `TableColumnOf<Row>`.
+- **Minor Changes (`@es-plus/mcp-server`)** — P2-2: `host-protocol@1` host closed-loop protocol (`host` envelope block + `verify_artifact` + `esplus://host-protocol` resource + reference tests).
+- **Patch Changes (`@es-plus/core`)** — G3: guard scripts' duplicate `fail` definitions consolidated; S23: two subsites gain five content-page types.
+- **Patch Changes (`@es-plus/shared`)** — A33: "column width/layout" and "table structure" teaching texts unified; output bytes unchanged.
 
 > Complete migration code and per-package entries: see the [full Chinese changelog](/guide/changelog) or the package changelogs under "Older versions" below.
 
-## Latest release (2.1.0, 2026-12-18)
+## Latest release (2.1.1 batch, 2026-12-21)
 
-The latest release includes the `host-protocol@1` closed-loop protocol and `verify_artifact`, the row-generic type helpers (`TableColumnOf<Row>` and siblings), content-page coverage for the two subsites, and guard/reporter hardening. The generated changelog lists every Minor/Patch entry per package (with migration snippets); because that generated list is very long and updated from package changelogs, it is not duplicated here.
+The 2.1.1 batch is a package-level release: `@es-plus/adapter-antdv` 1.7.0 (P1-7 icon on-demand registration + `registerAntdIcons`), `@es-plus/vue2` 1.7.1 and `@es-plus/vue3` 1.10.1 (strict typing; `FormItemOption` single source). `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` remain 2.1.0 and the MCP tool surface remains 23 tools / 17 front-door (no MCP Registry change). The full per-package changelog for this batch is in the generated Chinese page and each package's `CHANGELOG.md`:
 
 - Full generated entries: [更新日志](/guide/changelog)
+- Release notes: [RELEASE-NOTES-2.1.1.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) · [RELEASE-NOTES-2.1.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.0.md) · [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md)
 - Per-package detail: [core](https://github.com/liujiaao/es-plus/blob/master/packages/core/CHANGELOG.md) · [vue3](https://github.com/liujiaao/es-plus/blob/master/packages/vue3/CHANGELOG.md) · [vue2](https://github.com/liujiaao/es-plus/blob/master/packages/vue2/CHANGELOG.md) · [adapter-antdv](https://github.com/liujiaao/es-plus/blob/master/packages/adapter-antdv/CHANGELOG.md) · [shared](https://github.com/liujiaao/es-plus/blob/master/packages/shared/CHANGELOG.md) · [cli](https://github.com/liujiaao/es-plus/blob/master/packages/cli/CHANGELOG.md) · [mcp-server](https://github.com/liujiaao/es-plus/blob/master/packages/mcp-server/CHANGELOG.md)
-- Release notes and post-release work (P0/P1/P2): [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md) · [RELEASE-NOTES-2.1.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.0.md)
 - GitHub Releases: [liujiaao/es-plus/releases](https://github.com/liujiaao/es-plus/releases)
 
 ## Older versions

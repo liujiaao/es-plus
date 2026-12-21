@@ -19,7 +19,7 @@
         <button type="button" class="ad-btn" @click="scrollTo('ad-release')">发布态与版本</button>
       </div>
       <p class="ad-hero-note">
-        当前文档对应 <strong>main</strong> 分支；已发布（2026-12-18），npm latest 与本文所述能力对齐。
+        当前文档对应 <strong>main</strong> 分支；已发布 2.1.1 批次（2026-12-21）；npm latest 与本文所述能力对齐（2.1.0 系列能力 + 本批次 adapter/vue2/vue3 更新）。
         <button type="button" class="ad-text-btn" @click="scrollTo('ad-release')">查看发布态说明</button>
       </p>
     </header>
@@ -331,7 +331,7 @@
     <section id="ad-release" class="ad-section" aria-labelledby="ad-release-title" data-testid="ad-release">
       <div class="ad-section-head">
         <h2 id="ad-release-title">发布态与版本（已发布）</h2>
-        <p>已发布（2026-12-18）：npm latest 与 main 工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
+        <p>已发布 2.1.1 批次（2026-12-21）：npm latest 与 main 工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
       </div>
       <div class="ad-release-grid">
         <div class="ad-release-panel">
@@ -346,7 +346,7 @@
           </p>
         </div>
         <div class="ad-release-panel">
-          <h3 class="ad-h3">本次发布（2.1.0 + 三站同构建）</h3>
+          <h3 class="ad-h3">本次发布（2.1.1 批次 + 三站同构建）</h3>
           <ul class="ad-release-list ad-release-list--plain">
             <li v-for="item in shipped" :key="item">{{ item }}</li>
           </ul>
@@ -698,11 +698,12 @@ const release = RELEASE as {
 }
 
 const shipped = [
-  '自由组合：useComposition + composition@4（含组合工作台与 Vue2 组合映射；es-eui 的 Vue2.6 映射版 /demos/composition）',
-  'patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
+  '2.1.1 批次：AntDV 图标按需注册（registerAntdIcons；es-pc 首屏 638.5→479.5 KB gz）、strict 类型收口、FormItemOption core 单源、英文文档 21/21',
+  '2.1.0 系列：自由组合：useComposition + composition@4（含组合工作台与 Vue2 组合映射；es-eui 的 Vue2.6 映射版 /demos/composition）',
+  '2.1.0 系列：patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
   '两条主线演示、AI 案例 origin / per-site claim / 回放真实化',
   '7 组导航与三站发布态横幅（随三站部署切到「已发布」）',
-  'MCP 工具面 23 / 17（main 与 published 一致）',
+  'MCP 工具面 23 / 17（main 与 published 一致，保持 2.1.0）',
 ]
 
 const nextSteps = computed(() =>

@@ -101,7 +101,10 @@ check(releases.length >= 2, `release-history 应记录当前版与上一版（re
 for (let i = 0; i < releases.length; i++) {
   const rel = releases[i]
   check(/^\d{4}-\d{2}-\d{2}$/.test(rel?.date || ''), `release-history releases[${i}].date 应为 YYYY-MM-DD（实际 ${rel?.date}）`)
-  check(rel?.version === rel?.versions?.['@es-plus/mcp-server'], `release-history releases[${i}].version 应等于其 versions[@es-plus/mcp-server]（实际 ${rel?.version}）`)
+  check(
+    typeof rel?.version === 'string' && /^\d+\.\d+\.\d+/.test(rel.version),
+    `release-history releases[${i}].version 应为发布标签（如 2.1.1；包级批次可不同于 mcp-server 版本，实际 ${rel?.version}）`
+  )
   for (const pkg of PACKAGE_NAMES) {
     check(typeof rel?.versions?.[pkg] === 'string', `release-history releases[${i}] 缺 ${pkg} 版本`)
   }
@@ -200,11 +203,12 @@ if (isReleased) {
   check(Array.isArray(state.unreleased) && state.unreleased.length > 0, `${status} 态 unreleased 应为非空数组（列出未发布能力）`)
   check(typeof state.notice === 'string' && state.notice.includes('main'), 'release-state.notice 应说明 main 分支与 published 版本')
   check((state.notice || '').includes('尚未随 npm 发布'), `${status} 态 notice 应明确「尚未随 npm 发布」`)
-  check(JSON.stringify(state.unreleased || []).includes('自由组合') && JSON.stringify(state.unreleased).includes('patch@1'), 'release-state.unreleased 应包含自由组合与 patch@1')
+  // 2026-12-21：不再硬编码 2.1.0 时代的「自由组合 / patch@1」；unreleased 语义是「本次尚未发布能力」，
+  // 由发布者按当前批次填写（非空即可），旧守卫会把后续包级批次逼成假话。
   if (isPublishing) {
     check(
-      latestRelease?.version !== expectedVersions['@es-plus/mcp-server'],
-      `publishing 态 release-history 不应提前记录尚未发布的版本（history=${latestRelease?.version}；package.json=${expectedVersions['@es-plus/mcp-server']}）`
+      PACKAGE_NAMES.every((pkg) => latestRelease?.versions?.[pkg] === published[pkg]),
+      `publishing 态 release-history 最新条目应仍为已发布读数（published=${JSON.stringify(published)}；history=${JSON.stringify(latestRelease?.versions)}）`
     )
   }
 }

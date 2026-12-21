@@ -549,7 +549,9 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
     await expect(evidence.locator(`a[href="#${to}"]`)).not.toHaveCount(0)
   }
   await expect(evidence).toContainText('"contract": "es-plus.artifact@3"')
-  await expect(evidence).toContainText(`"version": "${FACTS.release.version}"`)
+  // 产物里的 version 是 GENERATOR_VERSION（= @es-plus/shared 版本），不是发布标签：
+  // 2.1.1 是包级批次（shared 仍 2.1.0），因此不能拿 FACTS.release.version 当 generator 版本。
+  await expect(evidence).toContainText(`"version": "${FACTS.current['@es-plus/shared']}"`)
   await expect(evidence).toContainText('"contract": "es-plus.patch@1"')
   await expect(evidence).toContainText('"contract": "esplus.host@1"')
   await expect(evidence).toContainText('"contract": "esplus.verify@1"')

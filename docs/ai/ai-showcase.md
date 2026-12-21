@@ -6,7 +6,7 @@
 > 维护者视角的落地记录在 [`docs/internal/ai-showcase-matrix-plan.md`](../internal/ai-showcase-matrix-plan.md)；
 > 清单单一真源是 [`docs/cases/ai-cases.json`](../cases/ai-cases.json)。
 >
-> **发布态（2026-12-18）**：本导览随 2.1.0 发布（`@es-plus/mcp-server` 2.1.0 / `@es-plus/shared` 2.1.0）；文中的 origin / per-site claim / replay 口径即已发布版本的现状。es-eui 的 `/demos/composition` 是 Vue 2.6 C 映射版，能力地图 `composition-three-end` 仍为 `partial`。
+> **发布态（2026-12-21）**：2.1.1 批次已发布（`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；`@es-plus/mcp-server` 2.1.0 / `@es-plus/shared` 2.1.0 保持 2.1.0 系列）；文中的 origin / per-site claim / replay 口径仍是已发布 2.1.0 系列的现状，P1-7 图标按需注册 / strict 类型 / 英文 21/21 随 2.1.1 批次发布。es-eui 的 `/demos/composition` 是 Vue 2.6 C 映射版，能力地图 `composition-three-end` = partial；本文关于 AI 组合的边界（`origin=config`，非 `origin=ai`）保持不变。
 
 ## 一分钟版
 

@@ -85,18 +85,18 @@
 
 版本与发布由 [changesets](https://github.com/changesets/changesets) 管理，规则写在 `RELEASE.md`。
 
-### 当前发布态（单源：`docs/product/release-state.json`，2026-12-18 已发布）
+### 当前发布态（单源：`docs/product/release-state.json`，2026-12-21 已发布 2.1.1 批次）
 
 | 项 | 事实 |
 |---|---|
-| 通道 | `main`；2026-12-18 已发布（released） |
-| published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.0、`@es-plus/vue2` 1.7.0、`@es-plus/adapter-antdv` 1.6.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
+| 通道 | `main`；2026-12-21 已发布 2.1.1 批次（released） |
+| published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.1、`@es-plus/vue2` 1.7.1、`@es-plus/adapter-antdv` 1.7.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
 | 工具面 | **23 / 17**（full / front-door；main 与 published 一致） |
 | pending changesets | **0** |
-| 本次发布（2.1.0 + 三站同构建） | 自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 等已随 npm 发布；两条主线演示、AI 案例 origin / per-site claim / 回放真实化、7 组导航与发布态横幅随三站部署上线 |
-| 后续（未完成） | 发布后核对（npm 8 包 / unpkg / tarball / 23·17 / tags、三站部署、实网 gate 61/61）**已完成**（RELEASE.md §10）；仍未完成：Vue2 组合 A（升级 2.7）未做、`origin=ai` 组合案例仍缺、`composition-three-end` 仍为 partial；英文 54 页未译、a11y 残余、主站与 es-pc 首屏未达目标线、渲染性能测量装置未做；eval 读数沿用 2026-12-16 本地跑批（`artifactSource=local` / `runId=null`），待恢复夜间 eval 或手动刷新（发版前 `release:preflight` 会强校验） |
+| 本次发布（2.1.1 批次 + 三站同构建） | P1-7 图标按需注册（`registerAntdIcons`；es-pc 首屏 638.5→479.5 KB gz）、`@es-plus/vue2` / `@es-plus/vue3` strict 类型与 `FormItemOption` core 单源、P1-5 英文 21/21；2.1.0 系列的自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 与 23 工具 / 17 前门保持不变 |
+| 后续（未完成） | 发布后核对（npm 3 包 / unpkg / tarball / 23·17 / tags、Pages 部署、实网 gate）见 RELEASE.md §11；仍未完成：Vue2 组合 A（升级 2.7）、`origin=ai` 组合案例、`composition-three-end` partial；组件 6 + 高级 3 英文、a11y 残余、主站与 es-pc 首屏未达目标线、渲染性能测量装置；eval 读数仍为 2026-12-16 本地跑批（issue #9 401）；规范域 EdgeOne 停更待控制台重建 |
 
-**发布收尾（已完成 / 后续）**：消费 changesets 并升版（已完成 2026-12-18）→ 同步 `GENERATOR_VERSION`、版本脚注、`server.json`、README / 安装页 / 本页（已完成）→ 在 npm / unpkg 核对新能力与 23 工具（已完成）→ 撤下发布前提示并更新线上站点版本（三站部署已完成）→ 三站部署 + 实网 gate（已完成，见 RELEASE.md §10）。发版前先跑 `npm run release:preflight`（发布态 + facts + eval 强校验 + changeset 清零）；未完成项（A、`origin=ai`、渲染性能等）仍以能力地图与上表为准。
+**发布收尾（已完成 / 后续）**：2.1.0 发布已完成（2026-12-18，见 RELEASE.md §10）；2.1.1 批次已完成 changeset 消费 / 升版 / Publish（run 50740254913）/ npm 3 包核对 / per-package tags；release commit 切 released 并更新三站与生成物；三站部署与实网 gate 见 RELEASE.md §11。发版前先跑 `npm run release:preflight`。
 
 ### 谁和谁一起走
 
