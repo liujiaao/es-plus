@@ -124,9 +124,9 @@ const columnBindAttr = (cols: TableColumn) => {
 
     if (t.includes('-')) {
       const parts = t.split('-')
-      let camelKey = parts[0]
+      let camelKey = parts[0] ?? ''
       for (let i = 1; i < parts.length; i++) {
-        camelKey += firstWordUpperCase(parts[i])
+        camelKey += firstWordUpperCase(parts[i] ?? '')
       }
       options[camelKey] = cols[t]
     } else if (t === 'key') {

@@ -1,11 +1,11 @@
 ---
-title: '使用'
+title: '全局配置'
 route: '/guide/usage'
 canonical: 'https://main.esplus-ai.com/guide/usage/'
 source: 'es-plus-docs/src/docs/usage.md'
 type: 'guide'
 ---
-# 使用
+# 全局配置
 
 ## 全局配置（Options）
 

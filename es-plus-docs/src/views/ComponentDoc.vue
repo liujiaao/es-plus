@@ -46,6 +46,16 @@
 
       <!-- 文档内容 -->
       <article class="doc-content">
+        <!-- 2026-12-21：英文 overlay Tier 1（页面标题/描述）；其余内容仍中文并显式提示 -->
+        <el-alert
+          v-if="englishOverview"
+          class="doc-en-overview"
+          type="info"
+          :closable="false"
+          show-icon
+          title="English overview (pilot)"
+          description="Page title and description are translated. Feature cards, demo labels/descriptions, API tables and code comments remain Chinese in this phase; see docs/internal/components-advanced-english-strategy-2026-12-21.md."
+        />
         <!-- 组件特性介绍 -->
         <section class="doc-section" v-if="currentDoc.features">
           <!-- id 挂在标题上：目录项与 #features 锚点都落到这一行，滚动偏移才对得准 -->
@@ -281,20 +291,30 @@ import type { DocHeading } from '@/utils/doc-chrome.js'
 import { lastUpdatedFor } from '@/utils/doc-source'
 import { realignToHash } from '@/utils/hash-anchor'
 import { docsData as rawDocsData } from './component-doc.data'
+import { docsDataEn } from './component-doc.en'
 // 能力边界：从三端契约派生（见 scripts/gen-component-boundaries.mjs）
 import boundaryData from '@/data/generated/component-boundaries.js'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const route = useRoute()
 
 // 组件文档数据（component 字段由 component-doc.data.ts 通过 import.meta.glob 自动填充）
 const docsData = rawDocsData
 
+/**
+ * 英文 overlay（Tier 1，2026-12-21）：英文界面下只覆盖页面 title / description；
+ * features、examples、api 仍为中文源，页面顶部有显式提示。策略见
+ * docs/internal/components-advanced-english-strategy-2026-12-21.md。
+ */
 const currentDoc = computed(() => {
   const name = route.params.name as string
-  return docsData[name] || { title: '未找到', description: '', examples: [], api: {} }
+  const base = docsData[name] || { title: '未找到', description: '', examples: [], api: {} }
+  if (locale.value === 'en-US' && docsDataEn[name]) return { ...base, ...docsDataEn[name] }
+  return base
 })
+
+const englishOverview = computed(() => locale.value === 'en-US' && !!docsDataEn[route.params.name as string])
 
 /**
  * 本组件的「能力边界」条目（三端差异 / 降级 / 已知限制）。

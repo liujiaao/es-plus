@@ -890,7 +890,8 @@ const FormGroupShell = defineComponent({
       const layout = props.layout
       if (!layout || !groups.length) {
         // 扁平：字段与动作区仍在同一个 el-row 里，和历史行为一致
-        return row(() => (groups.length ? [body(groups[0]), actions()] : actions()))
+        // noUncheckedIndexedAccess：上面的 groups.length 已保证 groups[0] 存在。
+        return row(() => (groups.length ? [body(groups[0]!), actions()] : actions()))
       }
       const names = groups.map((g) => groupDomName(g.key))
 
@@ -962,7 +963,8 @@ const FormGroupShell = defineComponent({
             })
           )
         ),
-        row(() => body(groups[current])),
+        // current 已夹在 [0, groups.length-1]；noUncheckedIndexedAccess 下显式断言非空。
+        row(() => body(groups[current]!)),
         h('div', { class: 'es-form-groups__nav', style: { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginBottom: '8px' } }, [
           navBtn(current <= 0, resolveBuiltinText('prev'), () => {
             step.value = current - 1
@@ -987,9 +989,10 @@ const formItmeRequestInstance = async (propsList: string[]) => {
   rows.forEach((resultApiOption) => {
     if (!resultApiOption) return
     const itemIndex = formItemRowsList.value.findIndex((it) => it && it.prop === resultApiOption.prop)
-    if (itemIndex !== -1) {
+    const existing = itemIndex === -1 ? undefined : formItemRowsList.value[itemIndex]
+    if (existing) {
       formItemRowsList.value[itemIndex] = {
-        ...formItemRowsList.value[itemIndex],
+        ...existing,
         dataOptions: resultApiOption.listData as Array<{ label: string; value: unknown }>
       }
     }

@@ -5,7 +5,7 @@ canonical: 'https://main.esplus-ai.com/guide/usage/'
 source: 'es-plus-docs/src/docs/usage.en.md'
 type: 'guide'
 ---
-# Usage
+# Global Config
 
 ## Global configuration (Options)
 

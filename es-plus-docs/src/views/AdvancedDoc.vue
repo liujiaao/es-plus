@@ -23,6 +23,16 @@
 
       <!-- 内容 -->
       <article class="doc-content">
+        <!-- 2026-12-21：英文 overlay Tier 1（页面标题/描述）；其余内容仍中文并显式提示 -->
+        <el-alert
+          v-if="englishOverview"
+          class="doc-en-overview"
+          type="info"
+          :closable="false"
+          show-icon
+          title="English overview (pilot)"
+          description="Page title and description are translated. Feature cards, demo labels/descriptions, API tables and code comments remain Chinese in this phase; see docs/internal/components-advanced-english-strategy-2026-12-21.md."
+        />
         <!-- 特性介绍 -->
         <section class="doc-section" v-if="currentDoc.features">
           <!-- id 挂在标题上：目录项与 #features 锚点都落到这一行，滚动偏移才对得准 -->
@@ -133,8 +143,9 @@ import DocMeta from '@/components/doc/DocMeta.vue'
 import { collectHeadings, createScrollSpy, scrollToHeading } from '@/utils/doc-chrome.js'
 import { lastUpdatedFor } from '@/utils/doc-source'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 import { docsData as rawDocsData } from './advanced-doc.data'
+import { docsDataEn } from './advanced-doc.en'
 
 const route = useRoute()
 
@@ -147,10 +158,15 @@ const apiTitleMap: Record<string, string> = {
 }
 
 // 组件由 advanced-doc.data.ts 通过 import.meta.glob 自动填充
+// 英文 overlay（Tier 1）：只覆盖 title / description；其余内容仍中文并有显式提示。
 const currentDoc = computed(() => {
-  const name = route.params.name
-  return docsData[name] || { title: '未找到', description: '', examples: [] }
+  const name = route.params.name as string
+  const base = docsData[name] || { title: '未找到', description: '', examples: [] }
+  if (locale.value === 'en-US' && docsDataEn[name]) return { ...base, ...docsDataEn[name] }
+  return base
 })
+
+const englishOverview = computed(() => locale.value === 'en-US' && !!docsDataEn[route.params.name as string])
 
 // 示例分组：20+ 个实时演示一条长列表读不动，按 examples[].group 折叠成几组；
 // 逻辑与组件页共用（composables/useExampleGroups），标签条外观也同一份。

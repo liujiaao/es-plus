@@ -3,6 +3,8 @@
 ## 状态
 已接受；**本轮不迁框架、不上 SSG、不引入 history 路由**；保持 P0-2 已落地的「文章路径预渲染 + 非文章 hash 壳」契约。路径化（`/en/`、history）作为 3.0 独立 spike。
 
+> 2026-12-21：`/en/` + hreflang 原型已完成，结果见 `ssg-en-hreflang-spike-2026-12-21.md`（21/21、63 hreflang、105 断言；未接生产；119 处 hash 链接与 sitemap/llms/404/EdgeOne 是生产化前置）。
+
 ## 当前契约（P0-2 / 2026-12-19 实网核对）
 - **30 篇中文文章**（`docs/product/route-contract.json`）：路径式预渲染 HTML（`/<section>/<slug>/index.html`，canonical 为路径）；`gen-prerender` 生成真实正文。
 - **其余静态页/应用页**：hash 路由（`/#/...`）；构建钩子生成 `noindex,follow` 跳转壳（hash canonical；子站 duplicate 指回主站）；`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition` 这类静态 Vue 页也是 hash 壳，不冒充路径文章。

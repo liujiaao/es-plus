@@ -30,6 +30,17 @@ import { readText, sameText } from './lib/text-sync.mjs'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(__dirname, '..')
 const TARGET = join(ROOT, 'es-plus-docs', 'src', 'docs', 'changelog.md')
+const TARGET_EN = join(ROOT, 'es-plus-docs', 'src', 'docs', 'changelog.en.md')
+const TARGET_EN_PUBLIC = join(ROOT, 'es-plus-docs', 'public', 'md', 'guide', 'changelog.en.md')
+const EN_PURPOSE = {
+  '@es-plus/core': 'Framework-agnostic core (types / layout / validation)',
+  '@es-plus/vue3': 'Vue 3 + Element Plus renderer',
+  '@es-plus/vue2': 'Vue 2 + Element UI renderer',
+  '@es-plus/adapter-antdv': 'Vue 3 + Ant Design Vue adapter',
+  '@es-plus/shared': 'Config schema / generator / repair loop',
+  '@es-plus/cli': 'Command-line tool',
+  '@es-plus/mcp-server': 'MCP Server (AI tool surface)',
+}
 
 /** 展示顺序：先核心与渲染端，再共享/工具链 */
 const PACKAGES = ['core', 'vue3', 'vue2', 'adapter-antdv', 'shared', 'cli', 'mcp-server']
@@ -224,25 +235,88 @@ function build() {
   return lines.join('\n')
 }
 
+/**
+ * 2026-12-21：英文摘要页的两个自动块（当前版本表 / 最新发布索引）也从单源派生，
+ * 由 `changelog:gen` 写入、`check:changelog` 校验；英文叙述性「Read before upgrading」
+ * 仍由人维护（没有英文版包 CHANGELOG，不能伪造全文）。
+ */
+function buildEnAuto() {
+  const rows = PACKAGES.map((name) => pkgInfo(name))
+  const versions = rows.map(({ name, version }) => `| \`${name}\` | ${version} | ${EN_PURPOSE[name] || ''} |`)
+  const versionsBlock = ['| Package | Version | Purpose |', '|---|---:|---|', ...versions].join('\n')
+  const state = JSON.parse(readText(join(ROOT, 'docs', 'product', 'release-state.json')))
+  const hist = JSON.parse(readText(join(ROOT, 'docs', 'product', 'release-history.json')))
+  const rel = hist.releases?.[0]
+  if (!rel) throw new Error('release-history.json 没有发布记录，无法生成 changelog.en 的最新发布块')
+  const prev = rel.previous?.versions || {}
+  const all = { ...(rel.versions || {}), 'create-es-plus': state.releaseVersions?.['create-es-plus'] || '0.2.0' }
+  const changed = Object.entries(all).filter(([pkg, ver]) => prev[pkg] !== ver)
+  const unchanged = Object.entries(all).filter(([pkg, ver]) => prev[pkg] === ver)
+  const fmt = (list) => list.map(([pkg, ver]) => `\`${pkg}\` ${ver}`).join(', ')
+  const notes = existsSync(join(ROOT, `RELEASE-NOTES-${rel.version}.md`))
+    ? ` See [RELEASE-NOTES-${rel.version}.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-${rel.version}.md) for details.`
+    : ''
+  const latestBlock = [
+    `**${rel.version}${rel.kind === 'package-batch' ? ' batch' : ''} — ${rel.date}.**`,
+    changed.length ? `Changed: ${fmt(changed)}.` : '',
+    unchanged.length ? `Unchanged: ${fmt(unchanged)}.` : '',
+    `MCP tool surface: **${rel.tools?.full ?? '?'} tools / ${rel.tools?.frontDoor ?? '?'} front-door** (\`@es-plus/mcp-server\` ${rel.versions?.['@es-plus/mcp-server'] ?? '?'}).${notes}`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return { versionsBlock, latestBlock }
+}
+
+function applyEnAuto(source, auto) {
+  const replaceBlock = (text, name, value) => {
+    const re = new RegExp(`(<!-- AUTO:${name}:start -->)[\\s\\S]*?(<!-- AUTO:${name}:end -->)`)
+    if (!re.test(text)) throw new Error(`changelog.en.md 缺少 AUTO:${name} 标记（需要 <!-- AUTO:${name}:start --> / end）`)
+    return text.replace(re, `$1\n${value}\n$2`)
+  }
+  let out = replaceBlock(source, 'current-versions', auto.versionsBlock)
+  out = replaceBlock(out, 'latest-release', auto.latestBlock)
+  return out
+}
+
 function main() {
   const content = build()
+  const auto = buildEnAuto()
+  let enContent = null
+  if (existsSync(TARGET_EN)) {
+    enContent = applyEnAuto(toLF(readText(TARGET_EN)), auto)
+  }
   const CHECK = process.argv.includes('--check')
   if (CHECK) {
+    let failed = false
     if (!existsSync(TARGET)) {
       console.error('❌ 站点更新日志缺失（运行 npm run changelog:gen）')
-      process.exit(1)
-    }
-    if (!sameText(readText(TARGET), content)) {
+      failed = true
+    } else if (!sameText(readText(TARGET), content)) {
       console.error(
         '❌ es-plus-docs/src/docs/changelog.md 与各包 CHANGELOG 不一致 —— ' +
           '版本发布后请运行 `npm run changelog:gen`（不要手改站点这一份）',
       )
-      process.exit(1)
+      failed = true
     }
-    console.log('✅ 站点更新日志与各包 CHANGELOG / package.json 一致')
+    if (!enContent) {
+      console.error('❌ 英文摘要 changelog.en.md 缺失（或没有 AUTO 标记）；运行 npm run changelog:gen')
+      failed = true
+    } else if (!sameText(readText(TARGET_EN), enContent)) {
+      console.error('❌ changelog.en.md 的自动块（当前版本 / 最新发布）过期 —— 运行 npm run changelog:gen')
+      failed = true
+    }
+    if (failed) process.exit(1)
+    console.log('✅ 站点更新日志与各包 CHANGELOG / package.json 一致（含 changelog.en 摘要自动块）')
     return
   }
   writeFileSync(TARGET, content)
+  if (enContent) {
+    writeFileSync(TARGET_EN, enContent)
+    writeFileSync(TARGET_EN_PUBLIC, enContent)
+    console.log(`✅ 已生成 changelog.md + changelog.en.md（摘要自动块）`)
+  } else {
+    console.warn('⚠ 未找到 changelog.en.md（或 AUTO 标记），只生成中文更新日志')
+  }
   console.log(`✅ 已生成 ${TARGET.replace(ROOT + '\\', '').replace(ROOT + '/', '').replace(/\\/g, '/')}`)
 }
 
