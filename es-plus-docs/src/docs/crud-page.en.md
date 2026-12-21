@@ -1,4 +1,4 @@
-# EsCrudPage: All-in-One CRUD Page
+# Full-page CRUD Guide (EsCrudPage)
 
 `EsCrudPage` is an advanced component built on EsTable + EsForm + useDialog. One JSON Schema is enough to generate a complete page with a query form, a data table, and multi-dialog interactions.
 

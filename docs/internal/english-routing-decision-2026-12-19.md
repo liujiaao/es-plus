@@ -18,7 +18,9 @@
 1. **页面语言仍由 locale 切换**；英文内容与中文共用 slug/URL（与现有 8 篇一致），不复制路由。
 2. **英文覆盖按价值排序**：
    - 已落地：getting-started、why、vue2（含 C 映射小节）、mcp-server、comparison、roadmap、migration、installation、faq、vue2-eol、go-live-checklist、adapter-antdv、schema-setup、permission-i18n、recipes、benchmark、cli、usage、contributing、crud-page、changelog（摘要）（21 篇）；
-   - 下一批候选：组件 6 篇 / 高级用法 3 篇英文（说明性段落优先，API 表跟随中文源更新节奏）；`changelog.en` 随生成页的人工同步（或后续给 `changelog:gen` 加英文摘要钩子）；`cli` 运行时中文、`usage`/`crud-page` H1 与侧栏命名差异待产品定调。
+   - 组件 6 篇 / 高级 3 篇：**Tier 1 英文 overlay 已落地**（页面 title + description；英文界面顶部显式提示其余仍中文；策略见 `components-advanced-english-strategy-2026-12-21.md`）；不计入指南 21/21，Tier 2（特性卡 + 示例分组）为下一批；API 表保持中文源。
+   - `changelog.en` 的**当前版本表与最新发布索引已自动生成**（`changelog:gen` 写 AUTO 块；`check:changelog` 校验），叙述性要点仍人工维护；`usage` H1/meta/FAQ 已统一为「全局配置 / Global Config」，`crud-page` 统一为「整页 CRUD 指南 / Full-page CRUD Guide」。
+   - `/en/` + hreflang：已完成 **spike**（`scripts/spike-en-paths.mjs`；21/21、63 hreflang、105 断言；见 `ssg-en-hreflang-spike-2026-12-21.md`）；未接生产，生产化需 locale-aware 链接改写（119 处 hash）、sitemap/llms、两套宿主与 404、changelog 摘要语义、EdgeOne 恢复。
    - 组件/高级 API 页跟随中文源更新节奏，不先翻「会立刻过期」的长表。
 3. **`/en/` 路径 + `hreflang` 的进入条件**（与 3.0 SSG 决策绑定，满足其一再开）：
    - 文档站迁移到预渲染/路径路由（SSG 或可生成 `/en/` 页面），且核心英文页覆盖 ≥ 80% 导航首屏；

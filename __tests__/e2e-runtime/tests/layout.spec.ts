@@ -421,3 +421,22 @@ test('permission-i18n：带 title/description 的 <demo> 正常挂载并显示�
   await expect(page.getByText('运行期切换内置文案').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('切换语言后，已挂载表格的空态文案直接变化').first()).toBeVisible({ timeout: 20_000 })
 })
+
+// 2026-12-21：组件/高级页英文 overlay Tier 1（页面标题+导语）+ 显式提示；中文界面不变。
+// 策略：docs/internal/components-advanced-english-strategy-2026-12-21.md
+test('组件文档英文 overlay：标题/导语英文 + 提示，features 仍中文', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize(DESKTOP)
+  await gotoApp(page, '/#/components/es-form')
+  await page.locator('h1.component-title').waitFor({ state: 'visible' })
+  const zhTitle = (await page.locator('h1.component-title').innerText()).trim()
+
+  await page.evaluate(() => localStorage.setItem('language', 'en-US'))
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('h1.component-title')).toHaveText('EsForm — Advanced Form', { timeout: 20_000 })
+  await expect(page.locator('.component-desc')).toContainText('Enhanced form component built on Element Plus')
+  await expect(page.locator('.doc-en-overview')).toContainText('English overview (pilot)')
+  // 未译部分保持中文并显式提示（不是假装整页已翻译）
+  await expect(page.locator('.doc-en-overview')).toContainText('remain Chinese in this phase')
+  expect(zhTitle, '中文界面标题不应被英文 overlay 改掉').toBe('EsForm 高级表单')
+})

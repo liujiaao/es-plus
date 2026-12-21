@@ -311,7 +311,7 @@ const gridConfig = computed(() => {
   const vxeOn = opts.vxeOn as Record<string, Function> | undefined
   if (vxeOn) {
     for (const [evName, fn] of Object.entries(vxeOn)) {
-      const camel = 'on' + evName.split('-').map((s: string) => s[0].toUpperCase() + s.slice(1)).join('')
+      const camel = 'on' + evName.split('-').map((s: string) => (s[0] ?? '').toUpperCase() + s.slice(1)).join('')
       base[camel] = fn
     }
   }

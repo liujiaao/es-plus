@@ -14,7 +14,7 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import ElementPlus, { ElMessageBox } from 'element-plus'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import EsPlus from '../src/index'
 import EsCrudPage from '../src/components/es-crud-page/src/es-crud-page.vue'
@@ -24,7 +24,9 @@ import type { CrudPageIR } from '@es-plus/core'
 import { findButtonByText } from './runtime-harness'
 
 const __dirname_ = dirname(fileURLToPath(import.meta.url))
-const TMP_DIR = join(__dirname_, '.tmp-actions-detail')
+// 2026-12-21：按进程隔离临时生成目录（此前固定 `.tmp-actions-detail`；并发/重跑时
+// 共享目录与动态 import 缓存会让全量套件偶发失败——单独跑与复跑却通过）。
+const TMP_DIR = join(__dirname_, `.tmp-actions-detail-${process.pid}`)
 
 function orderConfig(): StructuredCrudConfig {
   return {
@@ -158,7 +160,7 @@ function writeGeneratedArtifacts(): { ir: CrudPageIR; spec: string } {
   mkdirSync(sub, { recursive: true })
   writeFileSync(join(sub, 'schema.ts'), result.code)
   writeFileSync(join(sub, 'Page.vue'), result.wrapperCode)
-  return { ir: result.ir, spec: './.tmp-actions-detail/orders/Page.vue' }
+  return { ir: result.ir, spec: `./${basename(TMP_DIR)}/orders/Page.vue` }
 }
 
 function mountIR(): VueWrapper {

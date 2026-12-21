@@ -1,4 +1,4 @@
-# Usage
+# Global Config
 
 ## Global configuration (Options)
 

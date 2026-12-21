@@ -443,7 +443,7 @@ export function useFormInputs() {
               return fileRender(hFn, file, () => {
                 uploadInstance?.handleRemove(file)
               })
-            }) as typeof slots.file
+            }) as NonNullable<typeof slots.file>
           }
 
           return hFn(ElUpload, elUploadProps, slots)

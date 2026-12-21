@@ -1,4 +1,4 @@
-# EsCrudPage 一站式 CRUD 页面
+# 整页 CRUD 指南（EsCrudPage）
 
 `EsCrudPage` 是基于 EsTable + EsForm + useDialog 封装的高级组件，通过一份 JSON Schema 即可生成完整的查询表单 + 数据表格 + 多弹窗交互页面。
 

@@ -169,4 +169,26 @@ check(linkValues.length >= 20, `站内链接收集过少（${linkValues.length}�
 // 明确不能链的「不运行/不存在」页
 check(!linkValues.some((l) => l.path === '/ai-evaluation'), '不应链到尚未上线的 /ai-evaluation（评估集中页用 /guide/ai-delivery）')
 
+// 2026-12-21：组件 6 篇 / 高级 3 篇英文 overlay（Tier 1：页面标题+导语）覆盖守卫。
+// 策略：docs/internal/components-advanced-english-strategy-2026-12-21.md
+{
+  const compData = read('es-plus-docs/src/views/component-doc.data.ts')
+  const compEn = read('es-plus-docs/src/views/component-doc.en.ts')
+  const compView = read('es-plus-docs/src/views/ComponentDoc.vue')
+  const advData = read('es-plus-docs/src/views/advanced-doc.data.ts')
+  const advEn = read('es-plus-docs/src/views/advanced-doc.en.ts')
+  const advView = read('es-plus-docs/src/views/AdvancedDoc.vue')
+  const slugsOf = (src) => [...src.matchAll(/^  '([a-z0-9-]+)': \{/gm)].map((m) => m[1])
+  const compSlugs = slugsOf(compData)
+  const advSlugs = slugsOf(advData)
+  check(compSlugs.length === 6, `组件页应为 6 篇（实际 ${compSlugs.length}）`)
+  check(advSlugs.length === 3, `高级页应为 3 篇（实际 ${advSlugs.length}）`)
+  const missingComp = compSlugs.filter((s) => !new RegExp(`['"]?${s}['"]?: \\{[\\s\\S]*?title:\\s*'[^']+'[\\s\\S]*?description:\\s*'[^']+'`).test(compEn))
+  const missingAdv = advSlugs.filter((s) => !new RegExp(`['"]?${s}['"]?: \\{[\\s\\S]*?title:\\s*'[^']+'[\\s\\S]*?description:\\s*'[^']+'`).test(advEn))
+  check(missingComp.length === 0, `component-doc.en.ts 缺英文 overlay（title+description）：${missingComp.join(', ')}`)
+  check(missingAdv.length === 0, `advanced-doc.en.ts 缺英文 overlay（title+description）：${missingAdv.join(', ')}`)
+  check(compView.includes("from './component-doc.en'") && compView.includes('englishOverview'), 'ComponentDoc.vue 未接入英文 overlay / 提示')
+  check(advView.includes("from './advanced-doc.en'") && advView.includes('englishOverview'), 'AdvancedDoc.vue 未接入英文 overlay / 提示')
+}
+
 report.finish(`✅ check:guide-pages：${passed} 项通过（能力地图 ${rows.length} 行/4 状态 · 两条主线单源 · 4 页消费/文案 · eval 读数 ${expectedRatePct ?? '?'} 与 last-accuracy 同值 · ${linkValues.length} 个站内链接全部可落点）`)

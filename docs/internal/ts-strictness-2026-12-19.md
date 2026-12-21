@@ -47,8 +47,8 @@
   - 守卫同步升级（均为通用能力，不是特例绕过）：`check-type-exports` 识别「从 core 导入并改名再导出」的别名 → 走 viaCore；`check-option-shape` 的 `expectRef` 对 core 别名放行（形状由 core 断言）；`check-site-api-drift` 的 `typeEntries` 对 core 别名解析到 core 同名 interface。
   - `npm run bundle-types --workspace @es-plus/mcp-server` 重新生成 `packages/mcp-server/bundled/*.d.ts`（源变化后必须重跑）；consistency **201/201**。
   - 注：这是公开类型的统一（vue3 `FormItemOption` 即 core 的同一类型），按 **patch** 记入 vue3；若下游依赖旧 vue3 独有的类型细节（如 `render` 的 VNode|string 变体）需在发布说明提示。
-- **`noUncheckedIndexedAccess` 测量**：`tsc` 下 core **156** 错、shared **150** 错；vue3 若启用则 `vue-tsc` 6+ 处（es-form 分组 undefined ×2、formItem 派生类型、column-item 索引、vxe-engine 可能 undefined）。**未启用**，先清 core/shared。
-- **`actions-detail-parity`**：本轮全量 vue3 测试 770 通过，未再复现失败；保留「首跑失败/复跑通过」记录，CI 再现时隔离。
+- **`noUncheckedIndexedAccess`（2026-12-21 更新）**：**`@es-plus/vue3` 已启用**（修 7 处：es-form 分组 `groups[0]!` / `groups[current]!` / item 存在性守卫、column-item `parts[i]` 收窄、vxe-engine `s[0]` 收窄、`#file` 插槽 `NonNullable`；typecheck/build/**770 tests** 通过）。**未启用**：core `tsc` **156** 错、shared **150** 错、vue2 `vue-tsc` **18** 错（`vue-tsc` 会检查模板/JSX，不能只看 `tsc`）；待后续清理。
+- **`actions-detail-parity` 并发隔离（2026-12-21）**：临时生成目录由固定 `.tmp-actions-detail` 改为按进程 `.tmp-actions-detail-<pid>`（`basename` 拼动态 import 路径），消除并发/重跑共享目录与模块缓存；单独连跑 3 次均通过（每次 1 test），全量 770 通过；CI 全量下若再偶发，再加 retry 或显式等待。
 
 ## 追加尝试（2026-12-20，已回退）
 - **`FormItemOption` 统一（尝试 1）**：把 vue3 的 `isHidden` 函数第三参从 Element Plus `FormProps` 改为与 core/vue2 一致的 `unknown`（并去掉 `use-form-request`/`es-form` 的跨边界 `as any`）。结果：`vue-tsc` 仍报 3 处 —— `FormItemOption` 的 `isHidden` 函数参数里 `item` 互指 core/vue3 两端类型，递归结构仍不相等（还涉及 `render`/其它字段的类型别名差异）。**已回退**（保留原 `FormProps` 与 3 处边界 cast；strict 仍通过）。
