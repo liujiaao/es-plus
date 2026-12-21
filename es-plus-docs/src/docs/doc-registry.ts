@@ -24,6 +24,7 @@ import cliMd from '@/docs/cli.md?raw'
 import permissionI18nMd from '@/docs/permission-i18n.md?raw'
 import migrationMd from '@/docs/migration.md?raw'
 import changelogMd from '@/docs/changelog.md?raw'
+import changelogEnMd from '@/docs/changelog.en.md?raw'
 import schemaSetupMd from '@/docs/schema-setup.md?raw'
 import whyEsPlusMd from '@/docs/why-es-plus.md?raw'
 // 生态与关于（路线图 3.7）：FAQ / 对比 / 基准 / 路线图 / Vue 2 周期 / 贡献。
@@ -107,6 +108,7 @@ const CONTENT_EN: Record<string, string> = {
   'usage': usageEnMd,
   'cli': cliEnMd,
   'contributing': contributingEnMd,
+  'changelog': changelogEnMd,
   'crud-page': crudPageEnMd,
 }
 
