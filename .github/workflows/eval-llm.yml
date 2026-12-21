@@ -101,6 +101,8 @@ jobs:
       # it writes `last-accuracy.failed.json` alongside them, so an outage can
       # never erase the last complete published measurement. `-A` also stages the
       # sidecar's deletion on a later successful night.
+      # 2026-12-20：失败夜只新增 failed.json，不再复用 "refresh badge" 的提交信息
+      #（那会让人误以为徽章被刷新）；按 staged 是否含 last-accuracy.json 分流。
       # Change-detected (no empty commits) and [skip ci] (no CI feedback loop).
       # Guarded to this repo so forks never attempt a push they can't make.
       - name: Commit accuracy badge + record
@@ -112,7 +114,12 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add -A -- $FILES
-            git commit -m "chore(eval): refresh nightly accuracy badge [skip ci]"
+            if git diff --cached --name-only -- __tests__/golden/last-accuracy.json | grep -q .; then
+              MSG="chore(eval): refresh nightly accuracy badge [skip ci]"
+            else
+              MSG="chore(eval): record failed nightly eval artifact [skip ci]"
+            fi
+            git commit -m "$MSG"
             git push
           else
             echo "No accuracy change to commit."

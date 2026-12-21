@@ -16,6 +16,7 @@
 - [使用](https://main.esplus-ai.com/md/guide/usage.md): ES-Plus 提供两种写法，它们写的是同一份配置：
 - [Global Config (English)](https://main.esplus-ai.com/md/guide/usage.en.md): ES-Plus offers two ways to write it; they write the same configuration:
 - [整页 CRUD（EsCrudPage）](https://main.esplus-ai.com/md/guide/crud-page.md): EsCrudPage 是基于 EsTable + EsForm + useDialog 封装的高级组件，通过一份 JSON Schema 即可生成完整的查询表单 + 数据表格 + 多弹窗交互页面。
+- [Full-page CRUD Guide (English)](https://main.esplus-ai.com/md/guide/crud-page.en.md): EsCrudPage is an advanced component built on EsTable + EsForm + useDialog. One JSON Schema is enough to generate a complete page with a query form, a data tabl…
 - [Vue 2 指南](https://main.esplus-ai.com/md/guide/vue2.md): @es-plus/vue2 是 ES-Plus 的 Vue 2 + Element UI 渲染层，与 Vue 3 版（@es-plus/vue3）共用同一份 JSON 配置 schema。本文聚焦 Vue 2 特有的安装、用法、差异与限制。
 - [Vue 2 Guide (English)](https://main.esplus-ai.com/md/guide/vue2.en.md): ES-Plus ships a Vue 2 + Element UI render target that consumes the same JSON config as the Vue 3 build. Migrate your stack at your own pace — your columns, for…
 - [Ant Design Vue 适配器](https://main.esplus-ai.com/md/guide/adapter-antdv.md): @es-plus/adapter-antdv 是 ES-Plus 的 Ant Design Vue 4.x 渲染适配器。它与 @es-plus/vue3（Element Plus 版）共享完全相同的 JSON 配置 Schema，将同一份配置映射为 Ant Design Vue 组件。

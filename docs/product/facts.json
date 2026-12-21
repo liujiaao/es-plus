@@ -79,7 +79,7 @@
   },
   "articles": {
     "count": 21,
-    "en": 19
+    "en": 20
   },
   "mcp": {
     "version": "2.1.0"
@@ -87,7 +87,7 @@
   "counts": {
     "packages": 8,
     "guides": 21,
-    "enGuides": 19,
+    "enGuides": 20,
     "components": 6,
     "capabilities": 37,
     "aiCases": 11
