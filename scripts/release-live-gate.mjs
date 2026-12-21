@@ -897,25 +897,30 @@ function buildMainChecks(env) {
       evaluate: () => {
         const txt = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim()
         const body = txt(document.body)
+        // 注意：evaluate 在浏览器上下文执行，不能引用 MCP_VERSION / EXPECTED_VERSIONS（Node 常量）；
+        // 之前在这里直接引用导致 ReferenceError。返回正文文本，由 validate（Node 侧）比对版本。
         return {
           h1: txt(document.querySelector('h1')),
           notFound: !!document.querySelector('.es-nf, [data-testid="not-found"]'),
-          has210: body.includes(MCP_VERSION),
-          has1100: body.includes(EXPECTED_VERSIONS['@es-plus/vue3']),
+          body,
           hasCurrent: body.includes('当前版本'),
           bodyLen: body.length,
         }
       },
       validate: (facts, misses) => {
         notFoundMiss(facts, misses)
+        const body = facts.body || ''
         if (!(facts.h1 || '').includes('更新日志')) misses.push('h1 未含「更新日志」')
-        if (!facts.has210) misses.push(`正文未出现「${MCP_VERSION}」`)
-        if (!facts.has1100) misses.push(`正文未出现「${EXPECTED_VERSIONS['@es-plus/vue3']}」`)
+        if (!body.includes(MCP_VERSION)) misses.push(`正文未出现「${MCP_VERSION}」`)
+        if (!body.includes(EXPECTED_VERSIONS['@es-plus/vue3'])) misses.push(`正文未出现「${EXPECTED_VERSIONS['@es-plus/vue3']}」`)
         if (!facts.hasCurrent) misses.push('未出现「当前版本」表')
         if (!facts.bodyLen || facts.bodyLen < 800) misses.push(`正文过短（${facts.bodyLen || 0} 字符）`)
       },
       expected: `h1 含「更新日志」；正文含「当前版本」表与 ${MCP_VERSION} / ${EXPECTED_VERSIONS['@es-plus/vue3']}；非 404`,
-      summary: (facts) => `h1=${facts.h1}；含 ${MCP_VERSION}=${facts.has210}；含 ${EXPECTED_VERSIONS['@es-plus/vue3']}=${facts.has1100}`,
+      summary: (facts) => {
+        const body = facts.body || ''
+        return `h1=${facts.h1}；含 ${MCP_VERSION}=${body.includes(MCP_VERSION)}；含 ${EXPECTED_VERSIONS['@es-plus/vue3']}=${body.includes(EXPECTED_VERSIONS['@es-plus/vue3'])}`
+      },
     }),
   )
 
