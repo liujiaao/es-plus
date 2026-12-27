@@ -1,6 +1,6 @@
 {
-  "commit": "1005bbd6914585e093734d06de2ca42254fd639e",
-  "runId": "51930934936",
+  "commit": "d3f7449551a1afd1882785e8299d1b7962d1db52",
+  "runId": "52093271364",
   "artifactSource": "ci",
   "corpusHash": "98ead2e9d6c56485",
   "corpusFiles": 308,
@@ -16,7 +16,7 @@
       "dialog": "c9733bddee91d4f9"
     }
   },
-  "measuredAt": "2026-12-26T10:28:42.018Z",
+  "measuredAt": "2026-12-27T10:50:35.611Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
@@ -33,8 +33,8 @@
   "modelFailureRows": 0,
   "degradedCalls": 0,
   "transportRetries": 0,
-  "outageWaits": 1,
-  "outageWaitMs": 30000,
+  "outageWaits": 0,
+  "outageWaitMs": 0,
   "compileRate": null,
   "compileMeasured": 0,
   "compileCompiled": 0,
