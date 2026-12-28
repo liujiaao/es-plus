@@ -8,7 +8,7 @@ type: 'guide'
 # Getting Started
 
 :::warning Release state (2026-12-28)
-Published. This document tracks the `master` branch; 2.2.0 was published to npm on 2026-12-28 (`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0; `create-es-plus` stays 0.2.0). Install the versions in `RELEASE-NOTES-2.2.0.md`.
+Master is unpublished. This document tracks the `master` branch; 2.2.1 is being prepared: `@es-plus/shared` 2.2.1 adds the npm README.md, while the other packages stay on their 2.2.0 batch versions (`@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0, `create-es-plus` 0.2.0). This is not yet published to npm; npm latest is still the 2.2.0 batch. See `RELEASE-NOTES-2.2.1.md`.
 :::
 
 ES-Plus is the configuration layer for admin CRUD: one JSON config describes the query form, table, form and dialogs, and a renderer produces the page — which cuts markup and event glue code on CRUD pages by 76.5%. Three render targets share the same JSON schema:

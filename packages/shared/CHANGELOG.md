@@ -1,5 +1,11 @@
 # @es-plus/shared
 
+## 2.2.1
+
+### Patch Changes
+
+- fd17f9e: Add the package `README.md` to the npm publication (and include it explicitly in `files`). Documentation-only payload change; no runtime or API behavior changes.
+
 ## 2.2.0
 
 ### Minor Changes

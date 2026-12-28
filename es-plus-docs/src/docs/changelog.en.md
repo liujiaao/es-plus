@@ -11,7 +11,7 @@
 | `@es-plus/vue3` | 1.11.0 | Vue 3 + Element Plus renderer |
 | `@es-plus/vue2` | 1.8.0 | Vue 2 + Element UI renderer |
 | `@es-plus/adapter-antdv` | 1.8.0 | Vue 3 + Ant Design Vue adapter |
-| `@es-plus/shared` | 2.2.0 | Config schema / generator / repair loop |
+| `@es-plus/shared` | 2.2.1 | Config schema / generator / repair loop |
 | `@es-plus/cli` | 2.2.0 | Command-line tool |
 | `@es-plus/mcp-server` | 2.2.0 | MCP Server (AI tool surface) |
 <!-- AUTO:current-versions:end -->

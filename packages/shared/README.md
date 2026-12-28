@@ -7,6 +7,8 @@
 
 **[在线文档](https://main.esplus-ai.com/)** · **[GitHub](https://github.com/liujiaao/es-plus)** · **[Vue 3 渲染端](https://www.npmjs.com/package/@es-plus/vue3)** · **[Vue 2 渲染端](https://www.npmjs.com/package/@es-plus/vue2)** · **[MCP Server](https://www.npmjs.com/package/@es-plus/mcp-server)** · **[CLI](https://www.npmjs.com/package/@es-plus/cli)**
 
+**三端线上演示**（同一份配置，换的只有渲染器）：[Vue 3 + Element Plus](https://main.esplus-ai.com/) · [Vue 3 + Ant Design Vue](https://antdv.esplus-ai.com/) · [Vue 2 + Element UI](https://esui.esplus-ai.com/)
+
 ## 它是什么
 
 `@es-plus/shared` 是 **配置层与确定性编译/验证链的服务端与构建期公共实现**。它不渲染 UI，也不启动 MCP 服务；它提供三端渲染器、CLI 和 MCP Server 共用的数据模型、生成器与契约。

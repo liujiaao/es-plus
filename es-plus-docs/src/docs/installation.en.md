@@ -1,7 +1,7 @@
 # Installation
 
 :::warning Release state (2026-12-28)
-Published. This document tracks the `master` branch; npm published 2.2.0 on 2026-12-28: `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0; `create-es-plus` stays 0.2.0. The CLI `es-plus verify` compile-evidence chain, `es-plus.spec@1` / `es-plus.design@1`, the capability ledger on the site, and public type/SSR parity shipped in this batch; the MCP tool surface stays 23 tools / 17 front-door. For release notes see `RELEASE-NOTES-2.2.0.md` and `RELEASE.md`.
+Master is unpublished. This document tracks the `master` branch; 2.2.1 is being prepared: `@es-plus/shared` 2.2.1 adds the npm README.md, while `@es-plus/mcp-server` / `@es-plus/cli` stay 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0 and `create-es-plus` 0.2.0. This is not yet published to npm; npm latest is still the 2.2.0 batch. For release notes see `RELEASE-NOTES-2.2.1.md` and `RELEASE.md`.
 :::
 
 ES-Plus is published on npm as multiple packages. Pick the render target that matches your Vue version:

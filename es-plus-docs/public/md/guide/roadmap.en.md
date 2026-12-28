@@ -92,24 +92,24 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 Versions and releases are managed by [changesets](https://github.com/changesets/changesets); rules live in `RELEASE.md`.
 
-### Current release state (single source: `docs/product/release-state.json`, 2.2.0 batch released 2026-12-28)
+### Current release state (single source: `docs/product/release-state.json`, 2.2.1 preparation, 2026-12-28)
 
 | Item | Fact |
 |---|---|
-| Channel | `master`; 2.2.0 batch released on 2026-12-28 (released) |
+| Channel | `master`; 2.2.1 preparation (publishing); latest published is the 2.2.0 batch (released, 2026-12-28) |
 | Published versions | `@es-plus/shared` 2.2.0, `@es-plus/mcp-server` 2.2.0, `@es-plus/cli` 2.2.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0, `@es-plus/core` 1.7.0, `create-es-plus` 0.2.0 |
 | Tool surface | **23 / 17** (full / front-door; `master` and published match) |
 | Pending changesets | **0** |
-| Shipped in this release (2.2.0 batch + same build across three sites) | CLI `es-plus verify` compile-evidence chain (`es-plus.evidence@1`), `es-plus.spec@1` / `es-plus.design@1` first-mile contracts, capability ledger site projection, 46 public contract types, and three-end SSR/loading parity; `verify_artifact` remains judge-only; the tool surface stays 23 / 17 |
+| In preparation (2.2.1, shared only) | `@es-plus/shared` 2.2.1 adds the npm `README.md` (and lists it in `files`); `GENERATOR_VERSION` follows shared to 2.2.1; `@es-plus/mcp-server` / `@es-plus/cli` stay 2.2.0 and `create-es-plus` stays 0.2.0; **not yet published to npm** |
 | Follow-ups (not done) | Post-release verification in RELEASE.md §12; still open: Vue2 composition option A, the `origin=ai` composition case, `composition-three-end` remains partial; 6 component + 3 advanced English pages, a11y leftovers, main site and es-pc above first-screen target, render-performance harness; eval reading is still the 2026-12-16 local run (issue #9 401); canonical EdgeOne stop-updating pending console rebuild |
 
-**Release wrap-up (done / follow-ups)**: 2.2.0 consumed changesets, bumped versions, ran Publish (run 52238429636), verified the 7 npm packages and per-package tags; the release commit switches to released and refreshes all three sites and generated artifacts; deployment and live gate are in RELEASE.md §12. Run `npm run release:preflight` before any release.
+**Release wrap-up (done / follow-ups)**: 2.2.0 consumed changesets, bumped versions, ran Publish (run 52238429636), verified the 7 npm packages and per-package tags; the release commit switches to released and refreshes all three sites and generated artifacts; deployment and live gate are in RELEASE.md §12. Run `npm run release:preflight` before any release. 2.2.1 is in preparation.
 
 ### What moves together
 
 | Group | Packages | Rule |
 |---|---|---|
-| Linked | `@es-plus/shared`, `@es-plus/mcp-server`, `@es-plus/cli` | Any release syncs all three to the same version; only packages with real changes are published |
+| Linked | `@es-plus/shared`, `@es-plus/mcp-server`, `@es-plus/cli` | Share a version baseline; packages released together align to the highest version; unchanged packages are not published (this batch: shared 2.2.1 only, mcp-server / cli stay 2.2.0) |
 | Independent | `@es-plus/vue3`, `@es-plus/vue2`, `@es-plus/core`, `@es-plus/adapter-antdv` | Evolve independently |
 | Frozen | `es-plus-ui` (`packages/es-plus-legacy`) | Ignored by changesets: no more version bumps or releases |
 

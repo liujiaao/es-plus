@@ -2,8 +2,8 @@
 
 > 面向维护者。中文为主，保留 npm / GitHub Actions / changesets 的英文术语。
 > 适用仓库：`liujiaao/es-plus`（Windows 工作区，分支 `release-live` → 远端 `master`）。
-> 本版按 **2.1.0（2026-12-18）** 发布实况重写；2.2.0（2026-12-28）已发布，下一次发布沿用流程、替换版本与记录即可。
-> 相关文档：[RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) · [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
+> 本版按 **2.1.0（2026-12-18）** 发布实况重写；2.2.0（2026-12-28）已发布，2.2.1（shared README patch）正在准备，下一次发布沿用流程、替换版本与记录即可。
+> 相关文档：[RELEASE-NOTES-2.2.1.md](./RELEASE-NOTES-2.2.1.md) · [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) · [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
 
 **三条硬约束（先记住）**
 
@@ -14,6 +14,22 @@
 发布态的**唯一真源**是 `docs/product/release-state.json`；`check:release-state` 校验它与 README / 入门页 / 三站横幅 / `GENERATOR_VERSION` / `server.json` 是否一致。注意：**`status: released` 只表示 npm 已发布并核对**，不代表三站已部署或实网 gate 已通过 —— 后两者分别以 Deploy Docs run 与 `.tmp-eval/release/live-gate.json` 为证。
 
 ---
+
+## 0.3 2.2.1 批次（2026-12-28，准备中）
+
+| 包 | 2.2.0 | 2.2.1 | 级别 | 说明 |
+|---|---:|---:|---|---|
+| `@es-plus/shared` | 2.2.0 | **2.2.1** | patch | 补 npm `README.md`（并显式列入 `files`）；`GENERATOR_VERSION` 2.2.1 |
+| `@es-plus/mcp-server` / `@es-plus/cli` | 2.2.0 | 2.2.0 | 不变 | linked 组中未变更；不发布 |
+| `@es-plus/core` / `@es-plus/vue3` / `@es-plus/vue2` / `@es-plus/adapter-antdv` | 1.7.0 / 1.11.0 / 1.8.0 / 1.8.0 | 不变 | — | 不发布 |
+| `create-es-plus` | 0.2.0 | 0.2.0 | 不变 | — |
+
+- **性质**：shared-only 包级 patch；`@es-plus/shared` 2.2.1；工具面仍 23 / 17。
+- **changeset**：1 份（`@es-plus/shared` patch）已消费；`release-state= publishing`、`pendingChangesets=0`；`GENERATOR_VERSION` 2.2.1；`server.json` 保持 2.2.0（mcp-server 未升版）。
+- **状态**：**尚未发布**。README / 入门页 / 三站横幅为「master 未发布」；版本已 bump 到 2.2.1；等待审批后执行 Publish，随后再切 released、补 release-history / facts / RELEASE-NOTES-2.2.1 结果。
+- **根因背景**：npmjs.com 对部分新发布包不渲染 README（[npm/cli#10570](https://github.com/npm/cli/issues/10570)）；本批只补 shared 的 README，其他包已有 README，不重复发版。npm 页面是否恢复仍取决于 npm 重新索引。
+- **本地验证**：`check:release-state` 160 项、`check:consistency` 203/203、`npm test` 全 workspace、三站 build/budget/prerender 通过；tarball 含 `package/README.md`；`release:preflight` 仅 eval 强校验失败。
+- **eval**：仍为 2026-12-16 本地跑批；发布前 `release:preflight --release` 仍会硬拦，需负责人明确指示或恢复 key/中继后刷新。
 
 ## 0.2 2.2.0 批次（2026-12-28，已发布）
 
