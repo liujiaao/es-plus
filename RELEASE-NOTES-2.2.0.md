@@ -107,7 +107,7 @@ npm run check:consistency
 - `npm run typecheck`、`npm run build:packages`、`npm run build:sites`：通过。
 - `npm run test:e2e`：6/6 组合通过。
 - `npm run test:e2e:runtime`：**200 passed / 7 skipped**。
-- 首屏：**495.6 / 479.5 / 297.6 KB gz**（主站 / es-pc / es-eui；回归线 500/650/305）；`check:prerender`：30 页一致。
+- 首屏：**495.5 / 479.5 / 297.8 KB gz**（主站 / es-pc / es-eui，本地最终构建；Linux CI 对 es-eui 实测约 299.1，跨平台 gzip 容差 2 KB）；`check:prerender`：30 页一致。
 - `npm run release:preflight`：发布态 1/3 通过、changeset 3/3 通过；**2/3 eval 强校验失败**（`last-accuracy.json` 已过期，`artifactSource=local` / `runId=null`，不是 prompt 指纹问题）。发布时按负责人明确指示先执行 npm 发布；后续必须恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`，不得手改测量产物。
 
 ## 已知限制

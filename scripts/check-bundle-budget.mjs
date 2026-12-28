@@ -336,7 +336,8 @@ function report(result) {
  * 448.6 / 604.9 / 273.8 —— 读者看到的是"离目标还差 148 KB"，实际差 175 KB。
  * 数字漂移不会让任何构建失败，所以必须在这里被咬住。
  *
- * 容差 1.0 KB：文档只保留一位小数，且同一份产物在不同机器上可能因压缩实现差零点几 KB。
+ * 容差 2.0 KB：文档只保留一位小数；同一份产物在不同平台/压缩实现间可能出现约 1.3 KB
+ * 的差异（2026-12-28：es-eui 本地 297.8 / Linux CI 299.1），因此不能把 1 KB 当硬线。
  *
  * @param {Array<{site:string, routeGz?:number, entryGz?:number}>} results
  * @returns {boolean} 是否发现漂移
@@ -349,7 +350,7 @@ function checkBenchmarkDocDrift(results) {
     'es-pc': /\| es-pc（入口）/,
     'es-eui': /\| es-eui（入口）/,
   }
-  const TOLERANCE_KB = 1.0
+  const TOLERANCE_KB = 2.0
   let drifted = false
   for (const r of results) {
     if (r.missing) continue
