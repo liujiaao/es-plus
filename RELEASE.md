@@ -31,7 +31,7 @@
 - **状态**：`docs/product/release-state.json` 已切 `released`；`GENERATOR_VERSION` / `server.json` 2.2.0；npm 已核对。
 - **eval 偏差**：eval 读数仍为 2026-12-16 本地跑批；`release:preflight` 的 `--release` 强校验未通过，发布按负责人明确指示先执行（与 2.1.1 批次处理一致）。需恢复 key 后刷新 `npm run eval:llm`，不得手改 `last-accuracy.json`。
 - **本地验证（2026-12-28）**：`check:consistency` 203/203、`npm test` 8 workspace 4655、`test:e2e` 6/6、`test:e2e:runtime` 200 passed / 7 skipped、三站 build + budget + prerender 通过；`release:preflight` 仅 eval 强校验失败。
-- **发布后验证**：`release:verify-published` 27/27；`release:live-gate` 待 release 收尾提交触发 Deploy Docs 后执行。详见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) 与 §12。
+- **发布后验证**：`release:verify-published` 27/27；Deploy Docs success，Pages 已 2.2.0；Live Gate `52250059599` 60/66，6 项失败全部为规范域 EdgeOne 旧构建（issue #10）。详见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) 与 §12。
 
 ## 0.1 2.1.1 批次速查（2026-12-21）
 
@@ -1088,10 +1088,11 @@ npm run release:live-gate -- --retries=3 --wait=20000
 - **Publish**：run **`52238429636`** success（2026-12-28，5m35s；`workflow_dispatch`，OIDC）；发布 7 包：shared 2.2.0 / mcp-server 2.2.0 / cli 2.2.0 / core 1.7.0 / vue3 1.11.0 / vue2 1.8.0 / adapter-antdv 1.8.0；7 个 per-package tag 已由 workflow 推送；`create-es-plus` 0.2.0 未重发。
 - **npm 核对**：`npm run release:verify-published` **27/27**（8 包 latest 与目标版本、8 个 tag、unpkg 新能力文件、mcp-server `mcpName`）；tarball 已下载核对（shared 新模块、mcp-server 新工具文件、core `FormItemOptionOf`）；provenance 由 OIDC 发布链生成。
 - **version commit**：`15ae86a6`（`chore(release): 2.2.0 版本提交 ... [skip ci]`）；基于 `origin/master` `67e7be10`，快进 2 个提交（feature `9219e401` + version `15ae86a6`）。
-- **release commit**：本次收尾提交（release-state released / release-history 2.2.0 / facts / README/why/installation / banners / GuideAiDelivery / capability-map / release notes / changelog 生成物）。
+- **release commit**：`9834cb41`（release-state released / release-history 2.2.0 / facts / README/why/installation / banners / GuideAiDelivery / capability-map / release notes / changelog 生成物）；CI 修复提交 `b738ad22`（vue2 SSR hoist、CLI coverage、site budget doc 容差）。
 - **发布态**：`status=released`、`checkedAt/releasedAt=2026-12-28`、`published=releaseVersions`（8 包）、`pendingChangesets=0`、`unreleased=[]`；`release-history` 2.2.0（previous 2.1.1，tools 23/17）；facts 重新生成。
 - **eval 与 preflight**：`release:preflight` 1/3、3/3 通过，2/3 eval 强校验失败（`last-accuracy.json` 仍为 2026-12-16 本地完整测量，`artifactSource=local` / `runId=null`；11.6 天未刷新，超过 7 天上限；不是 prompt 指纹问题）。发布按负责人明确指示先执行，发布说明已声明沿用旧读数；后续需恢复 `ANTHROPIC_API_KEY` / 中继并刷新 `npm run eval:llm`。与 2.1.1 批次的处理一致。
-- **CI / Deploy / Live Gate**：待 release commit 触发 E2E / Typecheck / Deploy Docs 后回填；规范域 EdgeOne 仍受 issue #10 影响，需单独核对重建。
+- **CI / Deploy / Live Gate**：E2E **`52247892476`** success（9m9s）、Typecheck **`52247892464`** success（11m54s）、Deploy Docs **`52249228033`** success（5m52s）；自动 Live Gate **`52250059599`** **失败 60/66、6 失败、5 警告**。6 项失败全部是**规范域（EdgeOne）仍是旧构建**（main/pc/eui 横幅缺 2.2.0/1.11.0/1.8.0、main.guide-changelog 缺新版本、main.guide-ai-delivery 缺 2.2.0、main.guide-why 旧脚注）；Pages 已是 2.2.0 新构建，npm 8 包 / tarball / 23·17 均通过。这是规范域停更（issue #10），不是 npm/Pages 发布失败。
+- **首轮 CI 失败与修复**：`9834cb41` 的首轮 E2E/Typecheck 因 `vue2` SSR（workspace hoist 的 `vue-server-renderer` 解析到根 Vue 3）、CLI coverage（新增 intake 未测）和 es-eui 文档体积跨平台差异（本地 297.8 / CI 299.1，超出 1 KB 容差）失败；已在 `b738ad22` 修复并通过。
 
 ### 12.2 已知问题 / 后续
 
@@ -1105,4 +1106,7 @@ npm run release:live-gate -- --retries=3 --wait=20000
 
 - Publish：**`52238429636`** success（5m35s；7 包 / 7 tag）。
 - npm：`release:verify-published` **27/27**；8 包 latest + tarball + unpkg 新能力文件核对通过。
-- E2E / Typecheck / Deploy Docs / Live Gate：待回填。
+- E2E：**`52247892476`** success（9m9s，full suite）；Typecheck：**`52247892464`** success（11m54s）。
+- Deploy Docs：**`52249228033`** success（5m52s）；Pages 已是 2.2.0 新构建。
+- Live Gate：**`52250059599`** failure（60/66 通过、6 失败、5 警告）；失败项全部为规范域 EdgeOne 旧构建（issue #10），Pages / npm 正常；EdgeOne 重建后重跑。
+- 首轮失败修复：`9834cb41` 的 vue2 SSR hoist、CLI coverage、es-eui 体积文档容差问题已在 `b738ad22` 修复。

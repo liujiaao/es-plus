@@ -1,6 +1,6 @@
 # ES-Plus 2.2.0 发布说明（2026-12-28）
 
-> **状态：已发布（2026-12-28）**。npm 已于 2026-12-28 发布 2.2.0；Publish run **52238429636** success（7 包 + 7 个 per-package tag）。本说明对应 `master` 分支的 2.2.0 版本提交；发布后核对见下文，Deploy Docs / Live Gate 结果待回填。版本与发布态的唯一真源是 [`docs/product/release-state.json`](./docs/product/release-state.json)，流程见 [`RELEASE.md`](./RELEASE.md)。
+> **状态：已发布（2026-12-28）**。npm 已于 2026-12-28 发布 2.2.0；Publish run **52238429636** success（7 包 + 7 个 per-package tag）。E2E/Typecheck/Deploy Docs 均 success，Pages 已是 2.2.0 新构建；Live Gate 60/66 因规范域 EdgeOne 旧构建（issue #10）未过。版本与发布态的唯一真源是 [`docs/product/release-state.json`](./docs/product/release-state.json)，流程见 [`RELEASE.md`](./RELEASE.md)。
 
 ## 版本表（2026-12-28）
 
@@ -98,7 +98,7 @@ npm run check:consistency
 - **Publish**：run **`52238429636`** success（5m35s；OIDC）；发布 7 包：`@es-plus/shared` 2.2.0 / `@es-plus/mcp-server` 2.2.0 / `@es-plus/cli` 2.2.0 / `@es-plus/core` 1.7.0 / `@es-plus/vue3` 1.11.0 / `@es-plus/vue2` 1.8.0 / `@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 未变；7 个 per-package tag 已推送。
 - **npm / tags**：`npm run release:verify-published` **27/27 passed**（8 包 latest 与目标版本、8 个 tag、unpkg 新能力文件、mcp-server `mcpName`）；npm tarball 已下载核对，shared/mcp/core tarball 含对应新文件与 `FormItemOptionOf`。
 - **证据**：`.tmp-eval/release/post-publish-verify.json`（gitignored）。
-- **规范域 / Pages / Live Gate**：待 release 收尾提交触发 Deploy Docs 后运行 `npm run release:live-gate` 并回填。
+- **规范域 / Pages / Live Gate（2026-12-28）**：E2E `52247892476`、Typecheck `52247892464`、Deploy Docs `52249228033` 均 success；Pages 主站横幅与 changelog 已到 2.2.0，llms 76 条。Live Gate `52250059599` **60/66 通过、6 失败、5 警告**：6 项失败全部为规范域 EdgeOne 旧构建（横幅 / changelog / ai-delivery / why），issue #10 已更新；npm 8 包 / tarball / 23·17 / Pages 均正常。EdgeOne 重建后需重跑 Live Gate。
 
 ## 发布准备验证（2026-12-28，本地）
 
@@ -122,5 +122,5 @@ npm run check:consistency
 - **Publish**：run **`52238429636`** success（2026-12-28；`release-live` → `master`，version commit `15ae86a6`）。
 - **npm 核对**：`npm run release:verify-published` **27/27**；8 包 latest 与目标版本一致；tarball / unpkg 新能力文件可访问；provenance 由 OIDC 发布链生成。
 - **tags**：7 个 per-package tag 已由 Publish workflow 推送（shared/mcp/cli 2.2.0、core 1.7.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0）。
-- **Deploy Docs / Live Gate**：待 release 收尾提交触发后回填；规范域 EdgeOne 仍受 issue #10 影响，需单独核对重建。
+- **Deploy Docs / Live Gate**：Deploy Docs `52249228033` success（5m52s）；Live Gate `52250059599` failure（60/66 通过、6 失败、5 警告），失败全部为规范域 EdgeOne 旧构建（issue #10）；Pages 已新构建，npm/Pages 正常。
 - 发布流程：[`RELEASE.md`](./RELEASE.md)。
