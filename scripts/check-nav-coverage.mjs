@@ -256,7 +256,7 @@ function main() {
   }
   const slugSet = (prefix) => new Set(registries[prefix] || [])
 
-  // P1：主站导航单源 docs/product/navigation.json（7 组 45 项 + 顶栏 7 项）→
+  // P1：主站导航单源 docs/product/navigation.json（7 组 46 项 + 顶栏 7 项）→
   // generated navigation.js → AppSidebar/AppHeader。导航面不再手写在 Vue 里，
   // 守卫改读单源；组名/顺序/重复/孤儿/落点/三站同名同序由本守卫与 check:navigation 校验。
   const NAV = JSON.parse(read('docs/product/navigation.json'))
