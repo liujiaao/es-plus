@@ -413,8 +413,8 @@ function main() {
         `\n⚠️  首屏预算目标未达成：${gaps.map((r) => `${r.site} ${r.routeGz || r.entryGz} KB（目标 ${r.budget.target} KB）`).join('；')}`
           + '\n   这不是回归（回归线未破），是已知的未完成项。剩下的底都是**库侧**的：'
           + '\n   es-plus-docs 的大头是 element-plus 288.8（`@es-plus/*` 内部直接 import 的组件）；'
-          + '\n   es-pc 是 antd 331.5（adapter-antdv 自己 import 的）+ 图标 181.4（它 `import * as`）。'
-          + '\n   es-eui 已经达标（298.1 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
+          + '\n   es-pc 是 antd 331.5（adapter-antdv 自己 import 的）+ 站点入口与图标注册表（图标全量包 181.4 已移出首屏）。'
+          + '\n   es-eui 已经达标（297.6 ≤ 400）：Element UI 已改按需（utils/install-element.js），'
           + '\n   它现在的大头是 Element UI 的按需部分 + `@es-plus/vue2` 本体（vxe 跟路由懒加载）。',
       )
     }

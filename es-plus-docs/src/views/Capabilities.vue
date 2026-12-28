@@ -1036,11 +1036,12 @@ usePageMeta(
 .cp-ledger-scene code,
 .cp-ledger-grid code {
   display: inline-block;
-  margin: 2px 4px 2px 0;
-  padding: 1px 5px;
-  border-radius: 4px;
+  margin: 0 var(--es-space-1) 0 0;
+  padding: var(--es-space-1) var(--es-space-2);
+  border-radius: var(--es-radius-sm);
   background: var(--es-code-bg);
   font-size: var(--es-text-xs);
+  overflow-wrap: anywhere;
 }
 
 .cp-ledger-grid {
@@ -1048,6 +1049,10 @@ usePageMeta(
   grid-template-columns: 1.4fr 1fr;
   gap: var(--es-space-4);
   margin-top: var(--es-space-4);
+}
+
+.cp-ledger-grid > * {
+  min-width: 0;
 }
 
 .cp-ledger-grid h3,
@@ -1058,6 +1063,7 @@ usePageMeta(
 
 .cp-ledger-table-wrap {
   max-height: 420px;
+  max-width: 100%;
   overflow: auto;
   border: 1px solid var(--es-border);
   border-radius: var(--es-radius-md);
@@ -1065,13 +1071,14 @@ usePageMeta(
 
 .cp-ledger table {
   width: 100%;
+  min-width: 520px;
   border-collapse: collapse;
   font-size: var(--es-text-sm);
 }
 
 .cp-ledger th,
 .cp-ledger td {
-  padding: 5px 8px;
+  padding: var(--es-space-1) var(--es-space-2);
   border-bottom: 1px solid var(--es-border);
   text-align: left;
   vertical-align: top;

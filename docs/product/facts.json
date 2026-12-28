@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T00:00:00.000Z",
+  "generatedAt": "2026-12-28T00:00:00.000Z",
   "release": {
     "version": "2.1.1",
     "date": "2026-12-21",
     "releasedAt": "2026-12-21",
-    "status": "released",
-    "checkedAt": "2026-12-21",
+    "status": "publishing",
+    "checkedAt": "2026-12-28",
     "versions": {
       "@es-plus/shared": "2.1.0",
       "@es-plus/mcp-server": "2.1.0",
@@ -24,13 +24,13 @@
   },
   "releaseDate": "2026-12-21",
   "current": {
-    "@es-plus/shared": "2.1.0",
-    "@es-plus/mcp-server": "2.1.0",
-    "@es-plus/cli": "2.1.0",
-    "@es-plus/core": "1.6.0",
-    "@es-plus/vue3": "1.10.1",
-    "@es-plus/vue2": "1.7.1",
-    "@es-plus/adapter-antdv": "1.7.0",
+    "@es-plus/shared": "2.2.0",
+    "@es-plus/mcp-server": "2.2.0",
+    "@es-plus/cli": "2.2.0",
+    "@es-plus/core": "1.7.0",
+    "@es-plus/vue3": "1.11.0",
+    "@es-plus/vue2": "1.8.0",
+    "@es-plus/adapter-antdv": "1.8.0",
     "create-es-plus": "0.2.0"
   },
   "previous": {
@@ -82,7 +82,7 @@
     "en": 21
   },
   "mcp": {
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "counts": {
     "packages": 8,

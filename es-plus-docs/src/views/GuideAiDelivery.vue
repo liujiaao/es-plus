@@ -19,7 +19,7 @@
         <button type="button" class="ad-btn" @click="scrollTo('ad-release')">发布态与版本</button>
       </div>
       <p class="ad-hero-note">
-        当前文档对应 <strong>main</strong> 分支；已发布 2.1.1 批次（2026-12-21）；npm latest 与本文所述能力对齐（2.1.0 系列能力 + 本批次 adapter/vue2/vue3 更新）。
+        当前文档对应 <strong>master</strong> 分支；2.2.0 准备中，尚未随 npm 发布；npm latest 仍为 2.1.1 批次。
         <button type="button" class="ad-text-btn" @click="scrollTo('ad-release')">查看发布态说明</button>
       </p>
     </header>
@@ -318,7 +318,7 @@
       </div>
       <div class="ad-callout ad-callout--warn">
         <strong>什么会削弱护城河：</strong>
-        模型能力提升让「受约束配置」的相对收益下降；竞品补齐可验证闭环或多 UI；生态与模板优势；后续发布滞后让用户拿不到 main 上的新能力；
+        模型能力提升让「受约束配置」的相对收益下降；竞品补齐可验证闭环或多 UI；生态与模板优势；后续发布滞后让用户拿不到 master 上的新能力；
         单模型 / 固定语料 / 无第三方审计；以及把「多 UI 适配」「AI 生成」本身当护城河（它们不是）。
       </div>
       <p class="ad-note">
@@ -330,8 +330,8 @@
 
     <section id="ad-release" class="ad-section" aria-labelledby="ad-release-title" data-testid="ad-release">
       <div class="ad-section-head">
-        <h2 id="ad-release-title">发布态与版本（已发布）</h2>
-        <p>已发布 2.1.1 批次（2026-12-21）：npm latest 与 main 工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
+        <h2 id="ad-release-title">发布态与版本（2.2.0 发布准备中）</h2>
+        <p>2.2.0 准备中（master 未发布）：npm latest 仍为 2.1.1 批次，以下来自单源 <code>docs/product/release-state.json</code>。</p>
       </div>
       <div class="ad-release-grid">
         <div class="ad-release-panel">
@@ -342,17 +342,17 @@
             </li>
           </ul>
           <p class="ad-note">
-            已发布 <code>@es-plus/mcp-server</code> 的工具面：full {{ release.publishedTools.full }} 个 / front-door {{ release.publishedTools.frontDoor }} 个；与 main 一致。
+            已发布 <code>@es-plus/mcp-server</code> 的工具面：full {{ release.publishedTools.full }} 个 / front-door {{ release.publishedTools.frontDoor }} 个；与 master 当前工具面一致。
           </p>
         </div>
         <div class="ad-release-panel">
-          <h3 class="ad-h3">本次发布（2.1.1 批次 + 三站同构建）</h3>
+          <h3 class="ad-h3">本次发布（2.2.0 批次 + 三站同构建；发布准备中）</h3>
           <ul class="ad-release-list ad-release-list--plain">
             <li v-for="item in shipped" :key="item">{{ item }}</li>
           </ul>
           <p class="ad-note">
             截至 {{ release.checkedAt }}；pending changesets {{ release.pendingChangesets }} 个；发布态 <code>{{ release.status }}</code>。
-            发版后同步已完成（本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>）；后续核对见下。
+            发布准备中；发版后同步本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>，后续核对见下。
           </p>
         </div>
       </div>
@@ -459,7 +459,7 @@ const contracts = [
     id: 'artifact@3',
     name: '产物信封',
     guarantee:
-      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.1.0 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
+      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.2.0 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
     not:
       '指纹是内容身份，不是防篡改签名；host、capability、generator 不参与指纹；信封不证明产物能编译、能运行或业务正确；不覆盖手工修改后的源码；组合信封与整页信封指纹算法不同。',
     rerun:
@@ -489,11 +489,31 @@ const contracts = [
     id: 'verify_artifact',
     name: '确定性校验',
     guarantee:
-      'esplus.verify@1，只判不改、0 模型调用：检查 files.shape / files.unique / files.safePath / target.valid / mode.valid / vue.shape（<template> 与 <script>）/ compileLog.clean；返回 passed、checks[]、failures[]、summary；不读盘、不写文件。',
+      'esplus.verify@1，只判不改、0 模型调用：检查 files.shape / files.unique / files.safePath / target.valid / mode.valid / vue.shape（<template> 与 <script>）/ compileLog.clean；返回 passed、checks[]、failures[]、summary（summary.compile = skipped/clean/error）；不读盘、不写文件。',
     not:
-      '不编译、不执行；compileLog 由宿主提供，未提供则跳过；只扫描错误特征，不做语义 / API / 运行时 / 业务校验；passed 不代表页面能跑或业务正确；不验证三端视觉一致。',
+      '不编译、不执行；compileLog 由宿主提供，未提供则跳过；只扫描错误特征，不做语义 / API / 运行时 / 业务校验；passed 不代表页面能跑或业务正确；不验证三端视觉一致。真实编译证据由 CLI es-plus verify（es-plus.evidence@1）产出。',
     rerun:
-      'MCP verify_artifact；npm run check:host-protocol；e2e crud-demo.spec.ts / composition-demo.spec.ts；真实调用见 /demos/crud 与 /demos/composition。',
+      'MCP verify_artifact；npm run check:host-protocol；e2e crud-demo.spec.ts / composition-demo.spec.ts；CLI verify：packages/cli/__tests__/verify.spec.ts。',
+  },
+  {
+    id: 'es-plus.evidence@1',
+    name: '编译证据包',
+    guarantee:
+      'CLI es-plus verify 读取 envelope，按显式 build/typecheck 命令执行并落盘日志、日志哈希、退出码与最终 esplus.verify@1；summary.compile 报告 skipped/clean/error；不自动安装依赖。',
+    not:
+      '证据包取决于宿主提供的真实命令与退出码，不证明业务正确或运行时行为；不会执行 envelope 中未显式提供的命令，不自动修复失败；MCP verify_artifact 仍不编译。',
+    rerun:
+      'packages/cli/__tests__/verify.spec.ts；packages/shared/__tests__/verify-artifact.spec.ts；npm run check:host-protocol。',
+  },
+  {
+    id: 'es-plus.spec@1 / es-plus.design@1',
+    name: '第一公里契约',
+    guarantee:
+      'spec 带 source.text 与 page evidence[].quote；design 带 screens → regions → controls/slots；CLI intake 做确定性校验与投影；coverage_report 提供 spec 时逐字校验 evidence 并合并 inventoryErrors。',
+    not:
+      '不读图片 / PDF / Word、不做 OCR 或视觉推理；不生成代码；不替代宿主把需求转成结构化契约。',
+    rerun:
+      'packages/shared/__tests__/spec-intake.spec.ts；npm run check:prd-leg。',
   },
   {
     id: 'handoff@1',
@@ -529,7 +549,7 @@ const snippets = {
     '  "fingerprint": "<SHA-256：64 位十六进制；纳入 files / config / warnings / regionHashes>",',
     '  "regionHashes": { "<region>": "<SHA-256>" },',
     '  "generator": {',
-    '    "version": "2.1.0",',
+    '    "version": "2.2.0",',
     '    "contracts": {',
     '      "artifact": "es-plus.artifact@3",',
     '      "composition": "es-plus.composition@4",',
@@ -698,12 +718,12 @@ const release = RELEASE as {
 }
 
 const shipped = [
+  '2.2.0 批次：verify evidence / CLI verify / es-plus.evidence@1、es-plus.spec@1 / es-plus.design@1、capability ledger 站点化、公共类型与三端 SSR/loading parity',
   '2.1.1 批次：AntDV 图标按需注册（registerAntdIcons；es-pc 首屏 638.5→479.5 KB gz）、strict 类型收口、FormItemOption core 单源、英文文档 21/21',
-  '2.1.0 系列：自由组合：useComposition + composition@4（含组合工作台与 Vue2 组合映射；es-eui 的 Vue2.6 映射版 /demos/composition）',
-  '2.1.0 系列：patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
+  '2.1.0 系列：自由组合 useComposition + composition@4（含组合工作台与 Vue2 组合映射）、patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
   '两条主线演示、AI 案例 origin / per-site claim / 回放真实化',
-  '7 组导航与三站发布态横幅（随三站部署切到「已发布」）',
-  'MCP 工具面 23 / 17（main 与 published 一致，保持 2.1.0）',
+  '7 组导航与三站发布态横幅',
+  'MCP 工具面 23 / 17（无新增工具；与 published 一致）',
 ]
 
 const nextSteps = computed(() =>

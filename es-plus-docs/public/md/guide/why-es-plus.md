@@ -9,7 +9,7 @@ type: 'guide'
 
 > 一句话总结：**ES-Plus 把「查询—表格—弹窗—动作」这条中后台最高频的链路抽象成一份 JSON Schema：把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%）；用自由组合（`composition@4` + `useComposition`）承载多区块页面；让 AI 只写配置/意图，由确定性生成器产出可运行、可审、可改、可验证的页面。同一份配置 / 同一 `pageSchema` 可在 Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI 三端运行——wrapper、事件与可用能力按端适配，视觉随组件库。**
 >
-> **发布态（2026-12-21）**：**已发布**。本文档对应 `master` 分支；2026-12-21 发布的 2.1.1 批次为 `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；其余包保持 2.1.0 系列：`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0。文中所述自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源随 2.1.1 批次发布。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-21-已发布) 与 [安装页](/guide/installation)。
+> **发布态（2026-12-28）**：**master 未发布**。本文档对应 `master` 分支；2.2.0 发布准备中：`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变，上述版本尚未随 npm 发布。npm latest 仍为 2.1.1 批次（`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1，其余包保持 2.1.0 系列）。本次准备新增 CLI `es-plus verify` 编译证据包（`es-plus.evidence@1`）、`es-plus.spec@1` / `es-plus.design@1` 第一公里契约、capability ledger 站点化、公共类型与三端 SSR/loading parity；工具面仍 23 工具（17 前门）。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-21-已发布)（当前仍为 2.1.1 已发布读数）与 [安装页](/guide/installation)。
 
 ---
 
@@ -740,6 +740,8 @@ matrix:
 
 ### 7.7 发布态：2026-12-21 已发布
 
+> 说明（2026-12-28）：以下为最近一次 npm 发布（2.1.1）的读数；`master` 当前正在准备 2.2.0，尚未随 npm 发布。发布后本节将更新为 2.2.0 读数。
+
 **2026-12-21 已发布 2.1.1 批次**：2.1.0 系列能力（自由组合 / `patch@1` / `artifact@3` / `host-protocol@1` / `verify_artifact` / 23 工具）已随 2.1.0 发布；本批次为包级更新（`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1），新增 P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源（单源：`docs/product/release-state.json`，`checkedAt: 2026-12-21`，`status: released`）：
 
 | 项 | 当前事实 |
@@ -993,4 +995,4 @@ ES-Plus 选择把这三件事做成可复跑的工程约束，同时也把边界
 
 ---
 
-<small>本文档版本对应（2026-12）：Vue3 1.10.1 / Vue2 1.7.1 / AntDV 1.7.0 / Core 1.6.0 / Shared 2.1.0 / CLI 2.1.0 / MCP-Server 2.1.0。已发布（2026-12-21，2.1.1 批次），npm latest 版本与工具面见 §7.7；所有引用的源文件链接均指向当前仓库 master 分支。</small>
+<small>本文档版本对应（2026-12）：Vue3 1.11.0 / Vue2 1.8.0 / AntDV 1.8.0 / Core 1.7.0 / Shared 2.2.0 / CLI 2.2.0 / MCP-Server 2.2.0。master 未发布（2.2.0 准备中），npm latest 仍为 2.1.1 批次；版本与工具面见 §7.7。所有引用的源文件链接均指向当前仓库 master 分支。</small>

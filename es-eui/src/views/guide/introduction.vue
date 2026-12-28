@@ -499,6 +499,10 @@ export default {
       // 版本记录与 packages/vue2/CHANGELOG.md 对齐（此前停在 v1.0.2）
       versions: [
         {
+          version: 'v1.8.0',
+          content: '新增 FormItemOptionOf / EsFormModel 公共类型导出；补 loading 竞态与 SSR 测试；vxe 引擎 parent slots 过滤 undefined 项。'
+        },
+        {
           version: 'v1.7.1',
           content: '启用 TypeScript `strict`：render prop / 对话框返回类型 / checkbox handler / #file 插槽等类型收口；运行时行为不变。'
         },

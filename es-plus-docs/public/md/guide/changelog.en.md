@@ -14,13 +14,13 @@ type: 'guide'
 <!-- AUTO:current-versions:start -->
 | Package | Version | Purpose |
 |---|---:|---|
-| `@es-plus/core` | 1.6.0 | Framework-agnostic core (types / layout / validation) |
-| `@es-plus/vue3` | 1.10.1 | Vue 3 + Element Plus renderer |
-| `@es-plus/vue2` | 1.7.1 | Vue 2 + Element UI renderer |
-| `@es-plus/adapter-antdv` | 1.7.0 | Vue 3 + Ant Design Vue adapter |
-| `@es-plus/shared` | 2.1.0 | Config schema / generator / repair loop |
-| `@es-plus/cli` | 2.1.0 | Command-line tool |
-| `@es-plus/mcp-server` | 2.1.0 | MCP Server (AI tool surface) |
+| `@es-plus/core` | 1.7.0 | Framework-agnostic core (types / layout / validation) |
+| `@es-plus/vue3` | 1.11.0 | Vue 3 + Element Plus renderer |
+| `@es-plus/vue2` | 1.8.0 | Vue 2 + Element UI renderer |
+| `@es-plus/adapter-antdv` | 1.8.0 | Vue 3 + Ant Design Vue adapter |
+| `@es-plus/shared` | 2.2.0 | Config schema / generator / repair loop |
+| `@es-plus/cli` | 2.2.0 | Command-line tool |
+| `@es-plus/mcp-server` | 2.2.0 | MCP Server (AI tool surface) |
 <!-- AUTO:current-versions:end -->
 
 > These are the versions published in the **2.1.1 batch** (2026-12-21): only `@es-plus/adapter-antdv` (1.7.0), `@es-plus/vue2` (1.7.1) and `@es-plus/vue3` (1.10.1) changed; `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` remain 2.1.0, `@es-plus/core` 1.6.0 and `create-es-plus` 0.2.0 are unchanged. The 2.1.0 series ships free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17 front-door surface. The 2.1.1 batch adds P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption`.

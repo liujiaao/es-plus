@@ -515,11 +515,20 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
   await expect(loop).toContainText('compositionPlan')
   await expect(loop).toContainText('谁负责什么')
 
-  // 契约表：6 行，逐行覆盖 guaranteed / not / rerun
+  // 契约表：8 行，逐行覆盖 guaranteed / not / rerun；W1/W3 新增 evidence 与第一公里契约
   const contractRows = page.locator('[data-testid="ad-contract-row"]')
-  await expect(contractRows).toHaveCount(6)
+  await expect(contractRows).toHaveCount(8)
   const contractIds = await contractRows.evaluateAll((els) => els.map((el) => el.getAttribute('data-contract')))
-  expect(contractIds).toEqual(['artifact@3', 'patch@1', 'host-protocol@1', 'verify_artifact', 'handoff@1', 'debug'])
+  expect(contractIds).toEqual([
+    'artifact@3',
+    'patch@1',
+    'host-protocol@1',
+    'verify_artifact',
+    'es-plus.evidence@1',
+    'es-plus.spec@1 / es-plus.design@1',
+    'handoff@1',
+    'debug',
+  ])
   const contractsText = await page.locator('[data-testid="ad-contracts"]').innerText()
   for (const key of [
     'SHA-256',
@@ -530,6 +539,10 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
     'esplus.host@1',
     'esplus.verify@1',
     '只判不改',
+    'es-plus.evidence@1',
+    'es-plus.spec@1',
+    'es-plus.design@1',
+    'summary.compile',
     'scene: \'crud\'',
     'blocked: \'guard\'',
   ]) {
@@ -549,8 +562,7 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
     await expect(evidence.locator(`a[href="#${to}"]`)).not.toHaveCount(0)
   }
   await expect(evidence).toContainText('"contract": "es-plus.artifact@3"')
-  // 产物里的 version 是 GENERATOR_VERSION（= @es-plus/shared 版本），不是发布标签：
-  // 2.1.1 是包级批次（shared 仍 2.1.0），因此不能拿 FACTS.release.version 当 generator 版本。
+  // 产物里的 version 是 GENERATOR_VERSION（= @es-plus/shared 版本），不是发布标签；2.2.0 批次两者同为 2.2.0。
   await expect(evidence).toContainText(`"version": "${FACTS.current['@es-plus/shared']}"`)
   await expect(evidence).toContainText('"contract": "es-plus.patch@1"')
   await expect(evidence).toContainText('"contract": "esplus.host@1"')
@@ -635,7 +647,7 @@ test('AI 可验证交付：闭环、契约表、真实结果、四口径、能/�
   await expect(release).toContainText('已发布')
   await expect(release).toContainText('自由组合')
   await expect(release).toContainText('patch@1')
-  await expect(page.locator('[data-testid="ad-release-notice"]')).toContainText('main')
+  await expect(page.locator('[data-testid="ad-release-notice"]')).toContainText('master')
   // 不把内部编号（P0/P1）泄到公开页
   await expect(release).not.toContainText('P0 ')
   await expect(release).not.toContainText('P1 ')

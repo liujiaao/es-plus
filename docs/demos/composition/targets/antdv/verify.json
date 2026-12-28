@@ -38,6 +38,7 @@
   "summary": {
     "files": 4,
     "target": "antdv",
-    "mode": "composition"
+    "mode": "composition",
+    "compile": "skipped"
   }
 }

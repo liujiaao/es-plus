@@ -96,7 +96,7 @@ Versions and releases are managed by [changesets](https://github.com/changesets/
 
 | Item | Fact |
 |---|---|
-| Channel | `main`; 2.1.1 batch released on 2026-12-21 (released) |
+| Channel | `master`; 2.1.1 batch released on 2026-12-21 (released) |
 | Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.1, `@es-plus/vue2` 1.7.1, `@es-plus/adapter-antdv` 1.7.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
 | Tool surface | **23 / 17** (full / front-door; `main` and published match) |
 | Pending changesets | **0** |

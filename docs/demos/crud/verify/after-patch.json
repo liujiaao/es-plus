@@ -62,7 +62,8 @@
     "summary": {
       "files": 2,
       "target": "vue3",
-      "mode": "schema"
+      "mode": "schema",
+      "compile": "skipped"
     }
   },
   "via": "MCP verify_artifact handler → verifyArtifact()（两路结果交叉校验一致）",

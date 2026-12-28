@@ -959,7 +959,10 @@ export function accuracyIdentityViolations(text, file = '<memory>') {
   let offset = 0
   for (const line of lines) {
     lineStart.push(offset)
-    offset += line.length + 1 // \n
+    offset += line.length
+    // split(/\r?\n/) strips the CR; advance over the actual terminator (CRLF or LF)
+    if (text[offset] === '\r') offset++
+    if (text[offset] === '\n') offset++
   }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]

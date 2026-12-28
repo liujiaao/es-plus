@@ -1,5 +1,11 @@
 # @es-plus/core
 
+## 1.7.0
+
+### Minor Changes
+
+- ee2dc2e: Public type hardening (`FormItemOptionOf<T, Attrs>`, `EsFormModel<T>`, 46 contract types) plus vue2/antdv SSR and three-end loading parity tests; vue2 vxe parent-slot handling now filters undefined entries.
+
 ## 1.6.0
 
 ### Minor Changes

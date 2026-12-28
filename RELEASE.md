@@ -2,8 +2,8 @@
 
 > 面向维护者。中文为主，保留 npm / GitHub Actions / changesets 的英文术语。
 > 适用仓库：`liujiaao/es-plus`（Windows 工作区，分支 `release-live` → 远端 `master`）。
-> 本版按 **2.1.0（2026-12-18）** 发布实况重写；下一次发布沿用流程、替换版本与记录即可。
-> 相关文档：[RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
+> 本版按 **2.1.0（2026-12-18）** 发布实况重写；2.2.0（2026-12-28）发布准备中，下一次发布沿用流程、替换版本与记录即可。
+> 相关文档：[RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) · [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
 
 **三条硬约束（先记住）**
 
@@ -14,6 +14,23 @@
 发布态的**唯一真源**是 `docs/product/release-state.json`；`check:release-state` 校验它与 README / 入门页 / 三站横幅 / `GENERATOR_VERSION` / `server.json` 是否一致。注意：**`status: released` 只表示 npm 已发布并核对**，不代表三站已部署或实网 gate 已通过 —— 后两者分别以 Deploy Docs run 与 `.tmp-eval/release/live-gate.json` 为证。
 
 ---
+
+## 0.2 2.2.0 批次（2026-12-28，发布准备中）
+
+| 包 | 2.1.1 批次 | 2.2.0 | 级别 | 说明 |
+|---|---:|---:|---|---|
+| `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` | 2.1.0 | **2.2.0** | minor | verify/evidence、spec/design intake、capability ledger；CLI verify/intake；工具面仍 23 / 17 |
+| `@es-plus/core` | 1.6.0 | **1.7.0** | minor | `FormItemOptionOf` / `EsFormModel`，契约类型 46 |
+| `@es-plus/vue3` | 1.10.1 | **1.11.0** | minor | 新公共类型导出；loading parity |
+| `@es-plus/vue2` | 1.7.1 | **1.8.0** | minor | 新公共类型、SSR/loading parity、vxe parent slot 修复 |
+| `@es-plus/adapter-antdv` | 1.7.0 | **1.8.0** | minor | 新公共类型、隔离 SSR/loading parity |
+| `create-es-plus` | 0.2.0 | 0.2.0 | 不变 | — |
+
+- **changeset**：2 份（shared/mcp/cli minor；core/vue3/vue2/adapter-antdv minor）已消费；`changeset version` 后版本如上。
+- **状态**：`docs/product/release-state.json` 为 `publishing`；`GENERATOR_VERSION` / `server.json` 已 2.2.0；尚未 push，尚未触发 Publish。
+- **发布前阻塞**：eval 读数仍为 2026-12-16 本地跑批；`npm run release:preflight` 的 `--release` 强校验会因过期/旧 commit 失败，需恢复 key 后刷新 `npm run eval:llm`。不得手改 `last-accuracy.json`。
+- **本地验证（2026-12-28）**：`check:consistency` 203/203、`npm test` 8 workspace 4655、`test:e2e` 6/6、`test:e2e:runtime` 200 passed / 7 skipped、三站 build + budget + prerender 通过；`release:preflight` 仅 eval 强校验失败。
+- **发布后验证**：先 `npm run release:verify-published`，再 `npm run release:live-gate`；npm 核对后再切 `released` 并跑 `check:release-state` / `check:consistency`。详见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md)。
 
 ## 0.1 2.1.1 批次速查（2026-12-21）
 

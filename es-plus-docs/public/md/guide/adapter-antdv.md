@@ -174,7 +174,7 @@ import { UserOutlined, SmileOutlined } from '@ant-design/icons-vue'
 registerAntdIcons({ UserOutlined, SmileOutlined })
 ```
 
-- **发布口径**：本优化已进入源码与本站构建（es-pc 首屏 638.5 → 479.5 KB gz，见「性能与准确率基准」）；**npm 2.1.0 尚未包含** `registerAntdIcons` 与图标按需行为，将在下一版本发布。未升级前请继续使用 2.1.0 的既有行为（配置层无需改动）。
+- **发布口径**：本优化已进入源码与本站构建（es-pc 首屏 638.5 → 479.5 KB gz，见「性能与准确率基准」），并已随 **2.1.1 批次（2026-12-21）** 发布（2.2.0 准备中）；未升级前请继续使用既有行为（配置层无需改动）。
 
 ## 常见问题
 

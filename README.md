@@ -4,7 +4,7 @@
 
 中文 | [English](./README.en.md)
 
-> **发布态（2026-12-21）**：**已发布**。本 README 对应 `master` 分支；2.1.1 批次已发布 npm：`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 保持 2.1.0 系列。P1-7 图标按需注册（`registerAntdIcons`）、P1-5 英文 21/21、strict 类型收口与 `FormItemOption` core 单源随本批次发布；自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）仍随 2.1.0 系列发布（23 工具 / 17 前门；`npx @es-plus/mcp-server` 安装到 2.1.0）。发布说明见 [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md)、[RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) 与 [RELEASE.md](./RELEASE.md)。
+> **发布态（2026-12-28）**：**master 未发布**。本 README 对应 `master` 分支；2.2.0 发布准备中（`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变），**尚未随 npm 发布**。npm latest 仍为 2.1.1 批次：`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1，`shared` / `mcp-server` / `cli` 2.1.0、`core` 1.6.0、`create-es-plus` 0.2.0。本次准备交付：在 `verify_artifact` 之外新增 CLI `es-plus verify` 编译证据包（`es-plus.evidence@1`）、`es-plus.spec@1` / `es-plus.design@1` 第一公里契约、capability ledger 站点化、公共类型与三端 SSR/loading parity；工具面仍 23 工具（17 前门）。发布说明见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md)、[RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md) 与 [RELEASE.md](./RELEASE.md)。
 
 [![@es-plus/vue3](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![@es-plus/vue2](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)

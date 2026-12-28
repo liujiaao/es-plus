@@ -1,5 +1,16 @@
 # @es-plus/cli
 
+## 2.2.0
+
+### Minor Changes
+
+- ee2dc2e: AI-native closed-loop W1–W3: shared `verifyArtifact`/`es-plus.evidence@1`, CLI `verify` and `intake`, `es-plus.spec@1` / `es-plus.design@1` intake contracts, optional `coverage_report` spec/evidence validation, and `spec-to-surfaces` inventory scope. No new MCP tools; tool surface stays 23/17.
+
+### Patch Changes
+
+- Updated dependencies [ee2dc2e]
+  - @es-plus/shared@2.2.0
+
 ## 2.1.0
 
 ### Minor Changes

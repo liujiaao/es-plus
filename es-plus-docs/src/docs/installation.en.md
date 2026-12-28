@@ -1,7 +1,7 @@
 # Installation
 
-:::warning Release state (2026-12-21)
-Released. This document tracks the `main` branch; the 2.1.1 batch published on 2026-12-21 is `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1, while `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 and `create-es-plus` 0.2.0 remain on the 2.1.0 series. P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in this batch; free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17-front-door surface shipped in the 2.1.0 series. For release notes see `RELEASE-NOTES-2.1.1.md` and `RELEASE.md`.
+:::warning Release state (2026-12-28)
+Master is unpublished. This document tracks the `master` branch; the 2.2.0 release is being prepared (`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0; `create-es-plus` stays 0.2.0) and is not yet published to npm. npm latest is still the 2.1.1 batch (`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1, with the other packages on the 2.1.0 series). The 2.2.0 preparation adds the CLI `es-plus verify` compile-evidence chain, the `es-plus.spec@1` / `es-plus.design@1` contracts, capability-ledger docs, and public type/SSR parity; the MCP tool surface stays 23 tools / 17 front-door. For release notes see `RELEASE-NOTES-2.2.0.md` and `RELEASE.md`.
 :::
 
 ES-Plus is published on npm as multiple packages. Pick the render target that matches your Vue version:

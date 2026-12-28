@@ -395,7 +395,8 @@
     "summary": {
       "files": 4,
       "target": "vue2",
-      "mode": "composition"
+      "mode": "composition",
+      "compile": "skipped"
     }
   },
   "replay": {

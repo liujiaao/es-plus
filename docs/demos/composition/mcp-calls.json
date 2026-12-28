@@ -323,7 +323,7 @@
         "passed": true,
         "checks": 7
       },
-      "text": "{\n  \"contract\": \"esplus.verify@1\",\n  \"passed\": true,\n  \"checks\": [\n    {\n      \"id\": \"files.shape\",\n      \"ok\": true,\n      \"detail\": \"4 file(s)\"\n    },\n    {\n      \"id\": \"files.unique\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"files.safePath\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"target.valid\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"mode.valid\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"vue.shape\",\n      \"ok\": true,\n      \"detail\": \"4 个 .vue 通过结构检查\"\n    },\n    {\n      \"id\": \"compileLog.clean\",\n      \"ok\": true,\n      \"detail\": \"未提供 compileLog（跳过编译日志扫描）\"\n    }\n  ],\n  \"failures\": [],\n  \"summary\": {\n    \"files\": 4,\n    \"target\": \"vue3\",\n    \"mode\": \"composition\"\n  }\n}"
+      "text": "{\n  \"contract\": \"esplus.verify@1\",\n  \"passed\": true,\n  \"checks\": [\n    {\n      \"id\": \"files.shape\",\n      \"ok\": true,\n      \"detail\": \"4 file(s)\"\n    },\n    {\n      \"id\": \"files.unique\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"files.safePath\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"target.valid\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"mode.valid\",\n      \"ok\": true\n    },\n    {\n      \"id\": \"vue.shape\",\n      \"ok\": true,\n      \"detail\": \"4 个 .vue 通过结构检查\"\n    },\n    {\n      \"id\": \"compileLog.clean\",\n      \"ok\": true,\n      \"detail\": \"未提供 compileLog（跳过编译日志扫描）\"\n    }\n  ],\n  \"failures\": [],\n  \"summary\": {\n    \"files\": 4,\n    \"target\": \"vue3\",\n    \"mode\": \"composition\",\n    \"compile\": \"skipped\"\n  }\n}"
     },
     {
       "tool": "esplus_claim",

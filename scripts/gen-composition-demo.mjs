@@ -883,7 +883,8 @@ function rel(abs) {
 
 function stripVolatile(text) {
   // 目前所有产物都要求逐字节确定；保留钩子以便将来出现时间戳时局部剔除。
-  return text
+  // Windows 工作区可能以 CRLF 检出；比较时按 LF 归一，避免把 EOL 当成内容漂移。
+  return text.replace(/\r\n/g, '\n')
 }
 
 async function main() {
