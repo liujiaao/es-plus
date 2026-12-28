@@ -110,8 +110,10 @@ To accumulate selections across pages, you must configure `rowkey` (the row's un
 
 | Capability | Available in SSR |
 | --- | --- |
-| **Declarative** components such as `EsForm` / `EsTable` / `EsCrudPage` | ✅ Renders; interaction works after hydration |
+| **Declarative** components such as `EsForm` / `EsTable` / `EsCrudPage` | ✅ Renders; interaction works after hydration (still subject to the UI library's own SSR support) |
 | **Imperative** APIs such as `useDialog()` | ❌ Client-only (needs `document`) |
+
+> **antdv note**: Ant Design Vue 4's CSS-in-JS components can throw inside the upstream library in a Node environment without window/document. `@es-plus/adapter-antdv` guards its own window reads and has isolated tests, but verify full antdv SSR against the upstream version or keep those blocks client-side.
 
 If an imperative API is called during SSR, it throws an error with a fix hint instead of a bare `ReferenceError`:
 

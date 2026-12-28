@@ -15,6 +15,50 @@ export {
   type StructuredCrudConfig,
   type StructuredGenerateResult,
 } from './structured-generator.js'
+// P2-2：esplus.verify@1（MCP verify_artifact 与 CLI verify 共用同一份裁判）
+export {
+  VERIFY_ARTIFACT_CONTRACT,
+  verifyArtifact,
+  type VerifyArtifactInput,
+  type VerifyCheck,
+  type VerifyArtifactResult,
+} from './verify-artifact.js'
+// W1：可验证交付证据包（es-plus.evidence@1）
+export {
+  EVIDENCE_CONTRACT,
+  evidenceCommandSchema,
+  evidenceFileSchema,
+  evidenceReportSchema,
+  validateEvidenceReport,
+  type EvidenceCommand,
+  type EvidenceFile,
+  type EvidenceReport,
+} from './evidence.js'
+// W3：第一公里 intake（抽取在外、裁判在库）
+export {
+  SPEC_INVENTORY_CONTRACT,
+  SPEC_SOURCE_KINDS,
+  validateSpecInventory,
+  classifySpecInventory,
+  type SpecSourceKind,
+  type SpecEvidence,
+  type SpecInventorySource,
+  type SpecPage,
+  type SpecInventory,
+} from './spec-inventory.js'
+export {
+  DESIGN_TRANSCRIPT_CONTRACT,
+  DESIGN_SOURCE_KINDS,
+  validateDesignTranscript,
+  designTranscriptToCandidates,
+  type DesignSourceKind,
+  type DesignControl,
+  type DesignSlot,
+  type DesignRegion,
+  type DesignScreen,
+  type DesignTranscript,
+  type DesignCandidates,
+} from './design-transcript.js'
 // P1-1c：StructuredCrudConfig → CrudPageIR（:ir 运行时 / 生成器 IR 出口）
 export { crudIrFromConfig, type CrudIrFromConfigResult } from './crud-ir-from-config.js'
 export {

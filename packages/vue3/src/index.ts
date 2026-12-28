@@ -105,6 +105,8 @@ export type {
   EsButtonSize,
   EsTableSize,
   FormType,
+  FormItemOptionOf,
+  EsFormModel,
   ConfigTableOut,
   ListenToCallBack,
   VxeEditRender,

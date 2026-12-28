@@ -23,7 +23,7 @@ export const GUARD_GROUPS = Object.freeze([
   {
     id: 'contract-foundation',
     title: '导出 / Schema / 片段 / 入口契约',
-    steps: ['check:exports', 'check:schema', 'contract:check', 'check:fragment', 'check:artifact-runtime', 'check:entry'],
+    steps: ['check:exports', 'check:public-type-any', 'check:schema', 'contract:check', 'check:fragment', 'check:artifact-runtime', 'check:entry'],
   },
   {
     id: 'scoring-eval',
@@ -73,6 +73,7 @@ export const GUARD_GROUPS = Object.freeze([
     steps: [
       'check:scene-registry',
       'check:capability-ledger',
+      'check:ai-ledger',
       'check:vocabulary-parity',
       'check:scene-parity',
       'check:artifact-envelope',

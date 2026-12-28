@@ -112,8 +112,10 @@ configureEsPlus({
 
 | 能力 | SSR 可用 |
 | --- | --- |
-| `EsForm` / `EsTable` / `EsCrudPage` 等**声明式**组件 | ✅ 可渲染，水合后交互正常 |
+| `EsForm` / `EsTable` / `EsCrudPage` 等**声明式**组件 | ✅ 可渲染，水合后交互正常（具体仍受 UI 库 SSR 能力约束） |
 | `useDialog()` 等**命令式** API | ❌ 仅客户端（需要 `document`） |
+
+> **antdv 注意**：Ant Design Vue 4 的 CSS-in-JS 组件在无 window/document 的 Node 环境里会由上游库抛错；`@es-plus/adapter-antdv` 组件自身已做 window 保护并有隔离测试，但完整 antdv SSR 请按上游版本实测，或把相关区块放到客户端。
 
 命令式 API 如果在 SSR 期被调用，会抛出带修法提示的错误，而不是裸 `ReferenceError`：
 

@@ -289,7 +289,7 @@ MCP Server 默认（`full` profile）暴露 **23 个工具**，AI 编码工具�
 
 ### verify_artifact（P2-2 确定性校验 / 只判不改）
 
-`verify_artifact({ files, target?, mode?, compileLog? })` 校验生成物：文件形状、唯一且安全的相对路径、`target`/`mode`、`.vue` 的 `<template>`/`<script>` 结构，以及宿主传入的 `compileLog` 错误特征；返回 JSON `{ contract: 'esplus.verify@1', passed, checks, failures }`。不写文件、不调模型。三个生成工具的成功信封在 `structuredContent.host` 带 `esplus.host@1` 块（状态机 / ownership / verify / next[] / budget），`verify.tool` 与 `next[].tool` 指向它；完整协议见资源 `esplus://host-protocol`。
+`verify_artifact({ files, target?, mode?, compileLog? })` 校验生成物：文件形状、唯一且安全的相对路径、`target`/`mode`、`.vue` 的 `<template>`/`<script>` 结构，以及宿主传入的 `compileLog` 错误特征；返回 JSON `{ contract: 'esplus.verify@1', passed, checks, failures, summary }`（`summary.compile` = skipped/clean/error）。不写文件、不调模型。真实构建证据用 CLI `es-plus verify`（`es-plus.evidence@1`）。三个生成工具的成功信封在 `structuredContent.host` 带 `esplus.host@1` 块（状态机 / ownership / verify / next[] / budget），`verify.tool` 与 `next[].tool` 指向它；完整协议见资源 `esplus://host-protocol`。
 
 ### patch_config（P2-1 patch@1 入口）
 
@@ -425,6 +425,7 @@ validate_config({ config: JSON.stringify(yourConfig), type: "structured-crud-con
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `pages` | array | 页面清单；每页 `{ name?, scene, intent }` 或 `{ name?, parts: [{ scene, intent }], extensionPoints?, hostCode? }` |
+| `spec` | string? | 可选规格原文；提供时 page `evidence[].quote` 必须逐字出现，否则并入 `inventoryErrors` |
 
 ### read_page
 
@@ -521,7 +522,7 @@ AI 工具可通过 MCP 资源协议读取 es-plus 的 Schema 定义和类型信�
 |--------|------|------|
 | `crud-page` | `description` | 生成完整 CRUD 页面的系统提示 |
 | `form-config` | `description` | 仅生成表单配置 JSON 的系统提示 |
-| `spec-to-surfaces` | `spec`, `target?`, `mode?` | 把文本 PRD / 线框转写稿转成 `generate_scene`（`scene='crud'`）的 surfaces 意图表（第一英里） |
+| `spec-to-surfaces` | `spec`, `target?`, `mode?`, `scope?` | 把文本 PRD / 线框转写稿转成 `generate_scene`（`scene='crud'`）的 surfaces 意图表，或 `es-plus.spec@1` 多页 inventory（带 source evidence；第一英里） |
 
 ---
 

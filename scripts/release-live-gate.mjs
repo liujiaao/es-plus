@@ -67,6 +67,7 @@ const MCP_FILES = [
   'build/tools/verify-artifact.js',
   'build/tools/patch-config.js',
   'build/tools/esplus-handoff.js',
+  'build/tools/coverage-report.js',
   'build/host-protocol.js',
 ]
 // composition-v4 不在 mcp-server 包内，而在 @es-plus/shared 的 build/scene/ 下（mcp 依赖 shared）
@@ -75,6 +76,10 @@ const SHARED_FILES = [
   'build/scene/composition-v4-emit.js',
   'build/scene/artifact.js',
   'build/scene/composition.js',
+  'build/verify-artifact.js',
+  'build/evidence.js',
+  'build/spec-inventory.js',
+  'build/design-transcript.js',
 ]
 const MCP_TOOLS_REQUIRED = {
   full: [
@@ -948,7 +953,6 @@ function buildMainChecks(env) {
           secOld: ['main 未发布', '尚未随 npm 发布'].filter((phrase) => secText.includes(phrase)),
           hasFull23: /full\s*23\s*个/.test(secText),
           hasFront17: /front-door\s*17\s*个/.test(secText),
-          has210: secText.includes('2.1.0'),
           hasPublished: secText.includes('已发布'),
           bodyHas23: body.includes('23'),
           bodyHas17: body.includes('17'),
@@ -957,16 +961,16 @@ function buildMainChecks(env) {
       validate: (facts, misses) => {
         notFoundMiss(facts, misses)
         if (!(facts.h1 || '').includes('AI 可验证交付')) misses.push('h1 未含「AI 可验证交付」')
-        if (!facts.has210) misses.push('发布态区未出现「2.1.0」')
+        if (!String(facts.secText || '').includes(MCP_VERSION)) misses.push(`发布态区未出现「${MCP_VERSION}」`)
         if (!facts.hasPublished) misses.push('发布态区未出现「已发布」')
         if (!facts.hasFull23) misses.push('发布态区未出现「full 23 个」')
         if (!facts.hasFront17) misses.push('发布态区未出现「front-door 17 个」')
         for (const phrase of facts.secOld || []) misses.push(`发布态区仍出现旧文案「${phrase}」`)
         if (!facts.bodyHas23 || !facts.bodyHas17) misses.push('正文未同时出现 23 / 17')
       },
-      expected: 'h1 含「AI 可验证交付」；发布态区含「已发布」「2.1.0」「full 23 个 / front-door 17 个」，且不含「main 未发布」「尚未随 npm 发布」；非 404',
+      expected: `h1 含「AI 可验证交付」；发布态区含「已发布」「${MCP_VERSION}」「full ${EXPECTED_TOOLS.full} 个 / front-door ${EXPECTED_TOOLS.frontDoor} 个」，且不含「main 未发布」「尚未随 npm 发布」；非 404`,
       summary: (facts) =>
-        `h1=${facts.h1}；发布态区 h2=${facts.secHead}；含 2.1.0=${facts.has210} / 已发布=${facts.hasPublished} / full 23 个=${facts.hasFull23} / front-door 17 个=${facts.hasFront17}`,
+        `h1=${facts.h1}；发布态区 h2=${facts.secHead}；含 ${MCP_VERSION}=${String(facts.secText || '').includes(MCP_VERSION)} / 已发布=${facts.hasPublished} / full 23 个=${facts.hasFull23} / front-door 17 个=${facts.hasFront17}`,
     }),
   )
 
@@ -1766,9 +1770,9 @@ function buildNpmChecks(env) {
     group: 'npm',
     async run() {
       const tar = await getTarball(state, 'mcp', MCP_TARBALL)
-      if (!tar.ok) return { ok: false, expected: 'HTTP 200 + gzip tar（@es-plus/mcp-server@2.1.0）', actual: `下载/解析失败：${tar.error || `HTTP ${tar.status}`}（${MCP_TARBALL}）` }
+      if (!tar.ok) return { ok: false, expected: `HTTP 200 + gzip tar（@es-plus/mcp-server@${MCP_VERSION}）`, actual: `下载/解析失败：${tar.error || `HTTP ${tar.status}`}（${MCP_TARBALL}）` }
       const detail = `${MCP_TARBALL} → HTTP 200（${tar.entries.length} 个文件，${Math.round(tar.bytes / 1024)} KB）`
-      return { ok: true, expected: 'HTTP 200 + gzip tar（@es-plus/mcp-server@2.1.0）', actual: `HTTP 200（${tar.entries.length} 文件，${Math.round(tar.bytes / 1024)} KB）`, detail }
+      return { ok: true, expected: `HTTP 200 + gzip tar（@es-plus/mcp-server@${MCP_VERSION}）`, actual: `HTTP 200（${tar.entries.length} 文件，${Math.round(tar.bytes / 1024)} KB）`, detail }
     },
   })
 
@@ -1779,7 +1783,7 @@ function buildNpmChecks(env) {
       const tar = await getTarball(state, 'mcp', MCP_TARBALL)
       if (!tar.ok) return { ok: false, expected: `包含新能力文件：${MCP_FILES.join(', ')}`, actual: `tarball 不可用：${tar.error || `HTTP ${tar.status}`}` }
       const missing = MCP_FILES.filter((file) => !tar.names.has(`package/${file}`))
-      const detail = `新能力文件齐（${MCP_FILES.length} 个：generate-composition / generate-scene / verify-artifact / patch-config / esplus-handoff / host-protocol）`
+      const detail = `新能力文件齐（${MCP_FILES.length} 个：generate-composition / generate-scene / verify-artifact / patch-config / esplus-handoff / coverage-report / host-protocol）`
       return {
         ok: missing.length === 0,
         expected: `mcp-server tarball 含新能力文件：${MCP_FILES.join(', ')}`,
@@ -1794,12 +1798,12 @@ function buildNpmChecks(env) {
     group: 'npm',
     async run() {
       const tar = await getTarball(state, 'shared', SHARED_TARBALL)
-      if (!tar.ok) return { ok: false, expected: 'HTTP 200 + gzip tar（@es-plus/shared@2.1.0）', actual: `下载/解析失败：${tar.error || `HTTP ${tar.status}`}（${SHARED_TARBALL}）` }
+      if (!tar.ok) return { ok: false, expected: `HTTP 200 + gzip tar（@es-plus/shared@${SHARED_VERSION}）`, actual: `下载/解析失败：${tar.error || `HTTP ${tar.status}`}（${SHARED_TARBALL}）` }
       const missing = SHARED_FILES.filter((file) => !tar.names.has(`package/${file}`))
-      const detail = `composition-v4 在 shared 包（mcp 不含 build/scene/）：${SHARED_FILES.length} 个 scene 文件齐`
+      const detail = `shared 包内新能力文件齐（${SHARED_FILES.length} 个：composition-v4 / verify-artifact / evidence / spec-inventory / design-transcript 等）`
       return {
         ok: missing.length === 0,
-        expected: `shared tarball 200 且含 build/scene/composition-v4.js / composition-v4-emit.js / artifact.js / composition.js`,
+        expected: `shared tarball 200 且含 ${SHARED_FILES.join(' / ')}`,
         actual: missing.length ? `缺少：${missing.join(', ')}` : `HTTP 200（${tar.entries.length} 文件，${Math.round(tar.bytes / 1024)} KB）；${detail}`,
         detail: missing.length ? undefined : detail,
       }
@@ -1831,7 +1835,7 @@ function buildNpmChecks(env) {
         for (const name of MCP_TOOLS_REQUIRED.full) if (!measured.full.names.includes(name)) misses.push(`full 缺 ${name}`)
         for (const name of MCP_TOOLS_REQUIRED.frontDoor) if (!measured.frontDoor.names.includes(name)) misses.push(`front-door 缺 ${name}`)
         for (const name of MCP_TOOLS_HIDDEN_IN_FRONT_DOOR) if (measured.frontDoor.names.includes(name)) misses.push(`front-door 不应暴露 ${name}`)
-        const actual = `full ${measured.full.count} / front-door ${measured.frontDoor.count}（2.1.0 tarball 离线实测：真 McpServer + Client.listTools；含 generate_composition / generate_scene / patch_config / verify_artifact / read_page / esplus_claim / esplus_eject）`
+        const actual = `full ${measured.full.count} / front-door ${measured.frontDoor.count}（${MCP_VERSION} tarball 离线实测：真 McpServer + Client.listTools；含 generate_composition / generate_scene / patch_config / verify_artifact / read_page / esplus_claim / esplus_eject）`
         return {
           ok: misses.length === 0,
           expected: `full ${EXPECTED_TOOLS.full} / front-door ${EXPECTED_TOOLS.frontDoor}；front-door 隐藏 generate_crud / generate_form / generate_table / generate_dialog / generate_crud_from_config / generate_crud_schema；含 generate_composition / patch_config / verify_artifact / esplus_claim / esplus_eject`,
@@ -1843,7 +1847,7 @@ function buildNpmChecks(env) {
       const required = ['build/tools/generate-composition.js', 'build/tools/generate-scene.js', 'build/tools/verify-artifact.js', 'build/tools/patch-config.js', 'build/tools/esplus-handoff.js']
       const missing = required.filter((file) => !tar.names.has(`package/${file}`))
       state.toolsObserved = null
-      const warning = `2.1.0 tarball 已下载，但离线实测 MCP 工具面失败（${measured.error}）；已回退为文件核对；23/17 由 publish workflow / 工具列表核对`
+      const warning = `${MCP_VERSION} tarball 已下载，但离线实测 MCP 工具面失败（${measured.error}）；已回退为文件核对；23/17 由 publish workflow / 工具列表核对`
       return {
         ok: missing.length === 0,
         expected: '已发布工具面 full 23 / front-door 17（优先 tarball 离线实测；失败则核对新工具文件并注明）',
@@ -1861,7 +1865,7 @@ function buildNpmChecks(env) {
     group: 'npm',
     async run() {
       const tar = await getTarball(state, 'mcp', MCP_TARBALL)
-      if (!tar.ok) return { ok: false, expected: 'tarball + registry 2.1.0 元数据：mcpName=io.github.liujiaao/es-plus · version=2.1.0 · dist.tarball=…/mcp-server-2.1.0.tgz', actual: `tarball 不可用：${tar.error || `HTTP ${tar.status}`}` }
+      if (!tar.ok) return { ok: false, expected: `tarball + registry ${MCP_VERSION} 元数据：mcpName=io.github.liujiaao/es-plus · version=${MCP_VERSION} · dist.tarball=…/mcp-server-${MCP_VERSION}.tgz`, actual: `tarball 不可用：${tar.error || `HTTP ${tar.status}`}` }
       const pkgEntry = tar.entries.find((entry) => entry.name === 'package/package.json')
       let pkg = null
       try {
@@ -1869,26 +1873,26 @@ function buildNpmChecks(env) {
       } catch {
         pkg = null
       }
-      const reg = await fetchJson(`${NPM_REGISTRY}/@es-plus%2Fmcp-server/2.1.0`, { timeout: 25000 })
+      const reg = await fetchJson(`${NPM_REGISTRY}/@es-plus%2Fmcp-server/${MCP_VERSION}`, { timeout: 25000 })
       const regJson = reg.json || {}
       const misses = []
       if (!pkg) misses.push('tarball package.json 不可解析')
       else {
-        if (pkg.version !== '2.1.0') misses.push(`tarball package.json version=${pkg.version}`)
+        if (pkg.version !== MCP_VERSION) misses.push(`tarball package.json version=${pkg.version}`)
         if (pkg.name !== '@es-plus/mcp-server') misses.push(`tarball package.json name=${pkg.name}`)
         if (pkg.mcpName !== 'io.github.liujiaao/es-plus') misses.push(`tarball mcpName=${pkg.mcpName}`)
       }
-      if (reg.status !== 200) misses.push(`registry 2.1.0 元数据请求失败（${reg.error || `HTTP ${reg.status}`}）`)
+      if (reg.status !== 200) misses.push(`registry ${MCP_VERSION} 元数据请求失败（${reg.error || `HTTP ${reg.status}`}）`)
       else {
-        if (regJson.version !== '2.1.0') misses.push(`registry version=${regJson.version}`)
+        if (regJson.version !== MCP_VERSION) misses.push(`registry version=${regJson.version}`)
         if (regJson.mcpName !== 'io.github.liujiaao/es-plus') misses.push(`registry mcpName=${regJson.mcpName}`)
         const tarball = regJson.dist?.tarball || ''
-        if (!/mcp-server-2\.1\.0\.tgz$/.test(tarball)) misses.push(`registry dist.tarball=${tarball || '（无）'}`)
+        if (!tarball.endsWith(`/mcp-server-${MCP_VERSION}.tgz`)) misses.push(`registry dist.tarball=${tarball || '（无）'}`)
       }
       const actual = `tarball mcpName=${pkg?.mcpName} · version=${pkg?.version}；registry mcpName=${regJson.mcpName} · version=${regJson.version} · dist.tarball=${regJson.dist?.tarball || '（无）'}`
       return {
         ok: misses.length === 0,
-        expected: 'tarball + registry 2.1.0 元数据：version=2.1.0、mcpName=io.github.liujiaao/es-plus、dist.tarball=…/mcp-server-2.1.0.tgz',
+        expected: `tarball + registry ${MCP_VERSION} 元数据：version=${MCP_VERSION}、mcpName=io.github.liujiaao/es-plus、dist.tarball=…/mcp-server-${MCP_VERSION}.tgz`,
         actual: misses.length ? `${misses.join('；')}；实测：${actual}` : actual,
         detail: misses.length ? undefined : actual,
       }
@@ -1900,7 +1904,7 @@ function buildNpmChecks(env) {
     id: 'npm.server-json',
     group: 'npm',
     async run() {
-      const expected = 'packages/mcp-server/server.json@master version=2.1.0 且 packages[0].version=2.1.0（与 @es-plus/mcp-server 2.1.0 一致；可选 GitHub API 核对）'
+      const expected = `packages/mcp-server/server.json@master version=${MCP_VERSION} 且 packages[0].version=${MCP_VERSION}（与 @es-plus/mcp-server ${MCP_VERSION} 一致；可选 GitHub API 核对）`
       const api = await fetchGithubApi({ apiPath: `/repos/${GH_REPO}/contents/packages/mcp-server/server.json?ref=master` })
       if (api.status === 200) {
         let server = null
@@ -1912,9 +1916,9 @@ function buildNpmChecks(env) {
         }
         if (!server) return { ok: false, expected, actual: 'server.json@master 无法解析（GitHub contents API 返回内容异常）' }
         const misses = []
-        if (server.version !== '2.1.0') misses.push(`server.json version=${server.version}`)
+        if (server.version !== MCP_VERSION) misses.push(`server.json version=${server.version}`)
         const pkgVer = server.packages?.[0]?.version
-        if (pkgVer !== '2.1.0') misses.push(`server.json packages[0].version=${pkgVer}`)
+        if (pkgVer !== MCP_VERSION) misses.push(`server.json packages[0].version=${pkgVer}`)
         const actual = `server.json@master：version=${server.version} · packages[0].version=${pkgVer} · name=${server.name}`
         return { ok: misses.length === 0, expected, actual: misses.length ? `${misses.join('；')}；实测：${actual}` : actual, detail: misses.length ? undefined : actual }
       }
@@ -2232,7 +2236,7 @@ async function main() {
     const pagesChecks = buildPagesChecks(env)
     const pathChecks = buildPathChecks(env)
 
-    await runGroup(env, 'npm', 'npm 发布核对（registry.npmjs.org · 2.1.0 tarball · 工具面 23/17）', npmChecks)
+    await runGroup(env, 'npm', `npm 发布核对（registry.npmjs.org · ${MCP_VERSION} tarball · 工具面 ${EXPECTED_TOOLS.full}/${EXPECTED_TOOLS.frontDoor}）`, npmChecks)
     await runGroup(env, 'main', `三站 · 主站 ${targets.main}（桌面 1440×900）`, mainChecks)
     await runGroup(env, 'pc', `三站 · es-pc ${targets.pc}（桌面 1440×900）`, pcChecks)
     await runGroup(env, 'eui', `三站 · es-eui ${targets.eui}（桌面 1440×900）`, euiChecks)

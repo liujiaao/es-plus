@@ -36,6 +36,8 @@ npm install -D @es-plus/cli
 | `es-plus ingest <file>` | 从既有 schema 草拟一份配置（确定性，无 LLM） | `es-plus ingest ./openapi.json` |
 | `es-plus ir <file>` | 从生成页（带 `__esPlusSource` 出处）或 `StructuredCrudConfig` JSON 输出 `CrudPageIR`（`es-plus.crud@4`） | `es-plus ir ./src/views/users/schema.ts` |
 | `es-plus patch <file> --ops <ops.json>` | 对 config 打 `patch@1` JSON-Patch 子集（no-change / stale-base / rename 判定） | `es-plus patch ./config/orders.json --ops ops.json --out next.json` |
+| `es-plus verify <envelope>` | 结构校验 artifact；可选真实构建/类型检查并写 `es-plus.evidence@1` | `es-plus verify ./envelope.json --build-command "npm run build"` |
+| `es-plus intake <file>` | 校验 `es-plus.spec@1` / `es-plus.design@1`，投影设计候选（不生成代码） | `es-plus intake ./spec-inventory.json` |
 
 ---
 
@@ -626,6 +628,57 @@ es-plus patch ./config/orders.json --ops ops.json --json     # 看完整结果�
   （`baseHash` / `nextHash` / `regionHashes` / `changedRegions` / `fieldDiff`）。
 - **rename 判定**：字段带稳定 `$id` 时，同 `$id` 的 prop 变化进 `fieldDiff.renamed`（不误报 remove+add）；
   没有 `$id` 时仍按 `prop` 报 remove+add。
+
+## verify — 结构裁判 + 可选真实编译证据（W1）
+
+`es-plus verify <envelope.json>` 使用与 MCP `verify_artifact` **同一份** `verifyArtifact` 判据
+（`esplus.verify@1`），校验文件形状、安全路径、target/mode、`.vue` 结构；**默认不编译**。
+传入显式构建命令后，在宿主项目里运行命令，并把真实日志、退出码、产物指纹打包成
+`es-plus.evidence@1`。
+
+```bash
+# 只做结构校验（passed 不等于编译通过）
+es-plus verify ./envelope.json
+
+# 先落到 .esplus/verify/<fingerprint>/，再跑宿主构建与类型检查
+es-plus verify ./envelope.json \
+  --materialize src/generated/esplus \
+  --build-command "npm run build" \
+  --typecheck-command "npm run typecheck" \
+  --out esplus-verify.json
+```
+
+- **输入**：`generate_scene` / `generate_composition` 的 `structuredContent`，或原始 artifact envelope。
+- **`--compile-log <file>`**：把宿主已有编译日志交给结构裁判扫描；不执行命令。
+- **`--materialize <dir>`**：安全落盘 envelope.files；构建命令可通过 `ESPLUS_VERIFY_DIR` 读取该目录。
+- **不自动 install、不执行 envelope 自带命令**；`--build-command` / `--typecheck-command` 必须显式给出。
+- **证据**：`summary.compile` 为 `skipped | clean | error`；`compile.commands[]` 记录命令、退出码、日志文件与哈希。
+- **退出码**：结构失败或任一显式命令非零即 1；默认输出 `✓/✗` 摘要，`--json` 打完整报告。
+- **GitHub Action**：仓库提供 `.github/actions/verify` 复合 Action（见该目录），在 CI 里封装同一 CLI：
+
+  ```yaml
+  - uses: liujiaao/es-plus/.github/actions/verify@master
+    with:
+      envelope: .esplus/envelope.json
+      build-command: npm run build
+      typecheck-command: npm run typecheck
+  ```
+
+## intake — 第一公里数据校验 / 设计候选投影（W3）
+
+`es-plus intake <file>` 只做确定性校验与投影，**不解析自由文本、不生成代码**：
+
+```bash
+# 校验 es-plus.spec@1：evidence.quote 必须在 source.text 中逐字出现
+es-plus intake ./spec-inventory.json
+
+# 校验 es-plus.design@1：输出 candidate fields / slots（宿主再映射到 intent）
+es-plus intake ./design-transcript.json --json
+```
+
+- **`es-plus.spec@1`**：`{ contract, source: { kind, text }, pages[] }`；多页时用 `parts[]`，可用 `hostCode` / `extensionPoints` 声明 L2/L3 边界。CLI 使用 shared 覆盖分级（不替代 MCP 的前门 Zod 形状校验）。
+- **`es-plus.design@1`**：`{ contract, source: { kind, text }, screens[] }`；每个 label/evidence 必须来自 `source.text`；输出候选字段与 slot，不推断 scene/formtype。
+- **服务端边界**：MCP 仍只收文本；图片/设计稿先由宿主视觉模型转写。CLI 不接收图片、不 OCR。
 
 ## 与 MCP Server 的区别
 

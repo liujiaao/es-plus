@@ -31,10 +31,10 @@
  * 守卫 `check:host-protocol` 直接验证三处（信封 / 工具 / 资源）一致。
  */
 import type { ArtifactEnvelope, CompositionEnvelope, CompositionV4Envelope } from "@es-plus/shared";
+import { VERIFY_ARTIFACT_CONTRACT, verifyArtifact } from "@es-plus/shared";
 import type { ToolProfile } from "./profile.js";
 
 export const HOST_PROTOCOL_CONTRACT = "esplus.host@1" as const;
-export const VERIFY_ARTIFACT_CONTRACT = "esplus.verify@1" as const;
 
 export const HOST_STATES = ["draft", "validated", "generated", "read", "patched", "verified"] as const;
 export type HostState = (typeof HOST_STATES)[number];
@@ -259,88 +259,12 @@ export function buildHostBlock(input: {
   }
 }
 
-export interface VerifyArtifactInput {
-  files: Array<{ path: string; code: string }>
-  target?: string
-  mode?: string
-  compileLog?: string
-}
-
-export interface VerifyCheck {
-  id: string
-  ok: boolean
-  detail?: string
-}
-
-export interface VerifyArtifactResult {
-  contract: typeof VERIFY_ARTIFACT_CONTRACT
-  passed: boolean
-  checks: VerifyCheck[]
-  failures: string[]
-  summary: { files: number; target: string | null; mode: string | null }
-}
-
-const TARGETS = ["vue3", "vue2", "antdv"]
-const MODES = ["schema", "sfc", "composition"]
-const COMPILE_ERROR_PATTERNS: Array<[RegExp, string]> = [
-  [/error TS\d+/i, "TypeScript error"],
-  [/SyntaxError/i, "SyntaxError"],
-  [/Failed to compile/i, "compile failure"],
-  [/Build failed/i, "build failure"],
-  [/Transform failed/i, "transform failure"],
-  [/Internal server error/i, "vite internal error"],
-]
-
-function isSafeRelPath(path: string): boolean {
-  if (!path || path.includes("\0") || path.includes("\\")) return false
-  if (path.startsWith("/") || /^[A-Za-z]:/.test(path) || path.includes("://")) return false
-  return !path.split("/").some((seg) => seg === ".." || seg === "")
-}
-
-/**
- * 确定性校验器（只判不改）：文件形状 / 路径安全 / target·mode / SFC 结构 / compileLog 错误扫描。
- * 不读磁盘、不写文件、不调用模型；`compileLog` 由宿主传入。
- */
-export function verifyArtifact(input: VerifyArtifactInput): VerifyArtifactResult {
-  const checks: VerifyCheck[] = []
-  const add = (id: string, ok: boolean, detail?: string): void => {
-    checks.push({ id, ok, ...(detail ? { detail } : {}) })
-  }
-  const files = Array.isArray(input.files) ? input.files : []
-  const shapeOk = files.length > 0 && files.every((f) => f && typeof f.path === "string" && typeof f.code === "string" && f.code.length > 0)
-  add("files.shape", shapeOk, shapeOk ? `${files.length} file(s)` : "files 必须是非空数组，每项 { path, code } 且 code 非空")
-  const paths = files.map((f) => (typeof f?.path === "string" ? f.path : ""))
-  const uniqueOk = new Set(paths).size === paths.length
-  add("files.unique", uniqueOk, uniqueOk ? undefined : "存在重复 path")
-  const unsafe = paths.filter((p) => !isSafeRelPath(p))
-  add("files.safePath", unsafe.length === 0, unsafe.length ? `不安全/非相对路径：${unsafe.join(", ")}` : undefined)
-  const targetOk = input.target === undefined || TARGETS.includes(input.target)
-  add("target.valid", targetOk, targetOk ? undefined : `target 只支持 ${TARGETS.join(" / ")}（实际 ${JSON.stringify(input.target)}）`)
-  const modeOk = input.mode === undefined || MODES.includes(input.mode)
-  add("mode.valid", modeOk, modeOk ? undefined : `mode 只支持 ${MODES.join(" / ")}（实际 ${JSON.stringify(input.mode)}）`)
-  const vueFiles = files.filter((f) => typeof f?.path === "string" && f.path.endsWith(".vue"))
-  const badVue = vueFiles.filter((f) => !(f.code.includes("<template") && f.code.includes("<script")))
-  add(
-    "vue.shape",
-    badVue.length === 0,
-    badVue.length ? `缺少 <template>/<script>：${badVue.map((f) => f.path).join(", ")}` : `${vueFiles.length} 个 .vue 通过结构检查`,
-  )
-  const log = typeof input.compileLog === "string" ? input.compileLog : ""
-  const hit = log ? COMPILE_ERROR_PATTERNS.find(([re]) => re.test(log)) : undefined
-  add(
-    "compileLog.clean",
-    !hit,
-    !log ? "未提供 compileLog（跳过编译日志扫描）" : hit ? `compileLog 命中编译错误：${hit[1]}` : "compileLog 无错误特征",
-  )
-  const failures = checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.detail ?? "failed"}`)
-  return {
-    contract: VERIFY_ARTIFACT_CONTRACT,
-    passed: failures.length === 0,
-    checks,
-    failures,
-    summary: { files: files.length, target: input.target ?? null, mode: input.mode ?? null },
-  }
-}
+export type {
+  VerifyArtifactInput,
+  VerifyCheck,
+  VerifyArtifactResult,
+} from "@es-plus/shared";
+export { VERIFY_ARTIFACT_CONTRACT, verifyArtifact };
 
 /** `esplus://host-protocol` 资源正文 —— 宿主闭环协议的单一真源（文档 `mcp-server.md` 只做摘要并指向它）。 */
 export const HOST_PROTOCOL_DOC = `# esplus.host-protocol@1
@@ -417,6 +341,7 @@ draft ──validate──▶ validated ──generate──▶ generated ──
 | compileLog.clean | 宿主传入的 compileLog 不含 error TS / SyntaxError / Failed to compile / Build failed / Transform failed / Internal server error（未给则跳过） |
 
 它**不写文件、不读磁盘、不调用模型**；编译由宿主负责，\`compileLog\` 只是把结果交给它判。
+\`summary.compile\` 明确区分 \`skipped\` / \`clean\` / \`error\`：未给 compileLog 时即使 \`passed:true\` 也**没有编译证据**。真实构建证据用 CLI \`es-plus verify --build-command\` 生成 \`es-plus.evidence@1\`。
 
 ## 参考闭环（无模型、无网络）
 

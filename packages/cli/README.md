@@ -31,6 +31,8 @@ npm install -D @es-plus/cli
 | `es-plus validate <file>` | 校验 JSON 配置文件 | `es-plus validate ./config.json` |
 | `es-plus scaffold <name>` | 生成最小页面脚手架 | `es-plus scaffold dashboard` |
 | `es-plus ingest <file>` | 从既有 schema 草拟一份配置（确定性，无 LLM） | `es-plus ingest ./openapi.json` |
+| `es-plus verify <envelope>` | 结构校验 artifact；可选真实构建/类型检查并写 `es-plus.evidence@1` | `es-plus verify ./envelope.json --build-command "npm run build"` |
+| `es-plus intake <file>` | 校验 `es-plus.spec@1` / `es-plus.design@1`，投影设计候选（不生成代码） | `es-plus intake ./spec-inventory.json` |
 
 ---
 
@@ -382,6 +384,33 @@ es-plus ingest ./api.yaml --kind openapi
 > 「请先转成 JSON」的告警）。
 
 ---
+
+## verify — 结构裁判 + 可选真实编译证据
+
+```bash
+# 只做结构校验（passed 不等于编译通过）
+es-plus verify ./envelope.json
+
+# 显式运行宿主构建/类型检查，产出 es-plus.evidence@1
+es-plus verify ./envelope.json \
+  --materialize src/generated/esplus \
+  --build-command "npm run build" \
+  --typecheck-command "npm run typecheck" \
+  --out esplus-verify.json
+```
+
+- 与 MCP `verify_artifact` 共用 shared `verifyArtifact`（`esplus.verify@1`）。
+- 不自动 install、不执行 envelope 自带命令；构建命令必须显式给出。
+- `summary.compile` 区分 `skipped` / `clean` / `error`；`compile.commands[]` 记录退出码、日志与哈希。
+
+## intake — 第一公里数据校验
+
+```bash
+es-plus intake ./spec-inventory.json     # es-plus.spec@1，校验 evidence 引文并给 L1/L2/L3
+es-plus intake ./design-transcript.json --json  # es-plus.design@1 → candidate fields/slots
+```
+
+只做确定性校验/投影，不解析自由文本、不 OCR、不生成代码；服务端（MCP）仍只收文本。
 
 ## 生成代码说明
 

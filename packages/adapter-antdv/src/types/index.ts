@@ -8,6 +8,7 @@
  */
 import type { VNode, RenderFunction } from 'vue'
 import type {
+  FormType,
   ListenToCallBack as CoreListenToCallBack,
   FormDataOption,
   TableColumnDataOption,
@@ -181,6 +182,18 @@ export interface FormItemOption {
   permissionValue?: string
   [key: string]: unknown
 }
+
+/** FormItemOption 的 formtype 判别辅助（基于 antdv 本地类型；不改变运行时契约）。 */
+export type FormItemOptionOf<
+  T extends FormType,
+  Attrs extends Record<string, unknown> = Record<string, unknown>,
+> = Omit<FormItemOption, 'formtype' | 'attrs'> & {
+  formtype: T
+  attrs?: Attrs
+}
+
+/** 表单模型别名（命名便利）。 */
+export type EsFormModel<T extends object = Record<string, unknown>> = T
 
 export interface ApiParams {
   url: string

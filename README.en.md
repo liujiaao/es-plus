@@ -4,7 +4,7 @@ The configuration layer for admin CRUD: **full-page CRUD** (one JSON config → 
 
 [中文](./README.md) | English
 
-> **Release state (2026-12-21)**: **published**. This README tracks `main`; the 2.1.1 batch published `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1; `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 remain on the 2.1.0 series. P1-7 icon on-demand registration (`registerAntdIcons`), P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in this batch; free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface remain published in the 2.1.0 series (23 tools / 17 front-door; `npx @es-plus/mcp-server` installs 2.1.0). See [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md), [RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) and [RELEASE.md](./RELEASE.md) for release notes.
+> **Release state (2026-12-21)**: **published**. This README tracks `master`; the 2.1.1 batch published `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1; `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 remain on the 2.1.0 series. P1-7 icon on-demand registration (`registerAntdIcons`), P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in this batch; free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface remain published in the 2.1.0 series (23 tools / 17 front-door; `npx @es-plus/mcp-server` installs 2.1.0). See [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md), [RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) and [RELEASE.md](./RELEASE.md) for release notes.
 
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![npm version](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -66,7 +66,7 @@ And it's a solid CRUD library first: enterprise back-office apps are 80% CRUD �
 - **Backend-agnostic** — `configTableOut` maps any API response structure
 - **Permission control** — `permissionValue` on buttons, no `v-if` needed
 - **i18n** — `labelKey` + custom translate function, works with any i18n library
-- **TypeScript** — Full type definitions + 44 cross-renderer contract types (CI-enforced parity across all three renderers, count verified by `check:readme`)
+- **TypeScript** — Full type definitions + 46 cross-renderer contract types (CI-enforced parity across all three renderers, count verified by `check:readme`)
 - **Free composition** — `useComposition` / `composition@4`: multi-block/custom-layout pages (stack/grid/tabs + component/slot + wires/guard); generated or hand-written; full-page CRUD supports handoff/eject, composition pages use read_page(plan) + regeneration
 - **Verifiable delivery** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval & claim ladder (shipped in 2.1.0; see the release notice above)
 - **AI-native** — MCP Server (23 tools / 17 front-door) and CLI: the LLM writes config/intent; ES-Plus validates, compiles deterministically and supports a verifiable delivery loop; the AI gallery labels origin (AI-generated / frozen config / hand-written)

@@ -104,6 +104,36 @@ describe("coverage_report — 工具层", () => {
     );
   });
 
+  it("提供 spec 时校验 page evidence 引文；不匹配 → inventoryErrors + isError", async () => {
+    const res = await call(tool, {
+      pages: [
+        {
+          name: "Users",
+          scene: "crud",
+          intent: intent(),
+          evidence: [{ path: "/intent/surfaces/table/0/label", quote: "用户名" }],
+        },
+      ],
+      spec: "用户管理。列表展示用户名。",
+    });
+    expect(res.isError).toBeFalsy();
+    expect(res.structuredContent.inventoryErrors).toEqual([]);
+
+    const bad = await call(tool, {
+      pages: [
+        {
+          name: "Users",
+          scene: "crud",
+          intent: intent(),
+          evidence: [{ path: "/intent/surfaces/table/0/label", quote: "手机号" }],
+        },
+      ],
+      spec: "用户管理。列表展示用户名。",
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain("未在 source.text 中逐字出现");
+  });
+
   it("清单畸形（pages 不是数组）→ isError 且列出 inventoryErrors", async () => {
     // 绕过 Zod：判的是 handler 对畸形清单的兜底，而不是形状校验本身。
     const res = await tool.handler({ pages: "nope" });

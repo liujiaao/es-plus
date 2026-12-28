@@ -26,7 +26,7 @@ export function registerVerifyArtifact(server: McpServer) {
   };
   server.tool(
     "verify_artifact",
-    "Deterministic artifact verifier (P2-2; judge only, never writes): checks file shape, unique/safe relative paths, target/mode, .vue <template>/<script> structure and compileLog errors. Returns JSON { contract:\"esplus.verify@1\", passed, checks[], failures[] }. Call after generate/patch with envelope.files + host block target/mode; compileLog is optional (host-supplied).",
+    "Deterministic artifact verifier (P2-2; judge only, never writes): checks file shape, unique/safe relative paths, target/mode, .vue <template>/<script> structure and compileLog errors. Returns JSON { contract:\"esplus.verify@1\", passed, checks[], failures[], summary }. Call after generate/patch with envelope.files + host block target/mode; compileLog is optional (host-supplied). summary.compile is skipped/clean/error; use CLI `es-plus verify --build` for real evidence.",
     shape,
     async (args: any) => {
       const result = verifyArtifact(args as never);

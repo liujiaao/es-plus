@@ -9,7 +9,7 @@ type: 'guide'
 
 > The short version: **ES-Plus turns the most repetitive admin-panel chain — query, table, dialog, actions — into one JSON Schema. 115 lines of markup and event glue collapse to 27 lines of config (−76.5%). Free composition (`composition@4` + `useComposition`) covers multi-block pages that a fixed CRUD schema cannot express. AI writes config/intent only; a deterministic generator produces pages that can be reviewed, patched, and verified. The same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 3 + Ant Design Vue, and Vue 2 + Element UI — wrappers, events, and capabilities adapt per renderer, while visuals stay with the UI library.**
 >
-> **Release state (2026-12-21)**: **released**. This document tracks `main`; the 2.1.1 batch published `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1, while `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 remain on the 2.1.0 series. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface shipped in 2.1.0; P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in the 2.1.1 batch. See [§7.7 Release State](#7-7-release-state-released-on-2026-12-21) and [Installation](/guide/installation).
+> **Release state (2026-12-21)**: **released**. This document tracks `master`; the 2.1.1 batch published `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1, while `@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 remain on the 2.1.0 series. Free composition, `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool (17 front-door) surface shipped in 2.1.0; P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption` ship in the 2.1.1 batch. See [§7.7 Release State](#7-7-release-state-released-on-2026-12-21) and [Installation](/guide/installation).
 
 ---
 
@@ -536,15 +536,15 @@ This layer is where ES-Plus differs from "AI writes code." The full loop and liv
 | `artifact@3` | Envelope for full-page / fragment artifacts: SHA-256 fingerprint (64 hex) including `regionHashes`; `generator` records version + 7 contracts | Fingerprint is **content identity**, not a tamper-proof signature; `host` / `capability` / `generator` do not participate; it does not prove compile or runtime correctness. **The composition `@4` envelope uses a 16-char FNV fingerprint** (its node envelopes are artifact@3) — don't claim "all artifacts are SHA-256" |
 | `patch@1` | Applies a JSON-Patch subset (`add` / `remove` / `replace` / `test`, paths under `/config/...`) to `StructuredCrudConfig`; returns `status` (`applied` / `no-change` / `rejected`), `baseHash` / `nextHash`, `regionHashes`, `changedRegions`, and `fieldDiff` (incl. `renamed`) | Config-only; returns a new config and diff, **never writes to disk**; `stale-base` means baseHash mismatch; rename relies on a unique `$id`, otherwise it is remove + add; **not for composition pages or source code**. Same engine backs MCP `patch_config` and CLI `es-plus patch` |
 | `host-protocol@1` | Successful envelopes carry a `host` block: `state` / `states` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next` / `budget`; state machine `draft → validated → generated → read / patched → verified` | Protocol and pure functions, not server enforcement; `next[]` is advisory |
-| `verify_artifact` | Deterministic, judge-only checks: file shape, unique safe relative paths, `target` / `mode`, `.vue` `<template>`/`<script>` structure, `compileLog` error signatures; returns `esplus.verify@1` | **Does not compile, execute, read disk, or call a model**; `compileLog` is host-supplied; does not prove runtime behavior or business correctness |
+| `verify_artifact` | Deterministic, judge-only checks: file shape, unique safe relative paths, `target` / `mode`, `.vue` `<template>`/`<script>` structure, `compileLog` error signatures; returns `esplus.verify@1` with `summary.compile` = skipped/clean/error | **Does not compile, execute, read disk, or call a model**; `compileLog` is host-supplied; does not prove runtime behavior or business correctness. **Real build evidence comes from CLI `es-plus verify` (`es-plus.evidence@1`)** with explicit build/typecheck commands, log hashes, and exit codes |
 | `handoff@1` | Splits a **full-page CRUD** file into managed and host regions; host edits survive regeneration byte-for-byte; `esplus_claim` claims regions, `esplus_eject` takes over the page; regeneration refuses to overwrite on `region-modified` / `ejected` / `region-claimed` | **Only `scene: 'crud'` pages (SFC / schema)**; composition pages have no handoff base — `esplus_claim` / `esplus_eject` return `[no-handoff-meta]`; legacy or hand-written pages without metadata behave the same; composition takeover means `read_page` → edit plan → regenerate, or maintaining source directly |
 | debug views | `useComposition({ debug: true })` gives `resolution` / `wiring` / `dispatches` | Only with `debug: true`; generated `Page.vue` omits `debug`; Vue 2 generated pages have no debug snapshot |
 
 > In short: **`verify_artifact` checks whether an artifact looks structurally mergeable; it does not check whether the page is right for your business.** It complements e2e and eval; none replaces another.
 
-### 5.7 Types: 44 Cross-Renderer Contract Types
+### 5.7 Types: 46 Cross-Renderer Contract Types
 
-`@es-plus/core` exports 44 cross-renderer contract types (`PUBLIC_CONTRACT_TYPES`, reconciled by `check:doc-numbers`), covering forms, tables, dialogs, requests, vxe config, and runtime instances. Common core types include `FormItemOption`, `TableColumn`, `TableOptions`, `DialogOptions`, `BtnConfig`, `EsFormInstance`, `EsTableInstance`, and `EsPlusOptions`. The same `columns` array types consistently across Vue 3, Vue 2, and AntDV projects.
+`@es-plus/core` exports 46 cross-renderer contract types (`PUBLIC_CONTRACT_TYPES`, reconciled by `check:doc-numbers`), covering forms, tables, dialogs, requests, vxe config, and runtime instances. Common core types include `FormItemOption`, `TableColumn`, `TableOptions`, `DialogOptions`, `BtnConfig`, `EsFormInstance`, `EsTableInstance`, and `EsPlusOptions`. The same `columns` array types consistently across Vue 3, Vue 2, and AntDV projects.
 
 ---
 
@@ -705,7 +705,7 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 
 | Item | Current fact |
 |---|---|
-| Channel | `main`; npm latest is aligned with this release |
+| Channel | `master`; npm latest is aligned with this release |
 | Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.1, `@es-plus/vue2` 1.7.1, `@es-plus/adapter-antdv` 1.7.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
 | Published tool surface | **23 tools / 17 front-door** (`npx @es-plus/mcp-server` installs this) |
 | Pending changesets | **0** (after the 2026-12-21 release) |

@@ -3,8 +3,10 @@ import { z } from "zod";
 import {
   COVERAGE_LEVEL_MEANING,
   SCENE_IDS,
+  SPEC_INVENTORY_CONTRACT,
   classifyCoverage,
   collectUnknownKeys,
+  validateSpecInventory,
   type CoverageReport,
   type SceneId,
 } from "@es-plus/shared";
@@ -70,6 +72,15 @@ const pageShape = z
       .describe(
         "Host-code items the declarative path cannot emit (charts, bespoke business widgets, custom routing…). Any entry makes the page L3.",
       ),
+    evidence: z
+      .array(
+        z.object({
+          path: z.string().min(1),
+          quote: z.string().min(1),
+        }),
+      )
+      .optional()
+      .describe("Optional source quotes (checked verbatim against `spec`)."),
   })
   .passthrough()
   .describe("One page of the structured inventory.");
@@ -125,17 +136,34 @@ function renderCoverage(report: CoverageReport): string {  const { pages, summar
 export function registerCoverageReport(server: McpServer) {
   server.tool(
     "coverage_report",
-    "READ-ONLY per-page coverage classification for a structured spec inventory: L1 = generate_scene emits the page faithfully with no post-edit (metadata-only keys such as name/apiUrl/mode may lack a carrier but need no host edit); L2 = it emits, but a behavior-bearing key is degraded, the page composes several fragments, or the host declares extension points; L3 = an intent key is unsupported / required keys are missing / the intent shape is invalid / the host declares code of its own. The verdict comes from the es-plus.capabilities@1 ledger (assessIntent) plus the same front-door Zod shapes, not from prose, so the same inventory always yields the same levels. Run validate_intent first to get per-field detail.",
+    "READ-ONLY per-page coverage classification for a structured spec inventory: L1 = generate_scene emits the page faithfully with no post-edit (metadata-only keys such as name/apiUrl/mode may lack a carrier but need no host edit); L2 = it emits, but a behavior-bearing key is degraded, the page composes several fragments, or the host declares extension points; L3 = an intent key is unsupported / required keys are missing / the intent shape is invalid / the host declares code of its own. The verdict comes from the es-plus.capabilities@1 ledger (assessIntent) plus the same front-door Zod shapes, not from prose, so the same inventory always yields the same levels. Optional `spec` text validates page `evidence[].quote` verbatim. Run validate_intent first to get per-field detail.",
     {
       pages: z.array(pageShape).describe("The structured page inventory (one entry per page of the spec)."),
+      spec: z
+        .string()
+        .optional()
+        .describe("Optional spec text; page evidence[].quote must appear verbatim; errors join inventoryErrors."),
     },
-    async ({ pages }) => {
+    async ({ pages, spec }) => {
+      const specErrors = spec
+        ? validateSpecInventory({
+            contract: SPEC_INVENTORY_CONTRACT,
+            source: { kind: "prd", text: spec },
+            pages,
+          }).errors
+        : [];
       const report = classifyCoverage({ pages }, { validatePart: shapeProblems });
+      const merged: CoverageReport = specErrors.length
+        ? {
+            ...report,
+            inventoryErrors: [...report.inventoryErrors, ...specErrors],
+          }
+        : report;
       const result: ToolResult = {
-        content: [{ type: "text", text: renderCoverage(report) }],
-        structuredContent: report as unknown as Record<string, unknown>,
+        content: [{ type: "text", text: renderCoverage(merged) }],
+        structuredContent: merged as unknown as Record<string, unknown>,
       };
-      if (report.inventoryErrors.length) result.isError = true;
+      if (merged.inventoryErrors.length) result.isError = true;
       return result;
     },
   );

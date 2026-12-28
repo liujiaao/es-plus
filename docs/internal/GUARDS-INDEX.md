@@ -3,7 +3,7 @@
 > 本文件由 `scripts/gen-guards-index.mjs` 生成，**请勿手改**；
 > 改守卫的头部注释后运行 `npm run guards:index`。
 
-仓库现有 **189** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 108 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
+仓库现有 **191** 个守卫脚本，按 `check:consistency` 的 14 个组归类。其中 110 个的头部注释里没有出现「为什么/背景/缺陷」这类字样（信息性统计，不做门禁 —— 关键词启发式不等于真的没写理由）。
 
 ## 怎么用这份索引
 
@@ -18,6 +18,7 @@
 组 id：`contract-foundation`
 
 - `check:exports`（`scripts/check-type-exports.mjs`）：**CI 断言：三个渲染器（vue3 / vue2 / adapter-antdv）必须导出完全一致的** — 登记进 SHARED_AUGMENT_MEMBERS（见该表注释：为什么它既不是缺项也不是端特化）。 为什么第 2 条是「三端两两一致」而不是「⊆ 契约清单」：index.ts 本来就会导出契约
+- `check:public-type-any`（`scripts/check-public-type-any.mjs`）：**公共类型契约的 zero-any 门禁（W4）。**
 - `check:schema`（`scripts/check-schema-contract.mjs`）：**schema ↔ 类型 同步校验**
 - `contract:check`（`scripts/gen-contract.mjs`）：**契约数据常量的生成器（Wave 3·C1）。** — 为什么用运行时值而不是解析源码：值可能由表达式拼出（`as const` 数组、嵌套对象）， 文本解析会漏。esbuild 打包后用 data: URL 求值，与 `check-schema-contract` 同一判据来源。
 - `check:fragment`（`scripts/check-fragment-contract.mjs`）：**fragment 词汇 ↔ mcp 工具镜像 同步校验** — 背景:片段工具(generate_form/table/dialog)与前门(generate_crud)的字段词汇/容器选项， 2026-11 W2 起**不再由 mcp 手写镜像**：`_fragment-shapes.ts` 从 shared 的权威 Zod
@@ -70,6 +71,7 @@
 
 - `check:scene-registry`（`scripts/check-scene-registry.mjs`）：**场景注册表门禁（P1）。**
 - `check:capability-ledger`（`scripts/check-capability-ledger.mjs`）：**P9 —— 能力台账守卫（`es-plus.capabilities@1` vs 源码事实）。**
+- `check:ai-ledger`（`scripts/gen-ai-capability-ledger.mjs`）：**能力台账站点化（W2）：把 shared 的 `capabilityLedger()` 投影到**
 - `check:vocabulary-parity`（`scripts/check-vocabulary-parity.mjs`）：**P10 —— 片段表格词汇 ↔ CRUD 页 vocabulary parity。**
 - `check:scene-parity`（`scripts/check-scene-parity.mjs`）：**场景路由器字节等价门禁（P2）。**
 - `check:artifact-envelope`（`scripts/check-artifact-envelope.mjs`）：**产物信封门禁（P5c / P2-1b）—— `es-plus.artifact@3`。**

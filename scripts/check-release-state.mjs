@@ -8,11 +8,11 @@
  * 却按 23 工具与 31 项能力宣传，用户 `npx` 拿不到。
  *
  * 约定（2026-12-18 发版）：
- *   - `status: 'unreleased'`：仍有未消费 changeset；README/入门页带「main 未发布」提示；
+ *   - `status: 'unreleased'`：仍有未消费 changeset；README/入门页带「master 未发布」提示；
  *   - `status: 'publishing'`：`changeset version` 已消费、版本已 bump；README 仍可保留
- *     「main 未发布」（尚未真正发到 npm），但 `releaseVersions` 必须与各 package.json 一致；
+ *     「master 未发布」（尚未真正发到 npm），但 `releaseVersions` 必须与各 package.json 一致；
  *   - `status: 'released'`：已发布；`published` 与各 package.json 一致、publishedTools 与
- *     main 工具面一致，README/入门页/三站横幅切到「已发布」，不再出现「main 未发布 / 尚未随 npm 发布」。
+ *     master 工具面一致，README/入门页/三站横幅切到「已发布」，不再出现「master 未发布 / 尚未随 npm 发布」。
  *
  * P0-4 去硬编码（2026-12-19）：
  *   - `OLD_PUBLISHED` / `OLD_TOOLS` 从 `docs/product/release-history.json` 的最新发布派生，
@@ -71,7 +71,7 @@ try {
 
 const status = state.status || 'unreleased'
 check(['unreleased', 'publishing', 'released'].includes(status), `release-state.status 应为 unreleased/publishing/released（实际 ${status}）`)
-check(state.channel === 'main', `release-state.channel 应为 main（实际 ${state.channel}）`)
+check(state.channel === 'master', `release-state.channel 应为 master（实际 ${state.channel}）`)
 check(/^\d{4}-\d{2}-\d{2}$/.test(state.checkedAt || ''), 'release-state.checkedAt 应为 YYYY-MM-DD')
 
 const published = state.published || {}
@@ -177,7 +177,7 @@ if (isReleased) {
   check(Array.isArray(state.unreleased), 'release-state.unreleased 应为数组（released 态可为空）')
   check((state.notice || '').includes('已发布'), 'released 态 notice 应说明已发布')
   check(!(state.notice || '').includes('尚未随 npm 发布'), 'released 态 notice 不应再写「尚未随 npm 发布」')
-  check((state.notice || '').includes('main'), 'release-state.notice 应说明 main 分支')
+  check((state.notice || '').includes('master'), 'release-state.notice 应说明 master 分支')
   check((state.notice || '').includes(expectedVersions['@es-plus/mcp-server']), 'released 态 notice 应包含 mcp-server 新版本')
 
   // release-history 的最新条目必须就是这次已发布版本（版本 / 工具面 / 日期）
@@ -201,7 +201,7 @@ if (isReleased) {
   check(state.publishedTools?.full === oldTools.full, `release-state.publishedTools.full 应为上一版已发布读数 ${oldTools.full}（实际 ${state.publishedTools?.full}）`)
   check(state.publishedTools?.frontDoor === oldTools.frontDoor, `release-state.publishedTools.frontDoor 应为上一版已发布读数 ${oldTools.frontDoor}（实际 ${state.publishedTools?.frontDoor}）`)
   check(Array.isArray(state.unreleased) && state.unreleased.length > 0, `${status} 态 unreleased 应为非空数组（列出未发布能力）`)
-  check(typeof state.notice === 'string' && state.notice.includes('main'), 'release-state.notice 应说明 main 分支与 published 版本')
+  check(typeof state.notice === 'string' && state.notice.includes('master'), 'release-state.notice 应说明 master 分支与 published 版本')
   check((state.notice || '').includes('尚未随 npm 发布'), `${status} 态 notice 应明确「尚未随 npm 发布」`)
   // 2026-12-21：不再硬编码 2.1.0 时代的「自由组合 / patch@1」；unreleased 语义是「本次尚未发布能力」，
   // 由发布者按当前批次填写（非空即可），旧守卫会把后续包级批次逼成假话。
@@ -232,10 +232,10 @@ if (isReleased) {
   check((read('docs/product/release-state.json').match(/已发布/g) || []).length >= 1, 'release-state 缺少已发布读数')
   check(!/not yet published/i.test(read('README.en.md')), 'README.en.md 仍残留 not yet published')
 } else {
-  check(has('README.md', `发布态（${RELEASE_DATE}）`) && has('README.md', '尚未随 npm 发布') && has('README.md', 'main'), 'README.md 缺少「main 未发布 + published 版本」提示（日期应为 release-state.checkedAt）')
-  check(has('README.en.md', `Release state (${RELEASE_DATE})`) && has('README.en.md', 'not yet published to npm'), 'README.en.md 缺少「main 未发布 + published 版本」提示（日期应为 release-state.checkedAt）')
-  check(has('es-plus-docs/src/docs/getting-started.md', '发布态') && has('es-plus-docs/src/docs/getting-started.md', 'main'), 'getting-started.md 缺少发布态提示（main 未发布）')
-  check(has('es-plus-docs/src/docs/installation.md', '发布态') && has('es-plus-docs/src/docs/installation.md', 'main'), 'installation.md 缺少发布态提示（main 未发布）')
+  check(has('README.md', `发布态（${RELEASE_DATE}）`) && has('README.md', '尚未随 npm 发布') && has('README.md', 'master'), 'README.md 缺少「master 未发布 + published 版本」提示（日期应为 release-state.checkedAt）')
+  check(has('README.en.md', `Release state (${RELEASE_DATE})`) && has('README.en.md', 'not yet published to npm'), 'README.en.md 缺少「master 未发布 + published 版本」提示（日期应为 release-state.checkedAt）')
+  check(has('es-plus-docs/src/docs/getting-started.md', '发布态') && has('es-plus-docs/src/docs/getting-started.md', 'master'), 'getting-started.md 缺少发布态提示（master 未发布）')
+  check(has('es-plus-docs/src/docs/installation.md', '发布态') && has('es-plus-docs/src/docs/installation.md', 'master'), 'installation.md 缺少发布态提示（master 未发布）')
   check(has('es-plus-docs/public/md/guide/getting-started.md', '发布态'), 'getting-started llms 镜像缺发布态提示（运行 npm run llms:gen）')
 }
 // 工具面：精确句式（不再用「README 里出现过 23」这种宽松匹配——正文任何一处 23 都能骗过它）。
@@ -265,9 +265,9 @@ for (const [bannerRel, appRel] of BANNERS) {
   check(existsSync(join(ROOT, appRel)) && read(appRel).includes('ReleaseBanner'), `${appRel} 未挂载 ReleaseBanner`)
   if (isReleased) {
     check(has(bannerRel, 'versionLine') && has(bannerRel, '已发布'), `${bannerRel} 未从 release-state 生成已发布提示`)
-    check(!has(bannerRel, 'main 未发布') && !has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 不应再出现「main 未发布 / 尚未随 npm 发布」`)
+    check(!has(bannerRel, 'master 未发布') && !has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 不应再出现「master 未发布 / 尚未随 npm 发布」`)
   } else {
-    check(has(bannerRel, 'main 未发布') && has(bannerRel, 'versionLine'), `${bannerRel} 未从 release-state 生成 main 未发布提示`)
+    check(has(bannerRel, 'master 未发布') && has(bannerRel, 'versionLine'), `${bannerRel} 未从 release-state 生成 master 未发布提示`)
     check(has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 未说明未发布能力`)
   }
 }

@@ -74,7 +74,7 @@ export default defineComponent({
       required: true,
     },
     parentSlots: {
-      type: Object as () => Record<string, (...args: any[]) => any>,
+      type: Object as () => Record<string, ((...args: any[]) => any) | undefined>,
       default: () => ({}),
     },
   },
@@ -151,7 +151,7 @@ export default defineComponent({
       const parentSlots = props.parentSlots || {}
       const usedByRenderMap = new Set(renderSlotMap.value.keys())
       for (const [name, fn] of Object.entries(parentSlots)) {
-        if (name !== 'default' && !usedByRenderMap.has(name)) result[name] = fn
+        if (name !== 'default' && !usedByRenderMap.has(name) && typeof fn === 'function') result[name] = fn
       }
       return result
     })

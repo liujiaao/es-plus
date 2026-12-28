@@ -275,10 +275,10 @@ The default `full` profile exposes **23 tools**. With `ESPLUS_MCP_PROFILE=front-
 | `ingest_schema` | Draft a config from OpenAPI / JSON Schema / sample JSON / TS interface / SQL DDL (deterministic, a head start you then edit) | ✅ |
 | `refine_config` | One round of refinement on a pinned config: validate `revised` + return a structured diff | ✅ |
 | `validate_intent` | **Pre-flight judge** — capability report (accepted / degraded / unsupported / missing) plus per-field issues (surface membership, duplicate props, missing formtype, labels absent from the spec) | ✅ |
-| `coverage_report` | **Coverage classification** — per page of a structured inventory: L1 direct emit / L2 direct emit + extension points / L3 host code, derived from the P9 capability ledger | ✅ |
+| `coverage_report` | **Coverage classification** — per page of a structured inventory: L1 direct emit / L2 direct emit + extension points / L3 host code, derived from the P9 capability ledger; optional `spec` validates `evidence[].quote` verbatim | ✅ |
 | `read_page` | **Read-back loop** — losslessly recover the generator input from a previously generated page (`__esPlusSource`) and mechanically project it into `surfaces` the front door accepts; `lossy[]` names every place the artifact differs from that input | ✅ |
 | `patch_config` | **P2-1 patch@1** — apply an es-plus.patch@1 JSON-Patch subset (add/remove/replace/test; stale-base/no-change; `$id` rename) to a StructuredCrudConfig; returns the new config / diff, **never writes files** | ✅ |
-| `verify_artifact` | **P2-2 deterministic verifier** (judge only, never writes): file shape / safe relative paths / target·mode / `.vue` structure / `compileLog` error signatures; returns JSON `{ passed, checks, failures }`; referenced by the envelope `host` block and `next[]` | ✅ |
+| `verify_artifact` | **P2-2 deterministic verifier** (judge only, never writes): file shape / safe relative paths / target·mode / `.vue` structure / `compileLog` error signatures; returns `{ passed, checks, failures, summary }` with `summary.compile` = skipped/clean/error; use CLI `es-plus verify` for real build evidence | ✅ |
 | `esplus_claim` | **handoff@1 host claim** — claim a host region (preserved on regeneration) or declare a managed-region takeover (later regeneration conflicts) | ✅ |
 | `esplus_eject` | **handoff@1 eject** — after ejection, base regeneration returns an `ejected` conflict and never overwrites | ✅ |
 | `list_form_types` | List the 16 shared `formtype` values and their renderers | ✅ |
@@ -321,7 +321,7 @@ For `scene: 'crud'`, pass `handoff: true` to inject a `toolbar` host region and 
 |--------|------------|---------|
 | `crud-page` | `description`, `target?`, `mode?` | Full CRUD page system prompt with es-plus best practices |
 | `form-config` | `description`, `target?` | Generate only a `formItemList` JSON array |
-| `spec-to-surfaces` | `spec`, `target?`, `mode?` | Turn a PRD / user story / wireframe transcription into `generate_crud` `surfaces` (the first mile) |
+| `spec-to-surfaces` | `spec`, `target?`, `mode?`, `scope?` | Turn a PRD / user story / wireframe transcription into `generate_crud` `surfaces`, or an `es-plus.spec@1` multi-page inventory with source evidence (the first mile) |
 
 ## Local Development
 

@@ -199,6 +199,22 @@ expectNumber({
   ],
 })
 
+// mcp-server 文档的架构图也写工具数；组合页必须指向 generate_composition。
+{
+  const doc = read('es-plus-docs/src/docs/mcp-server.md')
+  const m = /Tools \((\d+)\)/.exec(doc)
+  if (!m) {
+    fail('es-plus-docs/src/docs/mcp-server.md：找不到架构图的「Tools (N)」锚点')
+  } else if (Number(m[1]) !== fullTools.length) {
+    fail(
+      `es-plus-docs/src/docs/mcp-server.md：架构图写 Tools (${m[1]})，tools-list.snapshot.json 的 full 是 ${fullTools.length}`,
+    )
+  }
+  if (/组合页声明式[^\n]*generate_crud_from_config/.test(doc)) {
+    fail('es-plus-docs/src/docs/mcp-server.md：组合页 B 层仍指向 generate_crud_from_config（应为 generate_composition）')
+  }
+}
+
 // ── 断言 2：tools/list 体积（允许 ±2 KB 的四舍五入写法）─────────────────
 {
   const src = read('README.md')

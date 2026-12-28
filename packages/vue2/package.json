@@ -105,6 +105,7 @@
     "vite-plugin-dts": "^3.7.0",
     "vitest": "^1.2.0",
     "vue": "^2.7.16",
+    "vue-server-renderer": "2.7.16",
     "vue-template-compiler": "^2.7.16",
     "vue-tsc": "^3.3.1"
   }

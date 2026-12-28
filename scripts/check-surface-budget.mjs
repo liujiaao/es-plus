@@ -46,7 +46,8 @@ const BUDGETS = {
     // handoff/base 入参，实测 26.3 KB → 按实测重定线 26 → 27（余量 ~0.7 KB；棘轮照旧只许降）。
     // 2026-12（P1-4b-2c）：generate_composition @4（kind/component/slot/layout/guard）入参与描述
     // 实测 29.1 KB → 按实测重定线 27 → 30（余量 ~0.9 KB；棘轮照旧只许降；最大单工具 9.7 KB）。
-    total: 30,
+    // 2026-12（W3）：coverage_report/spec + evidence 契约增长 → 实测 30.1 KB，预算 31。
+    total: 31,
     // 单工具上限：当前最大的是 generate_composition 9.7 KB（它同时是前门的「怎么接线」手册）。
     perTool: 10,
   },
@@ -91,7 +92,10 @@ const BUDGETS = {
     // 工具是 front-door 公开面，nodeShape/wireShape/compositionShape 与描述实测增长约 2.3 KB（front-door
     // 26.8 → 29.1、full 351.3 → 353.7；最大单工具 generate_composition 9.7 KB）。
     // 按实测重定线：front-door 27 → 30、full 352 → 355（余量 ~0.9 / ~1.3 KB；棘轮照旧只许降）。
-    total: 355,
+    // 2026-12（W3）：coverage_report 增加可选 spec + page evidence（与 es-plus.spec@1 对齐），
+    // verify_artifact 描述增加 compile 状态；实测 front-door 30.1 / full 355.5。
+    // 这是有意的契约增长（仍保持 23/17 工具面与 <40 KB 产品口径），预算随实测 +1 KB。
+    total: 356,
     perTool: 136, // 当前最大 generate_crud ≈132 KB（UTF-8 字节，shared 权威文案三面各内联一次）；front-door 最大 generate_composition ≈9.7 KB
   },
 }

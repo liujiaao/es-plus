@@ -5,7 +5,7 @@
       <h1 data-testid="capabilities-title">{{ meta.title }}</h1>
       <p class="cp-lead">{{ meta.lead }}</p>
       <p class="cp-meta">
-        更新于 {{ meta.updatedAt }} · 单源 <code>docs/product/capability-map.json</code> · 能力状态以 main 源码与仓库证据为准
+        更新于 {{ meta.updatedAt }} · 单源 <code>docs/product/capability-map.json</code> · 能力状态以 master 源码与仓库证据为准
       </p>
       <div class="cp-summary" data-testid="cap-summary">
         <span
@@ -186,6 +186,80 @@
       </div>
     </div>
 
+    <section class="cp-ledger" data-testid="cap-ledger" aria-labelledby="cp-ledger-title">
+      <div class="cp-ledger-head">
+        <span class="cp-eyebrow">MCP 同源</span>
+        <h2 id="cp-ledger-title">AI 意图键台账</h2>
+        <p>
+          与 MCP 资源 <code>esplus://capabilities</code> 共用 <code>capabilityLedger()</code>；由脚本生成，禁止手改。
+          生成前先看 accepted / required；生成后由 <code>validate_intent</code> 逐键判定 accepted / degraded / unsupported / missing。
+        </p>
+      </div>
+      <div class="cp-ledger-scenes">
+        <article v-for="scene in ledger.scenes" :key="scene.scene" class="cp-ledger-scene">
+          <h3>{{ scene.scene }} <small>{{ scene.artifacts.join(' / ') }}</small></h3>
+          <p><strong>required</strong> <code v-for="k in scene.required" :key="k">{{ k }}</code></p>
+          <p><strong>accepted</strong> <code v-for="k in scene.accepted" :key="k">{{ k }}</code></p>
+          <p class="cp-ledger-meta">
+            targets: {{ scene.targets.join(' / ') }} · modes:
+            {{ scene.modes.map((m) => m ?? '—').join(' / ') }}
+          </p>
+        </article>
+      </div>
+      <div class="cp-ledger-grid">
+        <div>
+          <h3>CRUD 键落位（schema / sfc）</h3>
+          <div class="cp-ledger-table-wrap">
+            <table>
+              <thead>
+                <tr><th>key</th><th>schema</th><th>sfc</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in ledger.crudKeys" :key="row.key">
+                  <td><code>{{ row.key }}</code></td>
+                  <td>{{ row.schema }}</td>
+                  <td>{{ row.sfc }}</td>
+                  <td>{{ row.reason ?? '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>无表分支</h3>
+          <p><strong>accepted</strong> <code v-for="k in ledger.crudWithoutTable.accepted" :key="k">{{ k }}</code></p>
+          <p><strong>degraded</strong> <code v-for="k in ledger.crudWithoutTable.degraded" :key="k">{{ k }}</code></p>
+          <p class="cp-ledger-meta">
+            carriers:
+            <code v-for="c in ledger.crudWithoutTable.carriers" :key="c.key">{{ c.key }} ({{ c.when }})</code>
+          </p>
+        </div>
+      </div>
+      <details class="cp-ledger-matrix">
+        <summary>target × key 能力矩阵（{{ ledger.targetMatrix.length }} 项）</summary>
+        <div class="cp-ledger-table-wrap">
+          <table>
+            <thead>
+              <tr><th>key</th><th>vue3</th><th>vue2</th><th>antdv</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in ledger.targetMatrix" :key="row.key">
+                <td><code>{{ row.key }}</code></td>
+                <td
+                  v-for="t in ['vue3', 'vue2', 'antdv']"
+                  :key="t"
+                  :class="'cp-level--' + (row.targets[t]?.level ?? 'none')"
+                  :title="row.targets[t]?.note ?? ''"
+                >
+                  {{ row.targets[t]?.level ?? '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
     <footer class="cp-foot">
       <p>
         证据口径：{{ meta.evidenceLegend }} 本页由单源 <code>docs/product/capability-map.json</code> 驱动；
@@ -205,6 +279,7 @@
 import { computed, ref } from 'vue'
 import { PAGE_META, usePageMeta } from '@/utils/page-meta'
 import CAPABILITY_MAP from '@/data/generated/capability-map.js'
+import CAPABILITY_LEDGER from '@/data/generated/capability-ledger.js'
 
 type CapabilityStatus = 'verified' | 'partial' | 'roadmap' | 'not-supported'
 
@@ -248,6 +323,39 @@ const data = CAPABILITY_MAP as {
 }
 
 const { meta, domains, statuses, rows } = data
+
+interface CapabilityLedgerScene {
+  scene: string
+  artifacts: string[]
+  targets: string[]
+  modes: Array<string | null>
+  required: string[]
+  accepted: string[]
+}
+
+interface CapabilityLedgerKey {
+  key: string
+  schema: string
+  sfc: string
+  reason?: string
+}
+
+interface CapabilityLedgerMatrixRow {
+  key: string
+  targets: Record<string, { level: string; note: string }>
+}
+
+const ledger = CAPABILITY_LEDGER as {
+  contract: string
+  scenes: CapabilityLedgerScene[]
+  crudKeys: CapabilityLedgerKey[]
+  crudWithoutTable: {
+    accepted: string[]
+    degraded: string[]
+    carriers: Array<{ key: string; when: string }>
+  }
+  targetMatrix: CapabilityLedgerMatrixRow[]
+}
 
 const query = ref('')
 // M-05：首屏默认显示全部 37 项（不按首个域预筛）；域/状态筛选由用户主动触发。
@@ -881,6 +989,113 @@ usePageMeta(
 
 .cp-foot-links a:hover {
   text-decoration: underline;
+}
+
+.cp-ledger {
+  margin: var(--es-space-6) 0;
+  padding: var(--es-space-5);
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-lg);
+  background: var(--es-bg-subtle);
+}
+
+.cp-ledger-head h2 {
+  margin: 0 0 var(--es-space-2);
+}
+
+.cp-ledger-head p {
+  color: var(--es-text-secondary);
+  line-height: 1.7;
+}
+
+.cp-ledger-scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--es-space-3);
+  margin: var(--es-space-4) 0;
+}
+
+.cp-ledger-scene {
+  padding: var(--es-space-3);
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+  background: var(--es-bg);
+}
+
+.cp-ledger-scene h3 {
+  margin: 0 0 var(--es-space-2);
+  font-size: var(--es-text-base);
+}
+
+.cp-ledger-scene small,
+.cp-ledger-meta {
+  color: var(--es-text-secondary);
+  font-weight: 400;
+}
+
+.cp-ledger-scene code,
+.cp-ledger-grid code {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--es-code-bg);
+  font-size: var(--es-text-xs);
+}
+
+.cp-ledger-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: var(--es-space-4);
+  margin-top: var(--es-space-4);
+}
+
+.cp-ledger-grid h3,
+.cp-ledger-matrix summary {
+  margin: 0 0 var(--es-space-2);
+  font-size: var(--es-text-base);
+}
+
+.cp-ledger-table-wrap {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--es-border);
+  border-radius: var(--es-radius-md);
+}
+
+.cp-ledger table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--es-text-sm);
+}
+
+.cp-ledger th,
+.cp-ledger td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--es-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.cp-ledger thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--es-bg);
+}
+
+.cp-ledger-matrix {
+  margin-top: var(--es-space-4);
+}
+
+.cp-level--full { color: var(--es-success-text); }
+.cp-level--partial { color: var(--es-warning-text); }
+.cp-level--none { color: var(--es-danger-text); }
+
+@media (max-width: 760px) {
+  .cp-ledger-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {

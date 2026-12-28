@@ -216,6 +216,8 @@ export type {
   ApiParams,
   FormType,
   FormItemOption,
+  FormItemOptionOf,
+  EsFormModel,
   FormDataOption,
   BtnConfig,
   LayoutFormProps,

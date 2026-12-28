@@ -21,7 +21,7 @@
 ```
 [@es-plus] `useDialog()` 只能在浏览器端调用：服务端渲染（SSR）时没有 document。
   · 把它放进 `onMounted()`、生命周期钩子之外的用户事件（click 等），或者只在客户端组件里调用；
-  · SSR 页面可以正常渲染 EsForm / EsTable（纯声明式），但**弹窗是客户端能力**；
+  · 声明式 EsForm / EsTable 通常可在 SSR 渲染（取决于 UI 库自身 SSR 支持），但**弹窗是客户端能力**；
 ```
 
 正确写法：

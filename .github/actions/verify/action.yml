@@ -1,0 +1,61 @@
+name: "ES-Plus verify"
+description: "Run @es-plus/cli verify on an artifact envelope; optionally execute explicit build/typecheck commands and write es-plus.evidence@1."
+inputs:
+  envelope:
+    description: "Path to the artifact envelope JSON (generate tool structuredContent or raw envelope)"
+    required: true
+  build-command:
+    description: "Explicit build command (for example: npm run build). Empty = structural verify only."
+    required: false
+    default: ""
+  typecheck-command:
+    description: "Explicit typecheck command (for example: npm run typecheck). Empty = skip."
+    required: false
+    default: ""
+  materialize:
+    description: "Directory to materialize envelope files into. Empty = .esplus/verify/<fingerprint>."
+    required: false
+    default: ""
+  out:
+    description: "Evidence report output path (relative to working-directory)."
+    required: false
+    default: "esplus-verify.json"
+  working-directory:
+    description: "Host project directory."
+    required: false
+    default: "."
+  cli:
+    description: "CLI package spec passed to npx (for example: @es-plus/cli@latest)."
+    required: false
+    default: "@es-plus/cli@latest"
+outputs:
+  report:
+    description: "Evidence report path"
+    value: ${{ steps.verify.outputs.report }}
+runs:
+  using: "composite"
+  steps:
+    - id: verify
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ESPLUS_VERIFY_ENVELOPE: ${{ inputs.envelope }}
+        ESPLUS_VERIFY_BUILD_COMMAND: ${{ inputs.build-command }}
+        ESPLUS_VERIFY_TYPECHECK_COMMAND: ${{ inputs.typecheck-command }}
+        ESPLUS_VERIFY_MATERIALIZE: ${{ inputs.materialize }}
+        ESPLUS_VERIFY_OUT: ${{ inputs.out }}
+        ESPLUS_VERIFY_CLI: ${{ inputs.cli }}
+      run: |
+        set -euo pipefail
+        args=(verify "$ESPLUS_VERIFY_ENVELOPE" --out "$ESPLUS_VERIFY_OUT" --json)
+        if [ -n "$ESPLUS_VERIFY_MATERIALIZE" ]; then
+          args+=(--materialize "$ESPLUS_VERIFY_MATERIALIZE")
+        fi
+        if [ -n "$ESPLUS_VERIFY_BUILD_COMMAND" ]; then
+          args+=(--build-command "$ESPLUS_VERIFY_BUILD_COMMAND")
+        fi
+        if [ -n "$ESPLUS_VERIFY_TYPECHECK_COMMAND" ]; then
+          args+=(--typecheck-command "$ESPLUS_VERIFY_TYPECHECK_COMMAND")
+        fi
+        npx -y "$ESPLUS_VERIFY_CLI" "${args[@]}"
+        echo "report=$ESPLUS_VERIFY_OUT" >> "$GITHUB_OUTPUT"

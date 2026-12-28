@@ -426,6 +426,27 @@ export interface FormItemOption {
   [key: string]: unknown
 }
 
+/**
+ * `FormItemOption` 的 formtype 判别辅助（增量类型，不改变运行时契约）。
+ *
+ * 现有 `FormItemOption` 保留宽松字段以兼容大量手写配置；需要更强校验时用本类型：
+ * ```ts
+ * const item: FormItemOptionOf<'Select', { options: unknown[] }> = {
+ *   prop: 'status', label: '状态', formtype: 'Select', attrs: { options: [] },
+ * }
+ * ```
+ */
+export type FormItemOptionOf<
+  T extends FormType,
+  Attrs extends Record<string, unknown> = Record<string, unknown>,
+> = Omit<FormItemOption, 'formtype' | 'attrs'> & {
+  formtype: T
+  attrs?: Attrs
+}
+
+/** 表单模型别名（只提供命名便利；模型就是页面里的数据对象）。 */
+export type EsFormModel<T extends object = Record<string, unknown>> = T
+
 // ============================================================================
 // 按钮配置类型
 // ============================================================================

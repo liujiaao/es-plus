@@ -234,7 +234,7 @@ JSON Schema 是发给外部工具/编辑器用的**投影**，不是第二份事
 | 层 | 形态 | 谁来写 | 例子 |
 | --- | --- | --- | --- |
 | **A · 前门声明式** | 纯数据配置，`generate_scene` 一步可达 | **AI 生成** | CRUD 页、查询表单、表格、弹窗 |
-| **B · 组合页声明式** | 仍是数据，但前门刻意不收，走 `generate_crud_from_config` | AI 生成 + 一次组装 | 多片段拼页、自定义区块顺序 |
+| **B · 组合页声明式** | 仍是数据；前门通过 `generate_composition` 组装 | AI 生成 + 一次组装 | 多片段拼页、自定义区块顺序 |
 | **C · 逃生舱** | 函数值 / 源码串（`render`、`escapeHatch`） | **人工**（AI 只给骨架） | 单元格自定义渲染、特殊按钮行为 |
 | **D · 非生成目标** | 宿主编排 / 组件命令式 API | **人工** | 图表库、复杂上传、权限编排、跨页联动 |
 
@@ -264,7 +264,7 @@ C、D 两层不是「还没支持」，而是**有意不收进生成面**：它�
 4. **确实要新能力 → 提 issue 做成 A/B 层**：让它是**数据**，而不是让用户手里多一段代码。
 
 > 实时的能力矩阵（场景 × 能力、前门可达性）由源码生成：
-> `docs/ai/ai-capability-matrix.json`（禁止手改），本站「AI 工具链」页展示的就是它。
+> `docs/ai/ai-capability-matrix.json`（禁止手改），本站 `/capabilities` 页的「AI 意图键台账」区展示的就是它。
 
 ## Prompt 的 role 限制（A35）
 
@@ -365,10 +365,10 @@ mcp-server-es-plus --help        # 用法说明
 | `ingest_schema` | OpenAPI / JSON Schema / 示例 JSON / TS 接口 / SQL DDL → 草拟配置 | ✅ |
 | `refine_config` | 对已 pin 的配置做一轮精修：校验 + 结构化 diff | ✅ |
 | `validate_intent` | **生成前校验**：能力报告（accepted/degraded/unsupported/missing）+ 逐字段问题（面归属、重复 prop、缺 formtype、label 不在规格里） | ✅ |
-| `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码 | ✅ |
+| `coverage_report` | **覆盖分级**：按 P9 能力台账给规格清单逐页判定 L1 直出 / L2 直出+扩展点 / L3 需宿主代码；可选 `spec` 校验 `evidence[].quote` 逐字来自原文 | ✅ |
 | `read_page` | **回读闭环**：从上一轮生成物无损读回出处（`__esPlusSource`），并机械投影出可直接喂前门的 `surfaces`；`lossy[]` 逐条说明输入与产物的差异；传 `ir:true` 另返回 `CrudPageIR`（`es-plus.crud@4`，与 `crudIrFromConfig` 同源；组合页无单页 IR） | ✅ |
 | `patch_config` | **P2-1 patch@1**：对 `StructuredCrudConfig` 打 JSON-Patch 子集（`add/remove/replace/test`、`stale-base`/`no-change`、`$id` rename）；返回新 config / diff，**不写盘** | ✅ |
-| `verify_artifact` | **P2-2 确定性校验**（只判不改）：文件形状 / 安全相对路径 / target·mode / `.vue` 结构 / `compileLog` 错误特征；返回 JSON `{ passed, checks, failures }`；生成信封的 `host` 块与 `next[]` 指向它 | ✅ |
+| `verify_artifact` | **P2-2 确定性校验**（只判不改）：文件形状 / 安全相对路径 / target·mode / `.vue` 结构 / `compileLog` 错误特征；返回 `{ passed, checks, failures, summary }`，`summary.compile` 区分 skipped/clean/error；真实构建证据用 CLI `es-plus verify` | ✅ |
 | `esplus_claim` | **handoff@1 宿主区认领**：认领 host 区（重生成保留）或声明 managed 区接管（后续重生成冲突） | ✅ |
 | `esplus_eject` | **handoff@1 整页接管**：eject 后以该页为 base 重生成返回 `ejected` 冲突，不覆盖 | ✅ |
 | `list_form_types` | 列出全部 `formtype` 及其渲染器 | ✅ |
@@ -801,7 +801,7 @@ AI 工具可以主动读取以下资源来获取上下文信息（共 **10 类**
 |-----------|------|------|
 | `crud-page` | `description: string`、`target?: vue3\|vue2\|antdv`、`mode?: schema\|sfc` | 包含 es-plus 最佳实践的 CRUD 页面生成系统提示 |
 | `form-config` | `description: string`、`target?: vue3\|vue2\|antdv` | 仅生成 `formItemList` JSON 配置的系统提示 |
-| `spec-to-surfaces` | `spec: string`、`target?: vue3\|vue2\|antdv`、`mode?: schema\|sfc` | 把 PRD / 用户故事 / 线框转写变成 `generate_crud` 的 `surfaces` 意图表（「第一公里」） |
+| `spec-to-surfaces` | `spec: string`、`target?: vue3\|vue2\|antdv`、`mode?: schema\|sfc`、`scope?: page\|inventory` | 把 PRD / 用户故事 / 线框转写变成 `generate_crud` 的 `surfaces` 意图表，或 `es-plus.spec@1` 多页 inventory（带 source evidence；「第一公里」） |
 
 ## 使用场景与示例
 
@@ -879,7 +879,7 @@ AI：[读取 esplus://schemas/form-item 了解字段结构]
 │              @es-plus/mcp-server                    │
 │                                                    │
 │  ┌─────────────────┐  ┌──────────────┐  ┌──────────┐  │
-│  │  Tools (22)     │  │Resources (10 类)│  │Prompts(3)│  │
+│  │  Tools (23)     │  │Resources (10 类)│  │Prompts(3)│  │
 │  │ 前门 + 单面片段  │  │ JSON Schema  │  │ 系统提示 │  │
 │  │ + 确定性支撑     │  │ TS 类型定义  │  │ 最佳实践 │  │
 │  │                 │  │ 预设示例     │  │          │  │

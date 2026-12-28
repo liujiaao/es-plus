@@ -11,7 +11,7 @@
 
 | 能力 | SSR 可用 | 说明 |
 | --- | --- | --- |
-| `EsForm` / `EsTable` 等**声明式**组件 | ✅ | 纯渲染，不依赖 `window`/`document`；水合后交互正常 |
+| `EsForm` / `EsTable` 等**声明式**组件 | ⚠️ | 组件自身不依赖 `window`/`document`；但 Ant Design Vue 4 的 CSS-in-JS 组件在无 window/document 的 Node 环境里会由上游库抛错（实测），SSR 前请按上游版本验证 |
 | `useDialog()` / `useMessage()` 等**命令式** API | ❌ | 需要 `document` 创建容器并挂到 `body`，只能在客户端调用 |
 
 命令式 API 若在 SSR 期被调用，会抛出**可操作的错误**（而不是裸 `ReferenceError`）：
@@ -19,7 +19,7 @@
 ```
 [@es-plus] `useDialog()` 只能在浏览器端调用：服务端渲染（SSR）时没有 document。
   · 把它放进 `onMounted()`、生命周期钩子之外的用户事件（click 等），或者只在客户端组件里调用；
-  · SSR 页面可以正常渲染 EsForm / EsTable（纯声明式），但**弹窗是客户端能力**；
+  · 声明式 EsForm / EsTable 通常可在 SSR 渲染（取决于 UI 库自身 SSR 支持），但**弹窗是客户端能力**；
 ```
 
 正确写法：

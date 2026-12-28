@@ -6,8 +6,10 @@ import { createCommand } from "./commands/create.js";
 import { validateCommand } from "./commands/validate.js";
 import { scaffoldCommand } from "./commands/scaffold.js";
 import { ingestCommand } from "./commands/ingest.js";
+import { intakeCommand } from "./commands/intake.js";
 import { irCommand } from "./commands/ir.js";
 import { patchCommand } from "./commands/patch.js";
+import { verifyCommand } from "./commands/verify.js";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8"));
 
@@ -20,8 +22,10 @@ program.addCommand(createCommand);
 program.addCommand(validateCommand);
 program.addCommand(scaffoldCommand);
 program.addCommand(ingestCommand);
+program.addCommand(intakeCommand);
 program.addCommand(irCommand);
 program.addCommand(patchCommand);
+program.addCommand(verifyCommand);
 
 // 顶层错误兜底：命令 action 为 async，未捕获的 rejection（写盘 EACCES/ENOSPC、
 // AI 调用抛错等）此前会以裸 Node 栈回溯冒泡，甚至因异步而以退出码 0 结束。

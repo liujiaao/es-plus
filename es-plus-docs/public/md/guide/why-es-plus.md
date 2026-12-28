@@ -9,7 +9,7 @@ type: 'guide'
 
 > 一句话总结：**ES-Plus 把「查询—表格—弹窗—动作」这条中后台最高频的链路抽象成一份 JSON Schema：把同一页面里 115 行模板与事件胶水代码压到 27 行配置（−76.5%）；用自由组合（`composition@4` + `useComposition`）承载多区块页面；让 AI 只写配置/意图，由确定性生成器产出可运行、可审、可改、可验证的页面。同一份配置 / 同一 `pageSchema` 可在 Vue 3 + Element Plus、Vue 3 + Ant Design Vue、Vue 2 + Element UI 三端运行——wrapper、事件与可用能力按端适配，视觉随组件库。**
 >
-> **发布态（2026-12-21）**：**已发布**。本文档对应 `main` 分支；2026-12-21 发布的 2.1.1 批次为 `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；其余包保持 2.1.0 系列：`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0。文中所述自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源随 2.1.1 批次发布。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-21-已发布) 与 [安装页](/guide/installation)。
+> **发布态（2026-12-21）**：**已发布**。本文档对应 `master` 分支；2026-12-21 发布的 2.1.1 批次为 `@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；其余包保持 2.1.0 系列：`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0、`create-es-plus` 0.2.0。文中所述自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）已随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型与 `FormItemOption` core 单源随 2.1.1 批次发布。安装与核对请看 [§7.7 发布态](#7-7-发布态-2026-12-21-已发布) 与 [安装页](/guide/installation)。
 
 ---
 
@@ -575,15 +575,15 @@ const page = useComposition({
 | `artifact@3` | 整页 / 片段产物信封：`fingerprint` 用 SHA-256（64 hex），纳入 `regionHashes`；`generator` 记录 version + 7 个契约 | 指纹是**内容身份**，不是防篡改签名；`host` / `capability` / `generator` 不参与指纹；不证明可编译或运行正确。**组合 `@4` 信封的指纹是 16 位 FNV**（其节点信封仍是 artifact@3），不要笼统说「所有产物都是 SHA-256」 |
 | `patch@1` | 对 `StructuredCrudConfig` 应用 `add` / `remove` / `replace` / `test` 的 JSON-Patch 子集（path 限 `/config/...`）；返回 `status`（`applied` / `no-change` / `rejected`）、`baseHash` / `nextHash`、`regionHashes`、`changedRegions`、`fieldDiff`（含 `renamed`） | 只改配置、只返回新配置与 diff，**不写盘**；`stale-base` 表示 baseHash 不匹配；rename 依赖字段唯一 `$id`，无 `$id` 只能表现为 remove + add；**不适用于组合页 / 源码**。同一引擎用于 MCP `patch_config` 与 CLI `es-plus patch` |
 | `host-protocol@1` | 成功信封带 `host` 块：`state` / `states` / `ownership` / `preflight` / `runtime` / `preview` / `verify` / `next` / `budget`；状态机 `draft → validated → generated → read / patched → verified` | 是协议与纯函数，不是服务端强制；`next[]` 是建议不是自动执行 |
-| `verify_artifact` | 确定性校验（只判不改）：文件形状、唯一且安全的相对路径、`target` / `mode`、`.vue` 的 `<template>` / `<script>` 结构、`compileLog` 错误特征；返回 `esplus.verify@1` | **不编译、不执行、不读盘、不调模型**；`compileLog` 由宿主提供；不证明运行时行为或业务正确 |
+| `verify_artifact` | 确定性校验（只判不改）：文件形状、唯一且安全的相对路径、`target` / `mode`、`.vue` 的 `<template>` / `<script>` 结构、`compileLog` 错误特征；返回 `esplus.verify@1`，`summary.compile` 为 skipped/clean/error | **不编译、不执行、不读盘、不调模型**；`compileLog` 由宿主提供；不证明运行时行为或业务正确。**真实构建证据由 CLI `es-plus verify` 产出 `es-plus.evidence@1`**（显式 build/typecheck 命令 + 日志哈希 + 退出码） |
 | `handoff@1` | 把**整页 CRUD** 页面文件拆成 managed 区与 host 区；宿主改 host 区在重生成时逐字节保留；`esplus_claim` 认领区域，`esplus_eject` 接管整页；重生成遇 `region-modified` / `ejected` / `region-claimed` 拒绝覆盖 | **仅支持 `scene: 'crud'` 的页面（SFC / schema）**；组合页没有 handoff base——对组合页调 `esplus_claim` / `esplus_eject` 会返回 `[no-handoff-meta]`；没有 handoff 元数据的旧产物 / 手写页同理；组合页的接管是 `read_page` → 改 plan → 重生成，或直接维护源码 |
 | debug 三视图 | `useComposition({ debug: true })` 的 `resolution` / `wiring` / `dispatches` | 仅 `debug: true` 时存在；生成器产出的 `Page.vue` 默认不传 `debug`；Vue 2 生成页没有 debug 快照 |
 
 > 换句话说：**`verify_artifact` 判的是「产物形状与结构像不像一个能合入的产物」，不是「它跑起来业务对不对」**。它和 e2e、eval 是互补的三层，谁也替代不了谁。
 
-### 5.7 类型系统：44 个跨渲染器契约类型
+### 5.7 类型系统：46 个跨渲染器契约类型
 
-从 `@es-plus/core` 可导入 44 个跨渲染器契约类型（`PUBLIC_CONTRACT_TYPES`，由 `check:doc-numbers` 对账），覆盖表单、表格、弹窗、请求、vxe 配置与运行时实例；常用核心类型包括 `FormItemOption`、`TableColumn`、`TableOptions`、`DialogOptions`、`BtnConfig`、`EsFormInstance`、`EsTableInstance`、`EsPlusOptions` 等。同一份 `columns` 数组在 Vue 3 / Vue 2 / AntDV 项目里类型一致。
+从 `@es-plus/core` 可导入 46 个跨渲染器契约类型（`PUBLIC_CONTRACT_TYPES`，由 `check:doc-numbers` 对账），覆盖表单、表格、弹窗、请求、vxe 配置与运行时实例；常用核心类型包括 `FormItemOption`、`TableColumn`、`TableOptions`、`DialogOptions`、`BtnConfig`、`EsFormInstance`、`EsTableInstance`、`EsPlusOptions` 等。同一份 `columns` 数组在 Vue 3 / Vue 2 / AntDV 项目里类型一致。
 
 ---
 
@@ -744,7 +744,7 @@ matrix:
 
 | 项 | 当前事实 |
 |---|---|
-| 发布通道 | `main` 分支；npm latest 已与本次发布对齐 |
+| 发布通道 | `master` 分支；npm latest 已与本次发布对齐 |
 | published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.1、`@es-plus/vue2` 1.7.1、`@es-plus/adapter-antdv` 1.7.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
 | published 工具面 | **23 个工具 / 17 个前门**（`npx @es-plus/mcp-server` 装到的是这一版） |
 | pending changesets | **0**（2026-12-21 发布后） |

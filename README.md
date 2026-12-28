@@ -4,7 +4,7 @@
 
 中文 | [English](./README.en.md)
 
-> **发布态（2026-12-21）**：**已发布**。本 README 对应 `main` 分支；2.1.1 批次已发布 npm：`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 保持 2.1.0 系列。P1-7 图标按需注册（`registerAntdIcons`）、P1-5 英文 21/21、strict 类型收口与 `FormItemOption` core 单源随本批次发布；自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）仍随 2.1.0 系列发布（23 工具 / 17 前门；`npx @es-plus/mcp-server` 安装到 2.1.0）。发布说明见 [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md)、[RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) 与 [RELEASE.md](./RELEASE.md)。
+> **发布态（2026-12-21）**：**已发布**。本 README 对应 `master` 分支；2.1.1 批次已发布 npm：`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1；`@es-plus/shared` 2.1.0 / `@es-plus/mcp-server` 2.1.0 / `@es-plus/cli` 2.1.0 / `@es-plus/core` 1.6.0 / `create-es-plus` 0.2.0 保持 2.1.0 系列。P1-7 图标按需注册（`registerAntdIcons`）、P1-5 英文 21/21、strict 类型收口与 `FormItemOption` core 单源随本批次发布；自由组合、`patch@1`、`artifact@3`、`host-protocol@1`、`verify_artifact` 与 23 工具（17 前门）仍随 2.1.0 系列发布（23 工具 / 17 前门；`npx @es-plus/mcp-server` 安装到 2.1.0）。发布说明见 [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md)、[RELEASE-NOTES-2.1.0.md](./RELEASE-NOTES-2.1.0.md) 与 [RELEASE.md](./RELEASE.md)。
 
 [![@es-plus/vue3](https://img.shields.io/npm/v/%40es-plus%2Fvue3.svg?label=%40es-plus%2Fvue3)](https://www.npmjs.com/package/@es-plus/vue3)
 [![@es-plus/vue2](https://img.shields.io/npm/v/%40es-plus%2Fvue2.svg?label=%40es-plus%2Fvue2)](https://www.npmjs.com/package/@es-plus/vue2)
@@ -42,7 +42,8 @@
 
 ## SSR（服务端渲染）支持范围
 
-- ✅ **声明式组件**（`EsForm` / `EsTable` / `EsCrudPage` …）：可在 SSR 中渲染，水合后交互正常；
+- ✅ **声明式组件**（`EsForm` / `EsTable` / `EsCrudPage` …）：组件自身不依赖 `window`/`document`；vue3 的 EsDialog 有 D10 SSR 测试，vue2 的 EsDialog 有 `vue-server-renderer` 测试；
+- ⚠️ **antdv 的完整 SSR 取决于上游**：`@es-plus/adapter-antdv` 组件自身有隔离的 SSR 测试，但 Ant Design Vue 4 的 CSS-in-JS 组件在无 window/document 的 Node 环境里会由上游库抛错；SSR 前请按目标版本实测，或把相关区块放到客户端。
 - ❌ **命令式 API**（`useDialog()` 等）：需要 `document`，**仅客户端**。SSR 期调用会抛出带修法提示的
   明确错误，而不是裸 `ReferenceError`。
 
@@ -90,7 +91,7 @@ ES-Plus 把这件事反过来做：**让 LLM 只做它擅长的语义推理（�
 - **任意后端适配** — `configTableOut` 配置化映射 API 响应字段
 - **权限控制** — `permissionValue` 声明式按钮权限，无需 v-if
 - **国际化** — `labelKey` + 自定义翻译函数，兼容任意 i18n 方案
-- **TypeScript** — 完整类型定义 + 44 个跨渲染器契约类型（CI 强制三端同构导出，数量由 `check:readme` 校验）
+- **TypeScript** — 完整类型定义 + 46 个跨渲染器契约类型（CI 强制三端同构导出，数量由 `check:readme` 校验）
 - **自由组合** — `useComposition` / `composition@4`：多区块/自定义布局（stack/grid/tabs + component/slot + wires/guard），可生成也可手写；整页 CRUD 支持 handoff/eject 接管，组合页以 read_page(plan) + 重生成/人工接管
 - **可验证交付** — `artifact@3` / `patch@1` / `host-protocol@1` / `verify_artifact` / eval 与 claim 阶梯（发布态见上）
 - **AI 原生支持** — MCP Server（23 tools / 17 front-door）与 CLI：LLM 只写配置/意图，es-plus 负责约束校验 + 确定性编译 + 可验证交付；AI 案例画廊按 origin（AI 生成/冻结配置/手写）如实标注
