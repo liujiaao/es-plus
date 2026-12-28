@@ -141,7 +141,7 @@ node scripts/check-bundle-budget.mjs --verbose
 
 主站现在最大的一块是 `element-plus` 288.8 KB，而且**站点侧已经改不动它**：`@es-plus/*` 的组件自己 `import { ElTable } from 'element-plus'`，那部分体量由库的用法决定，不取决于站点怎么注册。要再往下走，只有两条路 —— 换渲染端（不现实），或者让库对组件内部依赖也做成可选（那是库的架构改动，不是站点的性能批次）。其次是入口 `index` 124.3 KB（2026-10-28 为 93.9）—— 其中包含随新增路由元数据、导航与 i18n 文案增长的部分，属于**站点侧**还能继续按需化的空间（下一步：把路由元数据 / 语言文案从入口拆成按需 chunk）。
 
-es-pc 从 638.5 降到 **479.5** 的最大一块是 **P1-7（2026-12-19 落地）**：`adapter-antdv/src/utils/icon.ts` 的 `import * as Icons`（789 个图标 / 181.4 KB gz）改为「默认注册 73 个仓库真实用到的图标 + 合法未注册名字走动态 `import()` 惰性兜底」；同时去掉 es-pc `manualChunks` 的 antd/icons barrel 入口（否则整包仍会被静态拉进首屏）。剩余 479.5 主要是 adapter 直接 import 的 antd 组件（约 331.5 的库侧底）与入口代码；离 400 仍差约 **79.5 KB**，下一步只能动 adapter 的 antd 依赖粒度（库侧架构改动）或继续拆入口。**发布口径**：P1-7 已在源码与本站（source adapter 构建）生效，并已随 **2.1.1 批次（2026-12-21）** 发布（2.2.0 准备中）；未注册但合法的 ADV 图标首次渲染会异步拉完整图标包（不会丢图标，但多一次请求），可用 `registerAntdIcons` 预注册避免。
+es-pc 从 638.5 降到 **479.5** 的最大一块是 **P1-7（2026-12-19 落地）**：`adapter-antdv/src/utils/icon.ts` 的 `import * as Icons`（789 个图标 / 181.4 KB gz）改为「默认注册 73 个仓库真实用到的图标 + 合法未注册名字走动态 `import()` 惰性兜底」；同时去掉 es-pc `manualChunks` 的 antd/icons barrel 入口（否则整包仍会被静态拉进首屏）。剩余 479.5 主要是 adapter 直接 import 的 antd 组件（约 331.5 的库侧底）与入口代码；离 400 仍差约 **79.5 KB**，下一步只能动 adapter 的 antd 依赖粒度（库侧架构改动）或继续拆入口。**发布口径**：P1-7 已在源码与本站（source adapter 构建）生效，并已随 **2.1.1 批次（2026-12-21）** 发布；2.2.0 已发布（2026-12-28）；未注册但合法的 ADV 图标首次渲染会异步拉完整图标包（不会丢图标，但多一次请求），可用 `registerAntdIcons` 预注册避免。
 
 es-eui 的 297.6 KB = `chunk-vendors` 229.2（Vue 2 + Element UI 的按需部分 + `@es-plus/vue2` 本体；vxe 跟路由懒加载、不在首屏）+ `app` 68.4（站点壳与页面；含 C 映射宿主 shim 约 +1.0–1.3；P1 后随首页/导航内容增长）。库侧没有下一个可拿的整块；`app` 侧还有空间（下一步：首页 / 导航拆块）。
 

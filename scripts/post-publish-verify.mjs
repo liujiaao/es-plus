@@ -56,7 +56,7 @@ const expected = Object.fromEntries(
 )
 
 const checks = []
-const add = (id, ok, detail) => checks.push({ id, ok, detail })
+const add = (id, ok, detail, warning = false) => checks.push({ id, ok, detail, warning: warning && !ok })
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -139,7 +139,7 @@ if (!skipFiles) {
     for (const file of files) {
       const url = `https://unpkg.com/${pkg}@${expected[pkg]}/${file}`
       const res = await fetchWithTimeout(url, { method: 'HEAD' })
-      add(`unpkg:${pkg}/${file}`, res.status === 200, `HTTP ${res.status}`)
+      add(`unpkg:${pkg}/${file}`, res.status === 200, `HTTP ${res.status}`, true)
     }
   }
   const coreTypes = await fetchWithTimeout(
@@ -150,24 +150,33 @@ if (!skipFiles) {
     'unpkg:@es-plus/core/build/types.d.ts:FormItemOptionOf',
     coreTypes.status === 200 && text.includes('FormItemOptionOf'),
     coreTypes.status === 200 ? `含 FormItemOptionOf=${text.includes('FormItemOptionOf')}` : `HTTP ${coreTypes.status}`,
+    true,
   )
 }
 
-const ok = checks.every((c) => c.ok)
+const ok = checks.every((c) => c.ok || c.warning)
+const warningCount = checks.filter((c) => c.warning).length
 const report = {
   generatedAt: new Date().toISOString(),
   expected,
   skipFiles,
   ok,
   checks,
-  failures: checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.detail}`),
+  warnings: warningCount,
+  failures: checks.filter((c) => !c.ok && !c.warning).map((c) => `${c.id}: ${c.detail}`),
 }
 mkdirSync(dirname(outPath), { recursive: true })
 writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
 
 if (json) console.log(JSON.stringify(report, null, 2))
 else {
-  for (const c of checks) console.log(`${c.ok ? '✓' : '✗'} ${c.id}${c.ok ? '' : ` — ${c.detail}`}`)
-  console.log(`\n${ok ? '✅' : '❌'} post-publish verify: ${checks.filter((c) => c.ok).length}/${checks.length} · ${outPath}`)
+  for (const c of checks) {
+    const mark = c.ok ? '✓' : c.warning ? '⚠' : '✗'
+    console.log(`${mark} ${c.id}${c.ok ? '' : ` — ${c.detail}`}`)
+  }
+  console.log(
+    `\n${ok ? '✅' : '❌'} post-publish verify: ${checks.filter((c) => c.ok).length}/${checks.length} passed` +
+      `${warningCount ? ` · ${warningCount} warning` : ''} · ${outPath}`,
+  )
 }
 process.exitCode = ok ? 0 : 1

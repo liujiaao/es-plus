@@ -1,6 +1,6 @@
 # ES-Plus 2.2.0 发布说明（2026-12-28）
 
-> **状态：发布准备中（master 未发布）**。本说明对应 `master` 分支的 2.2.0 版本提交；npm latest 仍为 2.1.1 批次。发布后回填 Publish run、npm 核对、tags、Deploy Docs 与 Live Gate 结果。版本与发布态的唯一真源是 [`docs/product/release-state.json`](./docs/product/release-state.json)，流程见 [`RELEASE.md`](./RELEASE.md)。
+> **状态：已发布（2026-12-28）**。npm 已于 2026-12-28 发布 2.2.0；Publish run **52238429636** success（7 包 + 7 个 per-package tag）。本说明对应 `master` 分支的 2.2.0 版本提交；发布后核对见下文，Deploy Docs / Live Gate 结果待回填。版本与发布态的唯一真源是 [`docs/product/release-state.json`](./docs/product/release-state.json)，流程见 [`RELEASE.md`](./RELEASE.md)。
 
 ## 版本表（2026-12-28）
 
@@ -71,7 +71,7 @@ npm install @es-plus/shared@2.2.0 @es-plus/mcp-server@2.2.0 @es-plus/cli@2.2.0 \
 - 公共类型新增是加法；`FormItemOptionOf` / `EsFormModel` 不替代既有 `FormItemOption` / 表单模型类型。
 - **antdv 完整 SSR 仍受 Ant Design Vue 4 CSS-in-JS 上游限制**：无 `window`/`document` 的 Node SSR 可能在上游库内抛错；仓库测试隔离验证了 `@es-plus/adapter-antdv` 自身，不宣称 antdv 全量 SSR 通过。
 - `es-plus.evidence@1` 的结果取决于宿主显式提供的 build/typecheck 命令与真实退出码；它不是“自动安装依赖”或“自动修复”工具。
-- **eval 读数未刷新**：`last-accuracy.json` 仍是 2026-12-16 的本地完整测量（`artifactSource=local` / `runId=null`）；发布前 `release:preflight --release` 要求新鲜 eval，当前会被硬拦。需恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`，或在发布前按流程处理。
+- **eval 读数未刷新**：`last-accuracy.json` 仍是 2026-12-16 的本地完整测量（`artifactSource=local` / `runId=null`）；发布前 `release:preflight --release` 要求新鲜 eval，发布时该强校验未通过，**按负责人明确指示先执行 npm 发布**（与 2.1.1 批次处理一致）。需恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`；不得手改测量产物，也不得把旧读数表述为当前实测。
 - **EdgeOne 规范域停更（外部）**：2.1.1 批次发布的 Live Gate 已有 issue #10；2.2.0 发布后需重建 EdgeOne 并重跑 Live Gate。Pages 与 npm 是两个独立核对面。
 - 发布后仍需更新 MCP 官方 Registry 的 `server.json`（`@es-plus/mcp-server` 2.2.0；`mcp-publisher` 人工执行）。
 
@@ -93,6 +93,13 @@ npm run check:consistency
 
 另需核对：Publish run success；8 个包的 registry latest 与 tarball；per-package tags；Deploy Docs（E2E + Typecheck 双绿）；MCP Registry；并回填本说明的 Publish run / npm / tags / Deploy / Live Gate 记录。
 
+发布后已核对（2026-12-28）：
+
+- **Publish**：run **`52238429636`** success（5m35s；OIDC）；发布 7 包：`@es-plus/shared` 2.2.0 / `@es-plus/mcp-server` 2.2.0 / `@es-plus/cli` 2.2.0 / `@es-plus/core` 1.7.0 / `@es-plus/vue3` 1.11.0 / `@es-plus/vue2` 1.8.0 / `@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 未变；7 个 per-package tag 已推送。
+- **npm / tags**：`npm run release:verify-published` **27/27 passed**（8 包 latest 与目标版本、8 个 tag、unpkg 新能力文件、mcp-server `mcpName`）；npm tarball 已下载核对，shared/mcp/core tarball 含对应新文件与 `FormItemOptionOf`。
+- **证据**：`.tmp-eval/release/post-publish-verify.json`（gitignored）。
+- **规范域 / Pages / Live Gate**：待 release 收尾提交触发 Deploy Docs 后运行 `npm run release:live-gate` 并回填。
+
 ## 发布准备验证（2026-12-28，本地）
 
 - `npm run check:consistency`：**203/203** 全绿。
@@ -101,7 +108,7 @@ npm run check:consistency
 - `npm run test:e2e`：6/6 组合通过。
 - `npm run test:e2e:runtime`：**200 passed / 7 skipped**。
 - 首屏：**495.6 / 479.5 / 297.6 KB gz**（主站 / es-pc / es-eui；回归线 500/650/305）；`check:prerender`：30 页一致。
-- `npm run release:preflight`：发布态 1/3 通过、changeset 3/3 通过；**2/3 eval 强校验失败**（`last-accuracy.json` 已 11.6 天未刷新，超过 7 天上限；`artifactSource=local` / `runId=null`，不是 prompt 指纹问题）。发布前必须恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`；不得手改测量产物。
+- `npm run release:preflight`：发布态 1/3 通过、changeset 3/3 通过；**2/3 eval 强校验失败**（`last-accuracy.json` 已过期，`artifactSource=local` / `runId=null`，不是 prompt 指纹问题）。发布时按负责人明确指示先执行 npm 发布；后续必须恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`，不得手改测量产物。
 
 ## 已知限制
 
@@ -112,8 +119,8 @@ npm run check:consistency
 
 ## 发布记录
 
-- **Publish**：待回填（target: `release-live` → `master`）。
-- **npm 核对**：待回填。
-- **tags**：待回填。
-- **Deploy Docs / Live Gate**：待回填。
+- **Publish**：run **`52238429636`** success（2026-12-28；`release-live` → `master`，version commit `15ae86a6`）。
+- **npm 核对**：`npm run release:verify-published` **27/27**；8 包 latest 与目标版本一致；tarball / unpkg 新能力文件可访问；provenance 由 OIDC 发布链生成。
+- **tags**：7 个 per-package tag 已由 Publish workflow 推送（shared/mcp/cli 2.2.0、core 1.7.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0）。
+- **Deploy Docs / Live Gate**：待 release 收尾提交触发后回填；规范域 EdgeOne 仍受 issue #10 影响，需单独核对重建。
 - 发布流程：[`RELEASE.md`](./RELEASE.md)。

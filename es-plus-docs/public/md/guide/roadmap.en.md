@@ -92,18 +92,18 @@ This page answers three questions: "what has shipped," "what comes next," and "h
 
 Versions and releases are managed by [changesets](https://github.com/changesets/changesets); rules live in `RELEASE.md`.
 
-### Current release state (single source: `docs/product/release-state.json`, 2.1.1 batch released 2026-12-21)
+### Current release state (single source: `docs/product/release-state.json`, 2.2.0 batch released 2026-12-28)
 
 | Item | Fact |
 |---|---|
-| Channel | `master`; 2.1.1 batch released on 2026-12-21 (released) |
-| Published versions | `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/vue3` 1.10.1, `@es-plus/vue2` 1.7.1, `@es-plus/adapter-antdv` 1.7.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0 |
-| Tool surface | **23 / 17** (full / front-door; `main` and published match) |
+| Channel | `master`; 2.2.0 batch released on 2026-12-28 (released) |
+| Published versions | `@es-plus/shared` 2.2.0, `@es-plus/mcp-server` 2.2.0, `@es-plus/cli` 2.2.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0, `@es-plus/core` 1.7.0, `create-es-plus` 0.2.0 |
+| Tool surface | **23 / 17** (full / front-door; `master` and published match) |
 | Pending changesets | **0** |
-| Shipped in this release (2.1.1 batch + same build across three sites) | P1-7 icon on-demand registration (`registerAntdIcons`; es-pc first screen 638.5→479.5 KB gz), `@es-plus/vue2` / `@es-plus/vue3` strict typing and the single-source `FormItemOption`, P1-5 English coverage 21/21; the 2.1.0 series (free composition / `patch@1` / `artifact@3` / `host-protocol@1` / `verify_artifact` and the 23-tool / 17 front-door surface) is unchanged |
-| Follow-ups (not done) | Post-release verification (npm 3 packages / unpkg / tarball / 23·17 / tags, Pages deployment, live gate) in RELEASE.md §11; still open: Vue2 composition option A, the `origin=ai` composition case, `composition-three-end` remains partial; 6 component + 3 advanced English pages, a11y leftovers, main site and es-pc above first-screen target, render-performance harness; eval reading is still the 2026-12-16 local run (issue #9 401); canonical EdgeOne stop-updating pending console rebuild |
+| Shipped in this release (2.2.0 batch + same build across three sites) | CLI `es-plus verify` compile-evidence chain (`es-plus.evidence@1`), `es-plus.spec@1` / `es-plus.design@1` first-mile contracts, capability ledger site projection, 46 public contract types, and three-end SSR/loading parity; `verify_artifact` remains judge-only; the tool surface stays 23 / 17 |
+| Follow-ups (not done) | Post-release verification in RELEASE.md §12; still open: Vue2 composition option A, the `origin=ai` composition case, `composition-three-end` remains partial; 6 component + 3 advanced English pages, a11y leftovers, main site and es-pc above first-screen target, render-performance harness; eval reading is still the 2026-12-16 local run (issue #9 401); canonical EdgeOne stop-updating pending console rebuild |
 
-**Release wrap-up (done / follow-ups)**: 2.1.0 shipped on 2026-12-18 (RELEASE.md §10); the 2.1.1 batch has consumed changesets, bumped versions, run Publish (run 50740254913), verified the 3 npm packages and per-package tags; the release commit switches to released and refreshes all three sites and generated artifacts; deployment and live gate are in RELEASE.md §11. Run `npm run release:preflight` before any release.
+**Release wrap-up (done / follow-ups)**: 2.2.0 consumed changesets, bumped versions, ran Publish (run 52238429636), verified the 7 npm packages and per-package tags; the release commit switches to released and refreshes all three sites and generated artifacts; deployment and live gate are in RELEASE.md §12. Run `npm run release:preflight` before any release.
 
 ### What moves together
 

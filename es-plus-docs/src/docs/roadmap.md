@@ -85,18 +85,18 @@
 
 版本与发布由 [changesets](https://github.com/changesets/changesets) 管理，规则写在 `RELEASE.md`。
 
-### 当前发布态（单源：`docs/product/release-state.json`，2026-12-21 已发布 2.1.1 批次）
+### 当前发布态（单源：`docs/product/release-state.json`，2026-12-28 已发布 2.2.0 批次）
 
 | 项 | 事实 |
 |---|---|
-| 通道 | `main`；2026-12-21 已发布 2.1.1 批次（released） |
-| published 版本 | `@es-plus/shared` 2.1.0、`@es-plus/mcp-server` 2.1.0、`@es-plus/cli` 2.1.0、`@es-plus/vue3` 1.10.1、`@es-plus/vue2` 1.7.1、`@es-plus/adapter-antdv` 1.7.0、`@es-plus/core` 1.6.0、`create-es-plus` 0.2.0 |
-| 工具面 | **23 / 17**（full / front-door；main 与 published 一致） |
+| 通道 | `master`；2026-12-28 已发布 2.2.0 批次（released） |
+| published 版本 | `@es-plus/shared` 2.2.0、`@es-plus/mcp-server` 2.2.0、`@es-plus/cli` 2.2.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0、`@es-plus/core` 1.7.0、`create-es-plus` 0.2.0 |
+| 工具面 | **23 / 17**（full / front-door；master 与 published 一致） |
 | pending changesets | **0** |
-| 本次发布（2.1.1 批次 + 三站同构建） | P1-7 图标按需注册（`registerAntdIcons`；es-pc 首屏 638.5→479.5 KB gz）、`@es-plus/vue2` / `@es-plus/vue3` strict 类型与 `FormItemOption` core 单源、P1-5 英文 21/21；2.1.0 系列的自由组合（`useComposition` / `composition@4`）、`patch@1` / `$id`、`artifact@3`、`host-protocol@1` / `verify_artifact` / `handoff@1` 与 23 工具 / 17 前门保持不变 |
-| 后续（未完成） | 发布后核对（npm 3 包 / unpkg / tarball / 23·17 / tags、Pages 部署、实网 gate）见 RELEASE.md §11；仍未完成：Vue2 组合 A（升级 2.7）、`origin=ai` 组合案例、`composition-three-end` partial；组件 6 + 高级 3 英文、a11y 残余、主站与 es-pc 首屏未达目标线、渲染性能测量装置；eval 读数仍为 2026-12-16 本地跑批（issue #9 401）；规范域 EdgeOne 停更待控制台重建 |
+| 本次发布（2.2.0 批次 + 三站同构建） | CLI `es-plus verify` 编译证据包（`es-plus.evidence@1`）、`es-plus.spec@1` / `es-plus.design@1` 第一公里契约、capability ledger 站点化、公共类型（46 个契约类型）与三端 SSR/loading parity；`verify_artifact` 仍只判不改；工具面保持 23 / 17 |
+| 后续（未完成） | 发布后核对见 RELEASE.md §12；仍未完成：Vue2 组合 A（升级 2.7）、`origin=ai` 组合案例、`composition-three-end` partial；组件 6 + 高级 3 英文、a11y 残余、主站与 es-pc 首屏未达目标线、渲染性能测量装置；eval 读数仍为 2026-12-16 本地跑批（issue #9 401）；规范域 EdgeOne 停更待控制台重建 |
 
-**发布收尾（已完成 / 后续）**：2.1.0 发布已完成（2026-12-18，见 RELEASE.md §10）；2.1.1 批次已完成 changeset 消费 / 升版 / Publish（run 50740254913）/ npm 3 包核对 / per-package tags；release commit 切 released 并更新三站与生成物；三站部署与实网 gate 见 RELEASE.md §11。发版前先跑 `npm run release:preflight`。
+**发布收尾（已完成 / 后续）**：2.2.0 已完成 changeset 消费 / 升版 / Publish（run 52238429636）/ npm 7 包核对 / per-package tags；release commit 切 released 并更新三站与生成物；三站部署与实网 gate 见 RELEASE.md §12。发版前先跑 `npm run release:preflight`。
 
 ### 谁和谁一起走
 

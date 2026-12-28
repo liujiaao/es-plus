@@ -19,7 +19,7 @@
         <button type="button" class="ad-btn" @click="scrollTo('ad-release')">发布态与版本</button>
       </div>
       <p class="ad-hero-note">
-        当前文档对应 <strong>master</strong> 分支；2.2.0 准备中，尚未随 npm 发布；npm latest 仍为 2.1.1 批次。
+        当前文档对应 <strong>master</strong> 分支；2.2.0 已于 2026-12-28 发布；npm latest 与本文所述工具面对齐。
         <button type="button" class="ad-text-btn" @click="scrollTo('ad-release')">查看发布态说明</button>
       </p>
     </header>
@@ -330,8 +330,8 @@
 
     <section id="ad-release" class="ad-section" aria-labelledby="ad-release-title" data-testid="ad-release">
       <div class="ad-section-head">
-        <h2 id="ad-release-title">发布态与版本（2.2.0 发布准备中）</h2>
-        <p>2.2.0 准备中（master 未发布）：npm latest 仍为 2.1.1 批次，以下来自单源 <code>docs/product/release-state.json</code>。</p>
+        <h2 id="ad-release-title">发布态与版本（已发布）</h2>
+        <p>2026-12-28 已发布 2.2.0（master）：npm latest 与工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
       </div>
       <div class="ad-release-grid">
         <div class="ad-release-panel">
@@ -346,13 +346,13 @@
           </p>
         </div>
         <div class="ad-release-panel">
-          <h3 class="ad-h3">本次发布（2.2.0 批次 + 三站同构建；发布准备中）</h3>
+          <h3 class="ad-h3">本次发布（2.2.0 批次 + 三站同构建）</h3>
           <ul class="ad-release-list ad-release-list--plain">
             <li v-for="item in shipped" :key="item">{{ item }}</li>
           </ul>
           <p class="ad-note">
             截至 {{ release.checkedAt }}；pending changesets {{ release.pendingChangesets }} 个；发布态 <code>{{ release.status }}</code>。
-            发布准备中；发版后同步本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>，后续核对见下。
+            发版后同步已完成（本页、README、安装页、<code>GENERATOR_VERSION</code> 与 <code>server.json</code>）；后续核对见下。
           </p>
         </div>
       </div>

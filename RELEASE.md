@@ -2,7 +2,7 @@
 
 > 面向维护者。中文为主，保留 npm / GitHub Actions / changesets 的英文术语。
 > 适用仓库：`liujiaao/es-plus`（Windows 工作区，分支 `release-live` → 远端 `master`）。
-> 本版按 **2.1.0（2026-12-18）** 发布实况重写；2.2.0（2026-12-28）发布准备中，下一次发布沿用流程、替换版本与记录即可。
+> 本版按 **2.1.0（2026-12-18）** 发布实况重写；2.2.0（2026-12-28）已发布，下一次发布沿用流程、替换版本与记录即可。
 > 相关文档：[RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) · [RELEASE-NOTES-2.1.1.md](./RELEASE-NOTES-2.1.1.md) · [`docs/product/release-state.json`](./docs/product/release-state.json) · [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) · [`.github/workflows/deploy-docs.yml`](./.github/workflows/deploy-docs.yml) · [`docs/internal/deep-analysis-report.md`](./docs/internal/deep-analysis-report.md)（§五 发布链路历史与踩坑）· 本地证据 `.tmp-eval/release/`（gitignored）。
 
 **三条硬约束（先记住）**
@@ -15,7 +15,7 @@
 
 ---
 
-## 0.2 2.2.0 批次（2026-12-28，发布准备中）
+## 0.2 2.2.0 批次（2026-12-28，已发布）
 
 | 包 | 2.1.1 批次 | 2.2.0 | 级别 | 说明 |
 |---|---:|---:|---|---|
@@ -27,10 +27,11 @@
 | `create-es-plus` | 0.2.0 | 0.2.0 | 不变 | — |
 
 - **changeset**：2 份（shared/mcp/cli minor；core/vue3/vue2/adapter-antdv minor）已消费；`changeset version` 后版本如上。
-- **状态**：`docs/product/release-state.json` 为 `publishing`；`GENERATOR_VERSION` / `server.json` 已 2.2.0；尚未 push，尚未触发 Publish。
-- **发布前阻塞**：eval 读数仍为 2026-12-16 本地跑批；`npm run release:preflight` 的 `--release` 强校验会因过期/旧 commit 失败，需恢复 key 后刷新 `npm run eval:llm`。不得手改 `last-accuracy.json`。
+- **发布**：Publish run **`52238429636`** success（2026-12-28，5m35s；OIDC）；7 包发布、7 个 per-package tag 推送；version commit `15ae86a6`（`[skip ci]`）。
+- **状态**：`docs/product/release-state.json` 已切 `released`；`GENERATOR_VERSION` / `server.json` 2.2.0；npm 已核对。
+- **eval 偏差**：eval 读数仍为 2026-12-16 本地跑批；`release:preflight` 的 `--release` 强校验未通过，发布按负责人明确指示先执行（与 2.1.1 批次处理一致）。需恢复 key 后刷新 `npm run eval:llm`，不得手改 `last-accuracy.json`。
 - **本地验证（2026-12-28）**：`check:consistency` 203/203、`npm test` 8 workspace 4655、`test:e2e` 6/6、`test:e2e:runtime` 200 passed / 7 skipped、三站 build + budget + prerender 通过；`release:preflight` 仅 eval 强校验失败。
-- **发布后验证**：先 `npm run release:verify-published`，再 `npm run release:live-gate`；npm 核对后再切 `released` 并跑 `check:release-state` / `check:consistency`。详见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md)。
+- **发布后验证**：`release:verify-published` 27/27；`release:live-gate` 待 release 收尾提交触发 Deploy Docs 后执行。详见 [RELEASE-NOTES-2.2.0.md](./RELEASE-NOTES-2.2.0.md) 与 §12。
 
 ## 0.1 2.1.1 批次速查（2026-12-21）
 
@@ -1077,3 +1078,31 @@ npm run release:live-gate -- --retries=3 --wait=20000
 - 备注：在 EdgeOne 恢复前，Live Gate 会持续红（issue #10）——这是当前唯一未绿的发布环节。
 - **最终验证批次（`a160473b`，2026-12-21）**：E2E **`50752606077`**（8m49s）、Typecheck **`50752606094`**（9m47s）、Deploy Docs **`50753841259`**（4m27s）均 success；自动 Live Gate **`50754482753`** **失败 5/66**（全部为规范域旧构建：`main/pc/eui.home.banner` 缺 1.10.1/1.7.1、`main.guide-changelog` 缺 1.10.1、`main.guide-why` 脚注缺 1.10.1/1.7.1；`changelog` 的 evaluate ReferenceError 已修复，期望值全部从 facts 派生）；Pages 为新构建（llms 76 含 changelog.en、指纹与规范域不同）；issue **#10** 更新。确认失败与代码/发布无关，仅 EdgeOne 停更。
 - **后续 gate 复跑（2026-12-21）**：记录提交 `2d6dcde1` 触发的自动 Live Gate **`50749931745`** 仍失败（5 项、6 警告，issue #10 更新）：规范域 `main/pc/eui.home.banner` 旧版本（缺 1.10.1/1.7.1）、`main.guide-why` 旧脚注、`main.guide-changelog`；其中 changelog 项是 **live-gate 自身 bug**（在浏览器 `evaluate` 里引用 Node 常量 `MCP_VERSION/EXPECTED_VERSIONS` → ReferenceError），已改为返回 body 后由 Node 侧 `validate` 比对（并补入本提交）；其余 4 项均为 EdgeOne 停更所致。Pages 侧仍是新构建（llms 76）；Web 内容检查不变。`live-gate` 的期望值/版本串在本提交后均从 `FACTS`/`EXPECTED_VERSIONS` 派生，后续完整发布不再写死旧版本号。
+
+## 12. 2.2.0 发布记录（2026-12-28）
+
+### 12.1 已核实事实
+
+- **发布范围**：完整 2.2.0 批次；`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.1.0→**2.2.0**，`@es-plus/core` 1.6.0→**1.7.0**，`@es-plus/vue3` 1.10.1→**1.11.0**，`@es-plus/vue2` 1.7.1→**1.8.0**，`@es-plus/adapter-antdv` 1.7.0→**1.8.0**；`create-es-plus` 0.2.0 不变；工具面仍 **23 / 17**。
+- **changeset**：2 份（shared/mcp/cli minor；core/vue3/vue2/adapter-antdv minor）已消费；`release-state` 切 `released`；`GENERATOR_VERSION` / `server.json` 2.2.0。
+- **Publish**：run **`52238429636`** success（2026-12-28，5m35s；`workflow_dispatch`，OIDC）；发布 7 包：shared 2.2.0 / mcp-server 2.2.0 / cli 2.2.0 / core 1.7.0 / vue3 1.11.0 / vue2 1.8.0 / adapter-antdv 1.8.0；7 个 per-package tag 已由 workflow 推送；`create-es-plus` 0.2.0 未重发。
+- **npm 核对**：`npm run release:verify-published` **27/27**（8 包 latest 与目标版本、8 个 tag、unpkg 新能力文件、mcp-server `mcpName`）；tarball 已下载核对（shared 新模块、mcp-server 新工具文件、core `FormItemOptionOf`）；provenance 由 OIDC 发布链生成。
+- **version commit**：`15ae86a6`（`chore(release): 2.2.0 版本提交 ... [skip ci]`）；基于 `origin/master` `67e7be10`，快进 2 个提交（feature `9219e401` + version `15ae86a6`）。
+- **release commit**：本次收尾提交（release-state released / release-history 2.2.0 / facts / README/why/installation / banners / GuideAiDelivery / capability-map / release notes / changelog 生成物）。
+- **发布态**：`status=released`、`checkedAt/releasedAt=2026-12-28`、`published=releaseVersions`（8 包）、`pendingChangesets=0`、`unreleased=[]`；`release-history` 2.2.0（previous 2.1.1，tools 23/17）；facts 重新生成。
+- **eval 与 preflight**：`release:preflight` 1/3、3/3 通过，2/3 eval 强校验失败（`last-accuracy.json` 仍为 2026-12-16 本地完整测量，`artifactSource=local` / `runId=null`；11.6 天未刷新，超过 7 天上限；不是 prompt 指纹问题）。发布按负责人明确指示先执行，发布说明已声明沿用旧读数；后续需恢复 `ANTHROPIC_API_KEY` / 中继并刷新 `npm run eval:llm`。与 2.1.1 批次的处理一致。
+- **CI / Deploy / Live Gate**：待 release commit 触发 E2E / Typecheck / Deploy Docs 后回填；规范域 EdgeOne 仍受 issue #10 影响，需单独核对重建。
+
+### 12.2 已知问题 / 后续
+
+- eval 仍为 2026-12-16 本地读数（issue #9 key/中继）；下一次发版前必须刷新，否则 `release:preflight --release` 会硬拦。
+- MCP 官方 Registry 需更新到 `@es-plus/mcp-server` 2.2.0（`mcp-publisher validate/publish`，人工执行）。
+- 规范域 EdgeOne 停更未解决（issue #10）；Pages 与规范域两套线上产物均需核对，Live Gate 可能因规范域旧构建失败。
+- 组件 6 篇 / 高级 3 篇英文、`/en/` + hreflang 生产化、`noUncheckedIndexedAccess` 存量、真实 `origin=ai` 组合、组合信封 SHA-256、Social preview 仍为后续项。
+- 本次发布为完整 minor 批次；无 `v2.2.0` 伞 tag，只有 changesets per-package tag。
+
+### 12.3 运行记录（回填）
+
+- Publish：**`52238429636`** success（5m35s；7 包 / 7 tag）。
+- npm：`release:verify-published` **27/27**；8 包 latest + tarball + unpkg 新能力文件核对通过。
+- E2E / Typecheck / Deploy Docs / Live Gate：待回填。

@@ -23,15 +23,15 @@ type: 'guide'
 | `@es-plus/mcp-server` | 2.2.0 | MCP Server (AI tool surface) |
 <!-- AUTO:current-versions:end -->
 
-> These are the versions published in the **2.1.1 batch** (2026-12-21): only `@es-plus/adapter-antdv` (1.7.0), `@es-plus/vue2` (1.7.1) and `@es-plus/vue3` (1.10.1) changed; `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` remain 2.1.0, `@es-plus/core` 1.6.0 and `create-es-plus` 0.2.0 are unchanged. The 2.1.0 series ships free composition (`composition@4` / `useComposition`), `patch@1`, `artifact@3`, `host-protocol@1`, `verify_artifact`, and the 23-tool / 17 front-door surface. The 2.1.1 batch adds P1-7 icon on-demand registration, P1-5 English coverage 21/21, strict typing and the single-source `FormItemOption`.
+> These are the versions published in the **2.2.0 batch** (2026-12-28): `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0; `create-es-plus` stays 0.2.0. The batch adds the CLI `es-plus verify` compile-evidence chain (`es-plus.evidence@1`), `es-plus.spec@1` / `es-plus.design@1` first-mile contracts, the capability ledger on the site, 46 public contract types, and three-end SSR/loading parity; the MCP tool surface stays at 23 tools / 17 front-door.
 
 ## Read before upgrading
 
-Highlights from the generated changelog for the **2.1.1 batch**:
+Highlights from the generated changelog for the **2.2.0 batch**:
 
-- **Minor Changes (`@es-plus/adapter-antdv`)** — on-demand icon registration: the default set of common icons is registered, `registerAntdIcons()` is exported for hosts to pre-register icons, and a valid unregistered icon asynchronously loads the full icon pack on first render (unknown names still render empty). es-pc first screen 638.5 → 479.5 KB gz.
-- **Patch Changes (`@es-plus/vue2`)** — TypeScript `strict` enabled: render prop / dialog return type / checkbox handler / `#file` slot typing fixes; runtime behavior unchanged.
-- **Patch Changes (`@es-plus/vue3`)** — TypeScript `strict` enabled; `FormItemOption` is now the single source from `@es-plus/core` (public type now matches core); runtime behavior unchanged. See [2.1.1 release notes](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) for caveats.
+- **Minor Changes (`@es-plus/shared` / `@es-plus/cli` / `@es-plus/mcp-server`)** — shared `verifyArtifact` / `es-plus.evidence@1`, CLI `es-plus verify` and `es-plus intake`, `es-plus.spec@1` / `es-plus.design@1`, optional `coverage_report` spec/evidence validation, and `spec-to-surfaces` inventory scope. No new MCP tools; tool surface stays 23 / 17.
+- **Minor Changes (`@es-plus/core` / renderers)** — `FormItemOptionOf<T, Attrs>` and `EsFormModel<T>`, 46 public contract types, vue2/antdv SSR tests and three-end loading parity.
+- **No breaking major changes.** See [2.2.0 release notes](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.2.0.md) for caveats, including the eval-reading status and the AntDV upstream SSR limit.
 
 Highlights from the 2.1.0 series (see the full generated changelog for all entries):
 
@@ -45,13 +45,13 @@ Highlights from the 2.1.0 series (see the full generated changelog for all entri
 ## Latest release
 
 <!-- AUTO:latest-release:start -->
-**2.1.1 batch — 2026-12-21.** Changed: `@es-plus/vue3` 1.10.1, `@es-plus/vue2` 1.7.1, `@es-plus/adapter-antdv` 1.7.0. Unchanged: `@es-plus/shared` 2.1.0, `@es-plus/mcp-server` 2.1.0, `@es-plus/cli` 2.1.0, `@es-plus/core` 1.6.0, `create-es-plus` 0.2.0. MCP tool surface: **23 tools / 17 front-door** (`@es-plus/mcp-server` 2.1.0). See [RELEASE-NOTES-2.1.1.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) for details.
+**2.2.0 — 2026-12-28.** Changed: `@es-plus/shared` 2.2.0, `@es-plus/mcp-server` 2.2.0, `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0. Unchanged: `create-es-plus` 0.2.0. MCP tool surface: **23 tools / 17 front-door** (`@es-plus/mcp-server` 2.2.0). See [RELEASE-NOTES-2.2.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.2.0.md) for details.
 <!-- AUTO:latest-release:end -->
 
-The 2.1.1 batch is a package-level release: `@es-plus/adapter-antdv` 1.7.0 (P1-7 icon on-demand registration + `registerAntdIcons`), `@es-plus/vue2` 1.7.1 and `@es-plus/vue3` 1.10.1 (strict typing; `FormItemOption` single source). `@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` remain 2.1.0 and the MCP tool surface remains 23 tools / 17 front-door (no MCP Registry change). The full per-package changelog for this batch is in the generated Chinese page and each package's `CHANGELOG.md`:
+The 2.2.0 batch is a minor release: the shared/CLI/MCP linked group jumps to 2.2.0, core to 1.7.0, and vue3/vue2/adapter-antdv to 1.11.0/1.8.0/1.8.0; `create-es-plus` stays 0.2.0 and the MCP tool surface remains 23 tools / 17 front-door. The full per-package changelog for this batch is in the generated Chinese page and each package's `CHANGELOG.md`:
 
 - Full generated entries: [更新日志](/guide/changelog)
-- Release notes: [RELEASE-NOTES-2.1.1.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) · [RELEASE-NOTES-2.1.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.0.md) · [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md)
+- Release notes: [RELEASE-NOTES-2.2.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.2.0.md) · [RELEASE-NOTES-2.1.1.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.1.md) · [RELEASE-NOTES-2.1.0.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE-NOTES-2.1.0.md) · [RELEASE.md](https://github.com/liujiaao/es-plus/blob/master/RELEASE.md)
 - Per-package detail: [core](https://github.com/liujiaao/es-plus/blob/master/packages/core/CHANGELOG.md) · [vue3](https://github.com/liujiaao/es-plus/blob/master/packages/vue3/CHANGELOG.md) · [vue2](https://github.com/liujiaao/es-plus/blob/master/packages/vue2/CHANGELOG.md) · [adapter-antdv](https://github.com/liujiaao/es-plus/blob/master/packages/adapter-antdv/CHANGELOG.md) · [shared](https://github.com/liujiaao/es-plus/blob/master/packages/shared/CHANGELOG.md) · [cli](https://github.com/liujiaao/es-plus/blob/master/packages/cli/CHANGELOG.md) · [mcp-server](https://github.com/liujiaao/es-plus/blob/master/packages/mcp-server/CHANGELOG.md)
 - GitHub Releases: [liujiaao/es-plus/releases](https://github.com/liujiaao/es-plus/releases)
 

@@ -4,10 +4,10 @@ export default {
   "meta": {
     "title": "能力地图",
     "lead": "es-plus 能做什么、做到什么程度、哪里明确不做：37 项能力按域分组，每项带状态、演示 / 文档入口、可复跑证据与边界。",
-    "updatedAt": "2026-12-21",
+    "updatedAt": "2026-12-28",
     "source": "docs/product/capability-map.json",
     "statusNote": "状态口径：verified = 源码实现 + 至少一条可复跑证据（e2e / 守卫 / 单测 / 评测）且有入口；partial = 已实现但存在明确边界，或演示 / 跨端验证覆盖不完整；roadmap = 尚未建立可复跑测量或尚未实现；not-supported = 明确不做，给出替代方案。",
-    "releaseNote": "能力状态以 master 分支源码与仓库证据为准。2026-12-21 已发布 2.1.1 批次：@es-plus/adapter-antdv 1.7.0 / @es-plus/vue2 1.7.1 / @es-plus/vue3 1.10.1；@es-plus/shared 2.1.0 / @es-plus/mcp-server 2.1.0 / @es-plus/cli 2.1.0 / @es-plus/core 1.6.0 / create-es-plus 0.2.0 保持 2.1.0 系列；npm latest 的 @es-plus/mcp-server 2.1.0 含 23 个工具（17 个前门），组合 / patch@1 / artifact@3 / host-protocol@1 等能力随 2.1.0 系列发布；P1-7 图标按需注册、P1-5 英文 21/21、strict 类型 / FormItemOption core 单源随 2.1.1 批次发布；剩余项见 release-state 行边界与 RELEASE.md §11。",
+    "releaseNote": "能力状态以 master 分支源码与仓库证据为准。2026-12-28 已发布 2.2.0：@es-plus/shared / @es-plus/mcp-server / @es-plus/cli 2.2.0、@es-plus/core 1.7.0、@es-plus/vue3 1.11.0、@es-plus/vue2 1.8.0、@es-plus/adapter-antdv 1.8.0；create-es-plus 0.2.0 不变；npm latest 的 @es-plus/mcp-server 2.2.0 含 23 个工具（17 个前门）；CLI es-plus verify 编译证据包、es-plus.spec@1 / es-plus.design@1、capability ledger 站点化、公共类型与三端 SSR/loading parity 随本批次发布；剩余项见 release-state 行边界与 RELEASE.md §12。",
     "evidenceLegend": "evidence 前缀：e2e = Playwright 用例；guard = npm run check:* 守卫；test = 单测；source = 源码路径；data = 单源数据；command = 复跑命令；docs = 文档源文件。"
   },
   "domains": [
@@ -329,7 +329,7 @@ export default {
       "domain": "ai",
       "capability": "MCP 工具面 / 资源 / CLI / 离线路径",
       "status": "verified",
-      "summary": "MCP 23 个工具（17 个前门工具）与资源族（host-protocol / conventions / types 等）；CLI 覆盖 create / validate / generate / patch；本地规则引擎与宿主 LLM 两条路径，不内置模型、确定性步骤可离线跑。",
+      "summary": "MCP 23 个工具（17 个前门工具）与资源族（host-protocol / conventions / types 等）；CLI 覆盖 create / validate / generate / patch / verify / intake；本地规则引擎与宿主 LLM 两条路径，不内置模型、确定性步骤可离线跑。",
       "demo": "/ai-gallery/workflows",
       "docs": "/guide/mcp-server",
       "evidence": [
@@ -338,7 +338,7 @@ export default {
         "e2e: __tests__/e2e-runtime/tests/ai-crud.spec.ts (离线兜底)",
         "data: packages/mcp-server/tools-list.snapshot.json"
       ],
-      "boundary": "已发布 2.1.0 的 mcp-server 含 23 个工具（17 前门）；本地规则覆盖有限，质量不代表 LLM 路径；工作流记录覆盖 15 个工具 / 15 次真实 handler 调用。"
+      "boundary": "已发布 2.2.0 的 mcp-server 含 23 个工具（17 前门）；本地规则覆盖有限，质量不代表 LLM 路径；工作流记录覆盖 15 个工具 / 15 次真实 handler 调用。"
     },
     {
       "id": "ai-crud",
@@ -377,7 +377,7 @@ export default {
       "domain": "ai",
       "capability": "artifact@3：SHA-256 / regionHashes / generator / 7 contracts",
       "status": "verified",
-      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.1.0 与 7 个契约；host 块不参与指纹。",
+      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.2.0 与 7 个契约；host 块不参与指纹。",
       "demo": "/demos/crud",
       "docs": "/guide/ai-delivery",
       "evidence": [
@@ -534,9 +534,9 @@ export default {
     {
       "id": "release-state",
       "domain": "migration",
-      "capability": "发布态与版本提示（2026-12-21 已发布 2.1.1 批次）",
+      "capability": "发布态与版本提示（2026-12-28 已发布 2.2.0 批次）",
       "status": "verified",
-      "summary": "站点与 README 统一提示：2026-12-21 已发布 2.1.1 批次；npm latest 为 @es-plus/shared 2.1.0、@es-plus/mcp-server 2.1.0、@es-plus/cli 2.1.0、@es-plus/vue3 1.10.1、@es-plus/vue2 1.7.1、@es-plus/adapter-antdv 1.7.0、@es-plus/core 1.6.0、create-es-plus 0.2.0；published mcp 为 23 工具 / 17 前门；组合 / patch@1 / artifact@3 等随 2.1.0 系列发布，P1-7 图标按需注册 / P1-5 英文 21/21 / strict 类型与 FormItemOption core 单源随 2.1.1 批次发布；发布记录见 RELEASE.md §11。",
+      "summary": "站点与 README 统一提示：2026-12-28 已发布 2.2.0；npm latest 为 @es-plus/shared 2.2.0、@es-plus/mcp-server 2.2.0、@es-plus/cli 2.2.0、@es-plus/vue3 1.11.0、@es-plus/vue2 1.8.0、@es-plus/adapter-antdv 1.8.0、@es-plus/core 1.7.0、create-es-plus 0.2.0；published mcp 为 23 工具 / 17 前门；CLI es-plus verify 编译证据包、es-plus.spec@1 / es-plus.design@1、capability ledger 站点化、公共类型与三端 SSR/loading parity 随 2.2.0 发布；发布记录见 RELEASE.md §12。",
       "demo": "/guide/ai-delivery",
       "docs": "/guide/installation",
       "evidence": [
@@ -546,7 +546,7 @@ export default {
         "data: docs/product/facts.json",
         "source: es-plus-docs/src/components/layout/ReleaseBanner.vue"
       ],
-      "boundary": "发布态以 docs/product/release-state.json（发布态）与 docs/product/facts.json（派生事实）为准（截至 2026-12-21，status=released，2.1.1 批次）；本批次 npm 3 包 / 23·17 / per-package tags 已核对（RELEASE.md §11）；三站部署与实网 gate 见 §11；剩余：Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺、composition-three-end 仍为 partial；组件 6 + 高级 3 英文未译；eval 沿用 2026-12-16 本地读数（issue #9 401）；规范域 EdgeOne 停更待控制台重建。"
+      "boundary": "发布态以 docs/product/release-state.json（发布态）与 docs/product/facts.json（派生事实）为准（截至 2026-12-28，status=released，2.2.0 批次）；本批次 npm 7 包 / 23·17 / per-package tags 已核对（RELEASE.md §12）；三站部署与实网 gate 见 §12；剩余：Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺、composition-three-end 仍为 partial；组件 6 + 高级 3 英文未译；eval 沿用 2026-12-16 本地读数（issue #9 401）；规范域 EdgeOne 停更待控制台重建。"
     },
     {
       "id": "ns-shell",

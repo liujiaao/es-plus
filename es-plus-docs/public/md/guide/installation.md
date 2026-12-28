@@ -8,7 +8,7 @@ type: 'guide'
 # 安装
 
 :::warning 发布态（2026-12-28）
-master 未发布。本文档对应 `master` 分支；2.2.0 发布准备中（`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变），尚未随 npm 发布。npm latest 仍为 2.1.1 批次：`@es-plus/adapter-antdv` 1.7.0 / `@es-plus/vue2` 1.7.1 / `@es-plus/vue3` 1.10.1，`shared` / `mcp-server` / `cli` 2.1.0、`core` 1.6.0、`create-es-plus` 0.2.0。发布说明见 `RELEASE-NOTES-2.2.0.md` 与 `RELEASE.md`。
+已发布。本文档对应 `master` 分支；2026-12-28 已发布 2.2.0：`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变。CLI `es-plus verify` 编译证据包、`es-plus.spec@1` / `es-plus.design@1`、capability ledger 站点化、公共类型与三端 SSR/loading parity 随本批次发布；工具面仍 23 工具 / 17 前门。发布说明见 `RELEASE-NOTES-2.2.0.md` 与 `RELEASE.md`。
 :::
 
 ES-Plus 在 npm 上以多包形式发布。根据使用的 Vue 版本选择对应渲染层：

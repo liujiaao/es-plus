@@ -174,7 +174,7 @@ import { UserOutlined, SmileOutlined } from '@ant-design/icons-vue'
 registerAntdIcons({ UserOutlined, SmileOutlined })
 ```
 
-- **Release stance**: this optimization is already in the source and in the site build (es-pc first screen 638.5 → 479.5 KB gz, see [Benchmark](/guide/benchmark)) and has shipped in the **2.1.1 batch (2026-12-21)** (2.2.0 is in preparation); until you upgrade, keep using the existing behavior (no config-layer changes needed).
+- **Release stance**: this optimization is already in the source and in the site build (es-pc first screen 638.5 → 479.5 KB gz, see [Benchmark](/guide/benchmark)) and has shipped in the **2.1.1 batch (2026-12-21)**; 2.2.0 is now released (2026-12-28); until you upgrade, keep using the existing behavior (no config-layer changes needed).
 
 ## FAQ
 

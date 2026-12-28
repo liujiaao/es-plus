@@ -3,7 +3,7 @@
     <div class="release-banner-inner">
       <strong class="release-banner-tag">发布态</strong>
       <span class="release-banner-text">
-        发布态：master 未发布（{{ checkedAt }}） · npm latest：{{ versionLine }} · {{ toolsLine }} 当前已发布 · 本次 2.2.0 尚未随 npm 发布
+        发布态：master 已发布（{{ checkedAt }}） · npm latest：{{ versionLine }} · {{ toolsLine }} 已随 npm 发布
       </span>
       <router-link class="release-banner-link" to="/guide/installation">安装说明 →</router-link>
       <button class="release-banner-close" type="button" aria-label="关闭发布态提示" @click="open = false">×</button>
