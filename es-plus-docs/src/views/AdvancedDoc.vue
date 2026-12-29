@@ -48,11 +48,39 @@
           </div>
         </section>
 
+        <!-- 公共片段与数据（案例代码的 import 依赖） -->
+        <section v-if="currentDoc.sharedFiles && currentDoc.sharedFiles.length" class="doc-section">
+          <h2 class="section-title" id="shared-files">公共片段与数据</h2>
+          <p class="examples-note">
+            以下文件是案例代码 import 的共享依赖；展开即可查看完整实现、通道和交互约定。
+          </p>
+          <el-collapse>
+            <el-collapse-item v-for="file in currentDoc.sharedFiles" :key="file.path" :name="file.path">
+              <template #title>
+                <span class="shared-file__title">
+                  <code>{{ file.path }}</code>
+                  <span class="shared-file__label">{{ file.label }}</span>
+                </span>
+              </template>
+              <p class="shared-file__desc">{{ file.desc }}</p>
+              <pre class="shared-file__code"><code>{{ file.code }}</code></pre>
+            </el-collapse-item>
+          </el-collapse>
+        </section>
+
         <!-- 案例列表 -->
         <section class="doc-section">
           <h2 class="section-title" id="examples">{{ t('advancedDoc.examples') }}</h2>
           <p class="examples-note">
             {{ t('advancedDoc.crossNote') }}
+            <button
+              v-if="currentDoc.sharedFiles && currentDoc.sharedFiles.length"
+              type="button"
+              class="shared-file__link"
+              @click="scrollToHeading('shared-files')"
+            >
+              查看本页公共片段源码
+            </button>
           </p>
           <!-- 示例分组：与组件页同一份逻辑与外观（composables/useExampleGroups
                + components/doc/ExampleGroupTabs.vue）。只有两个以上分组才渲染标签条，
@@ -354,5 +382,38 @@ usePageMeta(() => ({
   font-weight: 600;
   margin-bottom: 16px;
   color: var(--text-color-primary);
+}
+.shared-file__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--es-space-2);
+}
+.shared-file__link {
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  cursor: pointer;
+  font-size: var(--es-text-sm);
+  font-weight: 600;
+}
+.shared-file__label {
+  color: var(--text-color-secondary);
+  font-size: var(--es-text-sm);
+}
+.shared-file__desc {
+  margin: 0 0 var(--es-space-2);
+  color: var(--text-color-secondary);
+  font-size: var(--es-text-sm);
+}
+.shared-file__code {
+  margin: 0;
+  padding: var(--es-space-3);
+  border-radius: var(--es-radius-md);
+  background: var(--es-fill);
+  overflow: auto;
+  white-space: pre;
+  font-size: var(--es-text-sm);
+  line-height: var(--es-leading-tight);
 }
 </style>

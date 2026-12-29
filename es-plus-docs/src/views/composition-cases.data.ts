@@ -1,5 +1,15 @@
 import { defineAsyncComponent } from 'vue'
 
+const rawSharedFiles = import.meta.glob('@/components/composition-cases/fragments/*', {
+  query: '?raw',
+  import: 'default',
+  eager: true
+}) as Record<string, string>
+
+function sharedCode(file: string) {
+  return rawSharedFiles[`/src/components/composition-cases/fragments/${file}`] || ''
+}
+
 // Only top-level case files are registry examples; fragments are imported by the cases.
 const rawSFCs = import.meta.glob('@/components/composition-cases/*.vue', {
   query: '?raw',
@@ -34,7 +44,7 @@ function getComponent(name: string): any {
 export const compositionCasesDoc = {
   title: '自由组合 · 20 个可运行案例',
   description:
-    '四类组合用法、每组 5 个从 L1 到 L5 的可运行案例：模板 refs + useComposition（手写接线）、整页 CRUD（一份 schema）、自由组合（layout / component / guard）与片段拼装（宿主自己编排）。覆盖查询、分页、多表、主从、双弹窗、权限、批量动作、自定义组件、插槽、guard 与页面事件；每个案例都在本页真实运行，并展示完整源码。',
+    '四类组合用法、每组 5 个从 L1 到 L5 的可运行案例：模板 refs + useComposition（手写接线）、整页 CRUD（一份 schema）、自由组合（layout / component / guard）与片段拼装（宿主自己编排）。覆盖查询、分页、多表、主从、双弹窗、权限、批量动作、自定义组件、插槽、guard 与页面事件；每个案例都在本页真实运行，并展示完整源码。案例 import 的公共片段与数据可在「公共片段与数据」区展开查看完整实现。',
   features: [
     {
       name: '模板 refs + useComposition',
@@ -60,6 +70,44 @@ export const compositionCasesDoc = {
       name: '场景覆盖',
       desc: '查询 / 分页、多表联动、主从详情、新增 / 编辑 / 查看 / 审批弹窗、角色权限、批量动作与导出、stack / grid / tabs、自定义组件 / 插槽、guard、页面事件与片段宿主编排。',
       icon: 'Finished'
+    }
+  ],
+  sharedFiles: [
+    {
+      path: 'fragments/CaseFilter.vue',
+      label: '查询表单片段',
+      desc: 'keyword / status 查询，发出 query / reset / submit 三个通道；不直接刷新任何表。',
+      code: sharedCode('CaseFilter.vue')
+    },
+    {
+      path: 'fragments/CaseTable.vue',
+      label: '表格片段',
+      desc: '本地过滤、row-action 通道与 refresh / reload 暴露面；案例可复用同一实现承载多张不同数据源的表。',
+      code: sharedCode('CaseTable.vue')
+    },
+    {
+      path: 'fragments/CaseEditDialog.vue',
+      label: '编辑弹窗片段',
+      desc: 'open(title, row, onSuccess) / close()；表单校验通过后回写行对象并回调行 success。',
+      code: sharedCode('CaseEditDialog.vue')
+    },
+    {
+      path: 'fragments/CaseApprovalDialog.vue',
+      label: '审批弹窗片段',
+      desc: '审批结果 + 备注，保存后把行状态改为 done / processing；同样暴露 open / close 与成功回调。',
+      code: sharedCode('CaseApprovalDialog.vue')
+    },
+    {
+      path: 'fragments/CaseChart.vue',
+      label: '自定义组件片段',
+      desc: '作为 component 节点参与 composition：暴露 refresh、发出 point-click；同时提供 #extra 插槽供宿主扩展。',
+      code: sharedCode('CaseChart.vue')
+    },
+    {
+      path: 'fragments/case-data.js',
+      label: '共享演示数据',
+      desc: '工单 / 客户 / 审计日志数据与状态标签；片段只消费数据，不自行取数。',
+      code: sharedCode('case-data.js')
     }
   ],
   examples: [
