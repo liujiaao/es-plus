@@ -717,7 +717,7 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 
 - Code written against §5.5–§7.6 works with the 2.2.0 batch (`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0); if a cache or mirror lags, check `npm view @es-plus/mcp-server version` (expected 2.2.0).
 - `npx @es-plus/mcp-server` provides `generate_composition`, `patch_config`, `verify_artifact`, etc.; the tool surface is 23 / 17.
-- Release state is still driven by the single source `docs/product/release-state.json`; all three sites' banners switch to "released" with the three-site deployment; post-release checks and follow-ups are in [Roadmap & Versioning](/guide/roadmap).
+- Release state is still driven by the single source `docs/product/release-state.json`; it is shown in the guide and capability-map content; post-release checks and follow-ups are in [Roadmap & Versioning](/guide/roadmap).
 - Release does not change what is unfinished: the capability map keeps `composition-three-end` = `partial` (Vue 2.6 needs mapping) and `composition-ai` = `partial` (no `origin=ai` frozen case); Vue2 composition option A (upgrade to 2.7) was not done; render performance still has no harness.
 - The footer versions correspond to repository `packages/*/package.json` (checked 2026-12) and match the published versions.
 

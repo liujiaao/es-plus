@@ -11,7 +11,7 @@
 2. **npm 已发布的版本号不能覆盖**。出问题只能 `npm deprecate` + 发 patch，或 72 小时内 `npm unpublish`（有依赖时不可用、能不用就不用）。回滚见 §8。
 3. **不得把临时代理、凭据、token、.npmrc 写入仓库**（含 `.tmp-eval/` 之外的任何跟踪文件）。本机代理脚本只允许放在被 gitignore 的 `.tmp-eval/` 下，用完即停；见 §9.1。
 
-发布态的**唯一真源**是 `docs/product/release-state.json`；`check:release-state` 校验它与 README / 入门页 / 三站横幅 / `GENERATOR_VERSION` / `server.json` 是否一致。注意：**`status: released` 只表示 npm 已发布并核对**，不代表三站已部署或实网 gate 已通过 —— 后两者分别以 Deploy Docs run 与 `.tmp-eval/release/live-gate.json` 为证。
+发布态的**唯一真源**是 `docs/product/release-state.json`；`check:release-state` 校验它与 README / 入门页 / `GENERATOR_VERSION` / `server.json` 是否一致。注意：**`status: released` 只表示 npm 已发布并核对**，不代表三站已部署或实网 gate 已通过 —— 后两者分别以 Deploy Docs run 与 `.tmp-eval/release/live-gate.json` 为证。
 
 ---
 
@@ -26,7 +26,7 @@
 
 - **性质**：shared-only 包级 patch；`@es-plus/shared` 2.2.1；工具面仍 23 / 17。
 - **changeset**：1 份（`@es-plus/shared` patch）已消费；`release-state= publishing`、`pendingChangesets=0`；`GENERATOR_VERSION` 2.2.1；`server.json` 保持 2.2.0（mcp-server 未升版）。
-- **状态**：**尚未发布**。README / 入门页 / 三站横幅为「master 未发布」；版本已 bump 到 2.2.1；等待审批后执行 Publish，随后再切 released、补 release-history / facts / RELEASE-NOTES-2.2.1 结果。
+- **状态**：**尚未发布**。README / 入门页为「master 未发布」；版本已 bump 到 2.2.1；等待审批后执行 Publish，随后再切 released、补 release-history / facts / RELEASE-NOTES-2.2.1 结果。
 - **根因背景**：npmjs.com 对部分新发布包不渲染 README（[npm/cli#10570](https://github.com/npm/cli/issues/10570)）；本批只补 shared 的 README，其他包已有 README，不重复发版。npm 页面是否恢复仍取决于 npm 重新索引。
 - **本地验证**：`check:release-state` 160 项、`check:consistency` 203/203、`npm test` 全 workspace、三站 build/budget/prerender 通过；tarball 含 `package/README.md`；`release:preflight` 仅 eval 强校验失败。
 - **eval**：仍为 2026-12-16 本地跑批；发布前 `release:preflight --release` 仍会硬拦，需负责人明确指示或恢复 key/中继后刷新。
@@ -163,9 +163,9 @@ preflight（§2）
 
 | 状态 | 何时 | 关键约束（守卫会查） |
 |---|---|---|
-| `unreleased` | 还有未消费 changeset | `pendingChangesets` = 实际 changeset 数（> 0）；`published` 为旧读数；`publishedTools` 为上一版已发布读数（旧发布为 19/13，按 `release-history` 最新条目的 `tools` 派生）；README / 入门页 / 三站横幅写「master 未发布 / 尚未随 npm 发布」；`unreleased` 非空 |
+| `unreleased` | 还有未消费 changeset | `pendingChangesets` = 实际 changeset 数（> 0）；`published` 为旧读数；`publishedTools` 为上一版已发布读数（旧发布为 19/13，按 `release-history` 最新条目的 `tools` 派生）；README / 入门页写「master 未发布 / 尚未随 npm 发布」；`unreleased` 非空 |
 | `publishing` | `changeset version` 已消费、版本已 bump、尚未发到 npm | `.changeset/*.md` 为 0；`pendingChangesets: 0`；`published` 仍是旧读数 + 旧工具面；`releaseVersions` 必须与 8 个 `package.json` 一致；README / 横幅仍可写「未发布」 |
-| `released` | npm 已发布并核对 | `published` = 8 个 `package.json` 当前版本；`publishedTools` = 23/17；`notice` 含 `master`、`已发布`、新 mcp-server 版本，且不含「尚未随 npm 发布」；`unreleased: []`；`releaseVersions` 与包一致；README / 入门页 / 三站横幅切到已发布（横幅**保留**，不得删除） |
+| `released` | npm 已发布并核对 | `published` = 8 个 `package.json` 当前版本；`publishedTools` = 23/17；`notice` 含 `master`、`已发布`、新 mcp-server 版本，且不含「尚未随 npm 发布」；`unreleased: []`；`releaseVersions` 与包一致；README / 入门页切到已发布 |
 
 - `GENERATOR_VERSION`（`packages/shared/src/scene/artifact.ts`）必须等于 `@es-plus/shared` 版本；`packages/mcp-server/server.json` 的 `version` 与 `packages[].version` 必须等于 `@es-plus/mcp-server` 版本。这两条在三态都校验。
 - `check:release-state` **不联网**；`published` 读数由发布后人工 `npm view` 核对。不要把「文件之间不打架」当成「npm 已发布」。
@@ -673,12 +673,12 @@ npm run release:live-gate -- --json --out=.tmp-eval/release/live-gate-prod.json
 | AI 交付 / 案例 | `docs/ai/ai-showcase.md`、`es-plus-docs/src/views/GuideAiDelivery.vue` | 发布态提示切已发布；`order-ops-composition` 的 `origin=config` 边界保持诚实；eval 读数日期 2026-12-16 不复跑 |
 | 演示页 | `es-plus-docs/src/views/DemosCrud.vue`、`DemosComposition.vue`、`docs/demos/crud/README.md` | 去掉「master 分支的新能力尚未随 npm 发布」；改为已随 2.1.0 发布 |
 | 能力地图 | `docs/product/capability-map.json` | `meta.releaseNote`、`release-state` 行（标题/摘要/边界改「已发布」）、`ai-mcp-tools` 边界（旧写 19 工具/master 未发布 → 23/17；2.0.0 tag 实测旧发布为 19/13，旧稿 19/15 为笔误）、`ai-crud` 案例数（10→11、config 6→7、2 ai/7 config/2 handcrafted）、`composition-three-end` 保持 **partial**、`updatedAt` |
-| 三站横幅 | `es-plus-docs/src/components/layout/ReleaseBanner.vue`、`es-pc/src/components/ReleaseBanner.vue`、`es-eui/src/components/ReleaseBanner.vue` | **保留横幅**；文案切「master 已发布（checkedAt）· npm latest：… · … 已随 npm 发布（23 tools / 17 front-door）」；不得含「master 未发布 / 尚未随 npm 发布」；版本行由 `release-state` 数据推导 |
+| 发布态呈现 | `es-plus-docs/src/views/GuideAiDelivery.vue`、`docs/product/capability-map.json`、README | 2026-12-29 起三站顶部 `ReleaseBanner` 已移除；发布态继续由 `/guide/ai-delivery`、能力地图正文与 README 承载，数据仍来自 `release-state.json` |
 | 版本脚注 | `docs/why-es-plus*.md`、README、`es-eui/src/views/guide/introduction.vue` 等 | 与 8 包一致；本次 es-eui 时间线加 v1.7.0；`check:doc-numbers` / `check:site-claims` 校验 |
 | 变更日志 | `es-plus-docs/src/docs/changelog.md`、`public/md/guide/changelog.md` | 只由 `changelog:gen` 生成，勿手改 |
 | 历史文档 | 根 `ES-PLUS-*.md`、`ES-PLUS-VUE2-*`、`ES-PLUS-P2-*` 等 | 历史收口记录不是读者面；**不要**为发布回改历史记录（真要改，另写新记录） |
 
-- 三站横幅**不能删**：`check:release-state` 的 released 分支要求横幅含 `versionLine` 与「已发布」，且不含未发布字样。`ReleaseBanner.vue` 的模板文案与 `versionLine`（取 5 个核心包 + 等 N 包）由 `release-state` 数据驱动。
+- 顶部横幅已于 2026-12-29 移除：`check:release-state` 不再检查 `ReleaseBanner`；发布态仍由 README / 入门页、`/guide/ai-delivery` 与能力地图正文承载，`release-state` 数据继续由 `site-data:gen` 更新。
 - README / 安装页 / 站点提示中的 `发布态（2026-12-18）` 日期来自 `release-state.checkedAt`；released 校验要求 README 含 `发布态（<checkedAt>）`、`已发布`、新 mcp-server 版本。
 - 历史提示：`docs/demos/crud/README.md`、`DemosCrud.vue` 也曾带「master 未发布」，本次一并清掉（收尾时用 `grep`/`git grep` 全文搜「master 未发布 / 尚未随 npm 发布 / not yet published」确认清零——历史报告/变更日志中的旧记录除外，读者面为 0）。
 
@@ -690,7 +690,7 @@ npm run site-data:gen        # release-state / capability-map 等 → 三站 gen
 npm run llms:gen             # llms.txt + 每页 .md 镜像（含 public/md）
 npm run subsite-docs:gen     # 主站 md → 子站生成片段
 npm run changelog:gen        # 各包 CHANGELOG → 站点 changelog + 镜像
-# 三站 ReleaseBanner 读取的 generated/release-state.js 由 site-data:gen 更新
+# generated/release-state.js 由 site-data:gen 更新
 ```
 
 - 生成后再跑：`npm run check:release-state`、`npm run check:site-claims`、`npm run check:doc-numbers`、`npm run check:guide-pages`、`npm run check:llms`、`npm run check:changelog`、`npm run check:subsite-docs`、`npm run check:site-data`、`npm run check:ai-cases`、`npm run check:ai-evidence`、`npm run tools:list:check`。
@@ -723,7 +723,7 @@ npm run changelog:gen        # 各包 CHANGELOG → 站点 changelog + 镜像
 - [ ] 8 个 per-package tag 存在且指向 version commit。
 - [ ] `release-state`: `released`、8 包、23/17、`unreleased: []`、notice 含已发布/2.1.0；`npm run check:release-state` 通过。
 - [ ] 读者面全文搜索：无「master 未发布」「尚未随 npm 发布」「not yet published」（历史报告/CHANGELOG 除外）。
-- [ ] 三站横幅保留且显示已发布；三站 build + budget 通过；`check:prerender` 通过。
+- [ ] 发布态在指南 / 能力地图正文与 README 正常展示；三站 build + budget 通过；`check:prerender` 通过。
 - [ ] `check:consistency` 201/201；`check:guide-pages` / `check:site-claims` / `check:doc-numbers` / `check:llms` / `check:changelog` / `tools:list:check` 通过。
 - [ ] Deploy Docs 成功（记录 run id）；三站自定义域 + Pages 直连可访问。
 - [ ] `npm run release:live-gate` 通过；`.tmp-eval/release/live-gate.json` `ok: true`；报告与 baseline 留存；人工抽查完成。

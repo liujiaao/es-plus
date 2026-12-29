@@ -126,11 +126,11 @@ test.describe('子站可达性（构建产物）', () => {
     // P1-6：侧栏有可访问名；当前页链接带 aria-current="page"（Vue Router 3 不会自动加，需显式绑定）。
     await expect(page.locator('#es-side-nav')).toHaveAttribute('aria-label', '文档目录')
     await expect(page.locator('.side-nav a[aria-current="page"]')).toHaveCount(1)
-    // 发布横幅 / 渲染端说明条的关闭按钮 ≥24×24（a11y target-size）。
-    for (const sel of ['.release-banner-close', '.banner-close']) {
-      const box = await page.locator(sel).first().boundingBox()
-      expect(box?.width ?? 0, `${sel} 宽度应 ≥24`).toBeGreaterThanOrEqual(24)
-      expect(box?.height ?? 0, `${sel} 高度应 ≥24`).toBeGreaterThanOrEqual(24)
+    // 渲染端说明条的关闭按钮 ≥24×24（a11y target-size）。
+    {
+      const box = await page.locator('.banner-close').first().boundingBox()
+      expect(box?.width ?? 0, '.banner-close 宽度应 ≥24').toBeGreaterThanOrEqual(24)
+      expect(box?.height ?? 0, '.banner-close 高度应 ≥24').toBeGreaterThanOrEqual(24)
     }
     const canonical = await page.evaluate(() => document.querySelector('link[rel="canonical"]')?.getAttribute('href') || '')
     expect(canonical, 'es-eui 无预渲染，文章页 canonical 应是 hash 地址').toContain('#/guide/installation')
@@ -143,21 +143,10 @@ test.describe('子站可达性（构建产物）', () => {
     await expect(handLink).toHaveAttribute('href', /main\.esplus-ai\.com\/#\/advanced\/use-composition/)
   })
 
-  // audit-sub P1 回归：es-pc 横幅安装链 404、片段「查看」无反应、/demos/composition 菜单高亮。
-  test('es-pc：横幅安装链接、片段看板「查看」弹窗、组合工作台菜单高亮', async ({ page }, testInfo) => {
+  // audit-sub P1 回归：片段「查看」无反应、/demos/composition 菜单高亮。
+  test('es-pc：片段看板「查看」弹窗、组合工作台菜单高亮', async ({ page }, testInfo) => {
     const site = String((testInfo.project.use as Record<string, unknown>)._site ?? 'es-pc')
     test.skip(site !== 'es-pc', '仅 es-pc 回归')
-
-    await page.goto('/#/ai-generated', { waitUntil: 'domcontentloaded' })
-    const banner = page.locator('a.release-banner-link').first()
-    await expect(banner).toBeVisible({ timeout: 20_000 })
-    expect(await banner.getAttribute('href'), '横幅安装说明应指本站 /guide，不是 404 的 /guide/installation').not.toContain('/guide/installation')
-    // P1-6：发布横幅关闭按钮 ≥24×24（原 16×16）。
-    const closeBox = await page.locator('.release-banner-close').first().boundingBox()
-    expect(closeBox?.width ?? 0, '发布横幅关闭按钮宽度应 ≥24').toBeGreaterThanOrEqual(24)
-    expect(closeBox?.height ?? 0, '发布横幅关闭按钮高度应 ≥24').toBeGreaterThanOrEqual(24)
-    await banner.click()
-    await expect(page).toHaveURL(/#\/guide$/)
 
     await page.goto('/#/fragment-dashboard', { waitUntil: 'domcontentloaded' })
     await page.locator('button:has-text("查看"), .ant-btn:has-text("查看")').first().click()

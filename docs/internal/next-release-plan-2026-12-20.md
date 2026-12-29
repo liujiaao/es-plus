@@ -45,7 +45,7 @@
    - 优先：恢复 `ANTHROPIC_API_KEY` / 中继 → 触发 `eval-llm.yml`（已重新启用）→ 复核完整测量与徽章；
    - 若到期前无法恢复：**不要发版**（或由负责人书面接受 preflight 失败并说明——不建议）。
 2. **changeset**：写入上述两份 → `npx changeset version`（adapter 1.7.0 / vue2 1.7.1 / vue3 1.10.1；若 changesets 自动 bump 依赖再看 lock/版本矩阵）。
-3. **版本/事实**：`docs/product/release-state.json`（unreleased → released 流程）、`release-history.json`、`facts.json`、三站横幅/版本矩阵、benchmark 文案、README/发布说明；`release-state` 在发版前切 `unreleased` 会让部分站点守卫红——按 `RELEASE.md` §7.2 顺序改。
+3. **版本/事实**：`docs/product/release-state.json`（unreleased → released 流程）、`release-history.json`、`facts.json`、发布态正文/版本矩阵、benchmark 文案、README/发布说明；`release-state` 在发版前切 `unreleased` 会让部分站点守卫红——按 `RELEASE.md` §7.2 顺序改。
 4. **验证**：`npm run release:preflight`（发布态 + history + facts 新鲜 + eval 强校验 + changeset 清零）→ `check:consistency` → E2E → `Publish`（workflow_dispatch，OIDC，按包 tag）→ 核对 npm 8 包/tarball → Deploy Docs → 自动 Live Gate 66/66 → 更新 GitHub Release/tag；MCP Registry **无需**（mcp-server 未 bump）。
 5. **发布说明**：建议新增 `RELEASE-NOTES-1.7.0.md` 或在 `RELEASE-NOTES-2.1.0.md` 之外单独记录；包含 P1-7 行为变化/迁移（任意图标名首次异步；`registerAntdIcons`）、vue2/vue3 strict 类型、以及 P1-5 英文/文档更新（站点）。
 

@@ -722,7 +722,7 @@ const shipped = [
   '2.1.1 批次：AntDV 图标按需注册（registerAntdIcons；es-pc 首屏 638.5→479.5 KB gz）、strict 类型收口、FormItemOption core 单源、英文文档 21/21',
   '2.1.0 系列：自由组合 useComposition + composition@4（含组合工作台与 Vue2 组合映射）、patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
   '两条主线演示、AI 案例 origin / per-site claim / 回放真实化',
-  '7 组导航与三站发布态横幅',
+  '7 组导航',
   'MCP 工具面 23 / 17（无新增工具；与 published 一致）',
 ]
 

@@ -120,16 +120,6 @@ const MCP_TOOLS_HIDDEN_IN_FRONT_DOOR = [
   'generate_dialog',
 ]
 
-const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const VERSION_PATTERNS = [
-  [MCP_VERSION, new RegExp(escRe(MCP_VERSION))],
-  [EXPECTED_VERSIONS['@es-plus/vue3'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/vue3']))],
-  [EXPECTED_VERSIONS['@es-plus/core'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/core']))],
-  [EXPECTED_VERSIONS['@es-plus/vue2'], new RegExp(escRe(EXPECTED_VERSIONS['@es-plus/vue2']))],
-  [`${EXPECTED_TOOLS.full} tools`, new RegExp(`${EXPECTED_TOOLS.full}\\s*tools`)],
-  [`${EXPECTED_TOOLS.frontDoor} front-door`, new RegExp(`${EXPECTED_TOOLS.frontDoor}\\s*front-door`)],
-]
-
 // 外部分析 / 外部数据源 / relay：这些 host 的请求失败不计入站点缺陷
 const NOISE_HOSTS = [
   'goatcounter.com',
@@ -177,7 +167,7 @@ function usageText() {
     '说明：默认即硬判据；退出码 0 通过 / 1 失败 / 2 参数错误。',
     '外链：esplus-ai.com 站内链接硬断言 200；GitHub 链接优先直连，直连不可达时回退 api.github.com',
     '（404 仍硬失败；网络/限流/无法回退的 issues-new、discussions 降级为 warning 并在 JSON 标明）。',
-    'Pages 直连：主站硬断言 200 + 发布态横幅（含已发布/版本/23-17）+ sitemap 新路由；',
+    'Pages 直连：主站硬断言 200 + 标题/正文 + sitemap 新路由；',
     'es-pc / es-eui 直连硬断言 200 + title，资源指纹与自定义域不一致时记 warning（非硬失败）。',
   ].join('\n')
 }
@@ -585,7 +575,7 @@ async function loadPage(ctx, url, { siteHost, ready, waitFor, settleMs = 1200, t
   try {
     const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout })
     status = res?.status() ?? null
-    const readySelector = ready || 'h1, .release-banner, .es-nf, #app > *'
+    const readySelector = ready || 'h1, .es-nf, #app > *'
     await page.waitForSelector(readySelector, { timeout: 10000 }).catch(() => {})
     if (waitFor) await page.waitForSelector(waitFor, { timeout: 8000 }).catch(() => {})
     await page.waitForTimeout(settleMs)
@@ -670,73 +660,33 @@ function makePageCheck(env, def) {
 // ── 页面 / 外链检查构造 ───────────────────────────────────────────────
 function makeHomeChecks(env, { key, base, siteHost, collectSource }) {
   const url = `${base}/`
-  const bannerCheck = makePageCheck(env, {
-    id: `${key}.home.banner`,
-    group: key,
-    url,
-    siteHost,
-    ready: '.release-banner',
-    collectSource,
-    settleMs: 1200,
-    evaluate: () => {
-      const txt = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim()
-      const body = txt(document.body)
-      return {
-        title: document.title,
-        bannerFound: !!document.querySelector('.release-banner'),
-        banner: txt(document.querySelector('.release-banner')),
-        bodyOld: ['main 未发布', '尚未随 npm 发布'].filter((phrase) => body.includes(phrase)),
-        bodyLen: body.length,
-      }
-    },
-    validate: (facts, misses) => {
-      if (!/ES-Plus/.test(facts.title || '')) misses.push(`标题不含 ES-Plus（实际：${facts.title || '无'}）`)
-      if (!facts.bannerFound) misses.push('未找到 .release-banner')
-      else {
-        if (!facts.banner.includes('已发布')) misses.push('横幅缺少「已发布」')
-        for (const [label, re] of VERSION_PATTERNS) {
-          if (!re.test(facts.banner)) misses.push(`横幅缺少 ${label}`)
-        }
-        if (key === 'eui' && !new RegExp(`vue2\\s+${escRe(EXPECTED_VERSIONS['@es-plus/vue2'])}`, 'i').test(facts.banner)) {
-          misses.push(`es-eui 横幅缺少 vue2 ${EXPECTED_VERSIONS['@es-plus/vue2']}`)
-        }
-      }
-      for (const phrase of facts.bodyOld || []) misses.push(`页面出现旧文案「${phrase}」`)
-      if (!facts.bodyLen || facts.bodyLen < 400) misses.push(`页面正文过短（${facts.bodyLen || 0} 字符）`)
-    },
-    expected:
-      // 2026-12-21：期望值从 facts 派生，不再写死 2.1.0 时代的版本号（包级批次 2.1.1 时
-      // 期望串仍写成 1.10.0，失败信息会自相矛盾）。
-      `标题含 ES-Plus；.release-banner 含 已发布、${MCP_VERSION}、${EXPECTED_VERSIONS['@es-plus/vue3']}、${EXPECTED_VERSIONS['@es-plus/core']}、${EXPECTED_VERSIONS['@es-plus/vue2']}、${EXPECTED_TOOLS.full} tools、${EXPECTED_TOOLS.frontDoor} front-door；页面不含「main 未发布」「尚未随 npm 发布」` +
-      (key === 'eui' ? `；es-eui 横幅含 vue2 ${EXPECTED_VERSIONS['@es-plus/vue2']}` : ''),
-    summary: (facts) => `title=${facts.title}；banner=${(facts.banner || '（无）').slice(0, 180)}`,
-  })
   const runtimeCheck = makePageCheck(env, {
     id: `${key}.home.runtime`,
     group: key,
     url,
     siteHost,
-    ready: '.release-banner',
+    ready: 'h1, #app > *',
     collectSource,
     settleMs: 1000,
     evaluate: () => {
       const txt = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim()
+      const body = txt(document.body)
       return {
         title: document.title,
-        bodyLen: txt(document.body).length,
+        bodyLen: body.length,
         appChildren: document.querySelector('#app')?.children.length || 0,
-        bannerFound: !!document.querySelector('.release-banner'),
+        bodyOld: ['main 未发布', '尚未随 npm 发布'].filter((phrase) => body.includes(phrase)),
       }
     },
     validate: (facts, misses) => {
       if (!/ES-Plus/.test(facts.title || '')) misses.push(`标题不含 ES-Plus（实际：${facts.title || '无'}）`)
       if (!facts.bodyLen || facts.bodyLen < 400) misses.push(`页面正文过短（${facts.bodyLen || 0} 字符）`)
-      if (!facts.bannerFound) misses.push('未找到 .release-banner')
+      for (const phrase of facts.bodyOld || []) misses.push(`页面出现旧文案「${phrase}」`)
     },
-    expected: 'HTTP 200；页面已渲染（正文 ≥ 400 字符、标题含 ES-Plus、.release-banner 存在）；0 pageerror / 0 console error（过滤 GoatCounter/外部数据源/relay）',
+    expected: 'HTTP 200；页面已渲染（正文 ≥ 400 字符、标题含 ES-Plus）；页面不含「main 未发布」「尚未随 npm 发布」；0 pageerror / 0 console error（过滤 GoatCounter/外部数据源/relay）',
     summary: (facts) => `title=${facts.title}；bodyLen=${facts.bodyLen}；appChildren=${facts.appChildren}`,
   })
-  return [bannerCheck, runtimeCheck]
+  return [runtimeCheck]
 }
 
 function routeCheck(env, { key, base, siteHost, id, hash, ready, waitFor, settleMs, collectSource, action, evaluate, validate, expected, summary }) {
@@ -1221,7 +1171,7 @@ function buildEuiChecks(env) {
       group: 'eui',
       url: `${base}/`,
       siteHost,
-      ready: '.release-banner',
+      ready: 'h1, #app > *',
       collectSource: 'eui:home',
       settleMs: 1200,
       evaluate: () => {
@@ -1408,7 +1358,7 @@ async function fingerprintWarning(customBase, pagesBase, label) {
     const b = assetBasenames(pages.text)
     if (!a.length || !b.length) return null
     if (JSON.stringify(a) === JSON.stringify(b)) return null
-    return `${label} GitHub Pages 直连的资源指纹与自定义域不一致（自定义域 ${a.slice(0, 2).join(', ')}…；Pages ${b.slice(0, 2).join(', ')}…）：Pages 可能仍是旧构建或传播未完成；非硬失败（Pages 仅要求 200+标题，主站另含横幅硬判据）`
+    return `${label} GitHub Pages 直连的资源指纹与自定义域不一致（自定义域 ${a.slice(0, 2).join(', ')}…；Pages ${b.slice(0, 2).join(', ')}…）：Pages 可能仍是旧构建或传播未完成；非硬失败（Pages 仅要求 200+标题）`
   } catch {
     return null
   }
@@ -1632,7 +1582,7 @@ function buildPagesChecks(env) {
     group: 'pages',
     async run() {
       const pagesBase = `${targets.pages}/`
-      const loaded = await loadPage(ctx, pagesBase, { siteHost: 'liujiaao.github.io', ready: '.release-banner', settleMs: 1600, timeout: 45000 })
+      const loaded = await loadPage(ctx, pagesBase, { siteHost: 'liujiaao.github.io', ready: 'h1, #app > *', settleMs: 1600, timeout: 45000 })
       const misses = []
       const warnings = []
       let facts = {}
@@ -1642,8 +1592,6 @@ function buildPagesChecks(env) {
           const body = txt(document.body)
           return {
             title: document.title,
-            bannerFound: !!document.querySelector('.release-banner'),
-            banner: txt(document.querySelector('.release-banner')),
             bodyOld: ['main 未发布', '尚未随 npm 发布'].filter((phrase) => body.includes(phrase)),
             bodyLen: body.length,
           }
@@ -1656,15 +1604,7 @@ function buildPagesChecks(env) {
       if (loaded.navError) misses.push(`导航失败：${loaded.navError}`)
       if (loaded.status !== 200) misses.push(`HTTP ${loaded.status ?? '无响应'}`)
       const title = facts.title || ''
-      const banner = facts.banner || ''
       if (!/ES-Plus/.test(title)) misses.push(`标题不含 ES-Plus（实际：${title || '无'}）`)
-      if (!facts.bannerFound) misses.push('未找到 .release-banner（Pages 直连仍是旧构建？）')
-      else {
-        if (!banner.includes('已发布')) misses.push('横幅缺少「已发布」')
-        for (const [label, re] of VERSION_PATTERNS) {
-          if (!re.test(banner)) misses.push(`横幅缺少 ${label}`)
-        }
-      }
       for (const phrase of facts.bodyOld || []) misses.push(`页面出现旧文案「${phrase}」`)
       if (!facts.bodyLen || facts.bodyLen < 400) misses.push(`正文过短（${facts.bodyLen || 0} 字符）`)
 
@@ -1677,7 +1617,7 @@ function buildPagesChecks(env) {
           if (missing.length) misses.push(`Pages sitemap 缺少新路由标记：${missing.join(', ')}（仍是旧构建？）`)
           else sitemapNote = 'sitemap 含新路由（two-routes/demos-crud/demos-composition/capabilities/ai-delivery）'
         } else {
-          warnings.push(`Pages sitemap 未取到（HTTP ${sitemap.status ?? sitemap.error}）；以页面横幅为硬判据`)
+          warnings.push(`Pages sitemap 未取到（HTTP ${sitemap.status ?? sitemap.error}）；以页面正文为硬判据`)
         }
       } catch (e) {
         warnings.push(`Pages sitemap 读取失败：${shortError(e)}`)
@@ -1695,12 +1635,12 @@ function buildPagesChecks(env) {
       if (fp) warnings.push(fp)
 
       const runtimeNote = runtimeText(cap)
-      const summaryText = `title=${title}；banner=${banner.slice(0, 160) || '（无）'}；${sitemapNote}；运行时：${runtimeNote}`
+      const summaryText = `title=${title}；${sitemapNote}；运行时：${runtimeNote}`
       return {
         ok: misses.length === 0,
-        expected: `Pages 主站 HTTP 200；标题含 ES-Plus；.release-banner 含 已发布、${MCP_VERSION}、${EXPECTED_VERSIONS['@es-plus/vue3']}、${EXPECTED_VERSIONS['@es-plus/core']}、${EXPECTED_VERSIONS['@es-plus/vue2']}、${EXPECTED_TOOLS.full} tools、${EXPECTED_TOOLS.frontDoor} front-door；无旧文案；sitemap 含新路由`,
+        expected: 'Pages 主站 HTTP 200；标题含 ES-Plus；正文已渲染；无旧文案；sitemap 含新路由',
         actual: misses.length ? `${misses.join('；')}；实测：${summaryText}` : summaryText,
-        detail: misses.length ? undefined : `Pages 主站为发布态新构建（${banner.slice(0, 110)}…）；sitemap 新路由齐`,
+        detail: misses.length ? undefined : 'Pages 主站为新构建；sitemap 新路由齐',
         warnings,
       }
     },

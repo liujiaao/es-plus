@@ -536,15 +536,14 @@ export default {
       "domain": "migration",
       "capability": "发布态与版本提示（2026-12-28，2.2.1 准备中）",
       "status": "verified",
-      "summary": "站点与 README 统一提示：2.2.1 准备中（仅 @es-plus/shared 2.2.1 补充 README.md）；npm latest 仍为 2.2.0 批次（shared / mcp-server / cli 2.2.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0、core 1.7.0、create-es-plus 0.2.0）；published mcp 为 23 工具 / 17 前门；本次尚未随 npm 发布；发布记录见 RELEASE.md §12。",
+      "summary": "指南/能力地图与 README 统一提示：2.2.1 准备中（仅 @es-plus/shared 2.2.1 补充 README.md）；npm latest 仍为 2.2.0 批次（shared / mcp-server / cli 2.2.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0、core 1.7.0、create-es-plus 0.2.0）；published mcp 为 23 工具 / 17 前门；本次尚未随 npm 发布；发布记录见 RELEASE.md §12。",
       "demo": "/guide/ai-delivery",
       "docs": "/guide/installation",
       "evidence": [
         "guard: npm run check:release-state",
         "command: npm run release:preflight",
         "data: docs/product/release-state.json",
-        "data: docs/product/facts.json",
-        "source: es-plus-docs/src/components/layout/ReleaseBanner.vue"
+        "data: docs/product/facts.json"
       ],
       "boundary": "发布态以 docs/product/release-state.json（发布态）与 docs/product/facts.json（派生事实）为准（截至 2026-12-28，status=publishing，2.2.1 shared-only）；最新已发布仍为 2.2.0（Publish run 52238429636；npm 27/27；Deploy Docs 52249228033；Live Gate 52250059599 60/66，规范域 EdgeOne issue #10）；本次只发 @es-plus/shared 2.2.1（README），其 npmjs.com README 展示仍受 npm/cli#10570 索引故障影响；剩余：Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺、composition-three-end 仍为 partial；组件 6 + 高级 3 英文未译；eval 沿用 2026-12-16 本地读数（issue #9 401）；规范域 EdgeOne 停更待控制台重建。"
     },

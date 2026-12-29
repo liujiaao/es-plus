@@ -30,7 +30,7 @@
 - **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 47 项**
 - **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件(10) / 迁移与上线(8) / 对比与关于(5)
 - **H1 口径**：能力句 —— 「一份配置，两条主路 / 整页 CRUD 与自由组合」（`home.heroTitleLine1/2`，i18n 单源）
-- **发布态**：顶部 `ReleaseBanner`（2026-12-18 已发布；版本/工具面由 `docs/product/release-state.json` 生成）
+- **发布态**：无顶部 ReleaseBanner（2026-12-29 移除）；发布态信息在 `/guide/ai-delivery`、`/capabilities` 与 README 中由 `docs/product/release-state.json` 单源驱动
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/vue3`
 
 ### `es-pc`（Vue 3 + Ant Design Vue）
@@ -39,7 +39,7 @@
 - **导航**：**纯侧栏 7 组**（`DocLayout`）；顶栏仅搜索/主题，landing **保留侧栏**（P1 修：此前 landing 隐藏侧栏且无顶栏主导航 → 桌面无导航）
 - **侧栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于（与主站同名同序；本端没有的页链主站 canonical）
 - **H1 口径**：品牌定位句「中后台 CRUD 的配置层」
-- **发布态**：`ReleaseBanner`（顶部）
+- **发布态**：无顶部横幅；由正文中的发布态区块承载
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/adapter-antdv` + 一行安装命令
 
 ### `es-eui`（Vue 2 + Element UI）
@@ -48,7 +48,7 @@
 - **导航**：顶栏 7 项（首页 / 两条主线(主站) / 快速开始 / 组件 / AI 原生 / 对比 / Playground）+ 左栏 **7 组**（`utils/nav-groups.js`，与主站同名同序）+ 右栏 TOC
 - **左栏分组**：开始 / 整页 CRUD / 自由组合 / AI 原生 / 组件 / 迁移与上线 / 对比与关于
 - **H1 口径**：品牌定位句（`brand.positioning` 单源）
-- **发布态**：`ReleaseBanner`（顶部）
+- **发布态**：无顶部横幅；由正文中的发布态区块承载
 - **渲染端身份**：`hero-identity` 行写明 `@es-plus/vue2` + `element-ui`
 
 ## 三、有意差异（不是不一致，是设计决定）
@@ -61,7 +61,7 @@
 | 4 | 代码示例语法 | Vue 3 + Element Plus | Vue 3 + AntDV | Vue 2 + Element UI | 示例必须能直接抄进本站渲染端 |
 | 5 | 主题 | 浅色 + 深色 | 浅色 + 深色 | **仅浅色** | Element UI 2.x 无官方深色方案（页脚已声明） |
 | 6 | 中英双语 | 全站 i18n | 关键页中英切换 | 同 es-pc | 未翻译页不假装支持 |
-| 7 | 发布态 | 三站统一 `ReleaseBanner` | 同左 | 同左 | 防「文档能力领先 npm」；发版后统一撤下 |
+| 7 | 发布态呈现 | 无顶部横幅；`/guide/ai-delivery` 与 README 承载 | 同左 | 同左 | 2026-12-29 按要求移除顶部 ReleaseBanner；发布态仍由 `release-state.json` 单源驱动 |
 
 > 差异 1/2 是设计决定（S8/S24），不是待修缺陷；P1 把它们统一到 **7 组同名同序**，同时保留各端导航模型。
 

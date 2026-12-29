@@ -756,7 +756,7 @@ matrix:
 
 - 按本文 §5.5–§7.6 的能力写代码，`npm install` 即得到 2.2.0 批次（shared/mcp/cli 2.2.0、core 1.7.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0）；如遇缓存 / 镜像延迟，可先核对 `npm view @es-plus/mcp-server version` 应为 2.2.0；
 - `npx @es-plus/mcp-server` 提供 `generate_composition` / `patch_config` / `verify_artifact` 等工具，工具面为 23 / 17；
-- 发布态仍由 `docs/product/release-state.json` 单源驱动，三站横幅切到「已发布」（随三站部署生效）；发布后的核对与后续项见 [路线图与版本策略](/guide/roadmap)；
+- 发布态仍由 `docs/product/release-state.json` 单源驱动，站点发布态在指南与能力地图正文中展示；发布后的核对与后续项见 [路线图与版本策略](/guide/roadmap)；
 - 发布不改变未完成项：能力地图 `composition-three-end` 仍为 `partial`（Vue 2.6 需映射）、`composition-ai` 仍为 `partial`（缺 `origin=ai` 冻结案例）、Vue2 组合 A（升级 2.7）未做、渲染性能仍无测量装置；
 - 本文档脚注中的版本号对应仓库 `packages/*/package.json`（2026-12 核对），与已发布版本一致。
 

@@ -45,7 +45,7 @@ export const SITE_OF = {
   'quickstart-cases': ['es-plus-docs', 'es-pc', 'es-eui'],
   'two-routes': ['es-plus-docs'],
   'capability-map': ['es-plus-docs'],
-  'release-state': ['es-plus-docs', 'es-pc', 'es-eui'],
+  'release-state': ['es-plus-docs'],
   'fit-guide': ['es-plus-docs', 'es-pc', 'es-eui'],
 }
 

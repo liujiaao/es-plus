@@ -1,6 +1,5 @@
 <template>
-  <ReleaseBanner />
-    <a-layout class="doc-layout" :class="{ 'is-landing': isLanding }">
+  <a-layout class="doc-layout" :class="{ 'is-landing': isLanding }">
     <!-- 键盘用户的第一站：Tab 一下跳过顶部导航 + 侧栏，直达正文（路线图 1.7）。
          a-layout-content 渲染出的就是 <main>，落点 id 挂在它身上。 -->
     <a class="es-skip-link" href="#es-main">跳到主内容</a>
@@ -326,7 +325,6 @@
 </template>
 
 <script setup>
-import ReleaseBanner from '@/components/ReleaseBanner.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
