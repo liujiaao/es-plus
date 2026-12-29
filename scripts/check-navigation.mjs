@@ -29,7 +29,7 @@ check(nav.sections.length === 7, `navigation.json 应为 7 组（实际 ${nav.se
 nav.sections.forEach((sec, i) => {
   check(sec.title === GROUPS[i], `第 ${i + 1} 组应为「${GROUPS[i]}」（实际 ${sec.title}）`)
   check(sec.titleEn && sec.titleEn.trim(), `组「${sec.title}」缺 titleEn`)
-  check(sec.items.length >= 1 && sec.items.length <= 9, `组「${sec.title}」项数应在 1–9（实际 ${sec.items.length}）`)
+  check(sec.items.length >= 1 && sec.items.length <= 10, `组「${sec.title}」项数应在 1–10（实际 ${sec.items.length}）`)
   for (const it of sec.items) {
     check(it.path?.startsWith('/'), `组「${sec.title}」有非法路径 ${it.path}`)
     check(it.label && it.labelEn, `组「${sec.title}」${it.path} 缺中英 label`)
@@ -37,7 +37,7 @@ nav.sections.forEach((sec, i) => {
   }
 })
 const items = nav.sections.flatMap((s) => s.items)
-check(items.length === 46, `主站侧栏应为 46 项（实际 ${items.length}）`)
+check(items.length === 47, `主站侧栏应为 47 项（实际 ${items.length}）`)
 check(new Set(items.map((i) => i.path)).size === items.length, '主站侧栏路径有重复')
 check(nav.top.length === 7, `顶栏应为 7 项（实际 ${nav.top.length}）`)
 const TOP = ['首页', '两条主线', '整页 CRUD', '自由组合', 'AI 原生', '组件', '对比']
@@ -88,4 +88,4 @@ check(eui.includes('/component/combination') && eui.includes('/fragment-dashboar
 check(has('es-eui/src/App.vue', 'https://main.esplus-ai.com/#/two-routes'), 'es-eui 顶栏未链主站两条主线')
 check(!/^ {2}title: '(快速上手|核心案例|案例与证据|开发指南|进阶|AI 工具链)'/m.test(eui), 'es-eui 左栏仍残留旧 7 组名之一')
 
-report.finish(`✅ check:navigation：${passed} 项通过（主站 7 组/46 项单源 + 顶栏 7 项 + 生成物新鲜度；es-pc / es-eui 7 组同名同序）`)
+report.finish(`✅ check:navigation：${passed} 项通过（主站 7 组/47 项单源 + 顶栏 7 项 + 生成物新鲜度；es-pc / es-eui 7 组同名同序）`)

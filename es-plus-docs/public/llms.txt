@@ -64,6 +64,7 @@
 - [useDialog 高级弹窗](https://main.esplus-ai.com/md/advanced/use-dialog.md): 基于 Vue 3 的编程式弹窗 Hook，支持 JSX 渲染、表单集成、嵌套弹窗等高级功能。
 - [高级联动组合](https://main.esplus-ai.com/md/advanced/linkage.md): EsForm、EsTable、useDialog 组合使用，实现复杂的业务场景。
 - [高性能 vxe-table 表格](https://main.esplus-ai.com/md/advanced/vxe-table.md): 通过 options.engine: "vxe" 一行切换至 vxe-table 高性能引擎，获得虚拟滚动、行内编辑、树形数据、导出、工具栏、服务端分页等企业级能力，同时保持 es-plus 配置化与联动范式不变。引擎可以运行期切换：同一份 columns / data 在两个渲染层之间现场迁移，勾选、排序、列宽随配置保留。
+- [自由组合 · 20 个可运行案例](https://main.esplus-ai.com/md/advanced/composition-cases.md): 四类组合用法、每组 5 个从 L1 到 L5 的可运行案例：模板 refs + useComposition（手写接线）、整页 CRUD（一份 schema）、自由组合（layout / component / guard）与片段拼装（宿主自己编排）。覆盖查询、分页、多表、主从、双弹窗、权限、批量动作、自定义组件、插槽、guard 与页面事件；每个案例都在本页真实运行，并展示完整源码。
 
 ## 站点页面（需要浏览器）
 

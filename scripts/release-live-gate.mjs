@@ -1436,7 +1436,7 @@ async function mapLimit(items, limit, fn) {
  *   · `llms.txt` 的路径链接落到首页/404；
  *   · 壳页缺 noindex/跳转，或 `#/quickstart` 与 canonical 口径不一致。
  * 本组把“线上真实返回的 HTML”作为判据：
- *   A. 30 篇预渲染文章页：规范域 + Pages 均 200、含 prerender-shell、canonical 为路径；
+ *   A. 31 篇预渲染文章页：规范域 + Pages 均 200、含 prerender-shell、canonical 为路径；
  *   B. 交互页壳：规范域 + Pages 均 200、含 es-plus-shell、noindex、跳转到 `#/route`；
  *   C. llms.txt 的 `/md` 镜像与站点 hash 链接可达；
  *   D. 未知路径：Pages 必须 404；EdgeOne 的软 404 在控制台配置前记为警告（不阻断发布）。

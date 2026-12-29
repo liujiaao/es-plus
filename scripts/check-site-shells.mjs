@@ -4,7 +4,7 @@
  *
  * ## 契约（与 scripts/lib/route-contract.mjs 同源）
  *
- *   · 文章页（30 篇，有预渲染正文）→ 路径 canonical、在 sitemap 路径条目、llms 用 /md 镜像；
+ *   · 文章页（31 篇，有预渲染正文）→ 路径 canonical、在 sitemap 路径条目、llms 用 /md 镜像；
  *   · 其余静态路由 → hash canonical。静态壳页 `/route/index.html` 只是 **noindex 跳转落地页**：
  *     正确的 title/description/og + canonical（hash；子站 duplicate 指回主站 hash）+
  *     `robots: noindex,follow` + 立即跳到 `origin/#/route`，不再是“复制 SPA 入口的假页面”。

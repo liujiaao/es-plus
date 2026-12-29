@@ -17,7 +17,7 @@
 | 3 | 整页 CRUD | 完整指南 / 完整示例 / 旗舰案例 / AI 一句话成页；es-pc 完整示例 = EsCrudPage、es-eui = EsCrudPage | ✅ 三站 |
 | 4 | 自由组合 | 组合指南 / 组合工作台 / useComposition / 片段拼装 / 组合画廊（18 例仅事实检视） | ✅ 主站；es-pc 链主站；es-eui 本地映射运行实例（/demos/composition）+ 片段/画廊 |
 | 5 | AI 原生 | AI 工坊 / 可验证交付 / MCP / CLI / 案例画廊（origin·本端 claim）/ 工具工作流 / 评测 / 三栏对照 | ✅ 三站（主站最全；子站链主站 canonical） |
-| 6 | 组件 | 组件总览 / EsForm / EsTable / EsDialog / useDialog 弹窗 / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
+| 6 | 组件 | 组件总览 / EsForm / EsTable / EsDialog / useDialog 弹窗 / 自由组合 / EsCrudPage / 高级联动 / vxe / Playground | ✅ 三站 |
 | 7 | 迁移与上线 / 对比与关于 | Vue2 指南 / AntDV 适配 / 迁移 / 权限 i18n / Schema 接入 / Vue2 EOL / 上线检查 / 版本矩阵；对比（含护城河）/ 路线图 / FAQ / 变更 / 贡献 | ✅ 主站；子站按端裁剪并链主站 |
 
 **同构 ≠ 同一份 DOM**。三站导航模型、布局能力、渲染端限制不同；规范的是「**7 组同名同序 + 两条主线入口 + 证据可查 + 边界如实**」，实现方式允许不同。
@@ -27,8 +27,8 @@
 ### 主站 `es-plus-docs`（Vue 3 + Element Plus）
 
 - **路由**：hash 路由（`/#/…`）；21 个静态页（含 `/two-routes`、`/capabilities`、`/demos/crud`、`/demos/composition`、`/guide/composition`、`/guide/ai-delivery`、`/advanced/use-composition`）
-- **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 46 项**
-- **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件(9) / 迁移与上线(8) / 对比与关于(5)
+- **导航单源**：`docs/product/navigation.json` → `src/data/generated/navigation.js`；顶栏 7 项 + 侧栏 **7 组 / 47 项**
+- **侧栏分组**：开始(7) / 整页 CRUD(4) / 自由组合(5) / AI 原生(8) / 组件(10) / 迁移与上线(8) / 对比与关于(5)
 - **H1 口径**：能力句 —— 「一份配置，两条主路 / 整页 CRUD 与自由组合」（`home.heroTitleLine1/2`，i18n 单源）
 - **发布态**：顶部 `ReleaseBanner`（2026-12-18 已发布；版本/工具面由 `docs/product/release-state.json` 生成）
 - **渲染端身份**：H1 下方 `hero-identity` 行写明 `@es-plus/vue3`
@@ -55,7 +55,7 @@
 
 | # | 差异 | 主站 | es-pc | es-eui | 为什么允许 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 导航模型 | 顶栏 7 + 侧栏 7 组/46 项 | 纯侧栏 7 组 | 顶栏 7 + 左栏 7 组 + 右栏 TOC | 三站信息量与 UI 库布局能力不同；7 组同名同序保证可迁移 |
+| 1 | 导航模型 | 顶栏 7 + 侧栏 7 组/47 项 | 纯侧栏 7 组 | 顶栏 7 + 左栏 7 组 + 右栏 TOC | 三站信息量与 UI 库布局能力不同；7 组同名同序保证可迁移 |
 | 2 | H1 口径 | 能力句（两条主路） | 品牌定位句 | 品牌定位句 | 主站是入口、先讲价值；子站先回答「我是哪一端」 |
 | 3 | 内容深度 | 完整两条主线 demo + 全部指南 | 本端完整页 + 主站 canonical 组合/交付 | Vue2 本端页 + 主站 canonical 组合/交付 | 子站不重复全量内容，差异强制列出；主站是 canonical |
 | 4 | 代码示例语法 | Vue 3 + Element Plus | Vue 3 + AntDV | Vue 2 + Element UI | 示例必须能直接抄进本站渲染端 |
@@ -70,7 +70,7 @@
 ```
 <!-- structure-facts:start -->
 main.staticPages = 21
-main.navTargets = 47
+main.navTargets = 48
 main.i18nKeys = 1
 es-pc.staticPages = 30
 es-eui.staticPages = 39
@@ -91,7 +91,7 @@ es-eui.staticPages = 39
 | `check:home-identity` | 三站首屏写明本站渲染端与包名，且不出现另两端的包名 |
 | `check:site-shells` / `check:subsites-llms` / `check:subsite-docs` | 静态外壳、子站 llms.txt、子站内容页均与单源同步 |
 
-**静态层契约（2026-12-19）**：`scripts/lib/route-contract.mjs` 从注册表派生 30 篇预渲染文章页 —— 它们才是**路径 canonical**（`gen-prerender` 生成真实正文）；其余静态路由（含 `/guide/composition` 等静态 Vue 页）是 **hash canonical**，构建钩子（Vite `closeBundle` / es-eui build 末尾）生成 `noindex,follow` 的跳转壳；`llms.txt` 的站点页链接用 hash、内容走 `/md/` 镜像；`sitemap`/`site-seo`/`json-ld`/`shells`/`llms` 共用同一契约。`deploy-docs` 在部署前生成并校验 shells，避免“CI 单独验壳、部署却没有壳”。
+**静态层契约（2026-12-19）**：`scripts/lib/route-contract.mjs` 从注册表派生 31 篇预渲染文章页 —— 它们才是**路径 canonical**（`gen-prerender` 生成真实正文）；其余静态路由（含 `/guide/composition` 等静态 Vue 页）是 **hash canonical**，构建钩子（Vite `closeBundle` / es-eui build 末尾）生成 `noindex,follow` 的跳转壳；`llms.txt` 的站点页链接用 hash、内容走 `/md/` 镜像；`sitemap`/`site-seo`/`json-ld`/`shells`/`llms` 共用同一契约。`deploy-docs` 在部署前生成并校验 shells，避免“CI 单独验壳、部署却没有壳”。
 | `check:feature-coverage` | 三站案例台账与磁盘一致 |
 
 > 骨架变更以本文档为单一真源：**先改骨架 → 再改三站 → 最后更新本文档的事实块**，

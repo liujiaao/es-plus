@@ -71,7 +71,7 @@
               :title="example.title"
               :description="example.description"
               :code="example.code"
-              :level="levelOf(currentDoc.examples.indexOf(example), currentDoc.examples.length)"
+              :level="example.level ?? levelOf(currentDoc.examples.indexOf(example), currentDoc.examples.length)"
             >
               <template #preview>
                 <component :is="example.component" v-if="example.component" />
