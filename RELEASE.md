@@ -1109,11 +1109,11 @@ npm run release:live-gate -- --retries=3 --wait=20000
 - **eval 与 preflight**：`release:preflight` 1/3、3/3 通过，2/3 eval 强校验失败（`last-accuracy.json` 仍为 2026-12-16 本地完整测量，`artifactSource=local` / `runId=null`；11.6 天未刷新，超过 7 天上限；不是 prompt 指纹问题）。发布按负责人明确指示先执行，发布说明已声明沿用旧读数；后续需恢复 `ANTHROPIC_API_KEY` / 中继并刷新 `npm run eval:llm`。与 2.1.1 批次的处理一致。
 - **CI / Deploy / Live Gate**：E2E **`52247892476`** success（9m9s）、Typecheck **`52247892464`** success（11m54s）、Deploy Docs **`52249228033`** success（5m52s）；自动 Live Gate **`52250059599`** **失败 60/66、6 失败、5 警告**。6 项失败全部是**规范域（EdgeOne）仍是旧构建**（main/pc/eui 横幅缺 2.2.0/1.11.0/1.8.0、main.guide-changelog 缺新版本、main.guide-ai-delivery 缺 2.2.0、main.guide-why 旧脚注）；Pages 已是 2.2.0 新构建，npm 8 包 / tarball / 23·17 均通过。这是规范域停更（issue #10），不是 npm/Pages 发布失败。
 - **首轮 CI 失败与修复**：`9834cb41` 的首轮 E2E/Typecheck 因 `vue2` SSR（workspace hoist 的 `vue-server-renderer` 解析到根 Vue 3）、CLI coverage（新增 intake 未测）和 es-eui 文档体积跨平台差异（本地 297.8 / CI 299.1，超出 1 KB 容差）失败；已在 `b738ad22` 修复并通过。
+- **MCP 官方 Registry**：2026-12-30 已更新 `io.github.liujiaao/es-plus@2.2.0`（`mcp-publisher 1.8.7` 经 GitHub device flow 授权，`validate` / `publish` 成功；Registry 现存 1.5.0 / 2.0.0 / 2.1.0 / 2.2.0；`server.json` 的 version / packages[].version 与 `@es-plus/mcp-server@2.2.0` 一致）。
 
 ### 12.2 已知问题 / 后续
 
 - eval 仍为 2026-12-16 本地读数（issue #9 key/中继）；下一次发版前必须刷新，否则 `release:preflight --release` 会硬拦。
-- MCP 官方 Registry 需更新到 `@es-plus/mcp-server` 2.2.0（`mcp-publisher validate/publish`，人工执行）。
 - 规范域 EdgeOne 停更未解决（issue #10）；Pages 与规范域两套线上产物均需核对，Live Gate 可能因规范域旧构建失败。
 - 组件 6 篇 / 高级 3 篇英文、`/en/` + hreflang 生产化、`noUncheckedIndexedAccess` 存量、真实 `origin=ai` 组合、组合信封 SHA-256、Social preview 仍为后续项。
 - 本次发布为完整 minor 批次；无 `v2.2.0` 伞 tag，只有 changesets per-package tag。

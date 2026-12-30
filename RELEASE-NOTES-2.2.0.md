@@ -73,7 +73,7 @@ npm install @es-plus/shared@2.2.0 @es-plus/mcp-server@2.2.0 @es-plus/cli@2.2.0 \
 - `es-plus.evidence@1` 的结果取决于宿主显式提供的 build/typecheck 命令与真实退出码；它不是“自动安装依赖”或“自动修复”工具。
 - **eval 读数未刷新**：`last-accuracy.json` 仍是 2026-12-16 的本地完整测量（`artifactSource=local` / `runId=null`）；发布前 `release:preflight --release` 要求新鲜 eval，发布时该强校验未通过，**按负责人明确指示先执行 npm 发布**（与 2.1.1 批次处理一致）。需恢复 `ANTHROPIC_API_KEY` / 中继并重跑 `npm run eval:llm`；不得手改测量产物，也不得把旧读数表述为当前实测。
 - **EdgeOne 规范域停更（外部）**：2.1.1 批次发布的 Live Gate 已有 issue #10；2.2.0 发布后需重建 EdgeOne 并重跑 Live Gate。Pages 与 npm 是两个独立核对面。
-- 发布后仍需更新 MCP 官方 Registry 的 `server.json`（`@es-plus/mcp-server` 2.2.0；`mcp-publisher` 人工执行）。
+- **MCP 官方 Registry 已更新**：`io.github.liujiaao/es-plus@2.2.0` 于 2026-12-30 发布（`mcp-publisher validate` / `publish` 成功；Registry 现存 1.5.0 / 2.0.0 / 2.1.0 / 2.2.0；`server.json` 与 `@es-plus/mcp-server@2.2.0` 一致）。
 
 ## 发布后验证
 
@@ -91,7 +91,7 @@ npm run check:release-state
 npm run check:consistency
 ```
 
-另需核对：Publish run success；8 个包的 registry latest 与 tarball；per-package tags；Deploy Docs（E2E + Typecheck 双绿）；MCP Registry；并回填本说明的 Publish run / npm / tags / Deploy / Live Gate 记录。
+另需核对：Publish run success；8 个包的 registry latest 与 tarball；per-package tags；Deploy Docs（E2E + Typecheck 双绿）；MCP Registry（已于 2026-12-30 更新到 2.2.0）；并回填本说明的 Publish run / npm / tags / Deploy / Live Gate 记录。
 
 发布后已核对（2026-12-28）：
 
