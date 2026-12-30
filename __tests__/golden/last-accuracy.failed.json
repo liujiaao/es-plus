@@ -1,6 +1,6 @@
 {
-  "commit": "ac11181fe5ee447176f7003df1e62f20c392f721",
-  "runId": "52505349559",
+  "commit": "8ca6c88fcb7a1f887a691c4e8b8ab75ccb0cfcd8",
+  "runId": "52732989484",
   "artifactSource": "ci",
   "corpusHash": "98ead2e9d6c56485",
   "corpusFiles": 308,
@@ -16,7 +16,7 @@
       "dialog": "c9733bddee91d4f9"
     }
   },
-  "measuredAt": "2026-12-29T11:29:10.285Z",
+  "measuredAt": "2026-12-30T11:11:16.935Z",
   "model": "deepseek-flash",
   "servedModel": "deepseek-flash",
   "maxTokens": 8000,
