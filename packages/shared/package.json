@@ -1,6 +1,6 @@
 {
   "name": "@es-plus/shared",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "type": "module",
   "main": "./build/index.js",
   "types": "./build/index.d.ts",
@@ -20,7 +20,8 @@
   },
   "files": [
     "build",
-    "schemas"
+    "schemas",
+    "README.md"
   ],
   "sideEffects": false,
   "description": "es-plus shared toolchain: structured config schema, CRUD code generators, and the NL→config prompt used by @es-plus/cli and @es-plus/mcp-server",

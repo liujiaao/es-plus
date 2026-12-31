@@ -1,6 +1,7 @@
 // --- Raw SFC imports from actual example components (auto-sync) ---
 
 import { defineAsyncComponent } from 'vue'
+import { compositionCasesDoc } from './composition-cases.data'
 
 const rawSFCs = import.meta.glob('@/components/examples/**/*.vue', {
   query: '?raw',
@@ -246,5 +247,8 @@ export const docsData: Record<string, any> = {
         { name: 'patchHtmlRowSpans(html, spanFn)', type: '(html: string, spanFn: (ri, ci) => { rowspan, colspan }) => string', desc: '修正 vxe getPrintHtml 输出的 tbody rowspan/colspan，解决 spanMethod 动态合并在打印中失效的问题。从 @es-plus/vue3 按需导入：import { patchHtmlRowSpans } from "@es-plus/vue3"' },
       ],
     },
+  },
+  'composition-cases': {
+    ...compositionCasesDoc,
   },
 }

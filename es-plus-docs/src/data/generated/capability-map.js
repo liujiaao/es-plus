@@ -7,7 +7,7 @@ export default {
     "updatedAt": "2026-12-28",
     "source": "docs/product/capability-map.json",
     "statusNote": "状态口径：verified = 源码实现 + 至少一条可复跑证据（e2e / 守卫 / 单测 / 评测）且有入口；partial = 已实现但存在明确边界，或演示 / 跨端验证覆盖不完整；roadmap = 尚未建立可复跑测量或尚未实现；not-supported = 明确不做，给出替代方案。",
-    "releaseNote": "能力状态以 master 分支源码与仓库证据为准。2026-12-28 已发布 2.2.0：@es-plus/shared / @es-plus/mcp-server / @es-plus/cli 2.2.0、@es-plus/core 1.7.0、@es-plus/vue3 1.11.0、@es-plus/vue2 1.8.0、@es-plus/adapter-antdv 1.8.0；create-es-plus 0.2.0 不变；npm latest 的 @es-plus/mcp-server 2.2.0 含 23 个工具（17 个前门）；CLI es-plus verify 编译证据包、es-plus.spec@1 / es-plus.design@1、capability ledger 站点化、公共类型与三端 SSR/loading parity 随本批次发布；剩余项见 release-state 行边界与 RELEASE.md §12。",
+    "releaseNote": "能力状态以 master 分支源码与仓库证据为准。2026-12-28 2.2.1 准备中（shared README patch）：@es-plus/shared 2.2.1，其余包保持 2.2.0 / core 1.7.0 / vue3 1.11.0 / vue2 1.8.0 / adapter-antdv 1.8.0 / create-es-plus 0.2.0；npm latest 仍为 2.2.0 批次；published @es-plus/mcp-server 2.2.0 含 23 个工具（17 个前门）；本次尚未随 npm 发布；剩余项见 release-state 行边界与 RELEASE.md §12。",
     "evidenceLegend": "evidence 前缀：e2e = Playwright 用例；guard = npm run check:* 守卫；test = 单测；source = 源码路径；data = 单源数据；command = 复跑命令；docs = 文档源文件。"
   },
   "domains": [
@@ -377,7 +377,7 @@ export default {
       "domain": "ai",
       "capability": "artifact@3：SHA-256 / regionHashes / generator / 7 contracts",
       "status": "verified",
-      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.2.0 与 7 个契约；host 块不参与指纹。",
+      "summary": "整页与片段产物信封为 es-plus.artifact@3：指纹用 SHA-256，纳入 regionHashes；generator 记录 version 2.2.1 与 7 个契约；host 块不参与指纹。",
       "demo": "/demos/crud",
       "docs": "/guide/ai-delivery",
       "evidence": [
@@ -534,19 +534,18 @@ export default {
     {
       "id": "release-state",
       "domain": "migration",
-      "capability": "发布态与版本提示（2026-12-28 已发布 2.2.0 批次）",
+      "capability": "发布态与版本提示（2026-12-28，2.2.1 准备中）",
       "status": "verified",
-      "summary": "站点与 README 统一提示：2026-12-28 已发布 2.2.0；npm latest 为 @es-plus/shared 2.2.0、@es-plus/mcp-server 2.2.0、@es-plus/cli 2.2.0、@es-plus/vue3 1.11.0、@es-plus/vue2 1.8.0、@es-plus/adapter-antdv 1.8.0、@es-plus/core 1.7.0、create-es-plus 0.2.0；published mcp 为 23 工具 / 17 前门；CLI es-plus verify 编译证据包、es-plus.spec@1 / es-plus.design@1、capability ledger 站点化、公共类型与三端 SSR/loading parity 随 2.2.0 发布；发布记录见 RELEASE.md §12。",
+      "summary": "指南/能力地图与 README 统一提示：2.2.1 准备中（仅 @es-plus/shared 2.2.1 补充 README.md）；npm latest 仍为 2.2.0 批次（shared / mcp-server / cli 2.2.0、vue3 1.11.0、vue2 1.8.0、adapter-antdv 1.8.0、core 1.7.0、create-es-plus 0.2.0）；published mcp 为 23 工具 / 17 前门；本次尚未随 npm 发布；发布记录见 RELEASE.md §12。",
       "demo": "/guide/ai-delivery",
       "docs": "/guide/installation",
       "evidence": [
         "guard: npm run check:release-state",
         "command: npm run release:preflight",
         "data: docs/product/release-state.json",
-        "data: docs/product/facts.json",
-        "source: es-plus-docs/src/components/layout/ReleaseBanner.vue"
+        "data: docs/product/facts.json"
       ],
-      "boundary": "发布态以 docs/product/release-state.json（发布态）与 docs/product/facts.json（派生事实）为准（截至 2026-12-28，status=released，2.2.0 批次）；本批次 npm 7 包 / 23·17 / per-package tags 已核对（RELEASE.md §12）；三站部署与实网 gate 见 §12；剩余：Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺、composition-three-end 仍为 partial；组件 6 + 高级 3 英文未译；eval 沿用 2026-12-16 本地读数（issue #9 401）；规范域 EdgeOne 停更待控制台重建。"
+      "boundary": "发布态以 docs/product/release-state.json（发布态）与 docs/product/facts.json（派生事实）为准（截至 2026-12-28，status=publishing，2.2.1 shared-only）；最新已发布仍为 2.2.0（Publish run 52238429636；npm 27/27；Deploy Docs 52249228033；Live Gate 52250059599 60/66，规范域 EdgeOne issue #10）；本次只发 @es-plus/shared 2.2.1（README），其 npmjs.com README 展示仍受 npm/cli#10570 索引故障影响；剩余：Vue2 组合 A（升级 2.7）未做、origin=ai 仍缺、composition-three-end 仍为 partial；组件 6 + 高级 3 英文未译；eval 沿用 2026-12-16 本地读数（issue #9 401）；规范域 EdgeOne 停更待控制台重建。"
     },
     {
       "id": "ns-shell",

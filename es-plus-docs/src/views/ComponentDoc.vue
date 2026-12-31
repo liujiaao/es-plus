@@ -82,6 +82,9 @@
           <h2 class="section-title" id="examples">{{ t('componentDoc.examples') }}</h2>
           <p class="examples-note">
             {{ t('advancedDoc.crossNote') }}
+            <router-link v-if="currentDoc.moreExamples" :to="currentDoc.moreExamples.path" class="examples-more">
+              {{ currentDoc.moreExamples.label }}
+            </router-link>
           </p>
           <!-- 示例分组（审计 P1-11 / 验收 4）：EsForm 有 20 个实时演示，单页 8,810px。
                分组后同一时刻只挂载一组，页面高度回到可读范围；锚点不变 ——
@@ -615,6 +618,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.examples-more {
+  display: inline-block;
+  margin-left: 4px;
+  color: var(--primary-color);
+  font-weight: 600;
 }
 
 /* 分组标签条的外观在 components/doc/ExampleGroupTabs.vue（两页共用一份） */

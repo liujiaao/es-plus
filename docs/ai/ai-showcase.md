@@ -6,7 +6,7 @@
 > 维护者视角的落地记录在 [`docs/internal/ai-showcase-matrix-plan.md`](../internal/ai-showcase-matrix-plan.md)；
 > 清单单一真源是 [`docs/cases/ai-cases.json`](../cases/ai-cases.json)。
 >
-> **发布态（2026-12-28）**：2.2.0 已发布（`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变）；CLI `es-plus verify` 编译证据包、`es-plus.spec@1` / `es-plus.design@1`、capability ledger 站点化、公共类型与三端 SSR/loading parity 随本批次发布；文中的 origin / per-site claim / replay 口径保持现状。es-eui 的 `/demos/composition` 是 Vue 2.6 C 映射版，能力地图 `composition-three-end` = partial；本文关于 AI 组合的边界（`origin=config`，非 `origin=ai`）保持不变。
+> **发布态（2026-12-28）**：**master 未发布**。2.2.1 准备中：`@es-plus/shared` 2.2.1（补齐 npm README.md），`@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0、`create-es-plus` 0.2.0 不变；本次尚未随 npm 发布。最新 npm latest 仍为 2.2.0 批次（CLI `es-plus verify` 编译证据包、`es-plus.spec@1` / `es-plus.design@1`、capability ledger 站点化、公共类型与三端 SSR/loading parity 随 2.2.0 发布）；文中的 origin / per-site claim / replay 口径保持现状。es-eui 的 `/demos/composition` 是 Vue 2.6 C 映射版，能力地图 `composition-three-end` = partial；本文关于 AI 组合的边界（`origin=config`，非 `origin=ai`）保持不变。
 
 ## 一分钟版
 

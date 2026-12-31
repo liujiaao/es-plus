@@ -241,6 +241,18 @@ export const NAV_SECTIONS = [
         "icon": "ChatDotRound"
       },
       {
+        "path": "/advanced/use-dialog",
+        "label": "useDialog 弹窗",
+        "labelEn": "useDialog",
+        "icon": "ChatDotRound"
+      },
+      {
+        "path": "/advanced/composition-cases",
+        "label": "自由组合",
+        "labelEn": "Composition",
+        "icon": "Connection"
+      },
+      {
         "path": "/components/es-crud-page",
         "label": "EsCrudPage 整页 CRUD",
         "labelEn": "EsCrudPage",

@@ -1,6 +1,7 @@
 // 由 scripts/gen-route-contract.mjs 生成，请勿手改。
 // 仅真正有预渲染 HTML 的文章页是路径式 canonical；/guide/composition 等静态 Vue 页仍是 hash 路由。
 export const ARTICLE_PATHS = [
+  "/advanced/composition-cases",
   "/advanced/linkage",
   "/advanced/use-dialog",
   "/advanced/vxe-table",

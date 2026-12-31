@@ -29,6 +29,7 @@ export const docsDataEn: Record<string, { title: string; description: string }> 
     title: 'EsDialog — Declarative Dialog',
     description:
       'Declarative dialog component: `v-model:visible` controls visibility, the default slot holds content and `configBtn` / `footer` slots hold actions; it shares the same base as `useDialog()` (dialog / drawer, beforeClose gate, fullscreen, drag and cache).',
+    moreExamples: { path: '/advanced/use-dialog', label: 'useDialog imperative dialogs · 13 examples →' },
   },
   'es-error-boundary': {
     title: 'EsErrorBoundary — Error Boundary',

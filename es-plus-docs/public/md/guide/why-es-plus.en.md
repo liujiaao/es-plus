@@ -9,7 +9,7 @@ type: 'guide'
 
 > The short version: **ES-Plus turns the most repetitive admin-panel chain — query, table, dialog, actions — into one JSON Schema. 115 lines of markup and event glue collapse to 27 lines of config (−76.5%). Free composition (`composition@4` + `useComposition`) covers multi-block pages that a fixed CRUD schema cannot express. AI writes config/intent only; a deterministic generator produces pages that can be reviewed, patched, and verified. The same config / same `pageSchema` runs on Vue 3 + Element Plus, Vue 3 + Ant Design Vue, and Vue 2 + Element UI — wrappers, events, and capabilities adapt per renderer, while visuals stay with the UI library.**
 >
-> **Release state (2026-12-28)**: **released**. This document tracks `master`; npm published 2.2.0 on 2026-12-28 (`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0; `create-es-plus` stays 0.2.0). The CLI `es-plus verify` compile-evidence chain (`es-plus.evidence@1`), `es-plus.spec@1` / `es-plus.design@1` first-mile contracts, the capability ledger on the site, public type hardening, and three-end SSR/loading parity shipped in this batch; the tool surface stays at 23 tools / 17 front-door. See [§7.7 Release State](#7-7-release-state-released-on-2026-12-28) and [Installation](/guide/installation).
+> **Release state (2026-12-28)**: **master unpublished**. This document tracks `master`; 2.2.1 is being prepared: `@es-plus/shared` **2.2.1** adds the npm README.md, while `@es-plus/mcp-server` / `@es-plus/cli` stay 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0 and `create-es-plus` 0.2.0. This is not yet published to npm; npm latest is still the 2.2.0 batch. See [§7.7 Release State](#7-7-release-state-released-on-2026-12-28) (still the 2.2.0 published record) and [Installation](/guide/installation).
 
 ---
 
@@ -701,6 +701,8 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 
 ### 7.7 Release State: Released on 2026-12-28
 
+> Note (2026-12-28): the figures below are the latest npm release (2.2.0). `master` is currently preparing the `@es-plus/shared` 2.2.1 README patch, not yet published to npm.
+
 **Released on 2026-12-28 (2.2.0)**: the CLI `es-plus verify` compile-evidence chain (`es-plus.evidence@1`), `es-plus.spec@1` / `es-plus.design@1` first-mile contracts, the capability ledger on the site, 46 public contract types, and three-end SSR/loading parity shipped in this batch; the tool surface stays at 23 tools / 17 front-door (single source: `docs/product/release-state.json`, `checkedAt/releasedAt: 2026-12-28`, `status: released`):
 
 | Item | Current fact |
@@ -715,7 +717,7 @@ The guarantees / non-guarantees / re-run commands for each step are listed in th
 
 - Code written against §5.5–§7.6 works with the 2.2.0 batch (`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0, `@es-plus/core` 1.7.0, `@es-plus/vue3` 1.11.0, `@es-plus/vue2` 1.8.0, `@es-plus/adapter-antdv` 1.8.0); if a cache or mirror lags, check `npm view @es-plus/mcp-server version` (expected 2.2.0).
 - `npx @es-plus/mcp-server` provides `generate_composition`, `patch_config`, `verify_artifact`, etc.; the tool surface is 23 / 17.
-- Release state is still driven by the single source `docs/product/release-state.json`; all three sites' banners switch to "released" with the three-site deployment; post-release checks and follow-ups are in [Roadmap & Versioning](/guide/roadmap).
+- Release state is still driven by the single source `docs/product/release-state.json`; it is shown in the guide and capability-map content; post-release checks and follow-ups are in [Roadmap & Versioning](/guide/roadmap).
 - Release does not change what is unfinished: the capability map keeps `composition-three-end` = `partial` (Vue 2.6 needs mapping) and `composition-ai` = `partial` (no `origin=ai` frozen case); Vue2 composition option A (upgrade to 2.7) was not done; render performance still has no harness.
 - The footer versions correspond to repository `packages/*/package.json` (checked 2026-12) and match the published versions.
 
@@ -954,4 +956,4 @@ ES-Plus makes these three things reproducible engineering constraints — and st
 
 ---
 
-<small>This document corresponds to (2026-12): Vue3 1.11.0 / Vue2 1.8.0 / AntDV 1.8.0 / Core 1.7.0 / Shared 2.2.0 / CLI 2.2.0 / MCP-Server 2.2.0. Released on 2026-12-28 (2.2.0 batch); npm latest versions and the published tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>
+<small>This document corresponds to (2026-12): Vue3 1.11.0 / Vue2 1.8.0 / AntDV 1.8.0 / Core 1.7.0 / Shared 2.2.1 / CLI 2.2.0 / MCP-Server 2.2.0. master is unpublished (shared 2.2.1 preparation); npm latest is still the 2.2.0 batch, and the published version and tool surface are in §7.7. All linked source files point to the current master branch of the repository.</small>

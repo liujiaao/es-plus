@@ -182,7 +182,7 @@ check(!linkValues.some((l) => l.path === '/ai-evaluation'), '不应链到尚未�
   const compSlugs = slugsOf(compData)
   const advSlugs = slugsOf(advData)
   check(compSlugs.length === 6, `组件页应为 6 篇（实际 ${compSlugs.length}）`)
-  check(advSlugs.length === 3, `高级页应为 3 篇（实际 ${advSlugs.length}）`)
+  check(advSlugs.length === 4, `高级页应为 4 篇（实际 ${advSlugs.length}）`)
   const missingComp = compSlugs.filter((s) => !new RegExp(`['"]?${s}['"]?: \\{[\\s\\S]*?title:\\s*'[^']+'[\\s\\S]*?description:\\s*'[^']+'`).test(compEn))
   const missingAdv = advSlugs.filter((s) => !new RegExp(`['"]?${s}['"]?: \\{[\\s\\S]*?title:\\s*'[^']+'[\\s\\S]*?description:\\s*'[^']+'`).test(advEn))
   check(missingComp.length === 0, `component-doc.en.ts 缺英文 overlay（title+description）：${missingComp.join(', ')}`)

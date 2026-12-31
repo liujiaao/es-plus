@@ -5,7 +5,6 @@
   >
     <!-- 键盘用户的第一站：Tab 一下跳过导航直达正文（路线图 1.7） -->
     <a class="es-skip-link" href="#es-main">跳到主内容</a>
-    <ReleaseBanner />
 
     <!-- 顶部导航栏 -->
     <header class="header">
@@ -218,7 +217,6 @@
 
 <script>
 // 三端站点清单：与案例卡跨端互链共用一份（见 utils/sites.js 的说明）
-import ReleaseBanner from './components/ReleaseBanner.vue'
 import { SITES, SITE_KEY } from '@/utils/sites'
 import { bindSkipLink } from '@/utils/doc-chrome'
 import { NAV_GROUPS } from '@/utils/nav-groups'
@@ -228,7 +226,7 @@ import DocSearch from '@/components/doc/DocSearch.vue'
 export default {
   name: 'App',
   components: {
-    ReleaseBanner, DocFooter, DocSearch },
+    DocFooter, DocSearch },
   data() {
     return {
       bannerClosed: false,

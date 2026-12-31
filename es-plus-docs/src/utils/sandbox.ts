@@ -4,6 +4,13 @@
 // so we copy the file in and rewrite the import to a relative path.
 import mockApiSource from './mock-api?raw'
 
+// Lazy raw loaders: these files are only needed when a composition-case snippet
+// is opened in the sandbox, so they must not inflate the site's initial bundle.
+const compositionFragmentLoaders = import.meta.glob(
+  '@/components/composition-cases/fragments/*',
+  { query: '?raw', import: 'default' }
+) as Record<string, () => Promise<string>>
+
 // Open the given Vue SFC source in a new StackBlitz tab.
 // Why StackBlitz over CodeSandbox: StackBlitz's WebContainer runs real Node.js
 // + real npm in the browser and is the de-facto standard for Vue ecosystem
@@ -58,12 +65,52 @@ const SHARED_UTIL_FILES: Array<{ importMatch: RegExp; sandboxPath: string; conte
   },
 ]
 
-function collectSharedUtilFiles(script: string): Record<string, string> {
+// Composition-case fragments are local relative imports; load them lazily only
+// when the opened snippet really imports them.
+const COMPOSITION_FRAGMENT_IMPORTS: Array<{ importMatch: RegExp; key: string; sandboxPath: string }> = [
+  {
+    importMatch: /(['"])\.\/fragments\/CaseFilter\.vue\1/,
+    key: '/src/components/composition-cases/fragments/CaseFilter.vue',
+    sandboxPath: 'src/fragments/CaseFilter.vue',
+  },
+  {
+    importMatch: /(['"])\.\/fragments\/CaseTable\.vue\1/,
+    key: '/src/components/composition-cases/fragments/CaseTable.vue',
+    sandboxPath: 'src/fragments/CaseTable.vue',
+  },
+  {
+    importMatch: /(['"])\.\/fragments\/CaseEditDialog\.vue\1/,
+    key: '/src/components/composition-cases/fragments/CaseEditDialog.vue',
+    sandboxPath: 'src/fragments/CaseEditDialog.vue',
+  },
+  {
+    importMatch: /(['"])\.\/fragments\/CaseApprovalDialog\.vue\1/,
+    key: '/src/components/composition-cases/fragments/CaseApprovalDialog.vue',
+    sandboxPath: 'src/fragments/CaseApprovalDialog.vue',
+  },
+  {
+    importMatch: /(['"])\.\/fragments\/CaseChart\.vue\1/,
+    key: '/src/components/composition-cases/fragments/CaseChart.vue',
+    sandboxPath: 'src/fragments/CaseChart.vue',
+  },
+  {
+    importMatch: /(['"])\.\/fragments\/case-data\.js\1/,
+    key: '/src/components/composition-cases/fragments/case-data.js',
+    sandboxPath: 'src/fragments/case-data.js',
+  },
+]
+
+async function collectSharedUtilFiles(script: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   for (const util of SHARED_UTIL_FILES) {
     if (util.importMatch.test(script)) {
       out[util.sandboxPath] = util.content
     }
+  }
+  for (const file of COMPOSITION_FRAGMENT_IMPORTS) {
+    if (!file.importMatch.test(script)) continue
+    const loader = compositionFragmentLoaders[file.key]
+    if (loader) out[file.sandboxPath] = await loader()
   }
   return out
 }
@@ -206,7 +253,7 @@ export async function openInCodeSandbox(input: SandboxInput): Promise<void> {
     'index.html': buildIndexHtml(title),
     'src/main.js': buildMainJs(),
     'src/App.vue': buildAppVue(input),
-    ...collectSharedUtilFiles(input.script),
+    ...(await collectSharedUtilFiles(input.script)),
   }
 
   // StackBlitz's run endpoint expects form-urlencoded fields:

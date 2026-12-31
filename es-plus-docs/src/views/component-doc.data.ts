@@ -648,6 +648,7 @@ export const docsData: Record<string, any> = {
     title: 'EsDialog 弹窗',
     description:
       '声明式弹窗组件：v-model:visible 控制开关，默认插槽放内容，configBtn / footer 插槽给底部按钮；与 useDialog() 共用同一套底座能力（dialog / drawer、beforeClose 闸门、全屏、拖拽、缓存）。',
+    moreExamples: { path: '/advanced/use-dialog', label: 'useDialog 命令式弹窗 · 13 个完整示例 →' },
     features: [
       { name: '声明式 + 命令式同源', desc: '<es-dialog> 与 useDialog() 走同一条底座路径，能力一致', icon: 'CopyDocument' },
       { name: '弹窗 / 抽屉一体', desc: "type='drawer' 换底座，render / configBtn / beforeClose 全部照旧", icon: 'Monitor' },

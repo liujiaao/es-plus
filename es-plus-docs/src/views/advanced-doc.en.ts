@@ -17,4 +17,9 @@ export const docsDataEn: Record<string, { title: string; description: string }> 
     description:
       'Switch to the high-performance vxe-table engine with one line (`options.engine: "vxe"`) to gain virtual scrolling, inline editing, tree data, export, toolbar and server-side paging while keeping the es-plus configuration and linkage model. The engine can switch at runtime: the same columns / data migrate between renderers, preserving selection, sorting and column widths.',
   },
+  'composition-cases': {
+    title: 'Composition - 20 runnable cases',
+    description:
+      'Four composition tracks with five runnable L1-L5 demos each: template refs + useComposition (hand-written wiring), full-page CRUD (one schema), free composition (layout / component / guard) and fragment assembly (host-owned wiring). The demos cover filters, paging, multi-table refresh, master/detail, dual dialogs, permissions, bulk actions, custom components, slots, guards and page events.',
+  },
 }

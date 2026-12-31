@@ -73,6 +73,8 @@
         { "path": "/components/es-form", "label": "EsForm 动态表单", "labelEn": "EsForm", "icon": "Edit" },
         { "path": "/components/es-table", "label": "EsTable 动态表格", "labelEn": "EsTable", "icon": "Grid" },
         { "path": "/components/es-dialog", "label": "EsDialog 动态弹窗", "labelEn": "EsDialog", "icon": "ChatDotRound" },
+        { "path": "/advanced/use-dialog", "label": "useDialog 弹窗", "labelEn": "useDialog", "icon": "ChatDotRound" },
+        { "path": "/advanced/composition-cases", "label": "自由组合", "labelEn": "Composition", "icon": "Connection" },
         { "path": "/components/es-crud-page", "label": "EsCrudPage 整页 CRUD", "labelEn": "EsCrudPage", "icon": "Document" },
         { "path": "/advanced/linkage", "label": "高级联动", "labelEn": "Advanced linkage", "icon": "Connection" },
         { "path": "/advanced/vxe-table", "label": "vxe 高性能引擎", "labelEn": "vxe engine", "icon": "Grid" },

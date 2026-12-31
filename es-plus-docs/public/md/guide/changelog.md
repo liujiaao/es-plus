@@ -17,7 +17,7 @@ type: 'guide'
 | `@es-plus/vue3` | 1.11.0 | Vue 3 + Element Plus 渲染端 |
 | `@es-plus/vue2` | 1.8.0 | Vue 2 + Element UI 渲染端 |
 | `@es-plus/adapter-antdv` | 1.8.0 | Vue 3 + Ant Design Vue 适配器 |
-| `@es-plus/shared` | 2.2.0 | 配置 schema / 生成器 / 修复环 |
+| `@es-plus/shared` | 2.2.1 | 配置 schema / 生成器 / 修复环 |
 | `@es-plus/cli` | 2.2.0 | 命令行工具 |
 | `@es-plus/mcp-server` | 2.2.0 | MCP Server（AI 工具面） |
 
@@ -33,7 +33,13 @@ type: 'guide'
 
 - AI-native closed-loop W1–W3: shared `verifyArtifact`/`es-plus.evidence@1`, CLI `verify` and `intake`, `es-plus.spec@1` / `es-plus.design@1` intake contracts, optional `coverage_report` spec/evidence validation, and `spec-to-surfaces` inventory scope. No new MCP tools; tool surface stays 23/17.
 
-  <sub>影响：@es-plus/shared / @es-plus/cli / @es-plus/mcp-server</sub>
+  <sub>影响：@es-plus/cli / @es-plus/mcp-server</sub>
+
+### Patch Changes
+
+- Add the package `README.md` to the npm publication (and include it explicitly in `files`). Documentation-only payload change; no runtime or API behavior changes.
+
+  <sub>影响：@es-plus/shared</sub>
 
 ## 更早的版本
 

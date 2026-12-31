@@ -92,7 +92,7 @@ export function build() {
 
   const urls = []
   const add = (hashPath) => urls.push(`${origin}${base}/${hashPath ? `#${hashPath}` : ''}`)
-  // 文章页：路由契约里的 30 篇，构建期有一份真 HTML（gen-prerender），路径式 canonical。
+  // 文章页：路由契约里的 31 篇，构建期有一份真 HTML（gen-prerender），路径式 canonical。
   // 其余路由（含 /guide/composition 等静态 Vue 页）只有 hash 地址 —— 与 site-seo/json-ld 同源。
   const addPage = (pagePath) => urls.push(`${origin}${base}${pagePath}/`)
 

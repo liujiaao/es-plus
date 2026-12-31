@@ -3,6 +3,7 @@
   "version": 1,
   "mainOrigin": "https://main.esplus-ai.com",
   "articlePaths": [
+    "/advanced/composition-cases",
     "/advanced/linkage",
     "/advanced/use-dialog",
     "/advanced/vxe-table",

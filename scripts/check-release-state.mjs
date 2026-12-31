@@ -12,7 +12,7 @@
  *   - `status: 'publishing'`：`changeset version` 已消费、版本已 bump；README 仍可保留
  *     「master 未发布」（尚未真正发到 npm），但 `releaseVersions` 必须与各 package.json 一致；
  *   - `status: 'released'`：已发布；`published` 与各 package.json 一致、publishedTools 与
- *     master 工具面一致，README/入门页/三站横幅切到「已发布」，不再出现「master 未发布 / 尚未随 npm 发布」。
+ *     master 工具面一致，README/入门页切到「已发布」，不再出现「master 未发布 / 尚未随 npm 发布」。
  *
  * P0-4 去硬编码（2026-12-19）：
  *   - `OLD_PUBLISHED` / `OLD_TOOLS` 从 `docs/product/release-history.json` 的最新发布派生，
@@ -27,7 +27,7 @@
  * 判定：
  *   1. docs/product/release-state.json 记录 channel/status/published/pendingChangesets/unreleased/notice；
  *   2. changeset 数量与 pendingChangesets 对账（unreleased > 0；publishing/released = 0）；
- *   3. README / 入门页 / 三站横幅与状态一致；published 读数和状态一致；
+ *   3. README / 入门页与状态一致；published 读数和状态一致；
  *   4. GENERATOR_VERSION 与 shared 版本一致；server.json 与 mcp-server 版本一致；
  *   5. release-history 与 release-state / package.json / tools 快照互相一致；facts.json 新鲜；
  *   6. 不联网检查 npm（离线环境）；published 读数由发布后人工核对（npm view），check 只保证
@@ -219,7 +219,7 @@ if (isPublishing || isReleased) {
   }
 }
 
-// ── README / 入门页 / 三站横幅 ─────────────────────────────────
+// ── README / 入门页 ─────────────────────────────────────────────
 const RELEASE_DATE = state.checkedAt
 if (isReleased) {
   check(has('README.md', `发布态（${RELEASE_DATE}）`) && has('README.md', '已发布') && has('README.md', expectedVersions['@es-plus/mcp-server']), 'README.md 缺少「已发布 + 新版本」提示')
@@ -254,24 +254,7 @@ check(
   `README.en.md 应写「${currentTools.full} tools / ${currentTools.frontDoor} front-door」（当前工具面）`
 )
 
-const BANNERS = [
-  // 主站顶栏是 fixed：横幅挂在 AppContent（main 内、固定头避让之后），否则会被页头盖住
-  ['es-plus-docs/src/components/layout/ReleaseBanner.vue', 'es-plus-docs/src/components/layout/AppContent.vue'],
-  ['es-pc/src/components/ReleaseBanner.vue', 'es-pc/src/layouts/DocLayout.vue'],
-  ['es-eui/src/components/ReleaseBanner.vue', 'es-eui/src/App.vue'],
-]
-for (const [bannerRel, appRel] of BANNERS) {
-  check(existsSync(join(ROOT, bannerRel)), `${bannerRel} 不存在（发布态横幅）`)
-  check(existsSync(join(ROOT, appRel)) && read(appRel).includes('ReleaseBanner'), `${appRel} 未挂载 ReleaseBanner`)
-  if (isReleased) {
-    check(has(bannerRel, 'versionLine') && has(bannerRel, '已发布'), `${bannerRel} 未从 release-state 生成已发布提示`)
-    check(!has(bannerRel, 'master 未发布') && !has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 不应再出现「master 未发布 / 尚未随 npm 发布」`)
-  } else {
-    check(has(bannerRel, 'master 未发布') && has(bannerRel, 'versionLine'), `${bannerRel} 未从 release-state 生成 master 未发布提示`)
-    check(has(bannerRel, '尚未随 npm 发布'), `${bannerRel} 未说明未发布能力`)
-  }
-}
-for (const site of ['es-plus-docs', 'es-pc', 'es-eui']) {
+for (const site of ['es-plus-docs']) {
   check(has(`${site}/src/data/generated/release-state.js`, 'published'), `${site} 未生成 release-state 数据（运行 npm run site-data:gen）`)
 }
 
@@ -335,6 +318,6 @@ if (facts) {
 report.finish(
   `✅ check:release-state：${passed} 项通过（status=${status} · 未消费 changeset ${changesetCount} · ` +
     `历史最新 ${latestRelease?.version ?? '(缺失)'}@${latestRelease?.date ?? '?'} · 当前工具面 ${currentTools.full}/${currentTools.frontDoor} · ` +
-    `发布工具面 ${oldTools.full}/${oldTools.frontDoor} · 上一版工具面 ${latestRelease?.previous?.tools?.full}/${latestRelease?.previous?.tools?.frontDoor} · published 读数 · README/入门页/三站横幅 · ` +
+    `发布工具面 ${oldTools.full}/${oldTools.frontDoor} · 上一版工具面 ${latestRelease?.previous?.tools?.full}/${latestRelease?.previous?.tools?.frontDoor} · published 读数 · README/入门页 · ` +
     `GENERATOR_VERSION ${genVer} · server.json ${serverJson.version} · facts.json 新鲜）`
 )

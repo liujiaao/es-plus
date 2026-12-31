@@ -19,7 +19,7 @@
         <button type="button" class="ad-btn" @click="scrollTo('ad-release')">发布态与版本</button>
       </div>
       <p class="ad-hero-note">
-        当前文档对应 <strong>master</strong> 分支；2.2.0 已于 2026-12-28 发布；npm latest 与本文所述工具面对齐。
+        当前文档对应 <strong>master</strong> 分支；2.2.1 正在准备（仅 <code>@es-plus/shared</code> 补 npm README，尚未随 npm 发布）；npm latest 仍为 2.2.0。本文所述工具面与 npm latest 对齐。
         <button type="button" class="ad-text-btn" @click="scrollTo('ad-release')">查看发布态说明</button>
       </p>
     </header>
@@ -330,8 +330,8 @@
 
     <section id="ad-release" class="ad-section" aria-labelledby="ad-release-title" data-testid="ad-release">
       <div class="ad-section-head">
-        <h2 id="ad-release-title">发布态与版本（已发布）</h2>
-        <p>2026-12-28 已发布 2.2.0（master）：npm latest 与工具面对齐，以下来自单源 <code>docs/product/release-state.json</code>。</p>
+        <h2 id="ad-release-title">发布态与版本（2.2.1 准备中）</h2>
+        <p>2026-12-28：<code>master</code> 正在准备 2.2.1（仅 <code>@es-plus/shared</code> 2.2.1 补 npm README，尚未随 npm 发布）；最新 npm latest 仍为 2.2.0。以下发布读数来自单源 <code>docs/product/release-state.json</code>。</p>
       </div>
       <div class="ad-release-grid">
         <div class="ad-release-panel">
@@ -346,7 +346,7 @@
           </p>
         </div>
         <div class="ad-release-panel">
-          <h3 class="ad-h3">本次发布（2.2.0 批次 + 三站同构建）</h3>
+          <h3 class="ad-h3">最新已发布批次（2.2.0 批次 + 三站同构建）</h3>
           <ul class="ad-release-list ad-release-list--plain">
             <li v-for="item in shipped" :key="item">{{ item }}</li>
           </ul>
@@ -459,7 +459,7 @@ const contracts = [
     id: 'artifact@3',
     name: '产物信封',
     guarantee:
-      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.2.0 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
+      '整页 / 片段产物信封为 es-plus.artifact@3：指纹是 SHA-256（64 位十六进制，规范化 JSON，纳入 files / config / warnings / regionHashes）；generator 记录 version 2.2.1 与 7 个契约；regionHashes 精确到 handoff 区域。组合页走 es-plus.composition@4 信封（FNV 指纹，节点信封为 artifact@3）。',
     not:
       '指纹是内容身份，不是防篡改签名；host、capability、generator 不参与指纹；信封不证明产物能编译、能运行或业务正确；不覆盖手工修改后的源码；组合信封与整页信封指纹算法不同。',
     rerun:
@@ -549,7 +549,7 @@ const snippets = {
     '  "fingerprint": "<SHA-256：64 位十六进制；纳入 files / config / warnings / regionHashes>",',
     '  "regionHashes": { "<region>": "<SHA-256>" },',
     '  "generator": {',
-    '    "version": "2.2.0",',
+    '    "version": "2.2.1",',
     '    "contracts": {',
     '      "artifact": "es-plus.artifact@3",',
     '      "composition": "es-plus.composition@4",',
@@ -722,7 +722,7 @@ const shipped = [
   '2.1.1 批次：AntDV 图标按需注册（registerAntdIcons；es-pc 首屏 638.5→479.5 KB gz）、strict 类型收口、FormItemOption core 单源、英文文档 21/21',
   '2.1.0 系列：自由组合 useComposition + composition@4（含组合工作台与 Vue2 组合映射）、patch@1 / $id、artifact@3、host-protocol@1 / verify_artifact / handoff@1',
   '两条主线演示、AI 案例 origin / per-site claim / 回放真实化',
-  '7 组导航与三站发布态横幅',
+  '7 组导航',
   'MCP 工具面 23 / 17（无新增工具；与 published 一致）',
 ]
 

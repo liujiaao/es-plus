@@ -8,7 +8,7 @@ type: 'guide'
 # 快速开始
 
 :::warning 发布态（2026-12-28）
-已发布。本文档对应 `master` 分支；2026-12-28 已发布 2.2.0：`@es-plus/shared` / `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0；`create-es-plus` 0.2.0 不变。CLI `es-plus verify` 编译证据包、`es-plus.spec@1` / `es-plus.design@1`、capability ledger 站点化、公共类型与三端 SSR/loading parity 随本批次发布；工具面仍 23 工具 / 17 前门。发布说明见 `RELEASE-NOTES-2.2.0.md` 与 `RELEASE.md`。
+master 未发布。本文档对应 `master` 分支；2.2.1 准备中：`@es-plus/shared` 2.2.1（补齐 npm README.md），其余包保持 `@es-plus/mcp-server` / `@es-plus/cli` 2.2.0、`@es-plus/core` 1.7.0、`@es-plus/vue3` 1.11.0、`@es-plus/vue2` 1.8.0、`@es-plus/adapter-antdv` 1.8.0、`create-es-plus` 0.2.0；本次尚未随 npm 发布。npm latest 仍为 2.2.0 批次。发布说明见 `RELEASE-NOTES-2.2.1.md` 与 `RELEASE.md`。
 :::
 
 ES-Plus 是中后台 CRUD 的配置层：一份 JSON 配置描述查询、表格、表单与弹窗，由渲染器生成页面，常见 CRUD 页面的模板与事件胶水代码因此减少 76.5%。提供三个渲染端：
